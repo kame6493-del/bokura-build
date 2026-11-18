@@ -1,0 +1,617 @@
+{
+ "source": "Dome2026_R12_PC_Baked.blend",
+ "locators": {
+  "LOC_Spawn": [
+   0.0,
+   0.02,
+   8.0
+  ],
+  "LOC_PhotoSpot_02_HomePlate": [
+   0.0,
+   0.02,
+   2.0
+  ],
+  "LOC_PhotoSpot_01_Mound": [
+   0.0,
+   0.26,
+   -20.5
+  ],
+  "CAM_CAM_R5_01_ConcourseA_1B": [
+   4.332,
+   12.1,
+   64.175
+  ],
+  "CAM_CAM_R5_02_Tunnel_ToStands": [
+   -40.797,
+   12.1,
+   35.5
+  ],
+  "CAM_CAM_R5_03_Stairs_Escalator": [
+   78.125,
+   12.2,
+   1.001
+  ],
+  "CAM_CAM_R5_04_ShopRow_3B": [
+   -43.203,
+   12.1,
+   36.772
+  ],
+  "CAM_CAM_R5_05_GateEntry": [
+   0.554,
+   12.1,
+   77.4
+  ],
+  "CAM_CAM_R5_06_ConcourseB_1B": [
+   47.454,
+   15.693,
+   36.056
+  ],
+  "CAM_CAM_R5_07_ConcourseC_4F": [
+   -51.203,
+   28.593,
+   32.307
+  ],
+  "CAM_CAM_01_Aerial_Overview": [
+   -230.0,
+   260.0,
+   230.0
+  ],
+  "CAM_CAM_02_Exterior_GardenSide": [
+   -150.0,
+   90.0,
+   -420.0
+  ],
+  "CAM_CAM_03_Exterior_MainGate": [
+   0.0,
+   12.1,
+   112.0
+  ],
+  "CAM_CAM_04_Exterior_RF_Corner": [
+   170.0,
+   80.0,
+   -230.0
+  ],
+  "CAM_CAM_05_Backstop_2F": [
+   -0.247,
+   27.093,
+   52.3
+  ],
+  "CAM_CAM_06_Infield_1B_1F": [
+   30.628,
+   7.275,
+   15.83
+  ],
+  "CAM_CAM_07_Infield_3B_2F": [
+   -40.589,
+   28.093,
+   30.759
+  ],
+  "CAM_CAM_08_Outfield_RF": [
+   60.612,
+   11.15,
+   -98.04
+  ],
+  "CAM_CAM_09_Outfield_LF": [
+   -60.273,
+   11.15,
+   -98.399
+  ],
+  "CAM_CAM_10_Roof_Inside": [
+   0.0,
+   1.7,
+   -55.0
+  ],
+  "CAM_CAM_11_FieldCentre_ToHome": [
+   0.0,
+   1.7,
+   -42.0
+  ],
+  "CAM_CAM_12_FieldCentre_ToCF": [
+   0.0,
+   1.7,
+   -10.0
+  ],
+  "CAM_CAM_13_Ring_Lights": [
+   37.4,
+   32.092,
+   43.0
+  ],
+  "CAM_CAM_14_Exterior_Low_LF": [
+   -190.0,
+   8.0,
+   -40.0
+  ],
+  "CAM_CAM_17_Dugout_3B": [
+   -6.0,
+   2.0,
+   -16.0
+  ],
+  "CAM_CAM_R5_08_Vision": [
+   0.0,
+   6.0,
+   -20.0
+  ],
+  "CAM_CAM_R5_09_Home_ToOutfield": [
+   0.0,
+   1.7,
+   14.0
+  ],
+  "CAM_CAM_18_MainPlaza": [
+   10.0,
+   12.1,
+   106.0
+  ],
+  "CAM_CAM_15_Balcony_1B": [
+   31.999,
+   19.042,
+   26.267
+  ],
+  "CAM_CAM_16_Match2023_1F_1B": [
+   31.321,
+   11.797,
+   33.522
+  ],
+  "CAM_CAM_R5_10_OutfieldSeats_ToHome": [
+   -44.538,
+   10.25,
+   -112.478
+  ]
+ },
+ "lights": [
+  {
+   "name": "Flood_00",
+   "pos": [
+    -90.3,
+    33.68,
+    -17.48
+   ],
+   "dir": [
+    0.888,
+    -0.331,
+    -0.32
+   ],
+   "color": [
+    1.0,
+    0.97,
+    0.92
+   ],
+   "size": 1.0
+  },
+  {
+   "name": "Flood_01",
+   "pos": [
+    -66.41,
+    37.16,
+    14.86
+   ],
+   "dir": [
+    0.664,
+    -0.372,
+    -0.649
+   ],
+   "color": [
+    1.0,
+    0.97,
+    0.92
+   ],
+   "size": 1.0
+  },
+  {
+   "name": "Flood_02",
+   "pos": [
+    -36.95,
+    40.11,
+    42.64
+   ],
+   "dir": [
+    0.344,
+    -0.373,
+    -0.862
+   ],
+   "color": [
+    1.0,
+    0.97,
+    0.92
+   ],
+   "size": 1.0
+  },
+  {
+   "name": "Flood_03",
+   "pos": [
+    0.41,
+    41.6,
+    57.04
+   ],
+   "dir": [
+    -0.004,
+    -0.362,
+    -0.932
+   ],
+   "color": [
+    1.0,
+    0.97,
+    0.92
+   ],
+   "size": 1.0
+  },
+  {
+   "name": "Flood_04",
+   "pos": [
+    37.26,
+    40.08,
+    42.4
+   ],
+   "dir": [
+    -0.347,
+    -0.373,
+    -0.86
+   ],
+   "color": [
+    1.0,
+    0.97,
+    0.92
+   ],
+   "size": 1.0
+  },
+  {
+   "name": "Flood_05",
+   "pos": [
+    66.67,
+    37.13,
+    14.59
+   ],
+   "dir": [
+    -0.667,
+    -0.371,
+    -0.646
+   ],
+   "color": [
+    1.0,
+    0.97,
+    0.92
+   ],
+   "size": 1.0
+  },
+  {
+   "name": "Flood_06",
+   "pos": [
+    90.46,
+    33.64,
+    -17.86
+   ],
+   "dir": [
+    -0.889,
+    -0.331,
+    -0.316
+   ],
+   "color": [
+    1.0,
+    0.97,
+    0.92
+   ],
+   "size": 1.0
+  },
+  {
+   "name": "Flood_07",
+   "pos": [
+    90.3,
+    29.42,
+    -57.52
+   ],
+   "dir": [
+    -0.948,
+    -0.309,
+    0.079
+   ],
+   "color": [
+    1.0,
+    0.97,
+    0.92
+   ],
+   "size": 1.0
+  },
+  {
+   "name": "Flood_08",
+   "pos": [
+    66.41,
+    25.94,
+    -89.86
+   ],
+   "dir": [
+    -0.813,
+    -0.318,
+    0.488
+   ],
+   "color": [
+    1.0,
+    0.97,
+    0.92
+   ],
+   "size": 1.0
+  },
+  {
+   "name": "Flood_09",
+   "pos": [
+    36.95,
+    22.99,
+    -117.64
+   ],
+   "dir": [
+    -0.459,
+    -0.286,
+    0.841
+   ],
+   "color": [
+    1.0,
+    0.97,
+    0.92
+   ],
+   "size": 1.0
+  },
+  {
+   "name": "Flood_10",
+   "pos": [
+    -0.41,
+    21.5,
+    -132.04
+   ],
+   "dir": [
+    0.005,
+    -0.254,
+    0.967
+   ],
+   "color": [
+    1.0,
+    0.97,
+    0.92
+   ],
+   "size": 1.0
+  },
+  {
+   "name": "Flood_11",
+   "pos": [
+    -37.26,
+    23.02,
+    -117.4
+   ],
+   "dir": [
+    0.464,
+    -0.286,
+    0.839
+   ],
+   "color": [
+    1.0,
+    0.97,
+    0.92
+   ],
+   "size": 1.0
+  },
+  {
+   "name": "Flood_12",
+   "pos": [
+    -66.67,
+    25.97,
+    -89.59
+   ],
+   "dir": [
+    0.815,
+    -0.318,
+    0.484
+   ],
+   "color": [
+    1.0,
+    0.97,
+    0.92
+   ],
+   "size": 1.0
+  },
+  {
+   "name": "Flood_13",
+   "pos": [
+    -90.46,
+    29.46,
+    -57.14
+   ],
+   "dir": [
+    0.948,
+    -0.309,
+    0.075
+   ],
+   "color": [
+    1.0,
+    0.97,
+    0.92
+   ],
+   "size": 1.0
+  }
+ ],
+ "field": {
+  "home": [
+   0.0,
+   0.03,
+   -0.216
+  ],
+  "first": [
+   19.074,
+   0.055,
+   -19.397
+  ],
+  "second": [
+   0.0,
+   0.055,
+   -38.795
+  ],
+  "third": [
+   -19.074,
+   0.055,
+   -19.397
+  ],
+  "rubber": [
+   0.0,
+   0.284,
+   -18.515
+  ]
+ },
+ "led_count": 700,
+ "surface": {
+  "x0": -85,
+  "y0": -25,
+  "note": "rows[y - y0][x - x0]、Blender の x,y(three の x, -z)。s 土(切り欠き・マウンド) a 人工芝 . その他。甲子園の g(天然芝)・t(警告帯)は無い",
+  "rows": [
+   "...........................................................................................................................................................................",
+   "...........................................................................................................................................................................",
+   "...........................................................................................................................................................................",
+   "...........................................................................................................................................................................",
+   "...........................................................................................................................................................................",
+   "...........................................................................................................................................................................",
+   "...........................................................................................................................................................................",
+   "..................................................................................aaaaaaa..................................................................................",
+   ".................................................................................aaaaaaaaa.................................................................................",
+   "................................................................................aaaaaaaaaaa................................................................................",
+   "...............................................................................aaaaaaaaaaaaa...............................................................................",
+   "..............................................................................aaaaaaaaaaaaaaa..............................................................................",
+   ".............................................................................aaaaaaaaaaaaaaaaa.............................................................................",
+   "............................................................................aaaaaaaaaaaaaaaaaaa............................................................................",
+   "...........................................................................aaaaaaaaaaaaaaaaaaaaa...........................................................................",
+   "..........................................................................aaaaaaaaaaaaaaaaaaaaaaa..........................................................................",
+   ".........................................................................aaaaaaaaaaaaaaaaaaaaaaaaa.........................................................................",
+   "........................................................................aaaaaaaaaaaaaaaaaaaaaaaaaaa........................................................................",
+   ".......................................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaa.......................................................................",
+   "......................................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa......................................................................",
+   ".....................................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.....................................................................",
+   "....................................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....................................................................",
+   "...................................................................aaaaaaaaaaaaaaaasssssaaaaaaaaaaaaaaaa...................................................................",
+   "..................................................................aaaaaaaaaaaaaaaasssssssaaaaaaaaaaaaaaaa..................................................................",
+   ".................................................................aaaaaaaaaaaaaaaaasssssssaaaaaaaaaaaaaaaaa.................................................................",
+   "................................................................aaaaaaaaaaaaaaaaaasssssssaaaaaaaaaaaaaaaaaa................................................................",
+   "...............................................................aaaaaaaaaaaaaaaaaaasssssssaaaaaaaaaaaaaaaaaaa...............................................................",
+   "..............................................................aaaaaaaaaaaaaaaaaaaasssssssaaaaaaaaaaaaaaaaaaaa..............................................................",
+   ".............................................................aaaaaaaaaaaaaaaaaaaaaasssssaaaaaaaaaaaaaaaaaaaaaa.............................................................",
+   "............................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa............................................................",
+   "...........................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...........................................................",
+   "..........................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..........................................................",
+   ".........................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.........................................................",
+   "........................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa........................................................",
+   ".......................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.......................................................",
+   "......................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa......................................................",
+   ".....................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.....................................................",
+   "....................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....................................................",
+   "...................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...................................................",
+   "..................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..................................................",
+   ".................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.................................................",
+   "................................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaasssaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa................................................",
+   "...............................................aaaaaaaaaaaaaaaaaassaaaaaaaaaaaaaaaasssssaaaaaaaaaaaaaaaassaaaaaaaaaaaaaaaaaa...............................................",
+   "..............................................aaaaaaaaaaaaaaaaaassssaaaaaaaaaaaaaaasssssaaaaaaaaaaaaaaassssaaaaaaaaaaaaaaaaaa..............................................",
+   ".............................................aaaaaaaaaaaaaaaaaassssssaaaaaaaaaaaaaasssssaaaaaaaaaaaaaassssssaaaaaaaaaaaaaaaaaa.............................................",
+   "............................................aaaaaaaaaaaaaaaaaaassssssaaaaaaaaaaaaaasssssaaaaaaaaaaaaaassssssaaaaaaaaaaaaaaaaaaa............................................",
+   "...........................................aaaaaaaaaaaaaaaaaaaaassssaaaaaaaaaaaaaaaaasaaaaaaaaaaaaaaaaassssaaaaaaaaaaaaaaaaaaaaa...........................................",
+   "..........................................aaaaaaaaaaaaaaaaaaaaaaassaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaassaaaaaaaaaaaaaaaaaaaaaaa..........................................",
+   ".........................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.........................................",
+   "........................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa........................................",
+   ".......................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.......................................",
+   "......................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa......................................",
+   ".....................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.....................................",
+   "....................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....................................",
+   "...................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...................................",
+   "..................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..................................",
+   ".................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.................................",
+   "................................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa................................",
+   "...............................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...............................",
+   "..............................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..............................",
+   ".............................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.............................",
+   "............................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaasaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa............................",
+   "...........................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaasssaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...........................",
+   "..........................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaasssssaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..........................",
+   ".........................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaasssssssaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.........................",
+   "........................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaasssssaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa........................",
+   ".......................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaasssaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.......................",
+   "......................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaasaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa......................",
+   ".....................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.....................",
+   "....................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....................",
+   "...................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...................",
+   "..................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..................",
+   ".................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.................",
+   "................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa................",
+   "...............aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...............",
+   "..............aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..............",
+   ".............aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.............",
+   "............aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa............",
+   "...........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...........",
+   "..........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..........",
+   ".........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.........",
+   "........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa........",
+   ".......aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.......",
+   "......aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa......",
+   ".....aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.....",
+   "....aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....",
+   ".....aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.....",
+   "......aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa......",
+   ".......aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.......",
+   "........aaaaataaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaattaaaa........",
+   ".........aaatttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaattttaa.........",
+   "..........atttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt..........",
+   "...........ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt...........",
+   "............ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt............",
+   ".............ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt.............",
+   "..............ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt..............",
+   "..............tttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaattttttt..............",
+   "...............tttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaattttttt...............",
+   "................tttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaattttttt................",
+   ".................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt.................",
+   "..................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt..................",
+   "...................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt...................",
+   "....................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt....................",
+   ".....................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt.....................",
+   "......................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt......................",
+   ".......................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt.......................",
+   "........................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt........................",
+   ".........................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt.........................",
+   "..........................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt..........................",
+   "...........................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt...........................",
+   "............................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt............................",
+   ".............................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt.............................",
+   "..............................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt..............................",
+   "...............................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt...............................",
+   "...............................tttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaattttttt...............................",
+   "................................tttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaattttttt................................",
+   ".................................tttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaattttttt.................................",
+   "..................................tttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaattttttt..................................",
+   "...................................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt...................................",
+   "....................................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt....................................",
+   ".....................................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt.....................................",
+   "......................................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt......................................",
+   ".......................................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt.......................................",
+   "........................................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt........................................",
+   ".........................................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt.........................................",
+   "..........................................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt..........................................",
+   "...........................................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt...........................................",
+   "............................................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt............................................",
+   ".............................................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt.............................................",
+   "..............................................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt..............................................",
+   "...............................................ttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttt...............................................",
+   "................................................tttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaattttttt................................................",
+   ".................................................tttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaattttttt.................................................",
+   "..................................................tttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaattttttt..................................................",
+   "...................................................ttttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttttt...................................................",
+   "....................................................ttttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttttt....................................................",
+   "......................................................ttttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttttt......................................................",
+   ".......................................................tttttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaattttttttt.......................................................",
+   ".........................................................tttttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaattttttttt.........................................................",
+   "..........................................................ttttttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatttttttttt..........................................................",
+   "............................................................tttttttttttaaaaaaaaaaaaaaaaaaaaaaaaaaaaattttttttttt............................................................",
+   "..............................................................ttttttttttttaaaaaaaaaaaaaaaaaaaaaaatttttttttttt..............................................................",
+   "................................................................tttttttttttttttaaaaaaaaaaaaattttttttttttttt................................................................",
+   "..................................................................ttttttttttttttttttttttttttttttttttttttt..................................................................",
+   ".....................................................................ttttttttttttttttttttttttttttttttt.....................................................................",
+   "........................................................................ttttttttttttttttttttttttttt........................................................................",
+   "............................................................................ttttttttttttttttttt............................................................................",
+   "...........................................................................................................................................................................",
+   "...........................................................................................................................................................................",
+   "...........................................................................................................................................................................",
+   "...........................................................................................................................................................................",
+   "...........................................................................................................................................................................",
+   "...........................................................................................................................................................................",
+   "..........................................................................................................................................................................."
+  ]
+ }
+}

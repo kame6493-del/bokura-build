@@ -1,0 +1,9 @@
+{
+  "appId": "jp.bokuranoballpark.app",
+  "appName": "ぼくらのボールパーク",
+  "webDir": "www",
+  "backgroundColor": "#0f3d2e",
+  "ios": {
+    "contentInset": "never"
+  }
+}

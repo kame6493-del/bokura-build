@@ -1,0 +1,14 @@
+{
+  "name": "bokura-ios",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ぼくらのボールパーク iOS ビルド用(正本のゲームは Downloads/球場_歩く_R4_2026-11-17/site、アプリの殻は Downloads/bokura_app_2026-11-18。www は make_www.py --variant full)",
+  "dependencies": {
+    "@capacitor/core": "^8.6.0",
+    "@revenuecat/purchases-capacitor": "^13.8.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.0",
+    "@capacitor/ios": "^8.6.0"
+  }
+}

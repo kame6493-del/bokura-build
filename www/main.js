@@ -1,0 +1,1330 @@
+// 球場を歩く — 研究モデル R5 を一人称で(手元用。R4 で作り始め、R5 に差し替えた)
+// three.js r169 / three-mesh-bvh 0.8.3(どちらも版を固定した CDN)。ビルド不要の素の ES モジュール。
+// 座標: x = 一塁側、y = 上、z = 捕手側が +(センターは -z)。本塁の後ろの頂点が原点(R4 の Blender は (x, z, -y))。
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MeshBVH } from 'three-mesh-bvh';
+import { Sound } from './js/audio.js';
+import { KIT } from './js/figures.js';
+import { Crowd } from './js/crowd.js';
+import { Athlete as Person, loadAthletes, updateAthletes, setAthleteLod, setAthleteDetail } from './js/athletes.js';
+import { createGfx, QUALS, QUAL_ORDER } from './js/gfx.js';   // 見た目の作り(画質の段・空・影・後処理・材質。docs/画質の引き継ぎ.md)
+import { Defense } from './js/defense.js';
+import { Play } from './js/play.js';
+import { UI } from './js/ui.js';
+import { Scoreboard } from './js/scoreboard.js';   // 球場の中のスコアボード(docs/スコアボードの引き継ぎ.md)
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+// 球場: koshien(浜風の球場)/ dome(屋根の球場)
+// 球場の名前(ゲームの中の名前はここだけで決める。実在の名前は出さない)
+const STADIUM_NAMES = { koshien: '浜風の球場', dome: '屋根の球場', park: '杜ノ丘ボールパーク' };
+const STADIUM = (() => { const ok = (v) => (v === 'dome' || v === 'park' ? v : 'koshien'); const q = params.get('stadium'); if (q) return ok(q); try { const s = JSON.parse(localStorage.getItem('r4walk.sel') || '{}'); return ok(s.stadium); } catch (e) { return 'koshien'; } })();
+const PARK = STADIUM === 'park';   // 3 つ目の球場(野外・人工芝。素材は models/jingu_r*_*、版は PARK_PRE だけ替える)
+const PARK_PRE = params.has('park_r6') ? 'jingu_r6_' : params.has('park_r5') ? 'jingu_r5_' : params.has('park_r4') ? 'jingu_r4_' : params.has('park_r3') ? 'jingu_r3_' : params.has('park_r9') ? 'jingu_r9_' : params.has('park_r11') ? 'jingu_r11_' : params.has('park_r12') ? 'jingu_r12_' : params.has('park_r13') ? 'jingu_r13_' : 'jingu_r14_';   // ?park_r13=1・?park_r12=1・?park_r11=1・?park_r9=1・?park_r6=1(・r5・r4・r3)で前の版(interior.glb は守備では読まない)
+const DOME = STADIUM === 'dome';
+const IS_TOUCH = params.has('touch') ? params.get('touch') === '1'
+  : (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window);
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 使えない環境 */ } };
+const load = (k, d) => { try { const s = localStorage.getItem(k); return s ? JSON.parse(s) : d; } catch (e) { return d; } };
+
+// ---------------------------------------------------------------- 描画の土台
+const canvas = $('view');
+// 画質(最高/高画質/標準/軽量)。初めは PC が高画質・スマホが軽量。選んだ物は覚える。?q= で決められる
+let quality = (() => { const q = params.get('q') || load('r4walk.q2', null); return QUALS[q] ? q : (IS_TOUCH ? 'lite' : 'std'); })();   // PC の初めは「標準」(11/18 持ち主「Chrome ちょっと重い」。高画質・最高は選んだ人だけ、選んだ段は覚える)
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') });
+renderer.setPixelRatio(QUALS[quality].pr(devicePixelRatio || 1, IS_TOUCH));
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.08, 6000);
+camera.rotation.order = 'YXZ';
+scene.fog = new THREE.Fog(0xcfe0ee, 450, 3000);
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 3);
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -170, right: 170, top: 170, bottom: -170, near: 10, far: 900 });
+const CENTER = new THREE.Vector3(0, 0, -45);
+sun.target.position.copy(CENTER);
+scene.add(sun, sun.target);
+const gfx = createGfx({ renderer, scene, camera, sun, hemi, dome: DOME, touch: IS_TOUCH, shot: params.has('shot') });
+setAthleteDetail(gfx.fabric, 0);
+gfx.setQuality(quality);
+const nightLights = [];
+let glowSprites = null;
+
+// R3 以降は航空写真の地面と周りの建物がモデルに入っているので、町の箱は作らない
+
+// ---------------------------------------------------------------- 時間帯
+const TIMES = {
+  day: { label: '昼', top: 0x3f78bd, horizon: 0xd3e2ee, bottom: 0x8f8a80, sunColor: 0xfff3df, sun: 3.1,
+    sunPos: [0.38, 0.78, -0.5], hemiSky: 0xc4dcf2, hemiGround: 0x7a6d58, hemi: 1.15, env: 0.35, exposure: 0.92,
+    spots: 0, flood: 0, glow: 0, outside: 1, fog: 0xcfdeea, sunGlow: 0.4, shadow: true },
+  evening: { label: '夕方', top: 0x2b4a7c, horizon: 0xe9a46a, bottom: 0x4a3c34, sunColor: 0xffab66, sun: 2.4,
+    sunPos: [0.93, 0.22, -0.27], hemiSky: 0xb9a6a0, hemiGround: 0x45382e, hemi: 0.75, env: 0.2, exposure: 0.98,
+    spots: 0.35, flood: 2.0, glow: 0.45, outside: 0.75, fog: 0xc7956f, sunGlow: 1.0, shadow: true },
+  night: { label: 'ナイター', top: 0x04060c, horizon: 0x1b2436, bottom: 0x0b0d10, sunColor: 0xdfe6f2, sun: 0.5,
+    // 11/18 画質: sun は照明塔の光をまとめた真上寄りの弱い光(選手の足元の影のため。光源は増やさない)
+    sunPos: [-0.15, 1, 0.25], hemiSky: 0x5a6a90, hemiGround: 0x2a241c, hemi: 0.75, env: 0.14, exposure: 1.0,
+    spots: 1, flood: 6, glow: 1, outside: 0.28, fog: 0x161d2a, sunGlow: 0, shadow: false },
+};
+if (PARK) {
+  // 野外の 3 つ目の球場: 照明塔は光源にしない(灯具が光るだけ)。夜は上からの光と半球の光で照らす(光源は増やさない)
+  TIMES.night = { ...TIMES.night, sun: 2.0, sunColor: 0xfff3e0, sunPos: [0.05, 1, -0.05], hemiSky: 0xaab6cc, hemiGround: 0x34332f, hemi: 0.75, env: 0.28, spots: 0, flood: 6, glow: 0, shadow: false };
+  TIMES.evening = { ...TIMES.evening, hemi: Math.max(TIMES.evening.hemi || 0.9, 0.9) };
+}
+if (DOME) {
+  // 屋内: 太陽の影なし、上からほぼ真下の光。値はドームを歩くゲームの LIGHTS と同じ
+  TIMES.day = { label: '昼', top: 0x4f86c6, horizon: 0xd8e6f0, bottom: 0x9a978f, sunColor: 0xfffaf0, sun: 1.15, sunPos: [0.18, 1, 0.12],
+    hemiSky: 0xfff8ec, hemiGround: 0x8c917e, hemi: 2.2, env: 0.55, exposure: 1.0, spots: 0, flood: 0.15, glow: 0, outside: 1, fog: 0xd3e0ea, sunGlow: 0, shadow: false };
+  TIMES.night = { label: '試合の照明', top: 0x05070d, horizon: 0x1c2436, bottom: 0x0d0f12, sunColor: 0xfff3e0, sun: 2.1, sunPos: [0.05, 1, -0.05],
+    hemiSky: 0xaab6cc, hemiGround: 0x34332f, hemi: 0.62, env: 0.25, exposure: 1.0, spots: 1, flood: 6.0, glow: 0, outside: 1, fog: 0x141a26, sunGlow: 0, shadow: false };
+  delete TIMES.evening;
+}
+let timeKey = 'day';
+const floodMats = [];
+const nightLiftMats = [];   // 夜だけ少し光らせる席・屋根の材質
+const outsideMats = [];
+const soilMats = [];
+function setTime(key) {
+  if (!TIMES[key]) key = key === 'evening' ? 'night' : 'day';
+  timeKey = key;
+  const t = TIMES[key];
+  const sd = new THREE.Vector3(...t.sunPos).normalize();
+  sun.color.set(t.sunColor); sun.intensity = t.sun;
+  sun.position.copy(CENTER).addScaledVector(sd, 450);
+  gfx.setTime(t, key);   // 空・環境の光・影・ブルーム
+  hemi.color.set(t.hemiSky); hemi.groundColor.set(t.hemiGround); hemi.intensity = t.hemi;
+  scene.environmentIntensity = t.env;
+  renderer.toneMappingExposure = t.exposure;
+  scene.fog.color.set(t.fog);
+  for (const s of nightLights) { s.intensity = s.userData.base * t.spots; s.visible = t.spots > 0; }
+  for (const m of floodMats) m.emissiveIntensity = t.flood;
+  // 夜の持ち上げ: 材質の色そのものを弱く光らせる(昼は 0)
+  const lift = t === TIMES.night ? 0.32 : t === TIMES.evening ? 0.12 : 0;
+  NIGHT_K.value = key === 'night' ? 1.1 : key === 'evening' ? 0.35 : 0;   // 甲子園 R10 の焼き込んだ夜の光
+  for (const m of nightLiftMats) { if (lift > 0) { m.emissive.copy(m.color).multiplyScalar(lift); m.emissiveIntensity = 1; } else { m.emissive.setRGB(0, 0, 0); } if (m.emissiveMap == null && m.map) m.emissiveMap = m.map; m.needsUpdate = true; }
+  if (glowSprites) { glowSprites.visible = t.glow > 0; glowSprites.material.opacity = t.glow; }
+  for (const m of outsideMats) m.color.copy(m.userData.baseColor).multiplyScalar(t.outside);
+  // 土: ナイターは水をまいた直後(色に線形 0.61、粗さ 0.70)。昼・夕方は乾いた土(粗さ 0.92)
+  for (const m of soilMats) { const wet = key === 'night'; m.color.copy(m.userData.baseColor).multiplyScalar(wet ? 0.61 : 1); m.roughness = wet ? 0.70 : 0.92; }
+  document.querySelectorAll('#times .btn').forEach((b) => b.classList.toggle('on', b.dataset.k === key));
+  if (typeof sound !== 'undefined' && sound.setTimeOfDay) sound.setTimeOfDay(key);
+}
+
+// ---------------------------------------------------------------- 読み込み
+const draco = new DRACOLoader().setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/');
+const gltfLoader = new GLTFLoader().setDRACOLoader(draco);
+const progress = {};
+function setProgress(name, frac) {
+  progress[name] = frac;
+  const w = { stadium: 3, seats: 1.6, collision: 0.2, ivy: 0.8, places: 0.05, seatbin: 0.3 };
+  let s = 0, tot = 0;
+  for (const k in w) { tot += w[k]; s += w[k] * (progress[k] || 0); }
+  $('bar').firstElementChild.style.width = Math.round((s / tot) * 100) + '%';
+}
+function loadGLB(name, url) {
+  return new Promise((res, rej) => gltfLoader.load(url, res, (e) => e.total && setProgress(name, e.loaded / e.total), rej));
+}
+
+let collider = null, bvh = null;
+let ivyHi = null, ivyLo = null;
+let places = null;
+let surface = null;
+const seats = { n: 0, x: null, y: null, z: null, yaw: null, grid: new Map() };
+
+const NIGHT_K = { value: 0 };   // 焼き込んだ夜の光の強さ(昼 0・夕方 0.35・ナイター 1.1)
+function useNightLight(o) {
+  // 夜の光は UV の 1 つ(u = 光の量 ÷ 3、v = 0.5 の目印)に入っている。v が全部 0.5 の UV を探す
+  const g = o.geometry; if (!g) return false;
+  let key = null;
+  for (const k of ['uv1', 'uv2', 'uv3']) {
+    const a = g.getAttribute(k); if (!a) continue;
+    let ok = true; const n = Math.min(a.count, 32);
+    for (let i = 0; i < n; i++) { if (Math.abs(a.getY(Math.floor(i * a.count / n)) - 0.5) > 0.02) { ok = false; break; } }
+    if (ok) { key = k; break; }
+  }
+  if (!key) return false;
+  g.setAttribute('nlight', g.getAttribute(key));
+  const mats = Array.isArray(o.material) ? o.material : [o.material];
+  for (const m of mats) {
+    if (!m || m.userData.nl) continue;
+    m.userData.nl = true;
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uNightK = NIGHT_K;
+      sh.vertexShader = 'attribute vec2 nlight;\nvarying float vNl;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vNl = nlight.x;');
+      sh.fragmentShader = 'uniform float uNightK;\nvarying float vNl;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vNl * 3.0 * uNightK;');
+    };
+    m.customProgramCacheKey = () => 'nl';
+    m.needsUpdate = true;
+  }
+  return true;
+}
+// ドーム R11 のコンコース・裏の場所の材質(名前の終わりが _lm)は、焼いた明るさを色の絵に持っている(dome_r11_field.json の lightmap_note)。
+// 絵を発光にして、元の色は白 × 0.15、発光の強さ 2.0。床(floor・carpet)は焼いた明るさが強く出るので、明るい灰色(0.36)の普通の材質にする
+function lightmapped(root) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const fix = (m) => {
+      if (!m || !/_lm$/.test(m.name || '') || m.userData.lm) return m;
+      if (/floor|carpet/.test(m.name)) { const n = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.36, 0.36, 0.36), roughness: 0.85, name: m.name }); n.userData.lm = true; return n; }
+      m.userData.lm = true;
+      if (m.map) { m.emissiveMap = m.map; m.emissive = new THREE.Color(1, 1, 1); m.emissiveIntensity = 2.0; }
+      m.color = new THREE.Color(1, 1, 1).multiplyScalar(0.15); m.needsUpdate = true;
+      return m;
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material);
+  });
+}
+function prepModel(root, { shadows = true } = {}) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    if (R10) o.userData.nl = useNightLight(o);
+    o.castShadow = shadows; o.receiveShadow = true;
+    // 地面(芝・土・線)は影を落とさない(自分に落ちた影が縞のちらつきになる)
+    { const m0 = Array.isArray(o.material) ? o.material[0] : o.material; if (m0 && /^(turf|turf_stripe|dirt_brick_red|grass|soil_black|chalk|line_white|r3_ground|park_grass|ground_paving|road_asphalt)/.test(m0.name || '')) o.castShadow = false; }
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      if (!m || m.userData.prepped) continue;
+      m.userData.prepped = true;
+      const n = m.name || '';
+      if (n === 'chainlink') { m.transparent = false; m.alphaTest = 0.45; m.side = THREE.DoubleSide; }
+      if (n === 'net') { m.side = THREE.DoubleSide; m.depthWrite = false; m.opacity = 0.06; m.color.setRGB(0.25, 0.27, 0.26); }
+      if (n.startsWith('ivy')) m.side = THREE.DoubleSide;
+      if (n === 'floodlight') { m.emissive = new THREE.Color(0xfff2d8); m.emissiveIntensity = 0; floodMats.push(m); }
+      // ナイターで席・銀傘の下・スタンドが沈まないよう、夜だけ材質を少し自分で光らせる(光源は増やさない。夜用の焼き込みが届くまでのつなぎ)
+      if (!DOME && !o.userData.nl && /^(concrete_stand|roof_under|galvalume|concrete|seat_stadium|bench_green|paint_stone|paint_green_dark|r8_seat_frame|steel_light|painted_wall)$/.test(n) && m.emissive) { m.userData.nightLift = true; nightLiftMats.push(m); }
+      if (n.startsWith('seat') || n === 'bench_green') m.side = THREE.DoubleSide;
+      // 球場の外の地面・高架・建物(航空写真など)は、夜に明るく浮かないよう時間帯で暗くする
+      if (n.startsWith('r3_')) { m.userData.baseColor = m.color.clone(); outsideMats.push(m); }
+      // 杜ノ丘: 球場の外の地面・建物・木・クレーンも、夜は暗くする(白く浮かないように)
+      if (PARK && /^(ground_paving|building_|road_asphalt|park_grass|tree_|site_hoarding|crane_|facade_|window_glass)/.test(n)) { m.userData.baseColor = m.color.clone(); outsideMats.push(m); }
+      // R6 の内野の土(乾いた土。ナイターは水をまいた土にする)
+      if (n === 'soil_black' || (m.map && /r6_soil/i.test(m.map.name || ''))) { m.userData.baseColor = m.color.clone(); soilMats.push(m); }
+    }
+  });
+  gfx.patchModel(root);   // 芝・土の細かさ、金属・座席の材質、テクスチャの斜めの細かさ
+}
+
+function surfaceAt(x, z) {
+  if (!surface) return 's';
+  const bx = Math.round(x) - surface.x0, by = Math.round(-z) - surface.y0;
+  const row = surface.rows[by];
+  if (!row || bx < 0 || bx >= row.length) return 'x';
+  const c = row[bx];
+  if (DOME && c === 't') return 'a';   // ドームの警告帯は人工芝と同じ(甲子園の警告帯は土の値)
+  return c === '.' ? 's' : c;
+}
+
+// 球場: 浜風の球場(R10、models/r10_*。?r9=1 で R9、?r8=1 で R8)と屋根の球場(ドーム R12、models/dome_r12_*。?r11dome=1 で R11、?r10dome=1 で R10、?r9dome=1 で R9)。?stadium=dome で選ぶ(メニューで選ぶと残して読み直す)。?r6=1 で前の R6
+const MDL = PARK ? { dir: 'models/', pre: PARK_PRE, places: `models/${PARK_PRE}places.json` } : params.has('r6') && !DOME ? { dir: 'model/', pre: '', places: 'places.json' } : DOME ? (params.has('r9dome') ? { dir: 'models/', pre: 'dome_r9_', places: 'models/dome_r9_places.json' } : params.has('r10dome') ? { dir: 'models/', pre: 'dome_r10_', places: 'models/dome_r10_places.json' } : params.has('r11dome') ? { dir: 'models/', pre: 'dome_r11_', places: 'models/dome_r11_places.json' } : { dir: 'models/', pre: 'dome_r12_', places: 'models/dome_r12_places.json' }) : (params.has('r8') ? { dir: 'models/', pre: 'r8_', places: 'models/r8_places.json' } : params.has('r9') ? { dir: 'models/', pre: 'r9_', places: 'models/r9_places.json' } : { dir: 'models/', pre: 'r10_', places: 'models/r10_places.json' });
+// 甲子園 R10(?r9=1 で R9、?r8=1 で R8)。stadium・seats だけ夜の光を焼き込んだ r10_nightlight_ を読む
+const R10 = MDL.pre === 'r10_';
+const mp = (n) => R10 && (n === 'stadium.glb' || n === 'seats.glb') ? `models/r10_nightlight_${n}` : ((DOME || PARK) && quality === 'lite' && (n === 'stadium.glb' || n === 'seats.glb') ? `${MDL.dir}${MDL.pre}lite_${n}` : `${MDL.dir}${MDL.pre}${n}`);
+// ドームの決まりの表(屋根の高さの格子など)
+let domeField = null;
+function roofAt(x, z) {
+  const g = domeField && domeField.roof && domeField.roof.inner_membrane_height_grid; if (!g) return null;
+  const c = Math.round((x - g.x0) / g.step), r = Math.round((z - g.z0) / g.step);
+  const row = g.rows[r]; if (!row) return null; const h = row[c]; return h == null ? null : h;
+}
+// コンコース・売店・記者席・屋内の物(グラウンドから見えない)。守備・打席・マウンドでは描かない
+const INDOOR = /^r(?:[89]|10)_(conc|shop|booth|kitchen|duct|stair|pipe|plain_signboard)/;
+let indoorMeshes = [];
+function setIndoor(on) { for (const m of indoorMeshes) m.visible = on; }
+async function loadAll() {
+  $('loadtxt').textContent = 'モデルを読み込んでいます…';
+  const placesP = fetch(MDL.places).then((r) => r.json()).then((j) => { setProgress('places', 1); return j; });
+  const seatP = fetch(mp('seats.bin')).then((r) => r.arrayBuffer()).then((b) => { setProgress('seatbin', 1); return b; });
+  const ivyName = quality !== 'lite' ? 'ivy_hi' : 'ivy_lo';
+  if (DOME || PARK) domeField = await fetch(`models/${MDL.pre}field.json`).then((r) => r.json()).catch(() => null);
+  const [st, col, se, iv, pl, sb] = await Promise.all([
+    loadGLB('stadium', mp('stadium.glb')), loadGLB('collision', mp('collision.glb')), loadGLB('seats', mp('seats.glb')),
+    loadGLB('ivy', mp(`${ivyName}.glb`)), placesP, seatP,
+  ]);
+  places = pl; surface = pl.surface;
+  prepModel(st.scene); scene.add(st.scene);
+  if (scoreboard && !params.has('nosb')) scoreboard.attach(st.scene);   // スコアボードの面を、試合に連動する絵に替える(?nosb=1 で元の絵のまま)
+  indoorMeshes = [];
+  if (DOME) {
+    // ドームのコンコースは別の GLB(歩く時だけ描く)
+    try { const cc = await loadGLB('concourse', mp('concourse.glb')); if (MDL.pre === 'dome_r11_') lightmapped(cc.scene); prepModel(cc.scene);   // 焼き込みの直しは R11 だけ(R12 は書き出したままで正しい)
+    scene.add(cc.scene); cc.scene.traverse((o) => { if (o.isMesh) indoorMeshes.push(o); }); } catch (e) { console.warn('ドームのコンコースを読めませんでした', e); }
+  }
+  st.scene.traverse((o) => { if (o.isMesh) { const ms = Array.isArray(o.material) ? o.material : [o.material]; if (ms.some((m) => INDOOR.test(m.name || ''))) indoorMeshes.push(o); } });
+  prepModel(se.scene, { shadows: false }); scene.add(se.scene);
+  prepModel(iv.scene, { shadows: false }); scene.add(iv.scene);
+  if (ivyName === 'ivy_hi') ivyHi = iv.scene; else ivyLo = iv.scene;
+
+  // 当たり判定: 1 つのジオメトリにまとめて BVH
+  const geos = [];
+  col.scene.updateMatrixWorld(true);
+  col.scene.traverse((o) => {
+    if (o.isMesh) {
+      const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
+      for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
+      geos.push(g);
+    }
+  });
+  const merged = geos.length > 1 ? mergeGeometries(geos, false) : geos[0];
+  merged.boundsTree = new MeshBVH(merged, { maxLeafTris: 10 });
+  bvh = merged.boundsTree;
+  collider = new THREE.Mesh(merged, new THREE.MeshBasicMaterial({ wireframe: true, color: 0xff00ff }));
+  collider.visible = false;
+  scene.add(collider);
+
+  // 席(位置と向き)と、近くの席を引く格子(2m)
+  const a = new Int16Array(sb);
+  seats.n = a.length / 4;
+  seats.x = new Float32Array(seats.n); seats.y = new Float32Array(seats.n); seats.z = new Float32Array(seats.n); seats.yaw = new Float32Array(seats.n);
+  for (let i = 0; i < seats.n; i++) {
+    seats.x[i] = a[i * 4] / 100; seats.y[i] = a[i * 4 + 1] / 100; seats.z[i] = a[i * 4 + 2] / 100; seats.yaw[i] = a[i * 4 + 3] / 10000;
+    const k = cellKey(seats.x[i], seats.z[i]);
+    let c = seats.grid.get(k); if (!c) seats.grid.set(k, c = []); c.push(i);
+  }
+  buildCrowd();
+
+  // ナイター照明(照明塔 4 基・銀傘 2 列)。影は付けない
+  // 照明は実際の光源を 4 つまでにする(光源が多いとシェーダーのユニフォームが Windows の Chrome の上限 1024 を超えて、何も映らなくなる)。
+  // 照明塔(R8 のコンコース・街灯の灯りは光源にしない)を向きで 4 つの組にまとめ、組ごとに 1 つのスポットにする
+  const towers = places.lights.filter((L) => !/^R[89]_/.test(L.name) && !L.name.startsWith('ROOF'));
+  const groups = [[], [], [], []];
+  for (const L of towers) { const a = Math.atan2(L.pos[0], L.pos[2]); groups[Math.min(3, Math.floor(((a + Math.PI) / (2 * Math.PI)) * 4))].push(L); }
+  for (const G of groups) {
+    if (!G.length) continue;
+    const avg = (f) => [0, 1, 2].map((i) => G.reduce((t, L) => t + f(L)[i], 0) / G.length);
+    const pos = avg((L) => L.pos), dir = avg((L) => L.dir), col = avg((L) => L.color);
+    const s = new THREE.SpotLight(new THREE.Color(...col), 0, 0, DOME ? 0.9 : 0.62, 0.65, 0);
+    s.userData.base = (DOME ? 0.42 : 3.6) * Math.min(3, Math.sqrt(G.length));
+    s.position.set(...pos);
+    s.target.position.set(pos[0] + dir[0] * 90, pos[1] + dir[1] * 90, pos[2] + dir[2] * 90);
+    scene.add(s, s.target);
+    nightLights.push(s);
+  }
+  // 照明塔の灯りのにじみ(遠くから見て点いているのが分かるように)
+  {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,248,230,1)'); gr.addColorStop(0.25, 'rgba(255,236,200,0.55)'); gr.addColorStop(1, 'rgba(255,230,190,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const pos = [];
+    for (const L of places.lights) if (!L.name.startsWith('ROOF') && !/^R[89]_/.test(L.name)) pos.push(L.pos[0], L.pos[1] + 1.5, L.pos[2]);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    glowSprites = new THREE.Points(geo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), size: 34, sizeAttenuation: true,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    glowSprites.visible = false;
+    if (!DOME) scene.add(glowSprites);
+  }
+  if (false) for (const x of [-38, 0, 38]) {   // 正面の外壁を照らす街の灯り(光源を増やすとシェーダーの上限を超えるので使わない)
+    const s = new THREE.SpotLight(0xffd7a8, 0, 0, 0.55, 0.8, 0);
+    s.userData.base = 0.9;
+    s.position.set(x, 9, 118); s.target.position.set(x * 0.8, 7, 68);
+    scene.add(s, s.target);
+    nightLights.push(s);
+  }
+  buildFence();
+  setQuality(quality, true);
+  setTime(timeKey);
+  defense = new Defense(ctx);
+  play = new Play(ctx);
+  buildMe();
+  setAthleteLod(QUALS[quality].lod);
+  await loadAthletes();
+  $('loadtxt').textContent = '準備ができました';
+  $('start').disabled = false;
+  document.body.classList.add('ready');
+  window.__app.ready = true;
+}
+
+async function loadIvy(which) {
+  const g = await loadGLB('ivy', mp(`${which}.glb`));
+  prepModel(g.scene, { shadows: false });
+  scene.add(g.scene);
+  if (which === 'ivy_hi') ivyHi = g.scene; else ivyLo = g.scene;
+  setQuality(quality);
+}
+
+function setQuality(q, first) {
+  if (!QUALS[q]) q = 'std';
+  quality = q;
+  if (!first && !params.has('q')) store('r4walk.q2', q);
+  const std = q !== 'lite';
+  gfx.setQuality(q);   // 画面の細かさ・影・後処理・地面の細かさ
+  gfx.setTime(TIMES[timeKey], timeKey);
+  setAthleteDetail(null, std ? 1 : 0);
+  setAthleteLod(QUALS[q].lod);
+  scene.traverse((o) => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach((m) => (m.needsUpdate = true)); } });
+  if (std) {
+    if (ivyHi) { ivyHi.visible = true; if (ivyLo) ivyLo.visible = false; } else if (!window.__app.ivyHiPromise) window.__app.ivyHiPromise = loadIvy('ivy_hi');
+  } else {
+    if (ivyLo) { ivyLo.visible = true; if (ivyHi) ivyHi.visible = false; } else if (!window.__app.ivyLoPromise) window.__app.ivyLoPromise = loadIvy('ivy_lo');
+  }
+  if (crowd) setCrowd(crowdOn);
+  document.querySelectorAll('#quals .btn').forEach((b) => b.classList.toggle('on', b.dataset.k === q));
+}
+
+// ---------------------------------------------------------------- 観客(js/crowd.js。近くは人の形・遠くは板。引き継ぎは docs/観客の引き継ぎ.md)
+let crowd = null, crowdOn = !params.has('nocrowd');
+function cellKey(x, z) { return (Math.floor(x / 2) + 1000) * 4000 + (Math.floor(z / 2) + 1000); }
+function buildCrowd() {
+  crowd = new Crowd({ THREE, scene, seats, sound, stadium: STADIUM, getQuality: () => QUALS[quality].crowd, getTime: () => timeKey,
+    getHide: () => ((player.pos.y > 0.8 || mode === 'sit') ? [player.pos.x, player.pos.y - 0.4, player.pos.z, mode === 'sit' ? 0.9 : 1.4] : null) });
+  setCrowd(crowdOn);
+}
+function setCrowd(on) {
+  crowdOn = on;
+  if (!crowd) return;
+  crowd.setVisible(on);
+  $('crowdBtn') && $('crowdBtn').classList.toggle('on', on);
+  if (sound.ready) sound.ambience(on && soundOn, on ? 0.9 : 0);
+}
+function updateCrowdNear() { /* 自分のまわりの人を消すのは crowd.js の中(getHide)で毎フレーム行う */ }
+
+// ---------------------------------------------------------------- フェンスまでの距離(打球の本塁打の判定に使う)
+const fenceTable = [];
+function buildFence() {
+  const ray = new THREE.Ray();
+  for (let a = -50; a <= 50; a++) {
+    const r = a * Math.PI / 180;
+    ray.origin.set(0, 1.0, 0); ray.direction.set(Math.sin(r), 0, -Math.cos(r));
+    const h = bvh.raycastFirst(ray, THREE.DoubleSide, 1, 200);
+    fenceTable.push(h ? h.distance : 120);
+  }
+}
+function fenceDist(aDeg) {
+  const i = Math.max(0, Math.min(100, Math.round(aDeg + 50)));
+  return fenceTable[i] || 120;
+}
+
+// ---------------------------------------------------------------- 歩く(カプセルの当たり判定)
+const P = { radius: 0.32, height: 1.72, eye: 1.6, walk: 4.3, run: 9.0, jump: 5.4, gravity: -22, stepMax: 0.8 };
+const player = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), onGround: false, yaw: 0, pitch: 0, lastSafe: new THREE.Vector3(), airTime: 0, speedNow: 0 };
+const input = { f: 0, r: 0, run: false, jump: false };
+const keys = new Set();
+const _seg = new THREE.Line3(), _box = new THREE.Box3(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _ray = new THREE.Ray(), _mv = new THREE.Vector3();
+const DOWN = new THREE.Vector3(0, -1, 0);
+const GROUND_PROBES = [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]];
+
+function groundAt(x, z, fromY, maxDist = 80) {
+  _ray.origin.set(x, fromY, z); _ray.direction.copy(DOWN);
+  const hit = bvh.raycastFirst(_ray, THREE.DoubleSide, 0, maxDist);
+  return hit ? hit.point.y : null;
+}
+function resolveCapsule() {
+  const r = P.radius;
+  _seg.start.set(player.pos.x, player.pos.y + r, player.pos.z);
+  _seg.end.set(player.pos.x, player.pos.y + P.height - r, player.pos.z);
+  _box.makeEmpty(); _box.expandByPoint(_seg.start); _box.expandByPoint(_seg.end);
+  _box.min.addScalar(-r); _box.max.addScalar(r);
+  const before = _v1.copy(_seg.start);
+  bvh.shapecast({
+    intersectsBounds: (b) => b.intersectsBox(_box),
+    intersectsTriangle: (tri) => {
+      const tp = _v2, cp = _mv;
+      const d = tri.closestPointToSegment(_seg, tp, cp);
+      if (d < r) {
+        const depth = r - d;
+        const dir = cp.sub(tp).normalize();
+        _seg.start.addScaledVector(dir, depth); _seg.end.addScaledVector(dir, depth);
+      }
+    },
+  });
+  return before.subVectors(_seg.start, before);
+}
+function physicsStep(dt, frozen) {
+  if (!bvh) return;
+  // 移動の向きは、いまのカメラの向きが基準(一人称・後ろからは自分の向き、中継などの視点はカメラの横の向き)
+  const myaw = moveYaw();
+  const fx = -Math.sin(myaw), fz = -Math.cos(myaw);
+  const rx = Math.cos(myaw), rz = -Math.sin(myaw);
+  let mx = frozen ? 0 : fx * input.f + rx * input.r, mz = frozen ? 0 : fz * input.f + rz * input.r;
+  const ml = Math.hypot(mx, mz);
+  if (ml > 1) { mx /= ml; mz /= ml; }
+  let speed = input.run ? P.run : P.walk;
+  if (mode === 'defense' && defense) {
+    // 守備: 大きく倒すと全力(本物の野手の全力 約 7〜8 m/s、易しいは少し速く)、少しだと歩き。止まる時はすぐ止まる(慣性なし)
+    const full = defense.fullSpeed();
+    const k = Math.min(1, ml);
+    speed = IS_TOUCH || stick.active ? (k < 0.4 ? 3.2 * k / 0.4 : 3.2 + (full - 3.2) * Math.min(1, (k - 0.4) / 0.45)) / Math.max(k, 1e-6)
+      : full;
+  }
+  const moving = ml > 0.01;
+  if (moving && player.onGround) {
+    const nx = mx / Math.max(ml, 1e-6), nz = mz / Math.max(ml, 1e-6);
+    const ax = player.pos.x + nx * (P.radius + 0.12), az = player.pos.z + nz * (P.radius + 0.12);
+    const h = groundAt(ax, az, player.pos.y + P.stepMax + 0.05, P.stepMax + 0.3);
+    if (h !== null && h > player.pos.y + 0.02 && h <= player.pos.y + P.stepMax) {
+      _ray.origin.set(ax, h + 0.05, az); _ray.direction.set(0, 1, 0);
+      if (!bvh.raycastFirst(_ray, THREE.DoubleSide, 0, P.height)) player.pos.y = h + 0.005;
+    }
+  }
+  player.airTime = player.onGround ? 0 : player.airTime + dt;
+  if (input.jump && !frozen && (player.onGround || player.airTime < 0.15) && player.vel.y <= 0.01) {
+    player.vel.y = P.jump; player.onGround = false; player.airTime = 1;
+  } else if (player.onGround) player.vel.y = 0;
+  else player.vel.y = Math.max(player.vel.y + P.gravity * dt, -45);
+  input.jump = false;
+  const ox = player.pos.x, oz = player.pos.z;
+  player.pos.x += mx * speed * dt; player.pos.z += mz * speed * dt; player.pos.y += player.vel.y * dt;
+  player.mv = { x: mx * speed, z: mz * speed };
+  const push = resolveCapsule();
+  player.pos.add(push);
+  player.speedNow = Math.hypot(player.pos.x - ox, player.pos.z - oz) / dt;
+  const pushedUp = push.y > Math.abs(player.vel.y * dt) * 0.25 && push.y > 0;
+  let g = null;
+  for (const [ox2, oz2] of GROUND_PROBES) {
+    const h = groundAt(player.pos.x + ox2, player.pos.z + oz2, player.pos.y + 0.3, 0.42);
+    if (h !== null && (g === null || h > g)) g = h;
+  }
+  const wasGround = player.onGround;
+  player.onGround = pushedUp || (g !== null && player.vel.y <= 0.01);
+  if (player.onGround && g !== null && player.vel.y <= 0.01) {
+    if (player.pos.y - g < 0.4) player.pos.y = Math.max(g, player.pos.y - (wasGround ? 0.4 : 0.05));
+    player.vel.y = 0;
+  } else if (push.y < -0.001 && player.vel.y > 0) player.vel.y = 0;
+  player.pos.x = THREE.MathUtils.clamp(player.pos.x, -400, 400);
+  player.pos.z = THREE.MathUtils.clamp(player.pos.z, -460, 360);
+  if (player.pos.y < -15) { player.pos.copy(player.lastSafe); player.vel.set(0, 0, 0); toast('落ちたので戻しました'); }
+  if (player.onGround) player.lastSafe.copy(player.pos);
+}
+function simulate(seconds, frozen = false) {
+  const sub = 1 / 120;
+  let t = seconds;
+  while (t > 1e-6) { const d = Math.min(sub, t); physicsStep(d, frozen); t -= d; }
+}
+
+// ---------------------------------------------------------------- ワープ先と出入口
+// 位置は three の座標(x, z)。look は見る点(x, z, y)
+const WARPS = [
+  { k: 'home', label: '本塁', at: [0, 3.2], look: [0, -60, 1.5] },
+  { k: 'mound', label: 'マウンド', at: [0, -19.4], look: [0, 0, 1.0] },
+  { k: 'bench', label: '一塁ベンチ前', at: [21.5, -5.5], look: [-10, -40, 1.5] },
+  { k: 'infield', label: '内野席', at: [-14, 30], look: [0, -45, -2] },
+  { k: 'alps', label: 'アルプス席', at: [80, -60], look: [0, -25, 0] },
+  { k: 'outfield', label: '外野席', at: [-30, -131], look: [0, 0, 0] },
+  { k: 'board', label: 'スコアボード前', at: [0, -110], look: [0, -133, 19] },
+  { k: 'front', label: '正面の外(ツタの外壁)', at: [-8, 82], look: [-6, 68, 8], fromY: 10 },
+  { k: 'concourse', label: 'コンコース', at: [0, 60], look: [30, 58, 1.6], fromY: 2 },
+  { k: 'concourse3', label: '3階コンコース', at: [0, 60], look: [30, 58, 6.2], fromY: 5.5 },
+  { k: 'gate', label: '外の門', at: [-4, 76], look: [-4, 60, 4], fromY: 3 },
+  { k: 'bullpen', label: 'ブルペン', at: [-90, -30], look: [-92, -41, 0.8], fromY: 2 },
+];
+if (PARK) {
+  WARPS.length = 0;   // R1 はグラウンドの中だけ
+  WARPS.push({ k: 'home', label: '本塁', at: [0, 2.6], look: [0, -60, 1.5], fromY: 3 }, { k: 'mound', label: 'マウンド', at: [0, -19.6], look: [0, 0, 1.2], fromY: 3 }, { k: 'outfield', label: '外野', at: [0, -100], look: [0, 0, 1.5], fromY: 3 });
+}
+if (DOME) {
+  WARPS.length = 0;
+  WARPS.push(
+    { k: 'home', label: '本塁', at: [0, 2.6], look: [0, -60, 1.5], fromY: 3 },
+    { k: 'mound', label: 'マウンド', at: [0, -19.6], look: [0, 0, 1.2], fromY: 3 },
+    { k: 'bench', label: 'ダグアウト(三塁側)', at: [-21, 3.2], look: [0, -28, 0.8], fromY: 1.0 },
+    { k: 'infield', label: '1階内野席', at: [36, 28.4], look: [0, -30, 0], fromY: 16 },
+    { k: 'upper', label: '2階席の一番上', at: [0, 66], look: [0, -40, 0], fromY: 42 },
+    { k: 'outfield', label: '外野席', at: [60.6, -98], look: [0, -20, 0], fromY: 13 },
+    { k: 'front', label: '外の正面', at: [0, 100], look: [0, 30, 26], fromY: 14 },
+    // 以下はドームを歩く(Downloads\ドーム_歩く_2026-11-17、R11)の行き先と同じ座標・向き
+    { k: 'gate', label: 'ゲートの中', at: [0, 67], look: [-25, 55, 11.8], fromY: 12 },
+    { k: 'concourse', label: '1階コンコース', at: [4.3, 62.9], look: [-12, 63.6, 11.8], fromY: 12 },
+    { k: 'concourse3', label: '4階コンコース', at: [-69.5, 15.5], look: [-80, 4.5, 28.5], fromY: 28.5 },
+    { k: 'bullpen', label: 'ブルペン(一塁側)', at: [58, -90.5], look: [66, -82, 1.0], fromY: 3 },
+    { k: 'corridor', label: '選手の通路', at: [0, 32.4], look: [15, 31.5, 1.5], fromY: 1.5 },
+    { k: 'locker', label: 'ロッカー(一塁側)', at: [40, 12.2], look: [44, 16, 1.4], fromY: 1.5 },
+    { k: 'interview', label: 'インタビューの部屋', at: [5, 36], look: [5, 41, 1.4], fromY: 1.5 },
+  );
+}
+function placeAt(x, z, lookX, lookZ, lookY, fromY = 60) {
+  const y = groundAt(x, z, fromY, 120) ?? 0;
+  player.pos.set(x, y + 0.02, z);
+  player.vel.set(0, 0, 0); player.onGround = true; player.lastSafe.copy(player.pos);
+  const dx = lookX - x, dz = lookZ - z, dy = lookY - (y + P.eye);
+  player.yaw = Math.atan2(-dx, -dz);
+  player.pitch = Math.atan2(dy, Math.hypot(dx, dz));
+}
+function warp(i, quiet) {
+  const w = WARPS[i];
+  if (!w || !bvh) return;
+  leaveMode();
+  placeAt(w.at[0], w.at[1], w.look[0], w.look[1], w.look[2], w.fromY || 60);
+  if (!quiet) toast(w.label);
+}
+// 出入口: 外 ⇔ 中(この球場のモデルには外から席へ上がる階段の中身が無いので、門をくぐると中へ移る)
+// 位置は places の自動調べ(tools/probe.py)で決めた。from に近づいて E で to へ
+const DOORS = [
+  { at: [-4, 76], to: [-10, 62.5], label: '中へ入る(内野席の上へ)', look: [0, -45, -2] },
+  { at: [-10, 63.5], to: [-4, 78], label: '外へ出る(正面の門へ)', look: [-4, 60, 4], y: 'high', fromY: 10 },
+  { at: [116, -66], to: [80, -60], label: '中へ入る(アルプス席へ)', look: [0, -25, 0], fromY: 10 },
+  { at: [103, -66], to: [116, -64], label: '外へ出る(アルプスの外へ)', look: [160, -64, 1.6], y: 'high', fromY: 10 },
+  { at: [-28, -151], to: [-28, -162], label: '外へ出る(外野の外へ)', look: [-28, -220, 1.6], y: 'high', fromY: 10 },
+  { at: [-28, -162], to: [-30, -131], label: '中へ入る(外野席へ)', look: [0, 0, 0] },
+  { at: [26, -1.2], to: [33, 14], label: 'ベンチ裏から内野席へ', look: [0, -40, 1.5] },
+  { at: [31, 13.0], to: [21.5, -5.5], label: 'グラウンドへ降りる', look: [-10, -40, 1.5], y: 'high' },
+];
+if (DOME || PARK) DOORS.length = 0;   // 甲子園の出入口の位置はドームでは使わない
+window.__DOORS = DOORS;
+
+// ---------------------------------------------------------------- 座る
+let mode = 'walk';    // walk | sit | defense | bat | pitch
+let seatIdx = -1;
+const SEAT_EYE = 0.82;
+function nearestSeat(maxD = 1.1) {
+  let best = -1, bd = maxD;
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+    const c = seats.grid.get(cellKey(player.pos.x + dx * 2, player.pos.z + dz * 2));
+    if (!c) continue;
+    for (const i of c) {
+      const dy = seats.y[i] - player.pos.y;
+      if (dy < -0.2 || dy > 1.1) continue;
+      const d = Math.hypot(seats.x[i] - player.pos.x, seats.z[i] - player.pos.z);
+      if (d < bd) { bd = d; best = i; }
+    }
+  }
+  return best;
+}
+function sit(i) {
+  seatIdx = i; mode = 'sit';
+  player.vel.set(0, 0, 0);
+  player.yaw = seats.yaw[i]; player.pitch = -0.1;
+  sound.play('tick', { gain: 0.15, rate: 0.7 });
+  toast('座りました', 'E(緑のボタン)で立つ');
+}
+function standUp() {
+  if (mode !== 'sit') return;
+  const i = seatIdx;
+  mode = 'walk'; seatIdx = -1;
+  // 席の前(グラウンド側)の段に立つ
+  const yaw = seats.yaw[i];
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  for (const d of [0.38, 0.55, 0.2, 0.75]) {
+    const x = seats.x[i] + fx * d, z = seats.z[i] + fz * d;
+    const g = groundAt(x, z, seats.y[i] + 0.2, 1.5);
+    if (g !== null) { player.pos.set(x, g + 0.01, z); break; }
+  }
+  player.vel.set(0, 0, 0); player.onGround = true; player.lastSafe.copy(player.pos);
+}
+
+// ---------------------------------------------------------------- グラウンド: ベースを踏む・ダイヤモンド一周
+const BASES = [
+  { k: 'home', label: '本塁', p: new THREE.Vector3(0, 0, -0.22) },
+  { k: 'first', label: '一塁', p: new THREE.Vector3(19.07, 0, -19.4) },
+  { k: 'second', label: '二塁', p: new THREE.Vector3(0, 0, -38.8) },
+  { k: 'third', label: '三塁', p: new THREE.Vector3(-19.07, 0, -19.4) },
+];
+const lap = { state: 'idle', t0: 0, next: 1, onBase: -1, best: load('r4walk.lapBest', null), last: null };
+let simTime = 0;
+function updateBases() {
+  if (mode !== 'walk' || player.pos.y > 0.6) { lap.onBase = -1; return; }
+  let on = -1;
+  for (let i = 0; i < 4; i++) {
+    const b = BASES[i].p;
+    if (Math.hypot(player.pos.x - b.x, player.pos.z - b.z) < (i === 0 ? 0.45 : 0.42)) on = i;
+  }
+  if (on !== lap.onBase && on >= 0) {
+    sound.play('tick', { gain: 0.35, rate: 1.0 + on * 0.05 });
+    if (on === 0 && lap.state === 'run' && lap.next === 4) {
+      const t = simTime - lap.t0;
+      lap.state = 'idle'; lap.last = t;
+      if (!lap.best || t < lap.best) { lap.best = t; store('r4walk.lapBest', t); toast(`一周 ${t.toFixed(2)} 秒`, '自己ベスト'); }
+      else toast(`一周 ${t.toFixed(2)} 秒`, `ベスト ${lap.best.toFixed(2)} 秒`);
+      sound.crowd('cheer', 0.4);
+    } else if (on === 0) {
+      lap.state = 'ready'; lap.next = 1;
+    } else if (lap.state === 'run' && on === lap.next) {
+      lap.next++;
+      toast(BASES[on].label, `${(simTime - lap.t0).toFixed(2)} 秒`);
+    } else if (lap.state === 'run' && on !== lap.next) {
+      toast(`${BASES[on].label}(順番がちがいます)`);
+    }
+  }
+  if (on === -1 && lap.onBase === 0 && lap.state === 'ready') { lap.state = 'run'; lap.t0 = simTime; lap.next = 1; }
+  if (lap.state === 'run' && simTime - lap.t0 > 90) lap.state = 'idle';
+  lap.onBase = on;
+}
+
+// ---------------------------------------------------------------- そのとき E でできること
+function currentAction() {
+  if (mode === 'sit') return { label: '立つ', run: standUp };
+  if (mode !== 'walk') return null;
+  const px = player.pos.x, pz = player.pos.z, py = player.pos.y;
+  for (const d of DOORS) {
+    if (Math.hypot(px - d.at[0], pz - d.at[1]) < 2.4 && (d.y !== 'high' ? py < 3 : true)) {
+      return { label: d.label, run: () => { placeAt(d.to[0], d.to[1], d.look[0], d.look[1], d.look[2], d.fromY || 60); toast(d.label.replace(/(.*)\((.*)\)/, '$2') || d.label); } };
+    }
+  }
+  if (py < 0.6 && Math.hypot(px - 0, pz - 0) < 2.6 && pz > -2) return { label: '打席に立つ', run: () => play.enterBat() };
+  if (py < 0.8 && Math.hypot(px, pz + 18.4) < 2.6) return { label: 'マウンドに立つ', run: () => play.enterMound() };
+  const s = nearestSeat();
+  if (s >= 0) return { label: '座る', run: () => sit(s) };
+  return null;
+}
+let curAction = null;
+function doAction() { if (curAction) curAction.run(); }
+
+function leaveMode() {
+  if (mode === 'sit') standUp();
+  if (mode === 'bat' || mode === 'pitch') play.exit(true);
+  if (mode === 'defense') defense.stop(true);
+  mode = 'walk';
+}
+
+// ---------------------------------------------------------------- 視点(カメラ)
+// 1p 自分の目 / 3p 後ろから(肩越し) / tv テレビ中継 / backnet バックネット裏 / top 上から
+const VIEWS = ['1p', '3p', 'tv', 'backnet', 'top'];
+const VIEW_LABEL = { '1p': '自分の目', '3p': '後ろから', tv: 'テレビ中継', backnet: 'バックネット裏', top: '上から' };
+const FIXED = new Set(['tv', 'backnet', 'top']);
+let view = load('r4walk.view2', '1p');   // 初めは自分の目。11/18 に保存の名前を替えて、前に残った「後ろから」を一度捨てた(その後に選んだ物は覚える)
+if (!['1p', '3p'].includes(view)) view = '3p';   // 前に残したテレビ中継などは後ろからに戻す
+const fixedOff = { yaw: 0, pitch: 0 };
+const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 70, init: false, blend: 0 };
+function activeView() {
+  if (mode === 'bat' || mode === 'pitch' || mode === 'sit') return '1p';
+  if (mode === 'walk' && FIXED.has(view)) return '3p';
+  return view;
+}
+function setView(v, quiet) {
+  if (!VIEWS.includes(v)) return;
+  view = v; store('r4walk.view2', v);
+  fixedOff.yaw = fixedOff.pitch = 0;
+  cam.blend = 0.45;
+  if (!quiet) toast(VIEW_LABEL[activeView()], '', { ms: 900 });
+  if (ui) ui.refresh();
+}
+function cycleView() {
+  const list = ['1p', '3p'];   // 切り替えは自分の目と後ろからだけ(テレビ中継などはゲームが中で使う時だけ)
+  const i = list.indexOf(activeView());
+  setView(list[(i + 1) % list.length]);
+}
+function moveYaw() {
+  if (FIXED.has(activeView())) { const d = camera.getWorldDirection(_v1); return Math.atan2(-d.x, -d.z); }
+  return player.yaw;
+}
+// 球場の中のカメラ: 見る点からカメラへ線を引き、壁・スタンドに当たったら手前に寄せる
+function clearCam(look, want) {
+  _ray.origin.copy(look); _v2.subVectors(want, look);
+  const d = _v2.length(); if (d < 1e-3) return want;
+  _ray.direction.copy(_v2).divideScalar(d);
+  const h = bvh ? bvh.raycastFirst(_ray, THREE.DoubleSide, 0, d) : null;
+  if (h) return look.clone().addScaledVector(_ray.direction, Math.max(0.6, h.distance - 0.35));
+  return want;
+}
+function desiredCam(v, out) {
+  const me = player.pos;
+  const dball = defense && defense.active ? defense.ballWorld() : null;
+  if (v === '3p') {
+    const pitch = THREE.MathUtils.clamp(player.pitch, -0.75, 0.55);
+    const fwd = new THREE.Vector3(-Math.sin(player.yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(player.yaw) * Math.cos(pitch));
+    const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+    const act = mode === 'defense' && defense ? defense.meAct : null;
+    const dv = act && act.kind === 'dive' ? Math.sin(Math.min(1, act.t / act.dur) * Math.PI) : 0;
+    const target = new THREE.Vector3(me.x, me.y + 1.45 - 0.55 * dv + Math.sin((act ? act.t : 0) * 38) * 0.025 * dv, me.z).addScaledVector(right, 0.42);
+    // 縦持ちは横の見える幅が狭いので、少し引いて高く・広く
+    const tall = camera.aspect < 1;
+    const want = target.clone().addScaledVector(fwd, tall ? -4.6 : -3.7).add(new THREE.Vector3(0, tall ? 1.1 : 0.55, 0));
+    // 上を見上げても、カメラは地面に潜らない(足もとより 1.2 m 上に保つ)
+    want.y = Math.max(want.y, me.y + 1.2);
+    out.pos.copy(clearCam(target, want));
+    // 後ろがフェンスや壁でふさがれている時は、カメラを上へ持ち上げて見下ろす(選手に寄りすぎない)
+    if (out.pos.distanceTo(target) < 2.2) {
+      const fh = new THREE.Vector3(fwd.x, 0, fwd.z).normalize();
+      // 壁に沿って横から見る(フェンス際の跳び上がりが見える)。だめなら斜め上から
+      const rh = new THREE.Vector3(-fh.z, 0, fh.x);
+      for (const cand of [target.clone().addScaledVector(rh, 2.6).addScaledVector(fh, 1.2).add(new THREE.Vector3(0, 0.6, 0)), target.clone().addScaledVector(rh, -2.6).addScaledVector(fh, 1.2).add(new THREE.Vector3(0, 0.6, 0)),
+        target.clone().addScaledVector(fh, -0.8).add(new THREE.Vector3(0, 3.0, 0))]) {
+        const c = clearCam(target, cand);
+        if (c.distanceTo(target) > Math.max(1.8, out.pos.distanceTo(target))) {
+          out.pos.copy(c);
+          out.look.copy(target).add(new THREE.Vector3(0, 0.5, 0)).addScaledVector(fh, 0.4);
+          out.fov = camera.aspect < 1 ? 80 : 68;
+          return;
+        }
+      }
+    }
+    out.look.copy(target).addScaledVector(fwd, 6);
+    out.fov = tall ? 80 : 68;
+    return;
+  }
+  const off = (p, k = 1) => { // 指でなぞった分だけ、カメラを見る点のまわりに回す
+    const d = p.clone().sub(out.look); const r = Math.hypot(d.x, d.z);
+    const a = Math.atan2(d.x, d.z) + fixedOff.yaw * k;
+    return new THREE.Vector3(out.look.x + Math.sin(a) * r, p.y + fixedOff.pitch * 25 * k, out.look.z + Math.cos(a) * r);
+  };
+  if (v === 'tv') {
+    const pre = defense && defense.active && (!defense.play || defense.play.phase === 'pre') && !dball;
+    if (pre) {
+      // いつもの中継の画面: センターの後ろの高い所から、投手越しに本塁
+      out.look.set(0, 1.3, -4); out.pos.copy(off(new THREE.Vector3(-3.5, 17, -124))); out.fov = 13;
+    } else {
+      // 打球が飛んだら、本塁の後ろの高い所から打球と自分を追う
+      const a = dball || me, b = me;
+      out.look.set((a.x + b.x) / 2, Math.min(4, (a.y + b.y) / 2 + 0.8), (a.z + b.z) / 2);
+      out.pos.copy(off(new THREE.Vector3(out.look.x * 0.15, 13, 9)));   // 本塁の後ろ、ネットの手前の高い所(屋根の下に入らない)
+      const spread = Math.hypot(a.x - b.x, a.z - b.z) + 14;
+      out.fov = THREE.MathUtils.clamp(2 * Math.atan(spread / 2 / out.pos.distanceTo(out.look)) * 180 / Math.PI * 1.25, 14, 55);
+    }
+  } else if (v === 'backnet') {
+    out.look.set(me.x * 0.35, 0, -46 + (me.z + 46) * 0.35);
+    out.pos.copy(off(new THREE.Vector3(0, 21, 36))); out.fov = camera.aspect < 1 ? 72 : 52;
+  } else {
+    // 上から: 内野と外野の手前が全部入る高さ。自分の方へ少し寄せる
+    out.look.set(me.x * 0.3, 0, -38 + (me.z + 38) * 0.3);
+    out.pos.copy(off(new THREE.Vector3(out.look.x * 0.5, 58, out.look.z + 36))); out.fov = camera.aspect < 1 ? 78 : 58;
+  }
+  out.pos.copy(clearCam(out.look, out.pos));
+}
+const _want = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 70 };
+function placeCamera(dt = 1 / 60) {
+  if (camOverride) { cam.init = false; return; }
+  const v = activeView();
+  if (mode === 'sit') {
+    const i = seatIdx;
+    camera.position.set(seats.x[i], seats.y[i] + SEAT_EYE, seats.z[i]);
+    camera.position.x += Math.sin(seats.yaw[i]) * 0.06; camera.position.z += Math.cos(seats.yaw[i]) * 0.06;
+    camera.rotation.set(player.pitch, player.yaw, 0);
+    setFov(70); cam.init = false;
+    return;
+  }
+  if (v === '1p') {
+    camera.position.set(player.pos.x, player.pos.y + P.eye, player.pos.z);
+    camera.rotation.set(player.pitch, player.yaw, 0);
+    setFov(70);
+    if (cam.blend > 0) blendFrom(dt);
+    else { cam.pos.copy(camera.position); cam.look.copy(camera.position).add(camera.getWorldDirection(_v1)); cam.fov = 70; cam.init = true; }
+    return;
+  }
+  desiredCam(v, _want);
+  if (!cam.init) { cam.pos.copy(_want.pos); cam.look.copy(_want.look); cam.fov = _want.fov; cam.init = true; }
+  // 中継などの視点はなめらかに追う。後ろからはそのまま付いていく(切り替えの直後だけなめらかに)
+  const k = v === '3p' && cam.blend <= 0 ? 1 : 1 - Math.exp(-(cam.blend > 0 ? 7 : 4.5) * dt);
+  cam.pos.lerp(_want.pos, k); cam.look.lerp(_want.look, k); cam.fov += (_want.fov - cam.fov) * k;
+  if (cam.blend > 0) cam.blend -= dt;
+  camera.position.copy(cam.pos); camera.lookAt(cam.look);
+  setFov(cam.fov);
+}
+function blendFrom(dt) {
+  // 一人称へ切り替えた直後: 前のカメラから目の位置へ寄せる
+  const k = 1 - Math.exp(-8 * dt);
+  cam.pos.lerp(camera.position, k);
+  const tgt = camera.position.clone().add(camera.getWorldDirection(_v1));
+  cam.look.lerp(tgt, k);
+  cam.blend -= dt;
+  camera.position.copy(cam.pos); camera.lookAt(cam.look);
+}
+function setFov(f) { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } }
+
+// ---------------------------------------------------------------- 自分の選手の姿(一人称以外で見える)
+let me = null, meYaw = 0, meNum = null;
+const POS_NUM = { P: 1, C: 2, '1B': 3, '2B': 4, '3B': 5, SS: 6, LF: 7, CF: 8, RF: 9 };
+function buildMe() {
+  me = new Person({ ...KIT.home, cap: 0xff7a1a }, { numColor: 0xff7a1a });   // 帽子の色だけ変えて、自分と分かるように
+  scene.add(me.root);
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  meNum = { canvas: c, tex: new THREE.CanvasTexture(c), shown: null };
+  meNum.tex.colorSpace = THREE.SRGBColorSpace;
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), new THREE.MeshBasicMaterial({ map: meNum.tex, transparent: true }));
+  plate.position.set(0, 0.33, 0.152); me.spine.add(plate);
+  me.root.visible = false;
+}
+function setBackNumber(n) {
+  if (me && me.setNumber) me.setNumber(n ? String(n) : '');
+  if (!meNum || meNum.shown === n) return;
+  const g = meNum.canvas.getContext('2d'); g.clearRect(0, 0, 128, 128);
+  if (n) { g.font = '900 104px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1f3557'; g.fillText(String(n), 64, 70); }
+  meNum.tex.needsUpdate = true; meNum.shown = n;
+}
+let mePhase = 0;
+function updateMe(dt) {
+  if (!me) return;
+  const vis = started && !overlayOn && (mode === 'walk' || mode === 'defense') && activeView() !== '1p';
+  me.root.visible = vis;
+  if (!vis) return;
+  setBackNumber(mode === 'defense' && defense.my ? POS_NUM[defense.my] : null);
+  me.root.position.copy(player.pos);
+  const mv = player.mv || { x: 0, z: 0 };
+  const sp = Math.hypot(mv.x, mv.z);
+  let want = player.yaw;
+  if (sp > 0.4) want = Math.atan2(-mv.x, -mv.z);
+  else if (mode === 'defense') { const b = defense.ballWorld(); if (b) want = Math.atan2(-(b.x - player.pos.x), -(b.z - player.pos.z)); else if (defense.facePoint) want = Math.atan2(-(defense.facePoint.x - player.pos.x), -(defense.facePoint.z - player.pos.z)); }
+  let d = want - meYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+  meYaw += d * (1 - Math.exp(-12 * dt));
+  me.root.rotation.y = meYaw;
+  const anim = mode === 'defense' ? defense.meAnim : null;
+  const act = mode === 'defense' ? defense.meAct : null;
+  if (me.setHolding) me.setHolding(mode === 'defense' && defense.holding && defense.holding());
+  const prep = mode === 'defense' && defense.prep && defense.play && defense.play.t < defense.prep.until ? defense.prep : null;
+  if (act) {
+    if (act.kind === 'dive') { meYaw = Math.atan2(-act.dir.x, -act.dir.z); me.root.rotation.y = meYaw; }
+    me.set(act.kind, { u: act.t / act.dur, t: act.t });
+  } else if (prep && !(anim && anim.kind === 'throw' && anim.t > 0)) {
+    if (anim && anim.t > 0) anim.t -= dt;
+    me.set('catch', { clip: prep.clip, start: prep.start, id: prep.id });
+  } else if (anim && anim.t > 0) {
+    anim.t -= dt;
+    if (anim.kind === 'throw') me.set('throw', { u: 1 - anim.t / anim.dur });
+    else me.set('catch', { h: anim.h ?? 0 });
+  } else if (sp > 0.4) { mePhase += dt * (6 + sp * 1.1); me.set('run', { phase: mePhase, speed: Math.min(1, sp / 6), v: sp }); }
+  else me.set(mode === 'defense' ? (defense.holding() ? 'stand' : 'ready') : 'stand');
+}
+// 自分の手の位置(球を持つ)。一人称なら画面の右下、ほかは選手の右手
+function myHandPos() {
+  if (me && me.root.visible) {
+    me.root.updateMatrixWorld(true);
+    // 捕った直後はグラブ(左手)、そのあと投げる手(右手)に持ちかえる
+    const glove = defense && defense.meAnim && defense.meAnim.kind === 'catch' && defense.meAnim.t > 0;
+    return me.arms[glove ? 0 : 1].hand.getWorldPosition(new THREE.Vector3());
+  }
+  return new THREE.Vector3(0.22, -0.28, -0.5).applyQuaternion(camera.quaternion).add(camera.position);
+}
+
+// ---------------------------------------------------------------- 入力(PC)
+const LOOK = 0.0022;
+// 守備の PC: マウスを動かすだけでは回らない。右ボタン(または左ドラッグ)で動かした時だけ視点が動く。左クリックは投げる野手を選ぶ
+const drag = { on: false, btn: 0, x: 0, y: 0, moved: 0 };
+canvas.addEventListener('mousedown', (e) => {
+  if (!started || IS_TOUCH || overlayOn) return;
+  if (mode === 'bat') { play.onPointer(e.clientX, e.clientY, 'down', e.button); return; }
+  if (mode === 'defense') { Object.assign(drag, { on: true, btn: e.button, x: e.clientX, y: e.clientY, moved: 0 }); look.lastT = simTime; return; }
+  if (document.pointerLockElement !== canvas) { if (!document.body.classList.contains('photo')) lockPointer(); return; }
+  if (mode === 'pitch') { play.onPointer(e.clientX, e.clientY, 'down', e.button); return; }
+  if (mode === 'defense') { defense.onPointer('down', e.button); return; }
+  if (e.button === 2 && mode === 'walk' && player.pos.y < 0.8 && Math.hypot(player.pos.x, player.pos.z + 18.4) < 2.6) { play.enterMound(); play.onPointer(0, 0, 'down', 2); }
+});
+addEventListener('mouseup', (e) => {
+  if (!started || IS_TOUCH) return;
+  if (drag.on) {
+    drag.on = false; look.lastT = simTime;
+    if (mode === 'defense' && drag.btn === 0 && drag.moved <= 6) defense.pickAt(e.clientX, e.clientY);
+    return;
+  }
+  if (mode === 'bat' || mode === 'pitch') play.onPointer(e.clientX, e.clientY, 'up', e.button);
+});
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+// 手で動かした分はためておき、毎フレーム少しずつ回す(なめらかに・少しの慣性と減速)
+const lookPend = { yaw: 0, pitch: 0 };
+function turnBy(dx, dy, kx, ky) { lookPend.yaw -= dx * kx; lookPend.pitch -= dy * ky; }
+function applyLook(dt) {
+  const k = 1 - Math.exp(-14 * dt);
+  const dy = lookPend.yaw * k, dp = lookPend.pitch * k;
+  lookPend.yaw -= dy; lookPend.pitch -= dp;
+  if (Math.abs(dy) + Math.abs(dp) < 1e-7) return;
+  if (FIXED.has(activeView())) {
+    fixedOff.yaw = THREE.MathUtils.clamp(fixedOff.yaw + dy * 0.6, -0.9, 0.9);
+    fixedOff.pitch = THREE.MathUtils.clamp(fixedOff.pitch - dp * 0.5, -0.35, 0.35);
+    return;
+  }
+  // 上下は真上・真下までは向かない
+  const lim = mode === 'defense' ? 0.9 : 1.45;
+  player.yaw += dy;
+  player.pitch = THREE.MathUtils.clamp(player.pitch + dp, -lim, lim);
+}
+document.addEventListener('mousemove', (e) => {
+  if (mode === 'bat') { play.onPointer(e.clientX, e.clientY, 'move'); return; }
+  if (document.pointerLockElement === canvas && !overlayOn) turnBy(e.movementX, e.movementY, LOOK, LOOK);
+  else if (mode === 'defense' && !overlayOn) {
+    if (drag.on) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+      if (drag.btn === 2 || drag.moved > 6) { turnBy(dx, dy, 0.0032, 0.002); look.lastT = simTime; }
+    } else defense.hoverAt(e.clientX, e.clientY);
+  }
+});
+let quietUnlock = false;
+document.addEventListener('pointerlockchange', () => {
+  const locked = document.pointerLockElement === canvas;
+  $('cross').classList.toggle('hide', !locked || mode === 'bat' || activeView() !== '1p');
+  refreshHint();
+  // Esc でマウスが離れたら一時停止のメニュー
+  if (!locked && started && !overlayOn && !quietUnlock && !document.body.classList.contains('photo') && mode !== 'bat') ui.pause();
+  quietUnlock = false;
+});
+function releasePointer() { if (document.pointerLockElement) { quietUnlock = true; try { document.exitPointerLock(); } catch (e) { /* */ } } }
+function refreshHint() {
+  const h = mode === 'bat' ? 'クリックで振る(マウスの所をねらう) ・ E か Q で打席を出る ・ Esc 一時停止'
+    : mode === 'pitch' ? '右クリック(左でも可)を長押しして放すと投げる ・ E か Q でマウンドを降りる'
+      : mode === 'defense' ? 'WASD 動く ・ Space ジャンプ(打球の外は次の場面へ) ・ F 飛び込む ・ E オーライ(フライ) ・ 捕ったら投げたい野手をクリック ・ 右ドラッグで見回す ・ V 視点 ・ Esc'
+        : 'WASD 移動 ・ Shift 走る ・ E 座る/打席/マウンド ・ V 視点 ・ Esc 一時停止';
+  $('hint').textContent = h;
+}
+addEventListener('keydown', (e) => {
+  if (!started) return;
+  if (e.code === 'Escape') { if (overlayOn) { if (!$('panel').classList.contains('hide')) ui.resume(); } else ui.pause(); return; }
+  if (overlayOn) return;
+  keys.add(e.code);
+  if (mode === 'defense') {
+    // Space: 打球が飛んでいる間はジャンプ、それ以外は次の場面へ。Enter はいつも次の場面へ。F は飛び込む
+    if (e.code === 'Space') { if (!defense.jump()) defense.skip(); e.preventDefault(); return; }
+    if (e.code === 'Enter') { defense.skip(); e.preventDefault(); return; }
+    if (defense.onKey(e.code)) return;
+  }
+  if (e.code === 'Space') { input.jump = true; e.preventDefault(); }
+  if (e.code === 'KeyV' && !e.repeat) { cycleView(); return; }
+  if (mode === 'bat' || mode === 'pitch') { if (e.code === 'KeyE' || e.code === 'KeyQ') { play.exit(); return; } }
+  if (e.code === 'KeyE' && !e.repeat) doAction();
+  if ((mode === 'walk' || mode === 'sit') && /^Digit[1-8]$/.test(e.code)) warp(+e.code.slice(5) - 1);
+  if (e.code === 'KeyT') { const ks = Object.keys(TIMES); setTime(ks[(ks.indexOf(timeKey) + 1) % ks.length]); toast(TIMES[timeKey].label); }
+  if (e.code === 'KeyP') setPhoto(!document.body.classList.contains('photo'));
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+function keyInput() {
+  if (IS_TOUCH && stick.active) return;
+  if (window.__app && window.__app.noKeys) return;   // 試験の自動操作中
+  if (stick.active) return;
+  const k = (c) => keys.has(c);
+  input.f = (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0);
+  input.r = (k('KeyD') || k('ArrowRight') ? 1 : 0) - (k('KeyA') || k('ArrowLeft') ? 1 : 0);
+  input.run = k('ShiftLeft') || k('ShiftRight');
+  if (mode === 'sit' && (input.f || input.r)) standUp();
+}
+
+// ---------------------------------------------------------------- 入力(スマホ)
+// スティック: 左下の広い所のどこを触っても、そこが中心になる。視点: それ以外の所をなぞる(ボタンとスティックの上は除く)
+const stick = { active: false, id: null, cx: 0, cy: 0, x: 0, y: 0 };
+const look = { id: null, x: 0, y: 0, lastT: -99, sx: 0, sy: 0, st: 0 };
+const STICK_R = 52;
+const CONTROLS = '.screen,#pad,#acts,#skipBtn,.corner,#jump,#act,#throwBtn,#exitMode,#photoBar';
+function stickAllowed() { return mode === 'walk' || mode === 'defense' || mode === 'sit'; }
+function inStickZone(x, y) { return x < innerWidth * 0.46 && y > innerHeight * 0.45; }
+function stickHome() {
+  const s = $('stick'); s.style.left = ''; s.style.top = ''; s.style.bottom = ''; s.classList.add('idle');
+  $('knob').style.transform = '';
+}
+function onTouchStart(e) {
+  if (!started || overlayOn) return;
+  let used = false;
+  for (const t of e.changedTouches) {
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    if (el && el.closest(CONTROLS)) continue;
+    used = true;
+    if (mode === 'bat') { play.onPointer(t.clientX, t.clientY, 'down', 0); continue; }
+    // 守備で球を持っている時、指の下に投げられる野手がいれば、スティックにせずに「たたく」の候補にする
+    const onFielder = mode === 'defense' && defense.targetAt(t.clientX, t.clientY, 60);
+    if (!onFielder && stickAllowed() && stick.id === null && inStickZone(t.clientX, t.clientY)) {
+      stick.id = t.identifier; stick.active = true; stick.cx = t.clientX; stick.cy = t.clientY;
+      const s = $('stick'); s.classList.remove('idle');
+      s.style.left = (t.clientX - 64) + 'px'; s.style.top = (t.clientY - 64) + 'px'; s.style.bottom = 'auto';
+      moveStick(t);
+    } else if (look.id === null) {
+      look.id = t.identifier; look.x = look.sx = t.clientX; look.y = look.sy = t.clientY; look.lastT = simTime; look.st = performance.now();
+    }
+    if (document.body.classList.contains('photo')) flashPhotoBar();
+  }
+  if (used) e.preventDefault();
+}
+function moveStick(t) {
+  let dx = t.clientX - stick.cx, dy = t.clientY - stick.cy;
+  const l = Math.hypot(dx, dy);
+  if (l > STICK_R) { dx *= STICK_R / l; dy *= STICK_R / l; }
+  $('knob').style.transform = `translate(${dx}px, ${dy}px)`;
+  stick.x = dx / STICK_R; stick.y = dy / STICK_R;
+  // 真ん中の少しの揺れは 0 に
+  const m = Math.hypot(stick.x, stick.y), dead = 0.08;
+  const s = m < dead ? 0 : (m - dead) / (1 - dead) / Math.max(m, 1e-6);
+  input.r = stick.x * s; input.f = -stick.y * s;
+  input.run = m > 0.92;
+  if (mode === 'sit' && m > 0.5) standUp();
+}
+function onTouchMove(e) {
+  let used = false;
+  for (const t of e.changedTouches) {
+    if (t.identifier === stick.id) { moveStick(t); used = true; }
+    else if (t.identifier === look.id) {
+      // なぞった量に素直に回す(感度は控えめ、なめらかに)。上下はもっと控えめ
+      turnBy(t.clientX - look.x, t.clientY - look.y, 0.0046, 0.0026);
+      look.x = t.clientX; look.y = t.clientY; look.lastT = simTime; used = true;
+    }
+  }
+  if (used) e.preventDefault();
+}
+function onTouchEnd(e) {
+  for (const t of e.changedTouches) {
+    if (t.identifier === stick.id) { stick.id = null; stick.active = false; input.f = input.r = 0; input.run = false; stickHome(); }
+    if (t.identifier === look.id) {
+      look.id = null; look.lastT = simTime;
+      // 守備: 指を動かさずに軽くたたいたら、そこにいる野手へ投げる
+      if (mode === 'defense' && Math.hypot(t.clientX - look.sx, t.clientY - look.sy) < 14 && performance.now() - look.st < 400) defense.pickAt(t.clientX, t.clientY);
+    }
+  }
+}
+document.addEventListener('touchstart', onTouchStart, { passive: false });
+document.addEventListener('touchmove', onTouchMove, { passive: false });
+document.addEventListener('touchend', onTouchEnd);
+document.addEventListener('touchcancel', onTouchEnd);
+$('jump').addEventListener('touchstart', (e) => { input.jump = true; e.preventDefault(); }, { passive: false });
+$('jump').addEventListener('click', () => (input.jump = true));
+$('act').addEventListener('click', (e) => { e.stopPropagation(); doAction(); });
+$('act').addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); doAction(); }, { passive: false });
+$('exitMode').addEventListener('click', (e) => { e.stopPropagation(); if (mode === 'defense') defense.stop(); else play.exit(); });
+const tb = $('throwBtn');
+tb.addEventListener('touchstart', (e) => { play.onPointer(0, 0, 'down', 2); e.preventDefault(); }, { passive: false });
+tb.addEventListener('touchend', (e) => { play.onPointer(0, 0, 'up', 2); e.preventDefault(); }, { passive: false });
+tb.addEventListener('mousedown', (e) => { e.stopPropagation(); play.onPointer(0, 0, 'down', 2); });
+tb.addEventListener('mouseup', (e) => { e.stopPropagation(); play.onPointer(0, 0, 'up', 2); });
+stickHome();
+
+// ---------------------------------------------------------------- 画面の部品
+let toastTimer = 0;
+function toast(msg, sub, opt = {}) {
+  const el = $('toast');
+  el.innerHTML = '';
+  el.appendChild(document.createTextNode(msg));
+  if (sub) { const s = document.createElement('small'); s.textContent = sub; el.appendChild(s); }
+  el.classList.toggle('big', !!opt.big);
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), opt.ms || 1500);
+}
+function hud(html) {
+  const el = $('hud');
+  if (!html) { el.classList.add('hide'); return; }
+  el.classList.remove('hide'); el.innerHTML = html;
+}
+let photoTimer = 0;
+function flashPhotoBar() {
+  const b = $('photoBar'); b.classList.remove('fade');
+  clearTimeout(photoTimer); photoTimer = setTimeout(() => b.classList.add('fade'), 2400);
+}
+function setPhoto(on) {
+  document.body.classList.toggle('photo', on);
+  $('photoBar').classList.toggle('hide', !on);
+  $('toast').classList.remove('show');
+  if (on) flashPhotoBar();
+}
+$('photoExit').addEventListener('click', (e) => { e.stopPropagation(); setPhoto(false); });
+$('photoSave').addEventListener('click', (e) => {
+  e.stopPropagation();
+  renderOnce();
+  const a = document.createElement('a');
+  a.download = `球場_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '')}.png`;
+  a.href = canvas.toDataURL('image/png'); a.click();
+});
+$('photoBtn').addEventListener('click', (e) => { e.stopPropagation(); ui.resume(); setPhoto(true); });
+
+WARPS.forEach((w, i) => {
+  const b = document.createElement('button');
+  b.textContent = w.label;
+  if (w.label.length > 6) b.style.gridColumn = 'span 2';
+  b.addEventListener('click', (e) => { e.stopPropagation(); ui.resume(); warp(i); });
+  $('warps').appendChild(b);
+});
+for (const k of Object.keys(TIMES)) {
+  const b = document.createElement('button');
+  b.dataset.k = k; b.textContent = TIMES[k].label;
+  b.addEventListener('click', (e) => { e.stopPropagation(); setTime(k); });
+  $('times').appendChild(b);
+}
+for (const [v, label] of [[1, '満員'], [0.7, 'ふつう'], [0.4, '空いている']]) {
+  const b = document.createElement('button');
+  b.dataset.v = v; b.textContent = label; b.className = 'btn';
+  b.addEventListener('click', (e) => { e.stopPropagation(); sound.setFill(v); store('r4walk.fill', v); document.querySelectorAll('#fills button').forEach((x) => x.classList.toggle('on', +x.dataset.v === v)); });
+  $('fills').appendChild(b);
+}
+for (const k of QUAL_ORDER) {
+  const b = document.createElement('button');
+  b.dataset.k = k; b.textContent = QUALS[k].label;
+  if (k === 'ultra' && IS_TOUCH) { const sm = document.createElement('small'); sm.textContent = '重い'; sm.style.cssText = 'font-size:0.68em;opacity:0.75;margin-left:0.25em'; b.appendChild(sm); }
+  b.addEventListener('click', (e) => { e.stopPropagation(); setQuality(k); });
+  $('quals').appendChild(b);
+}
+let soundOn = !params.has('mute');
+$('crowdBtn').addEventListener('click', (e) => { e.stopPropagation(); setCrowd(!crowdOn); });
+$('soundBtn').addEventListener('click', (e) => { e.stopPropagation(); setSound(!soundOn); });
+function setSound(on) {
+  soundOn = on; sound.enabled = on;
+  $('soundBtn').classList.toggle('on', on);
+  if (sound.ready) sound.ambience(on && crowdOn, crowdOn ? 0.9 : 0);
+}
+// setTime が #times の .btn を探すので、ボタンに印を付けておく
+document.querySelectorAll('#times button,#quals button').forEach((b) => b.classList.add('btn'));
+
+const sound = new Sound();
+sound.enabled = soundOn;
+let started = false;
+let overlayOn = true;   // メニューが出ている間は世界を止める
+function lockPointer() { if (IS_TOUCH) return; try { const p = canvas.requestPointerLock?.(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* 使えない環境 */ } }
+async function start() {
+  if (!started) {
+    started = true;
+    $('soundBtn').classList.toggle('on', soundOn);
+    if (!params.has('shot')) { sound.init().then(() => { setSound(soundOn); applyVolumes(); if (DOME && sound.setIndoor) sound.setIndoor(true); sound.setTimeOfDay(timeKey); sound.setFill(load('r4walk.fill', 1)); document.querySelectorAll('#fills button').forEach((x) => x.classList.toggle('on', +x.dataset.v === load('r4walk.fill', 1))); }); }
+  }
+  if (ui) ui.hideAll();
+  overlayOn = false;
+}
+$('start').addEventListener('click', start);
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight, false);
+});
+function applyVolumes() {
+  for (const k of ['all', 'amb', 'voice']) { const v = load('r4walk.vol.' + k, null); if (v != null && sound.setVolume) sound.setVolume(k, v / 100); }
+  if (sound.setVoice) sound.setVoice(load('r4walk.voiceOn', true));
+}
+
+// メニューから遊ぶモードを始める
+function startMode(sel) {
+  start();
+  leaveMode();
+  setTime(sel.time || timeKey);
+  if (sel.mode === 'game' || sel.mode === 'knock' || sel.mode === 'walk') setView(sel.view || view, true);
+  ui.playing(true);
+  if (sel.mode === 'walk') { warp(0, true); lockPointer(); }
+  else if (sel.mode === 'game' || sel.mode === 'knock') { releasePointer(); defense.begin({ mode: sel.mode, pos: sel.pos, count: sel.count, diff: sel.diff, bd: sel.bd, mark: sel.mark || (sel.diff === 'easy' ? 'on' : 'off') }); }
+  else if (sel.mode === 'bat') { warp(0, true); play.enterBat(); }
+  else if (sel.mode === 'mound') { placeAt(0, -17.6, 0, 0, 1.0, 5); play.enterMound(); lockPointer(); }
+  ui.playing(true);
+  refreshHint();
+}
+function toTitle() {
+  leaveMode();
+  ui.playing(false); ui.board(null); ui.digest(null); ui.skip(false); ui.pad('hide');
+  hud(null); releasePointer();
+  warp(0, true);
+}
+
+// ---------------------------------------------------------------- ループ
+const clock = new THREE.Clock();
+let frames = 0, fpsT = 0, fpsVal = 0;
+let defense = null, play = null, ui = null, scoreboard = null;
+let camOverride = false;
+function updateUI() {
+  curAction = started && !overlayOn ? currentAction() : null;
+  const pr = $('prompt');
+  if (curAction && !document.body.classList.contains('photo')) {
+    if (IS_TOUCH) { pr.classList.add('hide'); $('act').classList.remove('hide'); $('act').textContent = curAction.label.replace(/(.*)\(.*\)/, '$1'); }
+    else { pr.classList.remove('hide'); pr.innerHTML = `<kbd>E</kbd>${curAction.label}`; $('act').classList.add('hide'); }
+  } else { pr.classList.add('hide'); $('act').classList.add('hide'); }
+  const playingNow = started && !overlayOn;
+  const showStick = IS_TOUCH && playingNow && stickAllowed() && !(mode === 'defense' && defense.inDigest());
+  $('stick').classList.toggle('hide', !showStick);
+  $('jump').classList.toggle('hide', !(IS_TOUCH && playingNow && (mode === 'walk' || mode === 'sit')));
+  $('hint').classList.toggle('hide', IS_TOUCH || !playingNow || innerWidth < 600);
+  $('viewBtn').classList.toggle('hide', !playingNow || !(mode === 'walk' || mode === 'defense' || mode === 'sit'));
+  $('cross').classList.toggle('hide', !(document.pointerLockElement === canvas) || mode === 'bat' || activeView() !== '1p' || mode === 'defense');
+  if (mode === 'walk' || mode === 'sit') {
+    if (lap.state === 'run') hud(`<div class="m">ダイヤモンド一周</div>${(simTime - lap.t0).toFixed(2)} 秒<div class="d">次は ${BASES[lap.next % 4].label}${lap.best ? ` ・ ベスト ${lap.best.toFixed(2)} 秒` : ''}</div>`);
+    else if (lap.state === 'ready') hud(`<div class="m">本塁を踏みました</div><div class="d">離れると一周の時間を測ります</div>`);
+    else if (mode === 'sit') hud('<div class="m">座っています</div><div class="d">動くか E で立つ</div>');
+    else hud(null);
+  }
+}
+function stepWorld(dt) {
+  simTime += dt;
+  applyLook(dt);
+  if (mode === 'walk' || mode === 'defense') simulate(dt, mode === 'defense' && defense.frozen());
+  else if (mode === 'pitch') simulate(dt, true);
+  if (mode === 'walk') updateBases();
+  if (mode === 'defense') defense.update(dt);
+  if (mode === 'bat' || mode === 'pitch') play.update(dt);
+  else play.idle(dt);
+  updateMe(dt);
+}
+function renderOnce(dt, still) {
+  placeCamera(dt);
+  gfx.update(dt);
+  if (sound.ready) { sound.setListener(camera); sound.tick(dt || 1 / 60); }
+  updateAthletes(camera, still ? 0 : (dt || 1 / 60));   // 試験で止めて撮る時は人の動きを進めない(step で進める)
+  if (scoreboard) scoreboard.update();
+  gfx.render();
+}
+let lastFrameAt = 0;
+function frame() {
+  // 重さを抑える: 隠れている時は描かない。描くのは 1 秒 60 こままで。メニュー・一時停止・始める前は 1 秒 5 こま
+  if (document.hidden) return;
+  const now = performance.now();
+  const idle = !started || overlayOn;
+  if (now - lastFrameAt < (idle ? 200 : 1000 / 61)) return;
+  lastFrameAt = now;
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (started && !overlayOn && !window.__app.manual) { keyInput(); stepWorld(dt); }
+  updateCrowdNear();
+  if (started) updateUI();
+  renderOnce(dt);
+  frames++; fpsT += dt;
+  if (fpsT >= 1) { fpsVal = frames / fpsT; frames = 0; fpsT = 0; $('fps').textContent = fpsVal.toFixed(0) + ' fps'; }
+}
+renderer.setAnimationLoop(frame);
+
+// ---------------------------------------------------------------- 遊びの部品に渡す口
+const ctx = {
+  THREE, scene, camera, renderer, canvas, player, P, input, keys, sound, IS_TOUCH, params, BASES,
+  get bvh() { return bvh; }, groundAt, surfaceAt, fenceDist, toast, hud, store, load,
+  get mode() { return mode; }, setMode(m) { mode = m; setIndoor(m === 'walk' || m === 'sit'); refreshHint(); },
+  setCamOverride(v) { camOverride = v; if (!v) cam.init = false; }, meYaw: () => meYaw, meFig: () => me, roofAt: DOME ? roofAt : null, indoor: DOME, stadium: STADIUM, get dugouts() { return DOME && domeField && domeField.dugouts ? [domeField.dugouts.third_side, domeField.dugouts.first_side].filter(Boolean) : null; }, placeAt, lockPointer, releasePointer, refreshHint, setPhoto,
+  get simTime() { return simTime; }, get timeKey() { return timeKey; },
+  world: { get bvh() { return bvh; }, surfaceAt, groundY: (x, z, from) => groundAt(x, z, from ?? 5, 40) },
+  el: $,
+  get ui() { return ui; }, get view() { return activeView(); }, myHandPos, setViewQuiet: (v) => setView(v, true),
+  // 視点を指で動かしていない時間(秒)。守備の見回しの補助に使う
+  lookIdle() { return look.id !== null || drag.on ? 0 : simTime - look.lastT; },
+  get fixedView() { return FIXED.has(activeView()); },
+};
+
+// メニューの画面
+ui = new UI({
+  IS_TOUCH, load, store, stadium: STADIUM, stadiumNames: STADIUM_NAMES,
+  // 球場を替える: 選んだ物を残して読み直す(モデルが大きく違うので)
+  setStadium: (k) => { if (k === STADIUM) return; const u = new URL(location.href); u.searchParams.set('stadium', k); location.href = u.toString(); },
+  get mode() { return mode; }, get view() { return activeView() === '1p' && mode !== 'defense' && mode !== 'walk' ? view : view; },
+  get voiceOn() { return sound.voiceOn !== false; },
+  setTime: (k) => setTime(k), setView: (v) => setView(v, true), cycleView,
+  setVolume: (k, v) => { if (sound.setVolume) sound.setVolume(k, v); },
+  setVoice: (on) => { if (sound.setVoice) sound.setVoice(on); else sound.voiceOn = on; store('r4walk.voiceOn', on); },
+  startMode, toTitle,
+  setOverlay: (on) => { overlayOn = on; if (on) { keys.clear(); input.f = input.r = 0; } },
+  onPause: (on) => { if (on) releasePointer(); else if (mode === 'walk' || mode === 'pitch') lockPointer(); },
+  skip: () => { if (mode === 'defense') defense.skip(); },
+  chooseBase: (b) => { if (mode === 'defense') defense.chooseBase(b); },
+  jump: () => { if (mode === 'defense') defense.jump(); },
+  dive: () => { if (mode === 'defense') defense.dive(); },
+  callBall: () => { if (mode === 'defense') defense.callBall(); },
+  knockBest: () => (defense ? defense.best : {}),
+});
+
+// 球場の中のスコアボード: 左上の点数板と同じ物(ui.board / ui.digest に渡る状態)を読む
+scoreboard = new Scoreboard({ THREE, scene, stadium: STADIUM, getMode: () => mode, getDefense: () => defense, getPlay: () => play, getTime: () => timeKey });
+scoreboard.wrapUI(ui);
+
+// ---------------------------------------------------------------- 試験用の入口(自動テストと撮影で使う)
+window.__app = {
+  ready: false, manual: false, WARPS, TIMES, P, DOORS, VIEWS,
+  warp, setTime, setQuality, setPhoto, start, simulate, setCrowd, sit, standUp, doAction, nearestSeat, seatY: (i) => seats.y[i],
+  setView, cycleView, startMode, toTitle, get ui() { return ui; }, get overlay() { return overlayOn; },
+  get fps() { return fpsVal; }, soilMats, gfx, get renderer() { return renderer; }, get scene() { return scene; },
+  get defense() { return defense; }, get play() { return play; }, get lap() { return lap; }, get scoreboard() { return scoreboard; },
+  step(sec, sub = 1 / 60) { let t = sec; while (t > 1e-6) { const d = Math.min(sub, t); keyInput(); stepWorld(d); placeCamera(d); updateAthletes(camera, d); t -= d; } updateCrowdNear(); updateUI(); },
+  setInput(o) { Object.assign(input, o); },
+  pressKey(code) { dispatchEvent(new KeyboardEvent('keydown', { code })); dispatchEvent(new KeyboardEvent('keyup', { code })); },
+  state() { placeCamera(); return { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw, pitch: player.pitch, onGround: player.onGround, mode,
+    input: { ...input }, time: timeKey, quality, stickActive: stick.active, action: curAction ? curAction.label : null, seat: seatIdx,
+    cam: camera.position.toArray(), view: activeView(), overlay: overlayOn, speed: player.speedNow }; },
+  place(x, y, z, yaw = 0, pitch = 0) { player.pos.set(x, y, z); player.vel.set(0, 0, 0); player.yaw = yaw; player.pitch = pitch; player.onGround = false; },
+  look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },
+  placeAt, groundAt: (x, z, from = 60) => groundAt(x, z, from, 120), surfaceAt, fenceDist,
+  pause() { renderer.setAnimationLoop(null); },
+  resume() { clock.getDelta(); renderer.setAnimationLoop(frame); },
+  snap() { renderOnce(1 / 60); renderOnce(1 / 60); return canvas.toDataURL('image/jpeg', 0.9); },
+  render(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) { updateUI(); renderOnce(dt, true); } },
+  timeFrames(n) {
+    const t0 = performance.now();
+    for (let i = 0; i < n; i++) renderOnce();
+    const gl = renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    return (performance.now() - t0) / n;
+  },
+  info() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; },
+  camera, scene, renderer, sound,
+};
+
+setTime(params.get('time') && TIMES[params.get('time')] ? params.get('time') : (ui.sel.time || 'day'));
+loadAll().then(() => {
+  warp(0, true);
+  if (params.has('autostart')) start();
+}).catch((err) => {
+  console.error(err);
+  $('loadtxt').textContent = '読み込みに失敗しました: ' + (err && err.message ? err.message : err);
+});

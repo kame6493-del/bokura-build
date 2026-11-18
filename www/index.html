@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ぼくらのボールパーク</title>
+<meta name="description" content="守って、歩いて、球場まるごと">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./shop/shop.css"><style>#title .logoSub{display:none}</style>
+<link rel="stylesheet" href="./ui.css?v=202611190000">
+<link rel="stylesheet" href="./ui_v3.css?v=202611190000">
+<link rel="stylesheet" href="./ui_v4.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<!-- タイトル: 遊ぶモードを選ぶ -->
+<section id="title" class="screen">
+  <div class="bgArt"></div>
+  <div class="titleBox">
+    <div class="logoWrap"><h1 class="logo">ぼくらのボールパーク</h1></div>
+    <div id="bar" class="bar"><i></i></div>
+    <div id="loadtxt" class="loadtxt">読み込みの準備中…</div>
+    <div id="modes" class="modes">
+      <button class="mode big" data-mode="game"><span class="ic ic-glove"></span><b>守備の試合</b></button>
+      <button class="mode" data-mode="knock"><span class="ic ic-ball"></span><b>ノック</b></button>
+      <button class="mode" data-mode="bat"><span class="ic ic-bat"></span><b>打席</b></button>
+      <button class="mode" data-mode="mound"><span class="ic ic-mound"></span><b>マウンド</b></button>
+      <button class="mode wide" data-mode="walk"><span class="ic ic-walk"></span><b>球場を歩く</b></button>
+    </div>
+    <button id="start" class="hide" disabled>はじめる</button>
+  </div>
+</section>
+
+<!-- ポジションを選ぶ(守備位置の図の上で) -->
+<section id="posScreen" class="screen hide">
+  <div class="bgArt"></div>
+  <div class="sheet">
+    <div class="head"><button class="back" data-back aria-label="戻る">戻る</button><h2>どこを守る?</h2></div>
+    <div id="field" class="field">
+      <svg viewBox="0 0 400 330" aria-hidden="true">
+        <path d="M200 318 L18 136 A258 258 0 0 1 382 136 Z" fill="#2f9e4f"/>
+        <path d="M200 318 L18 136 A258 258 0 0 1 382 136 Z" fill="url(#stripe)"/>
+        <path d="M200 312 L112 224 A124 124 0 0 1 288 224 Z" fill="#c9844e"/>
+        <path d="M200 290 L146 236 L200 182 L254 236 Z" fill="#3aa95a"/>
+        <circle cx="200" cy="238" r="9" fill="#c9844e"/>
+        <g fill="#fff"><rect x="196" y="286" width="8" height="8"/><rect x="250" y="232" width="8" height="8" transform="rotate(45 254 236)"/><rect x="196" y="178" width="8" height="8" transform="rotate(45 200 182)"/><rect x="142" y="232" width="8" height="8" transform="rotate(45 146 236)"/></g>
+        <path d="M200 318 L18 136 M200 318 L382 136" stroke="#fff" stroke-width="2.5" opacity=".9"/>
+        <defs><pattern id="stripe" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="20" height="40" fill="#fff" opacity=".07"/></pattern></defs>
+      </svg>
+    </div>
+    <button id="posNext" class="go">次へ</button>
+  </div>
+</section>
+
+<!-- 本数・難しさ・時間帯・視点 -->
+<section id="setScreen" class="screen hide">
+  <div class="bgArt"></div>
+  <div class="sheet">
+    <div class="head"><button class="back" data-back aria-label="戻る">戻る</button><h2 id="setTitle">守備の試合</h2></div>
+    <div class="opt" id="optCount"><div class="lab"><i class="li li-count"></i>本数</div><div class="seg" data-key="count"><button data-v="10">10</button><button data-v="50">50</button><button data-v="100">100</button></div></div>
+    <div class="opt" id="optBd"><div class="lab"><i class="li li-ball"></i>打球</div><div class="seg" data-key="bd"><button data-v="easy">易しい</button><button data-v="normal">ふつう</button><button data-v="hard">難しい</button><button data-v="mix">まぜる</button></div></div>
+    <div class="opt" id="optDiff"><div class="lab"><i class="li li-diff"></i>難しさ</div><div class="seg" data-key="diff"><button data-v="easy">易しい</button><button data-v="normal">ふつう</button><button data-v="hard">難しい</button></div></div>
+    <div class="opt" id="optStadium"><div class="lab"><i class="li li-stadium"></i>球場</div><div class="seg" data-key="stadium"><button data-v="koshien">浜風の球場</button><button data-v="dome">屋根の球場</button><button data-v="park">杜ノ丘ボールパーク</button></div></div>
+    <div class="opt" id="optCheer"><div class="lab"><i class="li li-cheer"></i>応援</div><div class="seg" data-key="cheer"><button data-v="hs">高校野球</button><button data-v="pro">プロ野球風</button></div></div>
+    <div class="opt"><div class="lab"><i class="li li-time"></i>時間帯</div><div class="seg" data-key="time"><button data-v="day">昼</button><button data-v="evening">夕方</button><button data-v="night">ナイター</button></div></div>
+    <div class="opt" id="optView"><div class="lab"><i class="li li-view"></i>視点</div><div class="seg" data-key="view"><button data-v="3p">後ろから</button><button data-v="1p">自分の目</button></div></div>
+    <div class="opt" id="optMark"><div class="lab"><i class="li li-ball"></i>落下点</div><div class="seg" data-key="mark"><button data-v="on">目印あり</button><button data-v="off">なし</button></div></div>
+    <div id="setBest" class="best"></div>
+    <button id="setGo" class="go">プレイボール</button>
+  </div>
+</section>
+
+<!-- 一時停止 -->
+<section id="panel" class="screen hide">
+  <div class="sheet pause">
+    <div class="head"><h2>一時停止</h2><span id="fps"></span></div>
+    <button id="pzResume" class="go">続ける</button>
+    <div class="row2"><button id="pzRestart" class="btn">最初から</button><button id="pzTitle" class="btn">タイトルへ</button></div>
+    <div class="opt"><div class="lab">視点</div><div class="seg" id="views"><button data-v="3p">後ろから</button><button data-v="1p">自分の目</button></div></div>
+    <div class="opt"><div class="lab">落下点</div><div class="seg" id="marks"><button data-v="on">目印あり</button><button data-v="off">なし</button></div></div>
+    <div class="opt" id="optStadium"><div class="lab"><i class="li li-stadium"></i>球場</div><div class="seg" data-key="stadium"><button data-v="koshien">浜風の球場</button><button data-v="dome">屋根の球場</button><button data-v="park">杜ノ丘ボールパーク</button></div></div>
+    <div class="opt"><div class="lab">時間帯</div><div class="seg" id="times"></div></div>
+    <div class="opt"><div class="lab">音量</div>
+      <label class="vol"><span>全体</span><input type="range" id="volAll" min="0" max="100" value="80"></label>
+      <label class="vol"><span>球場</span><input type="range" id="volAmb" min="0" max="100" value="70"></label>
+      <label class="vol"><span>実況</span><input type="range" id="volVoice" min="0" max="100" value="80"></label>
+    </div>
+    <div class="opt"><div class="lab">そのほか</div><div class="seg wrap"><button id="voiceBtn">実況</button><button id="soundBtn">音</button><button id="crowdBtn">観客</button><button id="photoBtn">写真</button></div></div>
+    <div class="opt"><div class="lab">観客の入り</div><div class="seg" id="fills"></div></div>
+    <div class="opt"><div class="lab">画質</div><div class="seg" id="quals"></div></div>
+    <div class="opt walkOnly"><div class="lab">ワープ</div><div class="grid" id="warps"></div></div>
+    <button id="credBtn" class="link">クレジット</button>
+  </div>
+</section>
+
+<!-- 結果 -->
+<section id="result" class="screen hide">
+  <div class="bgArt"></div>
+  <div class="sheet res">
+    <div id="resHead" class="resHead"></div>
+    <div id="resBody"></div>
+    <button id="resAgain" class="go">もう一度</button>
+    <div class="row2"><button id="resPos" class="btn">守る所を変える</button><button id="resClose" class="btn">タイトルへ</button></div>
+  </div>
+</section>
+
+<section id="credits" class="screen hide">
+  <div class="sheet">
+    <div class="head"><button class="back" id="credBack">戻る</button><h2>クレジット</h2></div>
+    <div id="credText" class="cred"></div>
+  </div>
+</section>
+
+<!-- 遊んでいる間の部品 -->
+<div id="hud" class="hide"></div>
+<div id="board" class="hide"></div>
+<div id="digest" class="hide"><div class="dgBoard"></div><div class="dgLines"></div></div>
+<button id="skipBtn" class="hide">次の場面へ<small>Space</small></button>
+<button id="pauseBtn" class="corner hide" aria-label="一時停止"><i></i><i></i></button>
+<button id="viewBtn" class="corner hide" aria-label="視点を切り替える">視点</button>
+<div id="hint" class="hide"></div>
+<div id="prompt" class="hide"></div>
+<div id="cross" class="hide"></div>
+<div id="charge" class="hide"><i></i></div>
+<div id="toast"></div>
+<div id="stickZone" class="hide"></div>
+<div id="stick" class="hide"><div id="knob"></div></div>
+<div id="pad" class="hide">
+  <button class="basebtn" data-base="2"><b>二塁</b></button>
+  <button class="basebtn" data-base="3"><b>三塁</b></button>
+  <button class="basebtn" data-base="1"><b>一塁</b></button>
+  <button class="basebtn" data-base="0"><b>本塁</b></button>
+  <button class="basebtn cut" data-base="5"><b>中継</b></button>
+</div>
+<div id="acts" class="hide"><button id="btnJump" class="actbtn">ジャンプ</button><button id="btnDive" class="actbtn">飛び込む</button><button id="btnCall" class="actbtn hide">オーライ</button></div>
+<button id="jump" class="round hide">ジャンプ</button>
+<button id="act" class="round hide">座る</button>
+<button id="throwBtn" class="round hide">投げる</button>
+<button id="exitMode" class="hide">打席を出る</button>
+<div id="photoBar" class="hide"><button id="photoSave">この画面を保存</button><button id="photoExit">写真モードを終える</button></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/",
+  "three-mesh-bvh": "./vendor/three-mesh-bvh/build/index.module.js"
+} }
+</script>
+<script src="./shop/config.js"></script><script src="./shop/gate.js"></script>
+<script type="module" src="./main.js?v=202611190000"></script>
+<script type="module" src="./shop/shop.js"></script>
+</body>
+</html>
