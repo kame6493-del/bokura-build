@@ -1,0 +1,24 @@
+/* ================================================================ スマホ画面対応(11/19 午後、docs\スマホ対応の引き継ぎ.md)
+   いちばん後に読み、ノッチ・下のバー(safe area)と指で押す大きさだけを直す。見た目の作りは ui_v5.css のまま。
+   点検: python tools\mobileui.py <名前>(縦 390x844・横 844x390、safe area を真似て、切れ・重なり・44px 未満を探す) */
+
+/* 横持ち: 画面の上下にも safe area を(下のホームバー 21px にボタンがかからないように) */
+@media (max-height:460px){
+  .screen{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
+}
+
+/* 行き先の案内(js/wayfinding.js の #wayf: 丸い地図と札)。右上の 視点・一時停止 の下へ下げ、横持ちのノッチ側(右の safe area)にかからないように */
+#wayf{right:max(6px,env(safe-area-inset-right))!important;top:calc(max(10px,env(safe-area-inset-top)) + 66px)!important}
+@media (max-width:640px),(pointer:coarse){ #wayf{top:calc(max(10px,env(safe-area-inset-top)) + 62px)!important} }
+
+/* 観戦の縦持ち: 持っているお金の札(.low)が左の塁の図(#runMap)に重なっていたので、図の右へ */
+@media (max-width:480px){ #fpWallet.low{left:calc(max(10px,env(safe-area-inset-left)) + 128px)} }
+
+/* 観戦の縦持ち: チケットの案内(#fpGuide)が行き先の案内(#wayf)の 2 行の札に重なっていたので、その下へ */
+@media (max-width:480px){ #fpGuide{top:calc(max(10px,env(safe-area-inset-top)) + 262px)} }
+
+/* 横持ち: 行き先の案内は丸い地図の左に札を並べる(縦に積むと右下の「できること」のボタンにかかる) */
+@media (max-height:460px){
+  #wayf{flex-direction:row-reverse!important;align-items:flex-start!important;top:calc(max(10px,env(safe-area-inset-top)) + 108px)!important}   /* 持っているお金とチケットの札(右上、〜100px)の下 */
+  #wayf canvas{width:84px!important;height:84px!important}
+}

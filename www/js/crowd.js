@@ -15,7 +15,7 @@ const HATS = [[0xf5f5f2, 4], [0xd8c38f, 3], [0x2a3352, 2], [0x1f1f22, 2], [0x8a7
 const DECL = /* glsl */`
 attribute vec4 aP; attribute vec4 aC; attribute vec4 aH; attribute vec4 aE; attribute vec4 aF;
 uniform float uT, uBeat0, uPress, uAttack, uHatK, uFanK, uNearR, uNearOn, uLeanT, uLeanK;
-uniform vec3 uNearC; uniform vec4 uHide; uniform vec3 uFill;
+uniform vec3 uNearC; uniform vec4 uHide; uniform vec4 uHideUp; uniform vec3 uFill;
 uniform vec4 uEvL, uEvR, uEvN;
 uniform vec3 uSchA, uSchA2, uSchB, uSchB2;
 uniform vec4 uYell, uEnd; uniform float uStyle; uniform vec3 uShR, uHandR, uHip;
@@ -32,6 +32,7 @@ const POSE = /* glsl */`
   float t = uT;
   float fillK = aF.y < 0.5 ? uFill.x : aF.y < 1.5 ? uFill.y : uFill.z;
   float alive = step(aF.x, fillK - 0.0001) * step(uHide.w, distance(aP.xyz, uHide.xyz));
+  alive *= 1.0 - step(distance(aP.xz, uHideUp.xz), uHideUp.w) * step(uHideUp.y, aP.y);   // 頭の真上(横 uHideUp.w m 以内・高さ uHideUp.y より上)の人は出さない(スタンドの下を歩く時、段のすき間から靴の先が見えないように)
   bool rGen = role < 0.5, rStu = abs(role - 1.0) < 0.5, rBand = abs(role - 2.0) < 0.5, rCheer = role > 2.5;
   bool atk = side != 0.0 && abs(side - uAttack) < 0.5;
   bool defs = side != 0.0 && !atk;
@@ -318,6 +319,136 @@ function weighted(list, r) {
   return list[list.length - 1][0];
 }
 
+// 11/18 夜 席の向きと高さを直す(持ち主「外野に座る人が反転してたり」)。seats の中身をその場で書き換える(座る・歩く・観客が同じ値を使う)
+// - 向き: 新しい球場の seats.bin(杜ノ丘・銀輪・汽笛ヶ原・灯台坂・観覧車の丘・潮凪)は yaw が 180 度逆(背中がグラウンド)。
+//   席ごとに、前の向き (-sin yaw, -cos yaw) が本塁の方から 100 度より外れていたら 180 度回す(浜風・屋根・白樺はほぼ回らない)
+// - 高さ: 席の y が段の床と同じ球場(座面の高さが入っていない)では、人が床に座って背もたれに埋まる。
+//   席の真下と少し前の床を当たり判定で測り、席の y が床から 0.25 m 未満の球場は、全部の席を座面の高さ(床 + 0.42 m)へ上げる
+export function fixSeats(seats, groundAt) {
+  const N = seats.n, st = { n: N, flipped: 0, turned: 0, lifted: 0 };
+  for (let i = 0; i < N; i++) {
+    const x = seats.x[i], z = seats.z[i], l = Math.hypot(x, z) || 1;
+    let y = seats.yaw[i];
+    const d = (Math.sin(y) * x + Math.cos(y) * z) / l;   // = 前の向き・本塁への向き
+    if (d < -0.17) { y += Math.PI; if (y > Math.PI) y -= 2 * Math.PI; seats.yaw[i] = y; st.flipped++; }
+  }
+  // 段の下り(近く 2.5 m・高さの差 1.5 m 以内の席で平面を当てる。上下に重なった段は混ぜない)と逆を向いている席は、下りの向きへ
+  const down = seatDownhill(seats);
+  for (let i = 0; i < N; i++) {
+    const dx = down[i * 2], dz = down[i * 2 + 1]; if (!dx && !dz) continue;
+    const fx = -Math.sin(seats.yaw[i]), fz = -Math.cos(seats.yaw[i]);
+    const l = Math.hypot(seats.x[i], seats.z[i]) || 1, toHome = -(dx * seats.x[i] + dz * seats.z[i]) / l;
+    if (dx * fx + dz * fz < -0.17 && toHome > 0) { seats.yaw[i] = Math.atan2(-dx, -dz); st.turned++; }   // 下りが本塁と逆の所(最上段の裏など)は回さない
+  }
+  // 座面の高さ: 席の真下の床から 0.2 m 未満の席は、床 + 0.42 m へ
+  // そのあと、席の真下の一番上の面が座面の 0.2〜0.65 m 下になるように、席を段の前後へ最大 0.5 m ずらす(段の角・段と段の間に座らない)
+  if (groundAt) {
+    st.moved = 0; st.left = 0;
+    for (let i = 0; i < N; i++) {
+      const y = seats.y[i], g = groundAt(seats.x[i], seats.z[i], y + 0.3, 3);
+      if (g == null) continue;
+      const h = y - g;
+      if (h > -0.35 && h < 0.2) { seats.y[i] = g + 0.42; st.lifted++; }
+    }
+    const K = [0, -0.1, 0.1, -0.2, 0.2, -0.3, 0.3, -0.4, 0.4, -0.5, 0.5];
+    for (let i = 0; i < N; i++) {
+      const x = seats.x[i], z = seats.z[i], y = seats.y[i];
+      let dx = down[i * 2], dz = down[i * 2 + 1];
+      if (!dx && !dz) { const l = Math.hypot(x, z) || 1; dx = -x / l; dz = -z / l; }
+      let ok = false;
+      for (const k of K) {
+        const px = x + dx * k, pz = z + dz * k, g = groundAt(px, pz, y + 1.0, 3);
+        if (g == null) continue;
+        const h = y - g;
+        if (h >= 0.2 && h <= 0.65) { if (k) { seats.x[i] = px; seats.z[i] = pz; st.moved++; } ok = true; break; }
+      }
+      if (!ok) st.left++;
+    }
+    // 高さを直した後の段で、もう一度向きを確かめる
+    const down2 = seatDownhill(seats);
+    for (let i = 0; i < N; i++) {
+      const dx = down2[i * 2], dz = down2[i * 2 + 1]; if (!dx && !dz) continue;
+      const fx = -Math.sin(seats.yaw[i]), fz = -Math.cos(seats.yaw[i]);
+      const l = Math.hypot(seats.x[i], seats.z[i]) || 1, toHome = -(dx * seats.x[i] + dz * seats.z[i]) / l;
+      if (dx * fx + dz * fz < -0.17 && toHome > 0) { seats.yaw[i] = Math.atan2(-dx, -dz); st.turned++; }
+    }
+  }
+  return st;
+}
+// 11/19 持ち主「変な向きの観客…全部なくして」: 見た目の椅子(seats.glb)に合わせる。chairAt(x, z, fromY, maxDown) = 上から落とした光線が椅子に当たる高さ。
+// 腰(席の y)の真上 1 m から落として、腰より 0.12 m 上に椅子がある(背もたれ・前の椅子に埋まる)席は、前後(向いている方)へ最大 0.6 m 探して、
+// 椅子の座面が腰の高さ(-0.15〜+0.08)で、その上が空いている所へ移す。見つからない席は地面の下へ隠す(y = -1000。座る・歩く人も選ばない)
+export function fixSeatsVisual(seats, chairAt) {
+  const N = seats.n, st = { checked: 0, moved: 0, hidden: 0 };
+  // 探す所: 向いている方へ前後 0〜0.6 m × 横 0〜0.3 m(近い順)
+  const C = [];
+  for (const k of [0, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3, 0.4, -0.4, 0.5, -0.5, 0.6, -0.6]) for (const l of [0, 0.15, -0.15, 0.3, -0.3]) C.push([k, l, Math.hypot(k, l)]);
+  C.sort((a, b) => a[2] - b[2]);
+  for (let i = 0; i < N; i++) {
+    const y = seats.y[i]; if (y < -100) continue;
+    const fx = -Math.sin(seats.yaw[i]), fz = -Math.cos(seats.yaw[i]), x = seats.x[i] + fx * 0.05, z = seats.z[i] + fz * 0.05;
+    const h = chairAt(x, z, y + 1.0, 1.2); st.checked++;
+    if (h === null || h <= y + 0.12) continue;
+    let ok = false;
+    for (const [k, l] of C) {
+      if (!k && !l) continue;
+      const px = x + fx * k - fz * l, pz = z + fz * k + fx * l, hh = chairAt(px, pz, y + 1.0, 1.4);
+      // 上から落とした光線が最初に当たるのが腰の高さの座面(-0.3〜+0.25)なら、その上は空いている
+      if (hh !== null && hh > y - 0.3 && hh < y + 0.25) { seats.x[i] = px - fx * 0.05; seats.z[i] = pz - fz * 0.05; seats.y[i] = Math.max(hh + 0.02, y - 0.3); st.moved++; ok = true; break; }
+    }
+    if (!ok) { seats.y[i] = -1000; st.hidden++; }
+  }
+  return st;
+}
+// 11/19 本体「観客の横向き(ドームの外野 557・白樺の外野 527 など)」: 前の向きが段の下りから 45 度より外れた席を、下りから 35 度以内へ回す(本塁の側へ少し向けたまま)。
+// 段の下りはその席の 2.5 m の平面、分からない席は近く 4 m の席の下りの平均
+export function fixSeatsSide(seats) {
+  const N = seats.n, st = { turned: 0 }, d = seatDownhill(seats), sm = new Float32Array(N * 2);
+  const cell = new Map(), key = (x, z) => Math.floor(x / 4) * 100003 + Math.floor(z / 4);
+  for (let i = 0; i < N; i++) { if (seats.y[i] < -100) continue; const k = key(seats.x[i], seats.z[i]); let q = cell.get(k); if (!q) cell.set(k, q = []); q.push(i); }
+  for (let i = 0; i < N; i++) {
+    if (seats.y[i] < -100) continue;
+    const x = seats.x[i], z = seats.z[i], y = seats.y[i], cx = Math.floor(x / 4), cz = Math.floor(z / 4);
+    let sx = 0, sz = 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = cell.get((cx + a) * 100003 + (cz + b)); if (!q) continue;
+      for (const j of q) { if (!d[j * 2] && !d[j * 2 + 1]) continue; const X = seats.x[j] - x, Z = seats.z[j] - z; if (X * X + Z * Z > 16 || Math.abs(seats.y[j] - y) > 2) continue; sx += d[j * 2]; sz += d[j * 2 + 1]; } }
+    const l = Math.hypot(sx, sz); if (l < 1e-3) continue;
+    sm[i * 2] = sx / l; sm[i * 2 + 1] = sz / l;
+  }
+  const LIM = 35 * Math.PI / 180;
+  for (let i = 0; i < N; i++) {
+    // 段の下り: その席の近く 2.5 m の平面(seatDownhill)があればそれ、無ければ 4 m の平均。平均だけだと段の向きが変わる角で 1 席ずつの横向きが残った(汽笛ヶ原)
+    const raw = d[i * 2] || d[i * 2 + 1], dx = raw ? d[i * 2] : sm[i * 2], dz = raw ? d[i * 2 + 1] : sm[i * 2 + 1]; if (!dx && !dz) continue;
+    { const l = Math.hypot(seats.x[i], seats.z[i]) || 1; if (-(dx * seats.x[i] + dz * seats.z[i]) / l < 0.2) continue; }   // 下りが本塁と逆の所(上の段の裏など)は回さない
+    const fx = -Math.sin(seats.yaw[i]), fz = -Math.cos(seats.yaw[i]);
+    const ang = Math.atan2(dx * fz - dz * fx, dx * fx + dz * fz);   // 下り → 前の向きの角度(符号つき)
+    if (Math.abs(ang) <= 45 * Math.PI / 180) continue;
+    const a2 = Math.sign(ang) * LIM, c = Math.cos(a2), s2 = Math.sin(a2);
+    const nx = dx * c - dz * s2, nz = dx * s2 + dz * c;   // 下りを a2 だけ回す(上の角度の向きと合わせる)
+    seats.yaw[i] = Math.atan2(-nx, -nz); st.turned++;
+  }
+  return st;
+}
+// 席ごとの段の下りの向き(xz の単位ベクトル。分からない席は 0)
+export function seatDownhill(seats) {
+  const N = seats.n, out = new Float32Array(N * 2), cell = new Map(), key = (x, z) => Math.floor(x / 2.5) * 100003 + Math.floor(z / 2.5);
+  for (let i = 0; i < N; i++) { const k = key(seats.x[i], seats.z[i]); let q = cell.get(k); if (!q) cell.set(k, q = []); q.push(i); }
+  for (let i = 0; i < N; i++) {
+    const x = seats.x[i], z = seats.z[i], y = seats.y[i], cx = Math.floor(x / 2.5), cz = Math.floor(z / 2.5);
+    let sxx = 0, szz = 0, sxz = 0, sxy = 0, szy = 0, n = 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      const q = cell.get((cx + a) * 100003 + (cz + b)); if (!q) continue;
+      for (const j of q) { const X = seats.x[j] - x, Z = seats.z[j] - z, Y = seats.y[j] - y; if (X * X + Z * Z > 6.25 || Math.abs(Y) > 1.5) continue; n++; sxx += X * X; szz += Z * Z; sxz += X * Z; sxy += X * Y; szy += Z * Y; }
+    }
+    if (n < 8) continue;
+    const det = sxx * szz - sxz * sxz; if (Math.abs(det) < 1e-6) continue;
+    const A = (sxy * szz - szy * sxz) / det, B = (szy * sxx - sxy * sxz) / det, g = Math.hypot(A, B);
+    if (g < 0.25) continue;
+    out[i * 2] = -A / g; out[i * 2 + 1] = -B / g;
+  }
+  return out;
+}
+
 export class Crowd {
   // o: { THREE, scene, seats, sound, stadium, getQuality(), getTime(), getHide() → [x, y, z, r] }
   constructor(o) {
@@ -331,7 +462,7 @@ export class Crowd {
     this.U = {
       uT: { value: 0 }, uBeat0: { value: 0 }, uPress: { value: 0 }, uAttack: { value: -1 }, uHatK: { value: 1 }, uFanK: { value: 0.3 },
       uNearR: { value: 26 }, uNearOn: { value: 1 }, uLeanT: { value: -99 }, uLeanK: { value: 0 },
-      uNearC: { value: new THREE.Vector3(0, -999, 0) }, uHide: { value: new THREE.Vector4(0, -999, 0, 0) }, uFill: { value: new THREE.Vector3(1, 1, 1) },
+      uNearC: { value: new THREE.Vector3(0, -999, 0) }, uHide: { value: new THREE.Vector4(0, -999, 0, 0) }, uHideUp: { value: new THREE.Vector4(0, 999, 0, 0) }, uFill: { value: new THREE.Vector3(1, 1, 1) },
       uEvL: { value: new THREE.Vector4(-99, 0, 1, 0) }, uEvR: { value: new THREE.Vector4(-99, 0, 1, 0) }, uEvN: { value: new THREE.Vector4(-99, 0, 1, 0) },
       uSchA: { value: lin(SCHOOL.A[0]) }, uSchA2: { value: lin(SCHOOL.A[1]) }, uSchB: { value: lin(SCHOOL.B[0]) }, uSchB2: { value: lin(SCHOOL.B[1]) },
       uYell: { value: new THREE.Vector4(-99, 0, 0, 0) }, uEnd: { value: new THREE.Vector4(-99, 0, 0, 0) }, uStyle: { value: 0 },
@@ -344,6 +475,16 @@ export class Crowd {
   }
   now() { return this.clockOverride ?? performance.now() / 1000; }
   setClock(t) { this.clockOverride = t; this.U.uT.value = t; }
+  // 席を立っている人(walkers.js が通路を歩かせている間)は席の人を出さない。away=false で元へ
+  setSeatAway(i, away) {
+    const F = this.data && this.data.aF; if (!F || i < 0 || i >= this.seats.n) return;
+    this._away = this._away || new Map();
+    if (away) { if (!this._away.has(i)) this._away.set(i, F[i * 4]); F[i * 4] = 2; }
+    else if (this._away.has(i)) { F[i * 4] = this._away.get(i); this._away.delete(i); }
+    const at = this.far && this.far.geometry.attributes.aF; if (at) { at.array[i * 4] = F[i * 4]; at.needsUpdate = true; }
+    this.nearCenter.set(1e9, 0, 0);   // 近くの形を詰め直す
+  }
+  seatShown(i) { const F = this.data && this.data.aF; return !!F && F[i * 4] < (this.fill ?? 1) - 0.02; }
   reset() { for (const k of ['uEvL', 'uEvR', 'uEvN']) this.U[k].value.set(-99, 0, 1, 0); this.U.uLeanT.value = -99; this.U.uYell.value.x = -99; this.U.uEnd.value.x = -99; if (this.U.uBal) this.U.uBal.value.x = -99; }
 
   // 応援の型: 高校野球(アルプスの学校の応援)/ プロ風(外野の応援団)。?cheer=pro|hs > 設定 r4walk.cheer > 球場(屋根 = プロ風、浜風 = 高校野球)
@@ -460,6 +601,9 @@ export class Crowd {
 
   _build() {
     const { THREE, seats } = this;
+    if (!seats._fixed && !/[?&]noseatfix/.test(location.search)) { this.seatFix = fixSeats(seats, this.groundAt); seats._fixed = true; }   // ?noseatfix は直す前と比べる撮影用
+    if (!seats._vfixed && this.chairAt && !/[?&]noseatfix/.test(location.search)) { this.seatFixVisual = fixSeatsVisual(seats, this.chairAt); seats._vfixed = true; }   // 11/19 見た目の椅子に合わせる
+    if (!seats._sfixed && !/[?&](noseatfix|nosidefix)/.test(location.search)) { this.seatFixSide = fixSeatsSide(seats); seats._sfixed = true; }   // 11/19 横向きを段の下りへ寄せる(?nosidefix=1 で止める)
     const N = seats.n;
     this._makeData(this._styleFirst());
     this.grid = new Map();
@@ -663,15 +807,17 @@ export class Crowd {
     const q = this.getQuality ? this.getQuality() : 'std';
     const tk = this.getTime ? this.getTime() : 'day';
     const dome = this.stadium === 'dome';
-    U.uHatK.value = dome ? 0.08 : tk === 'night' ? 0.12 : tk === 'evening' ? 0.5 : 1;
-    U.uFanK.value = dome ? 0.08 : tk === 'night' ? 0.1 : tk === 'evening' ? 0.2 : 0.3;
+    U.uHatK.value = dome ? 0.08 : tk === 'night' ? 0.12 : 1;
+    U.uFanK.value = dome ? 0.08 : tk === 'night' ? 0.1 : 0.3;
     // 入り(満員 1 / ふつう 0.7 / 空いている 0.4): 内野・アルプス・外野で割合を変える(アルプスは学校の応援でいつも埋まる)
     const f = Math.max(0, Math.min(1, this.fill)), L = (a, b, c) => (f >= 0.7 ? b + (a - b) * (f - 0.7) / 0.3 : c + (b - c) * (f - 0.4) / 0.3);
     U.uFill.value.set(L(0.96, 0.72, 0.42), L(1.0, 0.96, 0.88), L(0.92, 0.5, 0.18));
     const h = this.getHide ? this.getHide() : null;
     if (h) U.uHide.value.set(h[0], h[1], h[2], h[3]); else U.uHide.value.w = 0;
+    const hu = this.getHideUp ? this.getHideUp() : null;
+    if (hu) U.uHideUp.value.set(hu[0], hu[1], hu[2], hu[3]); else U.uHideUp.value.w = 0;
     // 近くの人の形: カメラが 3m 動いたら入れ替える(境目はその時の中心で固定して、近く・遠くが必ずどちらか一方になる)
-    const R = q === 'ultra' ? 22 : q === 'std' ? 15 : 7;   // 11/18 画質: 最高は近くの人の形を広く
+    const R = q === 'ultra' ? 22 : q === 'std' ? 15 : q === 'min' ? 4 : 7;   // 'min': スマホの自動のいちばん下の段(gfx.js の AUTO_LV)   // 11/18 画質: 最高は近くの人の形を広く
     U.uNearR.value = R;
     if (this.near && (cam.position.distanceTo(this.nearCenter) > 3 || this._nearR !== R)) this._refillNear(cam.position, R);
     this._watchGame();

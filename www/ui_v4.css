@@ -371,3 +371,8 @@ body.photo #hrBanner,body.photo #runMap{display:none}@media (max-height:460px){ 
 @media (max-width:600px){ #sit .st b{font-size:16px} }
 /* 11/18 題字の絵に副題の帯が入っているので、文字の副題は出さない(絵が読めずに文字の題になった時は出す) */
 #title .logoWrap:not(.textLogo) .logoSub{display:none}
+
+/* 11/18 球場の選択は球場を選ぶ画面へ移した(stadium_picker.css)。前の #optStadium .seg の並びの直しは外した */
+/* 11/18 左上の板の回: 「表/裏」が小さくにじむので「7回表」と 1 行に同じ字で(Play の写真で読めなかった) */
+#board .sb-inn{white-space:nowrap}
+#board .sb-inn small{display:inline;font-size:1em;color:inherit;font-weight:inherit;margin-left:1px}

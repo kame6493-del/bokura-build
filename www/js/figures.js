@@ -65,10 +65,13 @@ export class Person {
       this.bat.rotation.x = Math.PI;   // 手から上へ
     }
     this.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
+    // 11/19 スマホ対応: 遠くでは小さい部品(首・つば・手・足・面)を描かない(1 人 17 回 → 11 回の描画。遠くの選手が多い観戦で効く)
+    this.small = []; this.root.traverse((o) => { if (o.isMesh && [GEO.neck, GEO.brim, GEO.hand, GEO.foot, GEO.mask].includes(o.geometry)) this.small.push(o); });
     this.t = 0;
     this.pose = 'stand';
     this.phase = 0;
   }
+  setFar(on) { if (this._far === on) return; this._far = on; for (const o of this.small) o.visible = !on; }
   // 姿勢を作る(毎フレーム呼ぶ)。kind: stand | ready | run | crouch | point | throw | bat | swing | catch
   set(kind, opt = {}) {
     const L = this.legs, A = this.arms;

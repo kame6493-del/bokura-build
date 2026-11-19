@@ -26,3 +26,8 @@
 #ippomeShop .ipMsg{min-height:1.2em;margin:8px 0 0;font-size:13px;text-align:center;color:#d8f23a}
 #ippomeShop .ipFoot{display:flex;gap:10px;margin-top:10px}
 #ippomeShop .ipFoot button{flex:1;min-height:44px;border-radius:999px;border:2px solid rgba(226,236,200,.55);background:rgba(8,40,22,.55);color:#fff;font:700 15px/1 "Hiragino Sans","Yu Gothic UI",sans-serif}
+/* 11/19 9 球場: 選んだ球場・全部パックの下に「ほかの球場」の見出し */
+#ippomeShop .ipSub{margin:14px 0 2px;font-size:12px;font-weight:700;opacity:.75;letter-spacing:.06em}
+#ippomeShop .ipRow.all{border-color:#f0c84a;background:rgba(240,200,74,.12)}
+/* 11/19 球場を選ぶ画面では下の端に決定のボタンがあるので、札は真ん中より少し下に出す */
+#ippomeToast{bottom:auto;top:58%}

@@ -1,14 +1,15 @@
 // メニューの画面(タイトル → モード → ポジション → 本数・難しさ・時間帯・視点 → 遊ぶ → 一時停止 → 結果)と、
 // 遊んでいる間の部品(スコアの板・早送りの札・次の場面へ・送球のボタン)。DOM だけを扱い、遊びの中身は app に任せる。
 import { POS_LABEL } from './rules.js';
+import { StadiumPicker } from './stadium_picker.js';   // 11/18 球場を選ぶ画面(絵のカード・決定ボタンからだけ読み込む)
 
 // ゲームの題。題を替える時はここだけ直す(docs/タイトル案.md)。
 // logo は題字の絵(ChatGPT で作った物)。題を替えて絵が合わなくなったら logo: '' にすると字のロゴになる
 // 11/18 持ち主の決定で「一歩目の夏」から改名。題字の絵(ChatGPT)はアプリ化の作業者が作る。届くまでは文字の題(logo: null)。前の img/ui4_logo.png は旧題の字入りなので使わない
-export const GAME_TITLE = { name: 'ぼくらのボールパーク', sub: '守って、歩いて、球場まるごと', logo: 'img/ui4_logo.png?v=1118b' };   // 題字の絵(副題の帯入り。ChatGPT、docs\アプリ化の引き継ぎ.md)
+export const GAME_TITLE = { name: 'ぼくらのボールパーク', sub: '守って、歩いて、球場まるごと', logo: 'img/ui5_logo.webp?v=1118c' };   // 題字の絵(副題の帯入り。ChatGPT、docs\アプリ化の引き継ぎ.md)
 // タイトルに出すモード(11/17 持ち主「打撃、マウンドはいったん今要りません」)。打席・マウンドのコードは残してある。
 // 戻す時は 'bat', 'mound' をこの並びに足す
-export const MENU_MODES = ['game', 'knock', 'walk'];
+export const MENU_MODES = ['game', 'knock', 'watch', 'walk'];   // 11/18 夜 観戦(試合を見ながら歩く。js/watch.js)を足した
 
 const $ = (id) => document.getElementById(id);
 // 文字の題: 狭い画面で折り返す時は「ぼくらの / ボールパーク」の切れ目で(語の途中で切れないように)
@@ -46,8 +47,8 @@ const POS_HINT = {
 };
 // 守る所の図の丸いボタンは 1 文字(見本どおり)。読み上げと説明は POS_LABEL の名前で
 const POS_SHORT = { '1B': '一', '2B': '二', '3B': '三', SS: '遊', LF: '左', CF: '中', RF: '右' };
-const MODE_TITLE = { game: '守備の試合', knock: 'ノック', bat: '打席', mound: 'マウンド', walk: '球場を歩く' };
-const MODE_GO = { game: 'プレイボール', knock: 'ノック開始', bat: '打席に立つ', mound: 'マウンドへ', walk: '歩きはじめる' };
+const MODE_TITLE = { game: '守備の試合', knock: 'ノック', bat: '打席', mound: 'マウンド', walk: '球場を歩く', watch: '観戦して歩く' };
+const MODE_GO = { game: 'プレイボール', knock: 'ノック開始', bat: '打席に立つ', mound: 'マウンドへ', walk: '歩きはじめる', watch: '試合を観に行く' };
 
 // 守備位置の図の上のボタンの位置(svg 400x330 の座標)。本物の比率だと内野のボタンが重なるので、少し広げてある
 // v4: 球場の図は ChatGPT の絵(img/ui4_field.png 625x446)。座標はその絵の上の位置。ボタンどうしが重ならないよう少し広げてある
@@ -62,9 +63,10 @@ export function diamondSVG(bases) {
 // どちらの点か一目で分かるように: チームの色の帯・名前・先攻後攻・攻撃中の印・点差
 export function teamsHTML(g) {
   const d = g.score.us - g.score.them;
-  const lead = d > 0 ? `自分 ${d}点リード` : d < 0 ? `自分 ${-d}点ビハインド` : '同点';
+  const lead = window.__watch && window.__watch.on ? (d > 0 ? `後攻 ${d}点リード` : d < 0 ? `先攻 ${-d}点リード` : '同点') : d > 0 ? `自分 ${d}点リード` : d < 0 ? `自分 ${-d}点ビハインド` : '同点';
   const row = (who, name, pts, bat, me) => `<div class="tm${me ? ' me' : ''}${bat ? ' atk' : ''}"><i class="sw ${who}"></i><span class="nm">${name}</span><b>${pts}</b><span class="bat">${bat ? '▶' : ''}</span></div>`;
-  return `<div class="sb-teams">${row('away', '相手<small>先攻</small>', g.score.them, g.half === 'top', false)}${row('home', '自分<small>後攻</small>', g.score.us, g.half !== 'top', true)}<div class="sb-diff ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${lead}</div></div>`;
+  const W = window.__watch && window.__watch.on;   // 観戦(watch.js)では「自分」のチームが無いので 先攻・後攻 で呼ぶ
+  return `<div class="sb-teams">${row('away', W ? '先攻' : '相手<small>先攻</small>', g.score.them, g.half === 'top', false)}${row('home', W ? '後攻' : '自分<small>後攻</small>', g.score.us, g.half !== 'top', true)}<div class="sb-diff ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${lead}</div></div>`;
 }
 export function boardHTML(g) {
   const dots = (n, max, on) => Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
@@ -144,14 +146,14 @@ export class UI {
     this.sel.cheer = (() => {
       try { const q = new URLSearchParams(location.search).get('cheer'); if (q === 'pro' || q === 'hs') return q; } catch (e) { /* なし */ }
       const s = app.load('r4walk.cheer', null); if (s === 'pro' || s === 'hs') return s;
-      return this.sel.stadium === 'dome' ? 'pro' : 'hs';
+      return app.stadiumIndoor ? 'pro' : 'hs';
     })();
     // 屋根の球場は時間帯の代わりに屋内の照明 2 つ
-    if (app.stadium === 'dome') {
+    if (app.stadiumIndoor) {
       const tseg = document.querySelector('#setScreen .seg[data-key="time"]');
-      if (tseg) { tseg.querySelector('[data-v="day"]').textContent = '昼'; tseg.querySelector('[data-v="evening"]')?.remove(); tseg.querySelector('[data-v="night"]').textContent = '試合の照明'; tseg.previousElementSibling.textContent = '照明'; }
-      if (this.sel.time === 'evening') this.sel.time = 'night';
+      if (tseg) { tseg.querySelector('[data-v="day"]').textContent = '昼'; tseg.querySelector('[data-v="night"]').textContent = '試合の照明'; tseg.previousElementSibling.textContent = '照明'; }
     }
+    if (this.sel.time !== 'day' && this.sel.time !== 'night') this.sel.time = 'day';   // 11/20 持ち主「夕方は要らない」: 前に覚えた夕方は昼に
     this.stack = [];
     // タイトル(MENU_MODES に無いモードのボタンは出さない)
     const modesEl = $('modes');
@@ -189,6 +191,16 @@ export class UI {
       if (seg.dataset.key === 'stadium' && app.setStadium) { this.app.store('r4walk.sel', this.sel); app.setStadium(v); }
     })));
     $('setGo').addEventListener('click', (e) => { e.stopPropagation(); this.go(); });
+    // 球場を選ぶ画面: 押しただけでは読み込まない。「この球場で始める」(決定)だけが読み込み・ショップへ進む。戻るは 1 つ前の画面へ
+    this.picker = new StadiumPicker({
+      current: this.sel.stadium || app.stadium,
+      isLocked: (id) => (typeof window.__ippomeOpen === 'function' ? !window.__ippomeOpen(id) : false),
+      onBack: () => this.back(),
+      onDecide: (id, time) => this.decideStadium(id, time),
+      goLabel: () => 'この球場で' + (MODE_GO[this.sel.mode] || 'はじめる'),
+    });
+    const spb = $('stadiumPickBtn');
+    if (spb) spb.addEventListener('click', (e) => { e.stopPropagation(); this.picker.open(this.sel.stadium || app.stadium, this.sel.time); this.show('stadiumScreen'); });
     // 一時停止
     $('pauseBtn').addEventListener('click', (e) => { e.stopPropagation(); this.pause(); });
     $('pzResume').addEventListener('click', (e) => { e.stopPropagation(); this.resume(); });
@@ -330,6 +342,12 @@ body.photo #callBanner{display:none}@media (max-height:460px){ #callBanner{top:2
     }
     if (sit) { sit.style.left = Math.round(cx) + 'px'; sit.style.top = Math.round(top) + 'px'; }
     if (ev) { ev.style.left = Math.round(cx) + 'px'; ev.style.top = Math.round(top + Math.max(sh, 40) + gap) + 'px'; }
+    // アウト・セーフ等の大きな字(#callBanner): 評価の札(ナイスプレー等)と重ならないよう、札の下端より下に置く(11/19 点検で重なりを見つけた)
+    if (this.callEl) {
+      const evB = top + Math.max(sh, 40) + gap + (ev ? ev.offsetHeight || 36 : 36);
+      const half = (this.callEl.offsetHeight || 80) / 2;
+      this.callEl.style.top = Math.round(Math.max(innerHeight * (innerHeight <= 460 ? 0.20 : 0.17), evB + gap + half)) + 'px';
+    }
     // 本塁打の題字: 真ん中(縦 30%・横 47%)。ただし上の端が評価の札の下より下に来るよう下げる
     if (this.hrEl) {
       const evBottom = top + Math.max(sh, 40) + gap + (ev ? ev.offsetHeight || 36 : 36);
@@ -338,25 +356,40 @@ body.photo #callBanner{display:none}@media (max-height:460px){ #callBanner{top:2
       this.hrEl.style.top = Math.round(Math.max(base, evBottom + gap + half + 26)) + 'px';   // 26: 傾けた分
     }
   }
-  homeRun(sayonara) {
+  homeRun(sayonara, sub) {   // sub: 守備の試合の本塁打の何点か(ツーラン等)。題字の上に小さく
     const el = this.hrEl;
-    el.innerHTML = sayonara ? '<small>サヨナラ</small><b>ホームラン</b>' : '<b>ホームラン</b>';
+    el.innerHTML = sayonara ? '<small>サヨナラ</small><b>ホームラン</b>' : sub ? `<small>${sub}</small><b>ホームラン</b>` : '<b>ホームラン</b>';
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(this._hrT); this._hrT = setTimeout(() => el.classList.remove('show'), 1700);
   }
   // ------------------------------------------------ 画面の切り替え
-  hideAll() { for (const id of ['title', 'posScreen', 'setScreen', 'panel', 'result', 'credits']) $(id).classList.add('hide'); this.app.setOverlay(false); }
+  hideAll() { for (const id of ['title', 'posScreen', 'setScreen', 'stadiumScreen', 'panel', 'result', 'credits']) $(id).classList.add('hide'); this.app.setOverlay(false); }
   show(id, reset) {
-    for (const s of ['title', 'posScreen', 'setScreen', 'panel', 'result', 'credits']) $(s).classList.toggle('hide', s !== id);
+    for (const s of ['title', 'posScreen', 'setScreen', 'stadiumScreen', 'panel', 'result', 'credits']) $(s).classList.toggle('hide', s !== id);
     if (reset) this.stack = [];
     if (this.stack[this.stack.length - 1] !== id) this.stack.push(id);
     this.app.setOverlay(true);
     this.refresh();
   }
   back() { this.stack.pop(); const id = this.stack.pop() || 'title'; this.show(id); }
-  isOpen() { return ['title', 'posScreen', 'setScreen', 'panel', 'result', 'credits'].some((s) => !$(s).classList.contains('hide')); }
+  isOpen() { return ['title', 'posScreen', 'setScreen', 'stadiumScreen', 'panel', 'result', 'credits'].some((s) => !$(s).classList.contains('hide')); }
+  // 球場を選ぶ画面の決定: 鍵のかかった球場はショップへ(アプリ版の shop.js)。開いている球場は、今の球場ならそのまま始め、違えば読み直してから始める
+  decideStadium(id, time) {
+    if (typeof window.__ippomeOpen === 'function' && !window.__ippomeOpen(id)) {
+      if (window.__ippomeShop && window.__ippomeShop.openSheet) window.__ippomeShop.openSheet(id);
+      return;
+    }
+    this.sel.stadium = id; if (time) this.sel.time = time;
+    this.go();
+  }
   go() {
     this.app.store('r4walk.sel', this.sel);
+    if (this.sel.stadium && this.app.stadium && this.sel.stadium !== this.app.stadium && this.app.setStadium) {
+      // 違う球場: 選んだ物を残して読み直し、読み終わったらそのまま始める(main.js が r4walk.go を見る)
+      try { sessionStorage.setItem('r4walk.go', '1'); } catch (e) { /* 使えない環境 */ }
+      this.app.setStadium(this.sel.stadium); return;
+    }
+    if (this.sel.time && this.app.setTime) this.app.setTime(this.sel.time);
     this.hideAll();
     this.app.startMode({ ...this.sel });
   }
@@ -372,15 +405,16 @@ body.photo #callBanner{display:none}@media (max-height:460px){ #callBanner{top:2
     fetch('CREDITS.md').then((r) => r.text()).then((t) => { $('credText').textContent = t.replace(/^#+\s*/gm, '').replace(/\|/g, ' ').replace(/-{3,}/g, ''); }).catch(() => {});
   }
   refresh() {
+    { const b = $('stadiumPickBtn'); const id = this.sel.stadium || this.app.stadium || 'koshien';
+      if (b) { b.querySelector('img').src = `img/stadium_thumbs/${id}.jpg`; b.querySelector('.stPickName').textContent = (this.app.stadiumNames && this.app.stadiumNames[id]) || id; } }
     const s = this.sel;
     document.querySelectorAll('#field .posbtn').forEach((b) => b.classList.toggle('on', b.dataset.pos === s.pos));
     const pd = $('posDesc'); if (pd) pd.textContent = (POS_LABEL[s.pos] ? POS_LABEL[s.pos] + ': ' : '') + (POS_HINT[s.pos] || '');
     document.querySelectorAll('#setScreen .seg').forEach((seg) => seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', String(seg.dataset.key === 'mark' ? (s.mark || (s.diff === 'easy' ? 'on' : 'off')) : s[seg.dataset.key]) === b.dataset.v)));   // 落下点は選んでいなければ「易しい」だけ目印あり
     $('optCount').classList.toggle('hide', s.mode !== 'knock');
-    $('optBd').classList.toggle('hide', s.mode !== 'knock');
-    $('optDiff').classList.toggle('hide', s.mode !== 'knock' && s.mode !== 'game');
+    $('optBd')?.classList.add('hide'); $('optDiff')?.classList.add('hide');   // 11/20 持ち主「難易度設定要らない」(段は index.html から外した)
     $('optView').classList.toggle('hide', s.mode === 'bat' || s.mode === 'mound');
-    $('optCheer')?.classList.toggle('hide', s.mode !== 'knock' && s.mode !== 'game');
+    $('optCheer')?.classList.toggle('hide', s.mode !== 'knock' && s.mode !== 'game' && s.mode !== 'watch');
     $('setTitle').textContent = { game: '試合の設定', knock: 'ノックの設定' }[s.mode] || MODE_TITLE[s.mode];   // 見本5の見出し
     $('setGo').textContent = MODE_GO[s.mode];
     $('setGo').classList.toggle('knock', s.mode === 'knock');
@@ -497,7 +531,7 @@ body.photo #callBanner{display:none}@media (max-height:460px){ #callBanner{top:2
       t += `<tr class="away"><th><i class="sw away"></i>相手<small>先攻</small></th>${Array.from({ length: n }, (_, i) => `<td>${g.line.them[i] ?? ''}</td>`).join('')}<td class="t">${g.score.them}</td></tr>`;
       t += `<tr class="me"><th><i class="sw home"></i>自分<small>後攻</small></th>${Array.from({ length: n }, (_, i) => `<td>${g.line.us[i] ?? (g.over && !r.stopped && i === g.inning - 1 ? 'X' : '')}</td>`).join('')}<td class="t">${g.score.us}</td></tr></table>`;
       const dd = g.score.us - g.score.them;
-      body.innerHTML = `<div class="resSub">相手(先攻) ${g.score.them} - ${g.score.us} 自分(後攻) ・ ${dd > 0 ? dd + '点差で勝ち' : dd < 0 ? -dd + '点差で負け' : '同点'} ・ ${POS_LABEL[r.pos]}</div>` + t + evalHTML(r.ev) + `<div class="tiles">${tile(s.caught, '捕った')}${tile(s.outs, 'アウトにした')}${tile(`${s.correct}/${s.decisions}`, '正しい塁の判断')}${tile(`${s.cover}/${s.coverTotal}`, 'カバー成功')}${tile(s.errors, 'エラー')}${tile(sec(s.transfer), '捕って投げるまで')}</div>`;
+      body.innerHTML = `<div class="resSub">相手(先攻) ${g.score.them} - ${g.score.us} 自分(後攻) ・ ${dd > 0 ? dd + '点差で勝ち' : dd < 0 ? -dd + '点差で負け' : '同点'} ・ ${POS_LABEL[r.pos]}</div>` + t + evalHTML(r.ev) + `<div class="tiles">${tile(s.caught, '捕った')}${tile(s.outs, 'アウトにした')}${tile(`${s.correct}/${s.decisions}`, '正しい塁の判断')}${tile(s.cover, 'カバー成功')}${tile(s.errors, 'エラー')}${tile(sec(s.transfer), '捕って投げるまで')}</div>`;
     }
     $('resPos').classList.toggle('hide', false);
     this.show('result', true);

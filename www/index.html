@@ -6,10 +6,15 @@
 <title>ぼくらのボールパーク</title>
 <meta name="description" content="守って、歩いて、球場まるごと">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./shop/shop.css"><style>#title .logoSub{display:none}</style>
-<link rel="stylesheet" href="./ui.css?v=202611190000">
-<link rel="stylesheet" href="./ui_v3.css?v=202611190000">
+<link rel="stylesheet" href="./shop/shop.css">
+<link rel="stylesheet" href="./ui.css?v=202611201621">
+<link rel="stylesheet" href="./ui_v3.css?v=202611201621">
 <link rel="stylesheet" href="./ui_v4.css">
+<link rel="stylesheet" href="./ui_v5.css?v=202611201621">
+<link rel="stylesheet" href="./stadium_picker.css?v=202611201621">
+<link rel="stylesheet" href="./fp.css?v=202611201621">
+<link rel="stylesheet" href="./mobile.css?v=202611201621">
+<style id="iosOnly">.stFree{display:none!important}</style>
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -26,11 +31,15 @@
       <button class="mode" data-mode="knock"><span class="ic ic-ball"></span><b>ノック</b></button>
       <button class="mode" data-mode="bat"><span class="ic ic-bat"></span><b>打席</b></button>
       <button class="mode" data-mode="mound"><span class="ic ic-mound"></span><b>マウンド</b></button>
+      <button class="mode" data-mode="watch"><span class="ic ic-walk"></span><b>観戦して歩く</b></button>
       <button class="mode wide" data-mode="walk"><span class="ic ic-walk"></span><b>球場を歩く</b></button>
     </div>
     <button id="start" class="hide" disabled>はじめる</button>
   </div>
 </section>
+
+<!-- 読み込み(球場を選んで決めた時。選んだ球場の絵・名前・進み具合) -->
+<section id="loadScreen" class="hide" aria-live="polite"><div class="lsName"></div><div class="lsBar"><i></i></div><div class="lsTxt">読み込み中…</div></section>
 
 <!-- ポジションを選ぶ(守備位置の図の上で) -->
 <section id="posScreen" class="screen hide">
@@ -59,13 +68,10 @@
   <div class="sheet">
     <div class="head"><button class="back" data-back aria-label="戻る">戻る</button><h2 id="setTitle">守備の試合</h2></div>
     <div class="opt" id="optCount"><div class="lab"><i class="li li-count"></i>本数</div><div class="seg" data-key="count"><button data-v="10">10</button><button data-v="50">50</button><button data-v="100">100</button></div></div>
-    <div class="opt" id="optBd"><div class="lab"><i class="li li-ball"></i>打球</div><div class="seg" data-key="bd"><button data-v="easy">易しい</button><button data-v="normal">ふつう</button><button data-v="hard">難しい</button><button data-v="mix">まぜる</button></div></div>
-    <div class="opt" id="optDiff"><div class="lab"><i class="li li-diff"></i>難しさ</div><div class="seg" data-key="diff"><button data-v="easy">易しい</button><button data-v="normal">ふつう</button><button data-v="hard">難しい</button></div></div>
-    <div class="opt" id="optStadium"><div class="lab"><i class="li li-stadium"></i>球場</div><div class="seg" data-key="stadium"><button data-v="koshien">浜風の球場</button><button data-v="dome">屋根の球場</button><button data-v="park">杜ノ丘ボールパーク</button></div></div>
+    <div class="opt" id="optStadium"><div class="lab"><i class="li li-stadium"></i>球場</div><button id="stadiumPickBtn" class="stPickBtn" type="button"><img alt=""><span class="stPickName"></span><b>選ぶ ›</b></button></div>
     <div class="opt" id="optCheer"><div class="lab"><i class="li li-cheer"></i>応援</div><div class="seg" data-key="cheer"><button data-v="hs">高校野球</button><button data-v="pro">プロ野球風</button></div></div>
-    <div class="opt"><div class="lab"><i class="li li-time"></i>時間帯</div><div class="seg" data-key="time"><button data-v="day">昼</button><button data-v="evening">夕方</button><button data-v="night">ナイター</button></div></div>
+    <div class="opt"><div class="lab"><i class="li li-time"></i>時間帯</div><div class="seg" data-key="time"><button data-v="day">昼</button><button data-v="night">ナイター</button></div></div>
     <div class="opt" id="optView"><div class="lab"><i class="li li-view"></i>視点</div><div class="seg" data-key="view"><button data-v="3p">後ろから</button><button data-v="1p">自分の目</button></div></div>
-    <div class="opt" id="optMark"><div class="lab"><i class="li li-ball"></i>落下点</div><div class="seg" data-key="mark"><button data-v="on">目印あり</button><button data-v="off">なし</button></div></div>
     <div id="setBest" class="best"></div>
     <button id="setGo" class="go">プレイボール</button>
   </div>
@@ -77,18 +83,16 @@
     <div class="head"><h2>一時停止</h2><span id="fps"></span></div>
     <button id="pzResume" class="go">続ける</button>
     <div class="row2"><button id="pzRestart" class="btn">最初から</button><button id="pzTitle" class="btn">タイトルへ</button></div>
-    <div class="opt"><div class="lab">視点</div><div class="seg" id="views"><button data-v="3p">後ろから</button><button data-v="1p">自分の目</button></div></div>
-    <div class="opt"><div class="lab">落下点</div><div class="seg" id="marks"><button data-v="on">目印あり</button><button data-v="off">なし</button></div></div>
-    <div class="opt" id="optStadium"><div class="lab"><i class="li li-stadium"></i>球場</div><div class="seg" data-key="stadium"><button data-v="koshien">浜風の球場</button><button data-v="dome">屋根の球場</button><button data-v="park">杜ノ丘ボールパーク</button></div></div>
-    <div class="opt"><div class="lab">時間帯</div><div class="seg" id="times"></div></div>
-    <div class="opt"><div class="lab">音量</div>
+    <div class="opt"><div class="lab"><i class="li li-view"></i>視点</div><div class="seg" id="views"><button data-v="3p">後ろから</button><button data-v="1p">自分の目</button></div></div>
+    <div class="opt"><div class="lab"><i class="li li-time"></i>時間帯</div><div class="seg" id="times"></div></div>
+    <div class="opt"><div class="lab"><i class="li li-sound"></i>音量</div>
       <label class="vol"><span>全体</span><input type="range" id="volAll" min="0" max="100" value="80"></label>
       <label class="vol"><span>球場</span><input type="range" id="volAmb" min="0" max="100" value="70"></label>
       <label class="vol"><span>実況</span><input type="range" id="volVoice" min="0" max="100" value="80"></label>
     </div>
-    <div class="opt"><div class="lab">そのほか</div><div class="seg wrap"><button id="voiceBtn">実況</button><button id="soundBtn">音</button><button id="crowdBtn">観客</button><button id="photoBtn">写真</button></div></div>
-    <div class="opt"><div class="lab">観客の入り</div><div class="seg" id="fills"></div></div>
-    <div class="opt"><div class="lab">画質</div><div class="seg" id="quals"></div></div>
+    <div class="opt"><div class="lab"><i class="li li-mic"></i>そのほか</div><div class="seg wrap"><button id="voiceBtn">実況</button><button id="soundBtn">音</button><button id="crowdBtn">観客</button><button id="photoBtn">写真</button></div></div>
+    <div class="opt"><div class="lab"><i class="li li-cheer"></i>観客の入り</div><div class="seg" id="fills"></div></div>
+    <div class="opt"><div class="lab"><i class="li li-eye"></i>画質</div><div class="seg" id="quals"></div></div>
     <div class="opt walkOnly"><div class="lab">ワープ</div><div class="grid" id="warps"></div></div>
     <button id="credBtn" class="link">クレジット</button>
   </div>
@@ -148,7 +152,7 @@
 } }
 </script>
 <script src="./shop/config.js"></script><script src="./shop/gate.js"></script>
-<script type="module" src="./main.js?v=202611190000"></script>
+<script type="module" src="./main.js?v=202611201621"></script>
 <script type="module" src="./shop/shop.js"></script>
 </body>
 </html>

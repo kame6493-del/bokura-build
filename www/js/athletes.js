@@ -13,7 +13,20 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const ALL = [];
 let THROW_LEFT = false;   // v2 の内野の送球は送球先が体の左 90 度(v3 は前)
 let base = null;
+const BAT_OFS = [-0.035, -0.02, -0.05];   // バットの形のずらし(glTF の座標、build_player.py の静止の形から): 手のひらの中・柄 12 cm
+const GRIP_BAT = 1.5;   // バットを握る時の指の閉じ方(Grip_R/L の強さ。1 は球を持つ形)
 const IN_PLACE_MADE = ['run_fast', 'run_sprint'];
+// 11/19 夜: 体を Mixamo の骨組み(指の骨つき)に付け直した(models/players_mx、tools\mxbodyuild_mx.py)。?oldbody=1 で前の体(players_v3 + mx の差し替え)に戻す。
+// 骨の名前の対応表(前の名前 → Mixamo の名前)。ゲームの中は前の名前で骨を探す(_build で同じ骨を前の名前でも引けるようにする)
+const OLD_BODY = new URLSearchParams(location.search).has('oldbody');   // ?oldbody=1 で前の体(players_v3 + mx の差し替え)
+const MX_BODY_V = '20261120m7';
+const MX_ALIAS = { run_sprint: 'mx_run_sprint', run_fast: 'mx_run_fast', run_backpedal: 'mx_run_back', dive_forward: 'mx_dive_f' };   // 比べて Mixamo の方が自然だった物(docs\体の付け直し.md)
+// 試す時: ?mxa=run_sprint:mx_run_sprint,run_fast:mx_run_fast(足す・替える)
+for (const kv of (new URLSearchParams(location.search).get('mxa') || '').split(',')) { const [k, t] = kv.split(':'); if (k && t) MX_ALIAS[k] = t; }
+const NO_FADE = /[?&]nofade=1/.test(location.search);   // 撮影の寄り(手の寄りなど)は透かさない
+// 下半身の骨(上半身だけの動きを重ねる時に除く)。BONE_MAP の後で作る
+export const BONE_MAP = { root: 'root', pelvis: 'mixamorigHips', spine_01: 'mixamorigSpine', spine_02: 'mixamorigSpine1', spine_03: 'mixamorigSpine2', neck_01: 'mixamorigNeck', Head: 'mixamorigHead' };
+for (const [s, S] of [['l', 'Left'], ['r', 'Right']]) Object.assign(BONE_MAP, { ['clavicle_' + s]: `mixamorig${S}Shoulder`, ['upperarm_' + s]: `mixamorig${S}Arm`, ['lowerarm_' + s]: `mixamorig${S}ForeArm`, ['hand_' + s]: `mixamorig${S}Hand`, ['thigh_' + s]: `mixamorig${S}UpLeg`, ['calf_' + s]: `mixamorig${S}Leg`, ['foot_' + s]: `mixamorig${S}Foot`, ['ball_' + s]: `mixamorig${S}ToeBase` });
 const LOCO_SWITCH = { walk: 2.0, run_jog: 3.8, run_fast: 6.3 };   // この速さで次の動きへ替える          // { scene, clips: {name: AnimationClip}, motions }
 let LOD_FAR = 95;
 export function setAthleteLod(far) { LOD_FAR = far; }
@@ -29,19 +42,37 @@ export function loadAthletes() {
   preloadUniform();
   // 動き v3(モーションキャプチャ入り)。?pv2=1 で v2 に戻せる
   const v2 = new URLSearchParams(location.search).has('pv2');
+  if (!v2 && !OLD_BODY) {   // Mixamo の骨組みの体(動きは全部この 1 つに入っている)。読めない時は前の体
+    return Promise.all([new GLTFLoader().loadAsync('models/players_mx/player.glb?v=' + MX_BODY_V), fetch('models/players_mx/motions.json?v=' + MX_BODY_V).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })])
+      .then(([g, motions]) => setupBase(g, motions, false)).catch((e) => { console.warn('人のモデル(Mixamo の骨組み)の読み込みに失敗、前の体にする', e); return loadOldBody(false); });
+  }
+  return loadOldBody(v2);
+}
+function loadOldBody(v2) {
   const url = v2 ? 'models/players_v2/' : 'models/players_v3/';
-  return Promise.all([new GLTFLoader().loadAsync(url + 'player.glb'), fetch(url + (v2 ? 'motions_v2.json' : 'motions_v3.json')).then((r) => r.json())])
-    .then(([g, motions]) => {
-      // ループの動きの速さ(表に無い物は、根っこが 1 回で進む距離 ÷ 長さ)
-      for (const M of Object.values(motions)) if (M.loop && !M.speed && M.root && M.root.length > 1) { const L = M.root[M.root.length - 1]; const d = Math.hypot(L[1], L[2]); if (d > 0.3) M.speed = d / M.dur; }
-      THROW_LEFT = v2;
-      const clips = {};
-      for (const a of g.animations) clips[a.name] = IN_PLACE_MADE.includes(a.name) ? a : inPlace(a);   // run_fast・run_sprint はその場で作ってあるので根っこはそのまま
-      mergeBody(g.scene);
-      base = { scene: g.scene, clips, motions };
-      for (const a of ALL) a._build();
-      return base;
+  // Mixamo(Adobe)の野球の動きを今の骨に移した物(打撃など、2026-11-19)。同じ名前の動きを差し替える。?nomx=1 で前の物に戻せる
+  const mx = v2 || new URLSearchParams(location.search).has('nomx') ? Promise.resolve(null)
+    : Promise.all([new GLTFLoader().loadAsync('models/players_v3/mx/player.glb?v=20261119f'), fetch('models/players_v3/mx/motions.json?v=20261119f').then((r) => r.json())]).catch((e) => { console.warn('Mixamo の動きの読み込みに失敗', e); return null; });
+  return Promise.all([new GLTFLoader().loadAsync(url + 'player.glb'), fetch(url + (v2 ? 'motions_v2.json' : 'motions_v3.json')).then((r) => r.json()), mx])
+    .then(([g, motions, mxr]) => {
+      if (mxr) { g.animations = g.animations.filter((a) => !mxr[0].animations.some((b) => b.name === a.name)).concat(mxr[0].animations); Object.assign(motions, mxr[1]); }
+      return setupBase(g, motions, v2);
     }).catch((e) => console.warn('人のモデル(v2)の読み込みに失敗', e));
+}
+function setupBase(g, motions, v2) {
+  // ループの動きの速さ(表に無い物は、根っこが 1 回で進む距離 ÷ 長さ)
+  for (const M of Object.values(motions)) if (M.loop && !M.speed && M.root && M.root.length > 1) { const L = M.root[M.root.length - 1]; const d = Math.hypot(L[1], L[2]); if (d > 0.3) M.speed = d / M.dur; }
+  THROW_LEFT = v2;
+  const clips = {};
+  for (const a of g.animations) clips[a.name] = IN_PLACE_MADE.includes(a.name) ? a : inPlace(a);   // run_fast・run_sprint はその場で作ってあるので根っこはそのまま
+  // 指を動かさない動き(CMU・手のキー)からは指の線を除く(指は静止のまま。計算を軽く。Mixamo の動きから替わる時は three.js が指を元の形へ戻す)
+  for (const [n, c] of Object.entries(clips)) if (!(motions[n] && motions[n].fingers)) c.tracks = c.tracks.filter((t) => !/Hand(Thumb|Index|Middle|Ring|Pinky)\d/.test(t.name));
+  // Mixamo の骨組みの体: ゲームの動きの名前を Mixamo の動き(mx_*)に差し替える(比べて自然だった物。?mxalias=0 で使わない)
+  if (!v2 && !OLD_BODY && !/mxalias=0/.test(location.search)) for (const [k, t] of Object.entries(MX_ALIAS)) if (clips[t] && motions[t]) { clips[k] = clips[t]; motions[k] = { ...motions[t], aliasOf: t }; }
+  mergeBody(g.scene);
+  base = { scene: g.scene, clips, motions };
+  for (const a of ALL) a._build();
+  return base;
 }
 
 // 体の 7 つの材質(上着・ズボン・アンダー・ソックス・ベルト・靴・肌)を 1 つにまとめる(描画の呼び出しを 1 回に)。
@@ -139,7 +170,7 @@ function pick(kind, o, me) {
     case 'bat': { const c = 'bat_stance' + (o.lh && base.clips.bat_stance_lh ? '_lh' : ''); return { clip: c, mode: 'loop' }; }   // 左打ちは *_lh
     case 'run': return { clip: 'run', mode: 'run' };
     case 'throw': {
-      const c = me.opt.mitt ? 'catcher_throw' : me.opt.of ? 'throw_of' : 'throw_inf';
+      const c = me.opt.mitt ? 'catcher_throw' : o.toss && base.clips.toss_under ? 'toss_under' : me.opt.of ? 'throw_of' : 'throw_inf';   // 近い二塁へは下手のトス(CMU 124_12、11/19 夜)
       const rel = base.motions[c].events.release.t;
       // u: 腕を引いてから放すまで(0.35 秒、放すのは u≈0.63)。放す時刻に合わせる
       return { clip: c, mode: 'scrub', time: Math.max(0, rel - 0.22 + (o.u || 0) * 0.35), yaw: c === 'throw_inf' && THROW_LEFT ? Math.PI / 2 : 0 };
@@ -149,7 +180,8 @@ function pick(kind, o, me) {
     case 'through': return { clip: 'run_through_1b', mode: 'scrub', time: Math.min(1.89, 0.25 + (o.t || 0)) };
     case 'ump_strike': return { clip: 'ump_strike', mode: 'once', start: 0.15 };
     case 'swing': if (o.t != null) { let c = o.course ? 'bat_' + (o.course === 'bunt' ? 'bunt' : 'swing_' + o.course) : 'bat_swing'; if (!base.clips[c]) c = 'bat_swing'; if (o.lh && base.clips[c + '_lh']) c += '_lh'; return { clip: c, mode: 'scrub', time: Math.max(0, Math.min(base.clips[c].duration - 0.01, o.t)) }; }   // コース(high・low・in・out・miss・bunt)と左打ち
-      return { clip: 'bat_swing', mode: 'scrub', time: Math.min(1.29, 0.47 + Math.max(0, o.u || 0) * 0.18) };
+      { const ce = (base.motions.bat_swing && base.motions.bat_swing.events && base.motions.bat_swing.events.contact && base.motions.bat_swing.events.contact.t) || 0.6;   // ノックの打者: 当たる時刻の 0.13 秒前から(動きを替えても合うように)
+        return { clip: 'bat_swing', mode: 'scrub', time: Math.min(base.clips.bat_swing.duration - 0.01, ce - 0.13 + Math.max(0, o.u || 0) * 0.18) }; }
     case 'catch': {
       if (o.clip) return { clip: o.clip, mode: 'once', start: o.start || 0, id: o.id };
       const h = o.h || 0;
@@ -159,7 +191,7 @@ function pick(kind, o, me) {
     }
     case 'jump': return { clip: 'jump_catch', mode: 'scrub', time: Math.min(1.19, 0.12 + (o.t || 0)) };
     case 'dive': return { clip: 'dive_forward', mode: 'scrub', time: Math.min(2.09, 0.3 + (o.t || 0)) };
-    case 'slide': return { clip: 'slide_feet', mode: 'scrub', time: Math.min(1.39, 0.33 + (o.t ?? 0.5)) };
+    case 'slide': { const ev = base.motions.slide_feet && base.motions.slide_feet.events, d0 = ev && ev.drop ? ev.drop.t : 0.33; return { clip: 'slide_feet', mode: 'scrub', time: Math.min(base.clips.slide_feet.duration - 0.01, d0 + (o.t ?? 0.5)) }; }   // 倒れ込む時刻から(動きを替えても合うように)
     case 'ump_out': return { clip: 'ump_out', mode: 'once', start: 0.15 };
     case 'ump_safe': return { clip: 'ump_safe', mode: 'once', start: 0.15 };
     case 'ump_point': return { clip: 'ump_foul', mode: 'once', start: 0.1 };
@@ -210,18 +242,23 @@ export class Athlete {
         o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
         // 材質は人ごとに複製して色を替える(体は部位の番号で色を選ぶ 1 つの材質)
         o.material = o.name === 'Body' && o.geometry.attributes.slot ? bodyMaterial(Array.from({ length: 7 }, () => new THREE.Color(1, 1, 1))) : finishMat(o.material.clone(), o.name + ' ' + (o.parent ? o.parent.name : ''));
-        const KN = ['Body', 'Cap', 'Glove', 'Mitt', 'Bat', 'Helmet'];
+        const KN = ['Body', 'Cap', 'Glove', 'Mitt', 'BatOld', 'BatL', 'Bat', 'Helmet'];   // BatOld・BatL は Mixamo の骨組みの体だけ(先に名前で分ける)
         const top = KN.includes(o.name) ? o.name : o.parent && KN.includes(o.parent.name) ? o.parent.name : KN.find((k) => o.name.startsWith(k)) || (o.morphTargetDictionary && 'Grip_R' in o.morphTargetDictionary ? 'Body' : o.name);
         (meshes[top] = meshes[top] || []).push(o);
       }
     });
+    for (const [o, n] of Object.entries(BONE_MAP)) if (!bones[o] && bones[n]) bones[o] = bones[n];   // 前の名前でも引ける
     const findMesh = (name) => meshes[name] || Object.entries(meshes).find(([k]) => k.startsWith(name))?.[1] || [];
-    this.parts = { Body: findMesh('Body'), Cap: findMesh('Cap'), Glove: findMesh('Glove'), Mitt: findMesh('Mitt'), Bat: findMesh('Bat'), Helmet: findMesh('Helmet') };
+    this.parts = { Body: findMesh('Body'), Cap: findMesh('Cap'), Glove: findMesh('Glove'), Mitt: findMesh('Mitt'), Bat: findMesh('Bat'), Helmet: findMesh('Helmet'), BatL: meshes.BatL || [], BatOld: meshes.BatOld || [] };
+    this.mxBody = this.parts.BatOld.length > 0;
+    // バットを握りの側へ 5 cm ずらす(右手の下に左手が入る柄の長さを 7 → 12 cm に。2026-11-19、Mixamo の打撃で左手を右手の 10 cm 下に握らせるため)
+    // 形の座標は glTF(Y 上)。Blender の +Y(柄の端の側)= glTF の -Z
+    if (!this.mxBody) for (const m of this.parts.Bat) if (!m.userData.slid) { m.geometry = m.geometry.clone(); m.geometry.translate(BAT_OFS[0], BAT_OFS[1], BAT_OFS[2]); m.userData.slid = true; }   // x: 手首から指の付け根の方へ、y: 手のひらの側へ(握りこぶしの中を通す、11/19 夜)
     const show = (k, v) => this.parts[k].forEach((m) => (m.visible = v));
     const o = this.opt;
     show('Glove', o.glove !== false && !o.mitt && !o.bat);
     show('Mitt', !!o.mitt);
-    show('Bat', !!o.bat);
+    show('Bat', !!o.bat); show('BatL', false); show('BatOld', false); this.batShown = 'Bat';
     show('Helmet', !!(o.helmet || o.bat) && !this.isUmp);
     show('Cap', !(o.helmet || o.bat));
     this.rig = { model: holder, inner: model, bones, mixer: new THREE.AnimationMixer(model), actions: {}, cur: null, curName: null };
@@ -295,7 +332,7 @@ export class Athlete {
   callMine() {
     const r = this.rig; if (!r || !base.clips.call_mine) return false;
     if (!r.callAction) {
-      const LOWER = new Set(['root', 'pelvis', 'spine_01', 'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r']);
+      const LOWER = LOWER_BONES;
       const clip = base.clips.call_mine.clone(); clip.name = 'call_mine_upper';
       clip.tracks = clip.tracks.filter((t) => !LOWER.has(t.name.split('.')[0]));
       r.callAction = r.mixer.clipAction(clip);
@@ -330,6 +367,7 @@ export class Athlete {
     const dist = wp.distanceTo(cam.position);
     const useRig = !!this.rig && dist <= LOD_FAR;
     this.simple.root.visible = !useRig;
+    if (!useRig && this.simple.setFar) this.simple.setFar(dist > 30);   // 11/19 遠くの簡単な形は小さい部品を描かない(figures.js)
     if (dt > 0) {
       const moved = this.lastPos ? Math.hypot(wp.x - this.lastPos.x, wp.z - this.lastPos.z) : 0;
       this.lastPos = (this.lastPos || V()).copy(wp);
@@ -339,6 +377,7 @@ export class Athlete {
     }
     if (!this.rig) return;
     this.rig.model.visible = useRig;
+    if (useRig) this._fadeNear(cam, wp);
     if (!useRig || dt <= 0) return;
     // 遠い人ほど動きの計算を間引く(25 m より先は 2 回に 1 回、50 m より先は 3 回に 1 回)
     this.acc = (this.acc || 0) + dt; this.tick = (this.tick || 0) + 1;
@@ -348,6 +387,7 @@ export class Athlete {
     const r = this.rig;
     let spec = pick(this.kind, this.popt, this);
     r.now = (r.now || 0) + dt;
+    if (r.upA && !(this.kind === 'catch' && spec.clip === r.upName)) this._upperOff();
     const sp = Math.max(0.3, this.popt.v != null ? this.popt.v : this.spAcc);   // 速さを渡されていればそれ(止めて撮る時も足が合う)
     const wasRun = r.lastKind === 'run';
     r.lastKind = this.kind;
@@ -356,7 +396,7 @@ export class Athlete {
       // フライを追う最初の数歩: 打球の方を向いたまま後ろへ下がる
       this._locoOff();
       const a = this._play({ clip: 'run_backpedal', mode: 'run' });
-      a.timeScale = clampN(sp / LOCO_SPEED.run_backpedal, 0.6, 1.7);
+      a.timeScale = clampN(sp / ((base.motions.run_backpedal && base.motions.run_backpedal.loco_speed) || LOCO_SPEED.run_backpedal), 0.6, 1.7);
     } else if (spec.mode === 'run') {
       // 止まった所からの走り出しは run_start(加速の前傾)。思ったより速くならない時(歩き)はやめる
       if (!wasRun && sp < 1.2 && base.clips.run_start) r.startAt = r.now;
@@ -382,6 +422,11 @@ export class Athlete {
         const a = this._play({ clip: 'lead_shuffle', mode: 'loop' });
         // 左へは逆再生(鏡にするとグラブが右手に移るので使わない。横歩きは逆に流しても左への横歩きになる)
         a.timeScale = clampN(Math.abs(lat) / LOCO_SPEED.lead_shuffle, 0.5, 1.5) * (lat < 0 ? -1 : 1);
+      } else if (this.kind === 'catch' && spec.mode === 'once' && !this.popt.clip && sp > 1.6) {
+        // 走りながら捕る: 足は走りのまま、上半身だけ捕る形を重ねる(捕る形のまま横へすべらない、11/19 夜)
+        r.stopAt = null;
+        this._loco(sp);
+        this._upperPlay(spec);
       } else {
         r.stopAt = null;
         this._locoOff();
@@ -395,6 +440,35 @@ export class Athlete {
     r.mixer.update(dt);
     this._hands(spec);
   }
+  // カメラのすぐ近く(水平 1.2 m 以内)の人は透かす(一人称で味方の頭が画面にかぶらないように、11/19 夜)
+  _fadeNear(cam, wp) {
+    if (NO_FADE) return;
+    const hd = Math.hypot(cam.position.x - wp.x, cam.position.z - wp.z);
+    const up = cam.position.y - wp.y;
+    const k = hd < 1.2 && up > -0.3 && up < 2.4 ? clampN((hd - 0.4) / 0.8, 0.12, 1) : 1;
+    if (Math.abs(k - (this.fadeK ?? 1)) < 0.02) return;
+    this.fadeK = k;
+    if (!this.fadeMats) { this.fadeMats = []; this.rig.inner.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) { m.userData.op0 = m.opacity; m.userData.tr0 = m.transparent; m.userData.dw0 = m.depthWrite; this.fadeMats.push(m); } }); }
+    for (const m of this.fadeMats) {
+      const f = k < 0.999;
+      m.opacity = m.userData.op0 * k; m.transparent = f || m.userData.tr0; m.depthWrite = f ? false : m.userData.dw0;
+    }
+  }
+  // 上半身だけの動き(走りの上に重ねる)
+  _upperPlay(spec) {
+    const r = this.rig;
+    const key = spec.clip + '|' + (spec.start || 0) + '|' + (spec.id || '');
+    if (r.upKey === key && r.upA) return r.upA;
+    r.upClips = r.upClips || {};
+    if (!r.upClips[spec.clip]) { const c = base.clips[spec.clip].clone(); c.name = spec.clip + '_upper'; c.tracks = c.tracks.filter((t) => !LOWER_BONES.has(t.name.split('.')[0])); r.upClips[spec.clip] = c; }
+    if (r.upA) r.upA.fadeOut(0.1);
+    const a = r.mixer.clipAction(r.upClips[spec.clip]);
+    a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.enabled = true; a.time = spec.start || 0;
+    a.setEffectiveWeight(9); a.fadeIn(0.1).play();
+    r.upA = a; r.upKey = key; r.upName = spec.clip; r.spec = spec;
+    return a;
+  }
+  _upperOff() { const r = this.rig; if (r.upA) r.upA.fadeOut(0.15); r.upA = null; r.upKey = null; r.upName = null; }
   // 体の右(+)・左(-)への速さ
   _lateral() {
     const v = this.vel; if (!v) return 0;
@@ -430,7 +504,7 @@ export class Athlete {
         if (!b.isRunning()) { b.reset(); b.setLoop(THREE.LoopRepeat, Infinity); b.enabled = true; b.play(); }
         if (b !== r.cur && b.getEffectiveWeight() < w * 0.5 && b._weightInterpolant) b.stopFading();   // 消えかけの物を戻す
         b.setEffectiveWeight(w);
-        b.timeScale = clampN(sp / LOCO_SPEED[k], 0.55, 1.75);
+        b.timeScale = clampN(sp / ((base.motions[k] && base.motions[k].loco_speed) || LOCO_SPEED[k]), 0.55, 1.75);   // Mixamo のその場の走りは表の速さ(loco_speed)
       } else if (a && a.isRunning() && a !== r.cur) a.stop();
     }
   }
@@ -443,7 +517,7 @@ export class Athlete {
   // 手の形: 捕った瞬間にグラブを閉じ、球を持っている間は投げ手を握る
   _hands(spec) {
     const r = this.rig;
-    const t = r.cur ? r.cur.time : 0;
+    const t = r.upA && r.upName === spec.clip ? r.upA.time : r.cur ? r.cur.time : 0;
     const M = base.motions[spec.clip] || {};
     const ev = M.events || {};
     let close = 0, grip = this.holding ? 1 : 0;
@@ -451,10 +525,18 @@ export class Athlete {
     if (ev.release) grip = t < ev.release.t ? 1 : 0;
     if (spec.clip === 'transfer') grip = t >= (ev.ball_in_hand ? ev.ball_in_hand.t : 0.12) ? 1 : 0;
     for (const m of this.parts.Glove.concat(this.parts.Mitt)) if (m.morphTargetDictionary && 'Close' in m.morphTargetDictionary) m.morphTargetInfluences[m.morphTargetDictionary.Close] = close;
-    for (const m of this.parts.Body) if (m.morphTargetDictionary && 'Grip_R' in m.morphTargetDictionary) m.morphTargetInfluences[m.morphTargetDictionary.Grip_R] = grip;
+    let gripL = this.opt.bat && /^bat_/.test(spec.clip) ? GRIP_BAT : 0;   // バットは両手で握る(左手も指を閉じる、2026-11-19)
+    if (gripL) grip = GRIP_BAT;
+    if (M.fingers) { grip = 0; gripL = 0; }   // Mixamo の動き(指の骨が動く)は形のキーで握らない
+    if (this.mxBody && this.opt.bat && !this.batHidden) {   // バットの形: Mixamo の打撃は右打ち Bat(右手)・左打ち BatL(左手)、ほかの動きは前の形 BatOld(右手)
+      const want = M.fingers && /^bat_/.test(spec.clip) ? (/_lh$/.test(spec.clip) ? 'BatL' : 'Bat') : 'BatOld';
+      if (want !== this.batShown) { for (const k of ['Bat', 'BatL', 'BatOld']) this.parts[k].forEach((m) => (m.visible = k === want)); this.batShown = want; }
+    }
+    for (const m of this.parts.Body) if (m.morphTargetDictionary && 'Grip_R' in m.morphTargetDictionary) { m.morphTargetInfluences[m.morphTargetDictionary.Grip_R] = grip; if ('Grip_L' in m.morphTargetDictionary) m.morphTargetInfluences[m.morphTargetDictionary.Grip_L] = gripL; }
   }
 }
 const _v = V();
+const LOWER_BONES = new Set(['root', 'pelvis', 'spine_01', 'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r'].flatMap((n) => [n, BONE_MAP[n]]));
 // 歩き・走りの元の速さ(m/s)。表(docs動きの一覧_v3.md)の値ではなく、実測の表(11/18 作り直し)
 const LOCO = ['walk', 'run_jog', 'run_fast', 'run_sprint'];
 const LOCO_SPEED = { walk: 1.25, run_jog: 2.77, run_fast: 5.0, run_sprint: 8.0, run_mocap: 3.5, run_backpedal: 2.4, lead_shuffle: 2.6 };

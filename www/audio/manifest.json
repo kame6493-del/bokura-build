@@ -1,31 +1,26 @@
 {
  "sfx": {
   "bat_barrel": [
-   "audio/sfx/bat_barrel_1.mp3",
    "audio/sfx/bat_barrel_2.mp3",
-   "audio/sfx/bat_barrel_3.mp3"
+   "audio/sfx/bat_solid_1.mp3"
   ],
   "bat_solid": [
    "audio/sfx/bat_solid_1.mp3",
-   "audio/sfx/bat_solid_2.mp3",
-   "audio/sfx/bat_solid_3.mp3"
+   "audio/sfx/bat_grounder_3.mp3"
   ],
   "bat_jam": [
-   "audio/sfx/bat_jam_1.mp3",
-   "audio/sfx/bat_jam_2.mp3",
-   "audio/sfx/bat_jam_3.mp3"
+   "audio/sfx/bat_end_1.mp3",
+   "audio/sfx/bat_end_2.mp3"
   ],
   "bat_end": [
    "audio/sfx/bat_end_1.mp3",
    "audio/sfx/bat_end_2.mp3"
   ],
   "bat_foul": [
-   "audio/sfx/bat_foul_1.mp3",
    "audio/sfx/bat_foul_2.mp3"
   ],
   "bat_grounder": [
    "audio/sfx/bat_grounder_1.mp3",
-   "audio/sfx/bat_grounder_2.mp3",
    "audio/sfx/bat_grounder_3.mp3"
   ],
   "glove": [
@@ -66,6 +61,9 @@
    "audio/voice_v3/call/mate_shirakami_2.mp3",
    "audio/voice_v3/call/mate_shirakami_3.mp3",
    "audio/voice_v3/call/mate_shirakami_4.mp3"
+  ],
+  "bat_wood": [
+   "audio/sfx/bat_wood_1.mp3"
   ]
  },
  "amb": {
@@ -153,7 +151,10 @@
   "balloon": [
    "audio/amb/balloon_1.mp3",
    "audio/amb/balloon_2.mp3"
-  ]
+  ],
+  "wind_loop": "audio/amb/wind_loop.mp3",
+  "dome_air_loop": "audio/amb/dome_air_loop.mp3",
+  "concourse_loop": "audio/amb/concourse_loop.mp3"
  },
  "call": {
   "strike": [
@@ -215,73 +216,141 @@
    "audio/voice_v3/aida/liner_1.mp3",
    "audio/voice_v3/aida/liner_2.mp3",
    "audio/voice_v3/aida/liner_3.mp3",
-   "audio/voice_v3/aida/liner_4.mp3"
+   "audio/voice_v3/aida/liner_4.mp3",
+   "audio/voice_v3/aida/liner_5.mp3",
+   "audio/voice_v3/aida/liner_7.mp3",
+   "audio/voice_v3/aida/liner_8.mp3",
+   "audio/voice_v3/aida/liner_9.mp3",
+   "audio/voice_v3/aida/liner_10.mp3"
   ],
   "pop": [
    "audio/voice_v3/aida/pop_1.mp3",
    "audio/voice_v3/aida/pop_2.mp3",
    "audio/voice_v3/aida/pop_3.mp3",
-   "audio/voice_v3/aida/pop_4.mp3"
+   "audio/voice_v3/aida/pop_4.mp3",
+   "audio/voice_v3/aida/pop_5.mp3",
+   "audio/voice_v3/aida/pop_6.mp3",
+   "audio/voice_v3/aida/pop_7.mp3",
+   "audio/voice_v3/aida/pop_8.mp3",
+   "audio/voice_v3/aida/pop_9.mp3",
+   "audio/voice_v3/aida/pop_10.mp3"
   ],
   "grounder_left": [
    "audio/voice_v3/aida/grounder_left_1.mp3",
    "audio/voice_v3/aida/grounder_left_2.mp3",
    "audio/voice_v3/aida/grounder_left_3.mp3",
-   "audio/voice_v3/aida/grounder_left_4.mp3"
+   "audio/voice_v3/aida/grounder_left_4.mp3",
+   "audio/voice_v3/aida/grounder_left_5.mp3",
+   "audio/voice_v3/aida/grounder_left_6.mp3",
+   "audio/voice_v3/aida/grounder_left_7.mp3",
+   "audio/voice_v3/aida/grounder_left_8.mp3",
+   "audio/voice_v3/aida/grounder_left_9.mp3",
+   "audio/voice_v3/aida/grounder_left_10.mp3"
   ],
   "grounder_right": [
    "audio/voice_v3/aida/grounder_right_1.mp3",
    "audio/voice_v3/aida/grounder_right_2.mp3",
-   "audio/voice_v3/aida/grounder_right_3.mp3"
+   "audio/voice_v3/aida/grounder_right_3.mp3",
+   "audio/voice_v3/aida/grounder_right_4.mp3",
+   "audio/voice_v3/aida/grounder_right_5.mp3",
+   "audio/voice_v3/aida/grounder_right_6.mp3",
+   "audio/voice_v3/aida/grounder_right_7.mp3",
+   "audio/voice_v3/aida/grounder_right_8.mp3",
+   "audio/voice_v3/aida/grounder_right_9.mp3"
   ],
   "grounder_middle": [
    "audio/voice_v3/aida/grounder_middle_1.mp3",
-   "audio/voice_v3/aida/grounder_middle_4.mp3"
+   "audio/voice_v3/aida/grounder_middle_4.mp3",
+   "audio/voice_v3/aida/grounder_middle_5.mp3",
+   "audio/voice_v3/aida/grounder_middle_6.mp3",
+   "audio/voice_v3/aida/grounder_middle_7.mp3",
+   "audio/voice_v3/aida/grounder_middle_8.mp3",
+   "audio/voice_v3/aida/grounder_middle_9.mp3",
+   "audio/voice_v3/aida/grounder_middle_10.mp3",
+   "audio/voice_v3/aida/grounder_middle_11.mp3"
   ],
   "grounder_short": [
    "audio/voice_v3/aida/grounder_short_1.mp3",
    "audio/voice_v3/aida/grounder_short_2.mp3",
    "audio/voice_v3/aida/grounder_short_3.mp3",
-   "audio/voice_v3/aida/grounder_short_4.mp3"
+   "audio/voice_v3/aida/grounder_short_4.mp3",
+   "audio/voice_v3/aida/grounder_short_5.mp3",
+   "audio/voice_v3/aida/grounder_short_6.mp3",
+   "audio/voice_v3/aida/grounder_short_7.mp3",
+   "audio/voice_v3/aida/grounder_short_8.mp3",
+   "audio/voice_v3/aida/grounder_short_9.mp3"
   ],
   "grounder_second": [
    "audio/voice_v3/aida/grounder_second_1.mp3",
    "audio/voice_v3/aida/grounder_second_2.mp3",
    "audio/voice_v3/aida/grounder_second_3.mp3",
-   "audio/voice_v3/aida/grounder_second_4.mp3"
+   "audio/voice_v3/aida/grounder_second_4.mp3",
+   "audio/voice_v3/aida/grounder_second_5.mp3",
+   "audio/voice_v3/aida/grounder_second_6.mp3",
+   "audio/voice_v3/aida/grounder_second_7.mp3",
+   "audio/voice_v3/aida/grounder_second_8.mp3",
+   "audio/voice_v3/aida/grounder_second_9.mp3"
   ],
   "grounder_third": [
    "audio/voice_v3/aida/grounder_third_1.mp3",
    "audio/voice_v3/aida/grounder_third_2.mp3",
    "audio/voice_v3/aida/grounder_third_3.mp3",
-   "audio/voice_v3/aida/grounder_third_4.mp3"
+   "audio/voice_v3/aida/grounder_third_4.mp3",
+   "audio/voice_v3/aida/grounder_third_5.mp3",
+   "audio/voice_v3/aida/grounder_third_6.mp3",
+   "audio/voice_v3/aida/grounder_third_7.mp3",
+   "audio/voice_v3/aida/grounder_third_8.mp3",
+   "audio/voice_v3/aida/grounder_third_9.mp3"
   ],
   "grounder_first": [
    "audio/voice_v3/aida/grounder_first_1.mp3",
    "audio/voice_v3/aida/grounder_first_2.mp3",
    "audio/voice_v3/aida/grounder_first_3.mp3",
-   "audio/voice_v3/aida/grounder_first_4.mp3"
+   "audio/voice_v3/aida/grounder_first_4.mp3",
+   "audio/voice_v3/aida/grounder_first_5.mp3",
+   "audio/voice_v3/aida/grounder_first_6.mp3",
+   "audio/voice_v3/aida/grounder_first_7.mp3",
+   "audio/voice_v3/aida/grounder_first_8.mp3",
+   "audio/voice_v3/aida/grounder_first_9.mp3"
   ],
   "down_line_left": [
    "audio/voice_v3/aida/down_line_left_1.mp3",
    "audio/voice_v3/aida/down_line_left_2.mp3",
-   "audio/voice_v3/aida/down_line_left_3.mp3"
+   "audio/voice_v3/aida/down_line_left_3.mp3",
+   "audio/voice_v3/aida/down_line_left_4.mp3",
+   "audio/voice_v3/aida/down_line_left_5.mp3",
+   "audio/voice_v3/aida/down_line_left_6.mp3",
+   "audio/voice_v3/aida/down_line_left_7.mp3"
   ],
   "down_line_right": [
    "audio/voice_v3/aida/down_line_right_1.mp3",
    "audio/voice_v3/aida/down_line_right_2.mp3",
-   "audio/voice_v3/aida/down_line_right_3.mp3"
+   "audio/voice_v3/aida/down_line_right_3.mp3",
+   "audio/voice_v3/aida/down_line_right_4.mp3",
+   "audio/voice_v3/aida/down_line_right_5.mp3",
+   "audio/voice_v3/aida/down_line_right_6.mp3",
+   "audio/voice_v3/aida/down_line_right_7.mp3"
   ],
   "through_q": [
    "audio/voice_v3/aida/through_q_1.mp3",
    "audio/voice_v3/aida/through_q_2.mp3",
-   "audio/voice_v3/aida/through_q_3.mp3"
+   "audio/voice_v3/aida/through_q_3.mp3",
+   "audio/voice_v3/aida/through_q_4.mp3",
+   "audio/voice_v3/aida/through_q_5.mp3",
+   "audio/voice_v3/aida/through_q_6.mp3",
+   "audio/voice_v3/aida/through_q_7.mp3",
+   "audio/voice_v3/aida/through_q_8.mp3",
+   "audio/voice_v3/aida/through_q_9.mp3"
   ],
   "through": [
    "audio/voice_v3/aida/through_1.mp3",
    "audio/voice_v3/aida/through_2.mp3",
    "audio/voice_v3/aida/through_3.mp3",
-   "audio/voice_v3/aida/through_4.mp3"
+   "audio/voice_v3/aida/through_4.mp3",
+   "audio/voice_v3/aida/through_5.mp3",
+   "audio/voice_v3/aida/through_6.mp3",
+   "audio/voice_v3/aida/through_7.mp3",
+   "audio/voice_v3/aida/through_8.mp3"
   ],
   "single_left": [
    "audio/voice_v3/aida/single_left_1.mp3",
@@ -305,13 +374,21 @@
    "audio/voice_v3/aida/gap_left_1.mp3",
    "audio/voice_v3/aida/gap_left_2.mp3",
    "audio/voice_v3/aida/gap_left_3.mp3",
-   "audio/voice_v3/aida/gap_left_4.mp3"
+   "audio/voice_v3/aida/gap_left_4.mp3",
+   "audio/voice_v3/aida/gap_left_5.mp3",
+   "audio/voice_v3/aida/gap_left_6.mp3",
+   "audio/voice_v3/aida/gap_left_7.mp3",
+   "audio/voice_v3/aida/gap_left_8.mp3"
   ],
   "gap_right": [
    "audio/voice_v3/aida/gap_right_1.mp3",
    "audio/voice_v3/aida/gap_right_2.mp3",
    "audio/voice_v3/aida/gap_right_3.mp3",
-   "audio/voice_v3/aida/gap_right_4.mp3"
+   "audio/voice_v3/aida/gap_right_4.mp3",
+   "audio/voice_v3/aida/gap_right_5.mp3",
+   "audio/voice_v3/aida/gap_right_6.mp3",
+   "audio/voice_v3/aida/gap_right_7.mp3",
+   "audio/voice_v3/aida/gap_right_8.mp3"
   ],
   "long_hit": [
    "audio/voice_v3/aida/long_hit_1.mp3",
@@ -322,7 +399,11 @@
   "fence": [
    "audio/voice_v3/aida/fence_1.mp3",
    "audio/voice_v3/aida/fence_2.mp3",
-   "audio/voice_v3/aida/fence_3.mp3"
+   "audio/voice_v3/aida/fence_3.mp3",
+   "audio/voice_v3/aida/fence_4.mp3",
+   "audio/voice_v3/aida/fence_5.mp3",
+   "audio/voice_v3/aida/fence_6.mp3",
+   "audio/voice_v3/aida/fence_7.mp3"
   ],
   "entitled": [
    "audio/voice_v3/aida/entitled_1.mp3",
@@ -333,19 +414,34 @@
    "audio/voice_v3/aida/fly_left_1.mp3",
    "audio/voice_v3/aida/fly_left_2.mp3",
    "audio/voice_v3/aida/fly_left_3.mp3",
-   "audio/voice_v3/aida/fly_left_4.mp3"
+   "audio/voice_v3/aida/fly_left_4.mp3",
+   "audio/voice_v3/aida/fly_left_5.mp3",
+   "audio/voice_v3/aida/fly_left_6.mp3",
+   "audio/voice_v3/aida/fly_left_7.mp3",
+   "audio/voice_v3/aida/fly_left_8.mp3",
+   "audio/voice_v3/aida/fly_left_9.mp3"
   ],
   "fly_center": [
    "audio/voice_v3/aida/fly_center_1.mp3",
    "audio/voice_v3/aida/fly_center_2.mp3",
    "audio/voice_v3/aida/fly_center_3.mp3",
-   "audio/voice_v3/aida/fly_center_4.mp3"
+   "audio/voice_v3/aida/fly_center_4.mp3",
+   "audio/voice_v3/aida/fly_center_5.mp3",
+   "audio/voice_v3/aida/fly_center_6.mp3",
+   "audio/voice_v3/aida/fly_center_7.mp3",
+   "audio/voice_v3/aida/fly_center_8.mp3",
+   "audio/voice_v3/aida/fly_center_9.mp3"
   ],
   "fly_right": [
    "audio/voice_v3/aida/fly_right_1.mp3",
    "audio/voice_v3/aida/fly_right_2.mp3",
    "audio/voice_v3/aida/fly_right_3.mp3",
-   "audio/voice_v3/aida/fly_right_4.mp3"
+   "audio/voice_v3/aida/fly_right_4.mp3",
+   "audio/voice_v3/aida/fly_right_5.mp3",
+   "audio/voice_v3/aida/fly_right_6.mp3",
+   "audio/voice_v3/aida/fly_right_7.mp3",
+   "audio/voice_v3/aida/fly_right_8.mp3",
+   "audio/voice_v3/aida/fly_right_9.mp3"
   ],
   "going_back": [
    "audio/voice_v3/aida/going_back_1.mp3",
@@ -355,13 +451,21 @@
   "back_back": [
    "audio/voice_v3/aida/back_back_1.mp3",
    "audio/voice_v3/aida/back_back_2.mp3",
-   "audio/voice_v3/aida/back_back_3.mp3"
+   "audio/voice_v3/aida/back_back_3.mp3",
+   "audio/voice_v3/aida/back_back_4.mp3",
+   "audio/voice_v3/aida/back_back_5.mp3",
+   "audio/voice_v3/aida/back_back_6.mp3",
+   "audio/voice_v3/aida/back_back_7.mp3"
   ],
   "hr_carry": [
    "audio/voice_v3/aida/hr_carry_1.mp3",
    "audio/voice_v3/aida/hr_carry_2.mp3",
    "audio/voice_v3/aida/hr_carry_3.mp3",
-   "audio/voice_v3/aida/hr_carry_4.mp3"
+   "audio/voice_v3/aida/hr_carry_4.mp3",
+   "audio/voice_v3/aida/hr_carry_5.mp3",
+   "audio/voice_v3/aida/hr_carry_6.mp3",
+   "audio/voice_v3/aida/hr_carry_7.mp3",
+   "audio/voice_v3/aida/hr_carry_8.mp3"
   ],
   "hr": [
    "audio/voice_v3/aida/hr_1.mp3",
@@ -373,98 +477,208 @@
    "audio/voice_v3/aida/caught_1.mp3",
    "audio/voice_v3/aida/caught_2.mp3",
    "audio/voice_v3/aida/caught_3.mp3",
-   "audio/voice_v3/aida/caught_4.mp3"
+   "audio/voice_v3/aida/caught_4.mp3",
+   "audio/voice_v3/aida/caught_5.mp3",
+   "audio/voice_v3/aida/caught_6.mp3",
+   "audio/voice_v3/aida/caught_7.mp3",
+   "audio/voice_v3/aida/caught_8.mp3",
+   "audio/voice_v3/aida/caught_9.mp3",
+   "audio/voice_v3/aida/caught_10.mp3",
+   "audio/voice_v3/aida/caught_11.mp3",
+   "audio/voice_v3/aida/caught_12.mp3"
   ],
   "fine_play": [
    "audio/voice_v3/aida/fine_play_1.mp3",
    "audio/voice_v3/aida/fine_play_2.mp3",
    "audio/voice_v3/aida/fine_play_3.mp3",
-   "audio/voice_v3/aida/fine_play_4.mp3"
+   "audio/voice_v3/aida/fine_play_4.mp3",
+   "audio/voice_v3/aida/fine_play_5.mp3",
+   "audio/voice_v3/aida/fine_play_6.mp3",
+   "audio/voice_v3/aida/fine_play_7.mp3",
+   "audio/voice_v3/aida/fine_play_8.mp3",
+   "audio/voice_v3/aida/fine_play_9.mp3",
+   "audio/voice_v3/aida/fine_play_10.mp3",
+   "audio/voice_v3/aida/fine_play_11.mp3",
+   "audio/voice_v3/aida/fine_play_12.mp3",
+   "audio/voice_v3/aida/fine_play_13.mp3",
+   "audio/voice_v3/aida/fine_play_14.mp3",
+   "audio/voice_v3/aida/fine_play_15.mp3",
+   "audio/voice_v3/aida/fine_play_16.mp3"
   ],
   "nice_catch": [
    "audio/voice_v3/aida/nice_catch_1.mp3",
    "audio/voice_v3/aida/nice_catch_2.mp3",
    "audio/voice_v3/aida/nice_catch_3.mp3",
-   "audio/voice_v3/aida/nice_catch_4.mp3"
+   "audio/voice_v3/aida/nice_catch_4.mp3",
+   "audio/voice_v3/aida/nice_catch_5.mp3",
+   "audio/voice_v3/aida/nice_catch_6.mp3",
+   "audio/voice_v3/aida/nice_catch_7.mp3"
   ],
   "diving_catch": [
    "audio/voice_v3/aida/diving_catch_1.mp3",
    "audio/voice_v3/aida/diving_catch_2.mp3",
-   "audio/voice_v3/aida/diving_catch_3.mp3"
+   "audio/voice_v3/aida/diving_catch_3.mp3",
+   "audio/voice_v3/aida/diving_catch_4.mp3",
+   "audio/voice_v3/aida/diving_catch_5.mp3",
+   "audio/voice_v3/aida/diving_catch_6.mp3",
+   "audio/voice_v3/aida/diving_catch_7.mp3",
+   "audio/voice_v3/aida/diving_catch_8.mp3",
+   "audio/voice_v3/aida/diving_catch_9.mp3",
+   "audio/voice_v3/aida/diving_catch_10.mp3",
+   "audio/voice_v3/aida/diving_catch_11.mp3"
   ],
   "jumping_catch": [
    "audio/voice_v3/aida/jumping_catch_1.mp3",
    "audio/voice_v3/aida/jumping_catch_2.mp3",
-   "audio/voice_v3/aida/jumping_catch_3.mp3"
+   "audio/voice_v3/aida/jumping_catch_3.mp3",
+   "audio/voice_v3/aida/jumping_catch_4.mp3",
+   "audio/voice_v3/aida/jumping_catch_5.mp3",
+   "audio/voice_v3/aida/jumping_catch_6.mp3",
+   "audio/voice_v3/aida/jumping_catch_7.mp3",
+   "audio/voice_v3/aida/jumping_catch_8.mp3",
+   "audio/voice_v3/aida/jumping_catch_9.mp3",
+   "audio/voice_v3/aida/jumping_catch_10.mp3"
   ],
   "dive_short": [
    "audio/voice_v3/aida/dive_short_1.mp3",
    "audio/voice_v3/aida/dive_short_2.mp3",
-   "audio/voice_v3/aida/dive_short_3.mp3"
+   "audio/voice_v3/aida/dive_short_3.mp3",
+   "audio/voice_v3/aida/dive_short_4.mp3",
+   "audio/voice_v3/aida/dive_short_5.mp3",
+   "audio/voice_v3/aida/dive_short_6.mp3",
+   "audio/voice_v3/aida/dive_short_7.mp3"
   ],
   "dive_second": [
    "audio/voice_v3/aida/dive_second_1.mp3",
    "audio/voice_v3/aida/dive_second_2.mp3",
-   "audio/voice_v3/aida/dive_second_3.mp3"
+   "audio/voice_v3/aida/dive_second_3.mp3",
+   "audio/voice_v3/aida/dive_second_4.mp3",
+   "audio/voice_v3/aida/dive_second_5.mp3",
+   "audio/voice_v3/aida/dive_second_6.mp3",
+   "audio/voice_v3/aida/dive_second_7.mp3"
   ],
   "dive_third": [
    "audio/voice_v3/aida/dive_third_1.mp3",
    "audio/voice_v3/aida/dive_third_2.mp3",
-   "audio/voice_v3/aida/dive_third_3.mp3"
+   "audio/voice_v3/aida/dive_third_3.mp3",
+   "audio/voice_v3/aida/dive_third_4.mp3",
+   "audio/voice_v3/aida/dive_third_5.mp3",
+   "audio/voice_v3/aida/dive_third_6.mp3"
   ],
   "dive_first": [
    "audio/voice_v3/aida/dive_first_1.mp3",
    "audio/voice_v3/aida/dive_first_2.mp3",
-   "audio/voice_v3/aida/dive_first_3.mp3"
+   "audio/voice_v3/aida/dive_first_3.mp3",
+   "audio/voice_v3/aida/dive_first_4.mp3",
+   "audio/voice_v3/aida/dive_first_5.mp3",
+   "audio/voice_v3/aida/dive_first_6.mp3"
   ],
   "to_first": [
    "audio/voice_v3/aida/to_first_1.mp3",
    "audio/voice_v3/aida/to_first_2.mp3",
-   "audio/voice_v3/aida/to_first_3.mp3"
+   "audio/voice_v3/aida/to_first_3.mp3",
+   "audio/voice_v3/aida/to_first_4.mp3",
+   "audio/voice_v3/aida/to_first_5.mp3",
+   "audio/voice_v3/aida/to_first_6.mp3",
+   "audio/voice_v3/aida/to_first_7.mp3",
+   "audio/voice_v3/aida/to_first_8.mp3",
+   "audio/voice_v3/aida/to_first_9.mp3",
+   "audio/voice_v3/aida/to_first_10.mp3"
   ],
   "to_second": [
    "audio/voice_v3/aida/to_second_1.mp3",
    "audio/voice_v3/aida/to_second_2.mp3",
-   "audio/voice_v3/aida/to_second_3.mp3"
+   "audio/voice_v3/aida/to_second_3.mp3",
+   "audio/voice_v3/aida/to_second_4.mp3",
+   "audio/voice_v3/aida/to_second_5.mp3",
+   "audio/voice_v3/aida/to_second_6.mp3",
+   "audio/voice_v3/aida/to_second_7.mp3",
+   "audio/voice_v3/aida/to_second_8.mp3",
+   "audio/voice_v3/aida/to_second_9.mp3",
+   "audio/voice_v3/aida/to_second_10.mp3"
   ],
   "to_third": [
    "audio/voice_v3/aida/to_third_1.mp3",
    "audio/voice_v3/aida/to_third_2.mp3",
-   "audio/voice_v3/aida/to_third_3.mp3"
+   "audio/voice_v3/aida/to_third_3.mp3",
+   "audio/voice_v3/aida/to_third_4.mp3",
+   "audio/voice_v3/aida/to_third_5.mp3",
+   "audio/voice_v3/aida/to_third_6.mp3",
+   "audio/voice_v3/aida/to_third_7.mp3",
+   "audio/voice_v3/aida/to_third_8.mp3"
   ],
   "to_home": [
    "audio/voice_v3/aida/to_home_1.mp3",
    "audio/voice_v3/aida/to_home_2.mp3",
-   "audio/voice_v3/aida/to_home_3.mp3"
+   "audio/voice_v3/aida/to_home_3.mp3",
+   "audio/voice_v3/aida/to_home_4.mp3",
+   "audio/voice_v3/aida/to_home_5.mp3",
+   "audio/voice_v3/aida/to_home_6.mp3",
+   "audio/voice_v3/aida/to_home_7.mp3",
+   "audio/voice_v3/aida/to_home_8.mp3",
+   "audio/voice_v3/aida/to_home_9.mp3",
+   "audio/voice_v3/aida/to_home_10.mp3",
+   "audio/voice_v3/aida/to_home_11.mp3"
   ],
   "nice_throw": [
    "audio/voice_v3/aida/nice_throw_1.mp3",
    "audio/voice_v3/aida/nice_throw_2.mp3",
    "audio/voice_v3/aida/nice_throw_3.mp3",
-   "audio/voice_v3/aida/nice_throw_4.mp3"
+   "audio/voice_v3/aida/nice_throw_4.mp3",
+   "audio/voice_v3/aida/nice_throw_5.mp3",
+   "audio/voice_v3/aida/nice_throw_6.mp3",
+   "audio/voice_v3/aida/nice_throw_7.mp3",
+   "audio/voice_v3/aida/nice_throw_8.mp3",
+   "audio/voice_v3/aida/nice_throw_9.mp3"
   ],
   "out": [
    "audio/voice_v3/aida/out_1.mp3",
    "audio/voice_v3/aida/out_2.mp3",
    "audio/voice_v3/aida/out_3.mp3",
-   "audio/voice_v3/aida/out_4.mp3"
+   "audio/voice_v3/aida/out_4.mp3",
+   "audio/voice_v3/aida/out_5.mp3",
+   "audio/voice_v3/aida/out_6.mp3",
+   "audio/voice_v3/aida/out_7.mp3",
+   "audio/voice_v3/aida/out_8.mp3",
+   "audio/voice_v3/aida/out_9.mp3",
+   "audio/voice_v3/aida/out_10.mp3",
+   "audio/voice_v3/aida/out_11.mp3",
+   "audio/voice_v3/aida/out_12.mp3"
   ],
   "safe": [
    "audio/voice_v3/aida/safe_1.mp3",
    "audio/voice_v3/aida/safe_2.mp3",
    "audio/voice_v3/aida/safe_3.mp3",
-   "audio/voice_v3/aida/safe_4.mp3"
+   "audio/voice_v3/aida/safe_4.mp3",
+   "audio/voice_v3/aida/safe_5.mp3",
+   "audio/voice_v3/aida/safe_6.mp3",
+   "audio/voice_v3/aida/safe_7.mp3",
+   "audio/voice_v3/aida/safe_8.mp3",
+   "audio/voice_v3/aida/safe_9.mp3",
+   "audio/voice_v3/aida/safe_10.mp3"
   ],
   "tag_out": [
    "audio/voice_v3/aida/tag_out_1.mp3",
    "audio/voice_v3/aida/tag_out_2.mp3",
-   "audio/voice_v3/aida/tag_out_3.mp3"
+   "audio/voice_v3/aida/tag_out_3.mp3",
+   "audio/voice_v3/aida/tag_out_4.mp3",
+   "audio/voice_v3/aida/tag_out_5.mp3",
+   "audio/voice_v3/aida/tag_out_6.mp3",
+   "audio/voice_v3/aida/tag_out_7.mp3",
+   "audio/voice_v3/aida/tag_out_8.mp3",
+   "audio/voice_v3/aida/tag_out_9.mp3"
   ],
   "double_play": [
    "audio/voice_v3/aida/double_play_1.mp3",
    "audio/voice_v3/aida/double_play_2.mp3",
    "audio/voice_v3/aida/double_play_3.mp3",
-   "audio/voice_v3/aida/double_play_4.mp3"
+   "audio/voice_v3/aida/double_play_4.mp3",
+   "audio/voice_v3/aida/double_play_6.mp3",
+   "audio/voice_v3/aida/double_play_7.mp3",
+   "audio/voice_v3/aida/double_play_9.mp3",
+   "audio/voice_v3/aida/double_play_10.mp3",
+   "audio/voice_v3/aida/double_play_11.mp3",
+   "audio/voice_v3/aida/double_play_12.mp3"
   ],
   "dp_643": [
    "audio/voice_v3/aida/dp_643_1.mp3",
@@ -485,32 +699,55 @@
    "audio/voice_v3/aida/runner_go_1.mp3",
    "audio/voice_v3/aida/runner_go_2.mp3",
    "audio/voice_v3/aida/runner_go_3.mp3",
-   "audio/voice_v3/aida/runner_go_4.mp3"
+   "audio/voice_v3/aida/runner_go_4.mp3",
+   "audio/voice_v3/aida/runner_go_5.mp3",
+   "audio/voice_v3/aida/runner_go_6.mp3",
+   "audio/voice_v3/aida/runner_go_7.mp3",
+   "audio/voice_v3/aida/runner_go_8.mp3",
+   "audio/voice_v3/aida/runner_go_9.mp3",
+   "audio/voice_v3/aida/runner_go_10.mp3"
   ],
   "home_in": [
    "audio/voice_v3/aida/home_in_1.mp3",
    "audio/voice_v3/aida/home_in_2.mp3",
-   "audio/voice_v3/aida/home_in_3.mp3"
+   "audio/voice_v3/aida/home_in_3.mp3",
+   "audio/voice_v3/aida/home_in_4.mp3",
+   "audio/voice_v3/aida/home_in_5.mp3",
+   "audio/voice_v3/aida/home_in_6.mp3",
+   "audio/voice_v3/aida/home_in_7.mp3",
+   "audio/voice_v3/aida/home_in_9.mp3",
+   "audio/voice_v3/aida/home_in_10.mp3"
   ],
   "tagup": [
    "audio/voice_v3/aida/tagup_1.mp3",
    "audio/voice_v3/aida/tagup_2.mp3",
-   "audio/voice_v3/aida/tagup_3.mp3"
+   "audio/voice_v3/aida/tagup_3.mp3",
+   "audio/voice_v3/aida/tagup_4.mp3",
+   "audio/voice_v3/aida/tagup_5.mp3",
+   "audio/voice_v3/aida/tagup_6.mp3"
   ],
   "steal": [
    "audio/voice_v3/aida/steal_1.mp3",
    "audio/voice_v3/aida/steal_2.mp3",
-   "audio/voice_v3/aida/steal_3.mp3"
+   "audio/voice_v3/aida/steal_3.mp3",
+   "audio/voice_v3/aida/steal_4.mp3",
+   "audio/voice_v3/aida/steal_5.mp3",
+   "audio/voice_v3/aida/steal_6.mp3"
   ],
   "steal_out": [
    "audio/voice_v3/aida/steal_out_1.mp3",
    "audio/voice_v3/aida/steal_out_2.mp3",
-   "audio/voice_v3/aida/steal_out_3.mp3"
+   "audio/voice_v3/aida/steal_out_3.mp3",
+   "audio/voice_v3/aida/steal_out_4.mp3",
+   "audio/voice_v3/aida/steal_out_5.mp3",
+   "audio/voice_v3/aida/steal_out_6.mp3"
   ],
   "steal_safe": [
    "audio/voice_v3/aida/steal_safe_1.mp3",
    "audio/voice_v3/aida/steal_safe_2.mp3",
-   "audio/voice_v3/aida/steal_safe_3.mp3"
+   "audio/voice_v3/aida/steal_safe_3.mp3",
+   "audio/voice_v3/aida/steal_safe_4.mp3",
+   "audio/voice_v3/aida/steal_safe_5.mp3"
   ],
   "sac_fly": [
    "audio/voice_v3/aida/sac_fly_1.mp3",
@@ -520,11 +757,17 @@
   "bunt": [
    "audio/voice_v3/aida/bunt_1.mp3",
    "audio/voice_v3/aida/bunt_2.mp3",
-   "audio/voice_v3/aida/bunt_3.mp3"
+   "audio/voice_v3/aida/bunt_3.mp3",
+   "audio/voice_v3/aida/bunt_4.mp3",
+   "audio/voice_v3/aida/bunt_5.mp3",
+   "audio/voice_v3/aida/bunt_6.mp3",
+   "audio/voice_v3/aida/bunt_7.mp3"
   ],
   "infield_fly": [
    "audio/voice_v3/aida/infield_fly_1.mp3",
-   "audio/voice_v3/aida/infield_fly_2.mp3"
+   "audio/voice_v3/aida/infield_fly_2.mp3",
+   "audio/voice_v3/aida/infield_fly_3.mp3",
+   "audio/voice_v3/aida/infield_fly_4.mp3"
   ],
   "wild_pitch": [
    "audio/voice_v3/aida/wild_pitch_1.mp3",
@@ -566,7 +809,11 @@
    "audio/voice_v3/aida/foul_1.mp3",
    "audio/voice_v3/aida/foul_2.mp3",
    "audio/voice_v3/aida/foul_3.mp3",
-   "audio/voice_v3/aida/foul_4.mp3"
+   "audio/voice_v3/aida/foul_4.mp3",
+   "audio/voice_v3/aida/foul_5.mp3",
+   "audio/voice_v3/aida/foul_6.mp3",
+   "audio/voice_v3/aida/foul_7.mp3",
+   "audio/voice_v3/aida/foul_8.mp3"
   ],
   "pitch_set": [
    "audio/voice_v3/aida/pitch_set_1.mp3",
@@ -632,65 +879,102 @@
   "no_out": [
    "audio/voice_v3/aida/no_out_1.mp3",
    "audio/voice_v3/aida/no_out_2.mp3",
-   "audio/voice_v3/aida/no_out_3.mp3"
+   "audio/voice_v3/aida/no_out_3.mp3",
+   "audio/voice_v3/aida/no_out_4.mp3",
+   "audio/voice_v3/aida/no_out_5.mp3"
   ],
   "one_out": [
    "audio/voice_v3/aida/one_out_1.mp3",
    "audio/voice_v3/aida/one_out_2.mp3",
-   "audio/voice_v3/aida/one_out_3.mp3"
+   "audio/voice_v3/aida/one_out_3.mp3",
+   "audio/voice_v3/aida/one_out_4.mp3",
+   "audio/voice_v3/aida/one_out_5.mp3"
   ],
   "two_out": [
    "audio/voice_v3/aida/two_out_1.mp3",
    "audio/voice_v3/aida/two_out_2.mp3",
-   "audio/voice_v3/aida/two_out_3.mp3"
+   "audio/voice_v3/aida/two_out_3.mp3",
+   "audio/voice_v3/aida/two_out_4.mp3",
+   "audio/voice_v3/aida/two_out_5.mp3"
   ],
   "runner_1": [
    "audio/voice_v3/aida/runner_1_1.mp3",
-   "audio/voice_v3/aida/runner_1_2.mp3"
+   "audio/voice_v3/aida/runner_1_2.mp3",
+   "audio/voice_v3/aida/runner_1_3.mp3",
+   "audio/voice_v3/aida/runner_1_4.mp3"
   ],
   "runner_2": [
    "audio/voice_v3/aida/runner_2_1.mp3",
-   "audio/voice_v3/aida/runner_2_2.mp3"
+   "audio/voice_v3/aida/runner_2_2.mp3",
+   "audio/voice_v3/aida/runner_2_3.mp3",
+   "audio/voice_v3/aida/runner_2_4.mp3"
   ],
   "runner_3": [
    "audio/voice_v3/aida/runner_3_1.mp3",
-   "audio/voice_v3/aida/runner_3_2.mp3"
+   "audio/voice_v3/aida/runner_3_2.mp3",
+   "audio/voice_v3/aida/runner_3_3.mp3",
+   "audio/voice_v3/aida/runner_3_4.mp3"
   ],
   "runner_12": [
    "audio/voice_v3/aida/runner_12_1.mp3",
-   "audio/voice_v3/aida/runner_12_2.mp3"
+   "audio/voice_v3/aida/runner_12_2.mp3",
+   "audio/voice_v3/aida/runner_12_3.mp3",
+   "audio/voice_v3/aida/runner_12_4.mp3"
   ],
   "runner_13": [
-   "audio/voice_v3/aida/runner_13_2.mp3"
+   "audio/voice_v3/aida/runner_13_2.mp3",
+   "audio/voice_v3/aida/runner_13_3.mp3",
+   "audio/voice_v3/aida/runner_13_4.mp3"
   ],
   "runner_23": [
    "audio/voice_v3/aida/runner_23_1.mp3",
-   "audio/voice_v3/aida/runner_23_2.mp3"
+   "audio/voice_v3/aida/runner_23_2.mp3",
+   "audio/voice_v3/aida/runner_23_3.mp3",
+   "audio/voice_v3/aida/runner_23_4.mp3"
   ],
   "loaded": [
    "audio/voice_v3/aida/loaded_1.mp3",
    "audio/voice_v3/aida/loaded_2.mp3",
-   "audio/voice_v3/aida/loaded_3.mp3"
+   "audio/voice_v3/aida/loaded_3.mp3",
+   "audio/voice_v3/aida/loaded_4.mp3",
+   "audio/voice_v3/aida/loaded_5.mp3",
+   "audio/voice_v3/aida/loaded_6.mp3"
   ],
   "two_out_loaded": [
    "audio/voice_v3/aida/two_out_loaded_1.mp3",
    "audio/voice_v3/aida/two_out_loaded_2.mp3",
-   "audio/voice_v3/aida/two_out_loaded_3.mp3"
+   "audio/voice_v3/aida/two_out_loaded_3.mp3",
+   "audio/voice_v3/aida/two_out_loaded_4.mp3",
+   "audio/voice_v3/aida/two_out_loaded_5.mp3",
+   "audio/voice_v3/aida/two_out_loaded_6.mp3"
   ],
   "pinch": [
    "audio/voice_v3/aida/pinch_1.mp3",
    "audio/voice_v3/aida/pinch_2.mp3",
-   "audio/voice_v3/aida/pinch_3.mp3"
+   "audio/voice_v3/aida/pinch_3.mp3",
+   "audio/voice_v3/aida/pinch_4.mp3",
+   "audio/voice_v3/aida/pinch_5.mp3",
+   "audio/voice_v3/aida/pinch_6.mp3"
   ],
   "big_moment": [
    "audio/voice_v3/aida/big_moment_1.mp3",
    "audio/voice_v3/aida/big_moment_2.mp3",
-   "audio/voice_v3/aida/big_moment_3.mp3"
+   "audio/voice_v3/aida/big_moment_3.mp3",
+   "audio/voice_v3/aida/big_moment_4.mp3",
+   "audio/voice_v3/aida/big_moment_5.mp3",
+   "audio/voice_v3/aida/big_moment_6.mp3"
   ],
   "change": [
    "audio/voice_v3/aida/change_1.mp3",
    "audio/voice_v3/aida/change_2.mp3",
-   "audio/voice_v3/aida/change_3.mp3"
+   "audio/voice_v3/aida/change_3.mp3",
+   "audio/voice_v3/aida/change_4.mp3",
+   "audio/voice_v3/aida/change_5.mp3",
+   "audio/voice_v3/aida/change_6.mp3",
+   "audio/voice_v3/aida/change_7.mp3",
+   "audio/voice_v3/aida/change_8.mp3",
+   "audio/voice_v3/aida/change_9.mp3",
+   "audio/voice_v3/aida/change_10.mp3"
   ],
   "inning_1": [
    "audio/voice_v3/aida/inning_1_1.mp3"
@@ -776,24 +1060,40 @@
    "audio/voice_v3/aida/tie_1.mp3",
    "audio/voice_v3/aida/tie_2.mp3",
    "audio/voice_v3/aida/tie_3.mp3",
-   "audio/voice_v3/aida/tie_4.mp3"
+   "audio/voice_v3/aida/tie_4.mp3",
+   "audio/voice_v3/aida/tie_5.mp3",
+   "audio/voice_v3/aida/tie_6.mp3",
+   "audio/voice_v3/aida/tie_7.mp3",
+   "audio/voice_v3/aida/tie_8.mp3",
+   "audio/voice_v3/aida/tie_9.mp3",
+   "audio/voice_v3/aida/tie_10.mp3"
   ],
   "lead_change": [
    "audio/voice_v3/aida/lead_change_1.mp3",
    "audio/voice_v3/aida/lead_change_2.mp3",
    "audio/voice_v3/aida/lead_change_3.mp3",
-   "audio/voice_v3/aida/lead_change_4.mp3"
+   "audio/voice_v3/aida/lead_change_4.mp3",
+   "audio/voice_v3/aida/lead_change_5.mp3",
+   "audio/voice_v3/aida/lead_change_6.mp3",
+   "audio/voice_v3/aida/lead_change_7.mp3",
+   "audio/voice_v3/aida/lead_change_8.mp3",
+   "audio/voice_v3/aida/lead_change_9.mp3"
   ],
   "sayonara": [
    "audio/voice_v3/aida/sayonara_1.mp3",
    "audio/voice_v3/aida/sayonara_2.mp3",
    "audio/voice_v3/aida/sayonara_3.mp3",
-   "audio/voice_v3/aida/sayonara_4.mp3"
+   "audio/voice_v3/aida/sayonara_4.mp3",
+   "audio/voice_v3/aida/sayonara_5.mp3",
+   "audio/voice_v3/aida/sayonara_6.mp3",
+   "audio/voice_v3/aida/sayonara_7.mp3"
   ],
   "game_set": [
    "audio/voice_v3/aida/game_set_1.mp3",
    "audio/voice_v3/aida/game_set_2.mp3",
-   "audio/voice_v3/aida/game_set_3.mp3"
+   "audio/voice_v3/aida/game_set_3.mp3",
+   "audio/voice_v3/aida/game_set_4.mp3",
+   "audio/voice_v3/aida/game_set_5.mp3"
   ],
   "game_set_2": [
    "audio/voice_v3/aida/game_set_2_1.mp3",
@@ -808,146 +1108,1496 @@
   "position_P": [
    "audio/voice_v3/aida/position_P_1.mp3",
    "audio/voice_v3/aida/position_P_2.mp3",
-   "audio/voice_v3/aida/position_P_3.mp3"
+   "audio/voice_v3/aida/position_P_3.mp3",
+   "audio/voice_v3/aida/position_P_4.mp3",
+   "audio/voice_v3/aida/position_P_5.mp3",
+   "audio/voice_v3/aida/position_P_6.mp3",
+   "audio/voice_v3/aida/position_P_7.mp3",
+   "audio/voice_v3/aida/position_P_8.mp3",
+   "audio/voice_v3/aida/position_P_9.mp3",
+   "audio/voice_v3/aida/position_P_10.mp3"
   ],
   "position_C": [
    "audio/voice_v3/aida/position_C_1.mp3",
    "audio/voice_v3/aida/position_C_2.mp3",
-   "audio/voice_v3/aida/position_C_3.mp3"
+   "audio/voice_v3/aida/position_C_3.mp3",
+   "audio/voice_v3/aida/position_C_4.mp3",
+   "audio/voice_v3/aida/position_C_5.mp3",
+   "audio/voice_v3/aida/position_C_6.mp3",
+   "audio/voice_v3/aida/position_C_7.mp3",
+   "audio/voice_v3/aida/position_C_8.mp3",
+   "audio/voice_v3/aida/position_C_9.mp3",
+   "audio/voice_v3/aida/position_C_10.mp3"
   ],
   "position_1B": [
    "audio/voice_v3/aida/position_1B_1.mp3",
    "audio/voice_v3/aida/position_1B_2.mp3",
-   "audio/voice_v3/aida/position_1B_3.mp3"
+   "audio/voice_v3/aida/position_1B_3.mp3",
+   "audio/voice_v3/aida/position_1B_4.mp3",
+   "audio/voice_v3/aida/position_1B_5.mp3",
+   "audio/voice_v3/aida/position_1B_6.mp3",
+   "audio/voice_v3/aida/position_1B_7.mp3",
+   "audio/voice_v3/aida/position_1B_8.mp3",
+   "audio/voice_v3/aida/position_1B_9.mp3",
+   "audio/voice_v3/aida/position_1B_10.mp3",
+   "audio/voice_v3/aida/position_1B_11.mp3",
+   "audio/voice_v3/aida/position_1B_12.mp3"
   ],
   "position_2B": [
    "audio/voice_v3/aida/position_2B_1.mp3",
    "audio/voice_v3/aida/position_2B_2.mp3",
-   "audio/voice_v3/aida/position_2B_3.mp3"
+   "audio/voice_v3/aida/position_2B_3.mp3",
+   "audio/voice_v3/aida/position_2B_4.mp3",
+   "audio/voice_v3/aida/position_2B_5.mp3",
+   "audio/voice_v3/aida/position_2B_6.mp3",
+   "audio/voice_v3/aida/position_2B_7.mp3",
+   "audio/voice_v3/aida/position_2B_8.mp3",
+   "audio/voice_v3/aida/position_2B_9.mp3",
+   "audio/voice_v3/aida/position_2B_10.mp3",
+   "audio/voice_v3/aida/position_2B_11.mp3",
+   "audio/voice_v3/aida/position_2B_12.mp3"
   ],
   "position_SS": [
    "audio/voice_v3/aida/position_SS_1.mp3",
    "audio/voice_v3/aida/position_SS_2.mp3",
-   "audio/voice_v3/aida/position_SS_3.mp3"
+   "audio/voice_v3/aida/position_SS_3.mp3",
+   "audio/voice_v3/aida/position_SS_4.mp3",
+   "audio/voice_v3/aida/position_SS_5.mp3",
+   "audio/voice_v3/aida/position_SS_6.mp3",
+   "audio/voice_v3/aida/position_SS_7.mp3",
+   "audio/voice_v3/aida/position_SS_8.mp3",
+   "audio/voice_v3/aida/position_SS_9.mp3",
+   "audio/voice_v3/aida/position_SS_10.mp3",
+   "audio/voice_v3/aida/position_SS_11.mp3",
+   "audio/voice_v3/aida/position_SS_12.mp3"
   ],
   "position_3B": [
    "audio/voice_v3/aida/position_3B_1.mp3",
    "audio/voice_v3/aida/position_3B_2.mp3",
-   "audio/voice_v3/aida/position_3B_3.mp3"
+   "audio/voice_v3/aida/position_3B_3.mp3",
+   "audio/voice_v3/aida/position_3B_4.mp3",
+   "audio/voice_v3/aida/position_3B_5.mp3",
+   "audio/voice_v3/aida/position_3B_6.mp3",
+   "audio/voice_v3/aida/position_3B_7.mp3",
+   "audio/voice_v3/aida/position_3B_8.mp3",
+   "audio/voice_v3/aida/position_3B_9.mp3",
+   "audio/voice_v3/aida/position_3B_10.mp3",
+   "audio/voice_v3/aida/position_3B_11.mp3"
   ],
   "position_LF": [
    "audio/voice_v3/aida/position_LF_1.mp3",
    "audio/voice_v3/aida/position_LF_2.mp3",
-   "audio/voice_v3/aida/position_LF_3.mp3"
+   "audio/voice_v3/aida/position_LF_3.mp3",
+   "audio/voice_v3/aida/position_LF_4.mp3",
+   "audio/voice_v3/aida/position_LF_5.mp3",
+   "audio/voice_v3/aida/position_LF_6.mp3",
+   "audio/voice_v3/aida/position_LF_7.mp3",
+   "audio/voice_v3/aida/position_LF_8.mp3",
+   "audio/voice_v3/aida/position_LF_9.mp3",
+   "audio/voice_v3/aida/position_LF_10.mp3"
   ],
   "position_CF": [
    "audio/voice_v3/aida/position_CF_1.mp3",
    "audio/voice_v3/aida/position_CF_2.mp3",
-   "audio/voice_v3/aida/position_CF_3.mp3"
+   "audio/voice_v3/aida/position_CF_3.mp3",
+   "audio/voice_v3/aida/position_CF_4.mp3",
+   "audio/voice_v3/aida/position_CF_5.mp3",
+   "audio/voice_v3/aida/position_CF_6.mp3",
+   "audio/voice_v3/aida/position_CF_7.mp3",
+   "audio/voice_v3/aida/position_CF_8.mp3",
+   "audio/voice_v3/aida/position_CF_9.mp3",
+   "audio/voice_v3/aida/position_CF_10.mp3"
   ],
   "position_RF": [
    "audio/voice_v3/aida/position_RF_1.mp3",
    "audio/voice_v3/aida/position_RF_2.mp3",
-   "audio/voice_v3/aida/position_RF_3.mp3"
+   "audio/voice_v3/aida/position_RF_3.mp3",
+   "audio/voice_v3/aida/position_RF_4.mp3",
+   "audio/voice_v3/aida/position_RF_5.mp3",
+   "audio/voice_v3/aida/position_RF_6.mp3",
+   "audio/voice_v3/aida/position_RF_7.mp3",
+   "audio/voice_v3/aida/position_RF_8.mp3",
+   "audio/voice_v3/aida/position_RF_9.mp3",
+   "audio/voice_v3/aida/position_RF_10.mp3"
   ],
   "through_center": [
    "audio/voice_v3/aida/through_center_1.mp3",
    "audio/voice_v3/aida/through_center_2.mp3",
    "audio/voice_v3/aida/through_center_3.mp3",
-   "audio/voice_v3/aida/through_center_5.mp3"
+   "audio/voice_v3/aida/through_center_5.mp3",
+   "audio/voice_v3/aida/through_center_6.mp3",
+   "audio/voice_v3/aida/through_center_7.mp3",
+   "audio/voice_v3/aida/through_center_8.mp3",
+   "audio/voice_v3/aida/through_center_9.mp3"
   ],
   "through_left": [
    "audio/voice_v3/aida/through_left_2.mp3",
    "audio/voice_v3/aida/through_left_3.mp3",
    "audio/voice_v3/aida/through_left_5.mp3",
-   "audio/voice_v3/aida/through_left_6.mp3"
+   "audio/voice_v3/aida/through_left_6.mp3",
+   "audio/voice_v3/aida/through_left_7.mp3",
+   "audio/voice_v3/aida/through_left_8.mp3",
+   "audio/voice_v3/aida/through_left_9.mp3",
+   "audio/voice_v3/aida/through_left_10.mp3"
   ],
   "through_right": [
    "audio/voice_v3/aida/through_right_1.mp3",
    "audio/voice_v3/aida/through_right_2.mp3",
    "audio/voice_v3/aida/through_right_3.mp3",
-   "audio/voice_v3/aida/through_right_4.mp3"
+   "audio/voice_v3/aida/through_right_4.mp3",
+   "audio/voice_v3/aida/through_right_5.mp3",
+   "audio/voice_v3/aida/through_right_6.mp3",
+   "audio/voice_v3/aida/through_right_7.mp3",
+   "audio/voice_v3/aida/through_right_8.mp3",
+   "audio/voice_v3/aida/through_right_9.mp3"
   ],
   "over_center": [
    "audio/voice_v3/aida/over_center_1.mp3",
    "audio/voice_v3/aida/over_center_2.mp3",
-   "audio/voice_v3/aida/over_center_3.mp3"
+   "audio/voice_v3/aida/over_center_3.mp3",
+   "audio/voice_v3/aida/over_center_4.mp3",
+   "audio/voice_v3/aida/over_center_5.mp3",
+   "audio/voice_v3/aida/over_center_6.mp3",
+   "audio/voice_v3/aida/over_center_7.mp3"
   ],
   "hr_in": [
    "audio/voice_v3/aida/hr_in_2.mp3",
-   "audio/voice_v3/aida/hr_in_3.mp3"
+   "audio/voice_v3/aida/hr_in_3.mp3",
+   "audio/voice_v3/aida/hr_in_4.mp3",
+   "audio/voice_v3/aida/hr_in_5.mp3",
+   "audio/voice_v3/aida/hr_in_6.mp3",
+   "audio/voice_v3/aida/hr_in_7.mp3"
   ],
   "hr_dir_left": [
    "audio/voice_v3/aida/hr_dir_left_1.mp3",
-   "audio/voice_v3/aida/hr_dir_left_2.mp3"
+   "audio/voice_v3/aida/hr_dir_left_2.mp3",
+   "audio/voice_v3/aida/hr_dir_left_3.mp3",
+   "audio/voice_v3/aida/hr_dir_left_4.mp3"
   ],
   "hr_dir_center": [
    "audio/voice_v3/aida/hr_dir_center_1.mp3",
-   "audio/voice_v3/aida/hr_dir_center_2.mp3"
+   "audio/voice_v3/aida/hr_dir_center_2.mp3",
+   "audio/voice_v3/aida/hr_dir_center_3.mp3",
+   "audio/voice_v3/aida/hr_dir_center_4.mp3"
   ],
   "hr_dir_right": [
    "audio/voice_v3/aida/hr_dir_right_1.mp3",
-   "audio/voice_v3/aida/hr_dir_right_2.mp3"
+   "audio/voice_v3/aida/hr_dir_right_2.mp3",
+   "audio/voice_v3/aida/hr_dir_right_3.mp3",
+   "audio/voice_v3/aida/hr_dir_right_4.mp3"
   ],
   "hr_solo": [
    "audio/voice_v3/aida/hr_solo_1.mp3",
-   "audio/voice_v3/aida/hr_solo_2.mp3"
+   "audio/voice_v3/aida/hr_solo_2.mp3",
+   "audio/voice_v3/aida/hr_solo_3.mp3",
+   "audio/voice_v3/aida/hr_solo_4.mp3"
   ],
   "hr_2run": [
    "audio/voice_v3/aida/hr_2run_1.mp3",
-   "audio/voice_v3/aida/hr_2run_2.mp3"
+   "audio/voice_v3/aida/hr_2run_2.mp3",
+   "audio/voice_v3/aida/hr_2run_3.mp3",
+   "audio/voice_v3/aida/hr_2run_4.mp3"
   ],
   "hr_3run": [
    "audio/voice_v3/aida/hr_3run_1.mp3",
-   "audio/voice_v3/aida/hr_3run_2.mp3"
+   "audio/voice_v3/aida/hr_3run_2.mp3",
+   "audio/voice_v3/aida/hr_3run_3.mp3",
+   "audio/voice_v3/aida/hr_3run_4.mp3"
   ],
   "hr_grand": [
    "audio/voice_v3/aida/hr_grand_1.mp3",
-   "audio/voice_v3/aida/hr_grand_2.mp3"
+   "audio/voice_v3/aida/hr_grand_2.mp3",
+   "audio/voice_v3/aida/hr_grand_3.mp3",
+   "audio/voice_v3/aida/hr_grand_4.mp3"
   ],
   "hr_sayonara": [
    "audio/voice_v3/aida/hr_sayonara_1.mp3",
-   "audio/voice_v3/aida/hr_sayonara_2.mp3"
+   "audio/voice_v3/aida/hr_sayonara_2.mp3",
+   "audio/voice_v3/aida/hr_sayonara_3.mp3",
+   "audio/voice_v3/aida/hr_sayonara_4.mp3"
   ],
   "front_left": [
    "audio/voice_v3/aida/front_left_1.mp3",
-   "audio/voice_v3/aida/front_left_2.mp3"
+   "audio/voice_v3/aida/front_left_2.mp3",
+   "audio/voice_v3/aida/front_left_3.mp3",
+   "audio/voice_v3/aida/front_left_4.mp3",
+   "audio/voice_v3/aida/front_left_5.mp3",
+   "audio/voice_v3/aida/front_left_6.mp3",
+   "audio/voice_v3/aida/front_left_7.mp3"
   ],
   "front_center": [
    "audio/voice_v3/aida/front_center_1.mp3",
-   "audio/voice_v3/aida/front_center_2.mp3"
+   "audio/voice_v3/aida/front_center_2.mp3",
+   "audio/voice_v3/aida/front_center_3.mp3",
+   "audio/voice_v3/aida/front_center_4.mp3",
+   "audio/voice_v3/aida/front_center_5.mp3",
+   "audio/voice_v3/aida/front_center_6.mp3",
+   "audio/voice_v3/aida/front_center_7.mp3"
   ],
   "front_right": [
    "audio/voice_v3/aida/front_right_1.mp3",
-   "audio/voice_v3/aida/front_right_2.mp3"
+   "audio/voice_v3/aida/front_right_2.mp3",
+   "audio/voice_v3/aida/front_right_3.mp3",
+   "audio/voice_v3/aida/front_right_4.mp3",
+   "audio/voice_v3/aida/front_right_5.mp3",
+   "audio/voice_v3/aida/front_right_6.mp3",
+   "audio/voice_v3/aida/front_right_7.mp3"
   ],
   "over_left": [
    "audio/voice_v3/aida/over_left_1.mp3",
-   "audio/voice_v3/aida/over_left_2.mp3"
+   "audio/voice_v3/aida/over_left_2.mp3",
+   "audio/voice_v3/aida/over_left_3.mp3",
+   "audio/voice_v3/aida/over_left_4.mp3",
+   "audio/voice_v3/aida/over_left_5.mp3",
+   "audio/voice_v3/aida/over_left_6.mp3"
   ],
   "over_right": [
    "audio/voice_v3/aida/over_right_1.mp3",
-   "audio/voice_v3/aida/over_right_2.mp3"
+   "audio/voice_v3/aida/over_right_2.mp3",
+   "audio/voice_v3/aida/over_right_3.mp3",
+   "audio/voice_v3/aida/over_right_4.mp3",
+   "audio/voice_v3/aida/over_right_5.mp3",
+   "audio/voice_v3/aida/over_right_6.mp3"
   ],
   "fence_catch": [
    "audio/voice_v3/aida/fence_catch_1.mp3",
-   "audio/voice_v3/aida/fence_catch_2.mp3"
+   "audio/voice_v3/aida/fence_catch_2.mp3",
+   "audio/voice_v3/aida/fence_catch_3.mp3",
+   "audio/voice_v3/aida/fence_catch_4.mp3",
+   "audio/voice_v3/aida/fence_catch_5.mp3",
+   "audio/voice_v3/aida/fence_catch_6.mp3",
+   "audio/voice_v3/aida/fence_catch_7.mp3"
   ],
   "caught_LF": [
    "audio/voice_v3/aida/caught_LF_1.mp3",
-   "audio/voice_v3/aida/caught_LF_2.mp3"
+   "audio/voice_v3/aida/caught_LF_2.mp3",
+   "audio/voice_v3/aida/caught_LF_3.mp3",
+   "audio/voice_v3/aida/caught_LF_4.mp3",
+   "audio/voice_v3/aida/caught_LF_5.mp3",
+   "audio/voice_v3/aida/caught_LF_6.mp3",
+   "audio/voice_v3/aida/caught_LF_7.mp3",
+   "audio/voice_v3/aida/caught_LF_8.mp3",
+   "audio/voice_v3/aida/caught_LF_9.mp3",
+   "audio/voice_v3/aida/caught_LF_10.mp3",
+   "audio/voice_v3/aida/caught_LF_11.mp3",
+   "audio/voice_v3/aida/caught_LF_12.mp3"
   ],
   "caught_CF": [
    "audio/voice_v3/aida/caught_CF_1.mp3",
-   "audio/voice_v3/aida/caught_CF_2.mp3"
+   "audio/voice_v3/aida/caught_CF_2.mp3",
+   "audio/voice_v3/aida/caught_CF_3.mp3",
+   "audio/voice_v3/aida/caught_CF_4.mp3",
+   "audio/voice_v3/aida/caught_CF_5.mp3",
+   "audio/voice_v3/aida/caught_CF_6.mp3",
+   "audio/voice_v3/aida/caught_CF_7.mp3",
+   "audio/voice_v3/aida/caught_CF_8.mp3",
+   "audio/voice_v3/aida/caught_CF_9.mp3",
+   "audio/voice_v3/aida/caught_CF_10.mp3",
+   "audio/voice_v3/aida/caught_CF_11.mp3",
+   "audio/voice_v3/aida/caught_CF_12.mp3"
   ],
   "caught_RF": [
    "audio/voice_v3/aida/caught_RF_1.mp3",
-   "audio/voice_v3/aida/caught_RF_2.mp3"
+   "audio/voice_v3/aida/caught_RF_2.mp3",
+   "audio/voice_v3/aida/caught_RF_3.mp3",
+   "audio/voice_v3/aida/caught_RF_4.mp3",
+   "audio/voice_v3/aida/caught_RF_5.mp3",
+   "audio/voice_v3/aida/caught_RF_6.mp3",
+   "audio/voice_v3/aida/caught_RF_7.mp3",
+   "audio/voice_v3/aida/caught_RF_8.mp3",
+   "audio/voice_v3/aida/caught_RF_9.mp3",
+   "audio/voice_v3/aida/caught_RF_10.mp3",
+   "audio/voice_v3/aida/caught_RF_11.mp3",
+   "audio/voice_v3/aida/caught_RF_12.mp3"
+  ],
+  "game_start": [
+   "audio/voice_v3/aida/game_start_1.mp3",
+   "audio/voice_v3/aida/game_start_2.mp3",
+   "audio/voice_v3/aida/game_start_3.mp3",
+   "audio/voice_v3/aida/game_start_4.mp3",
+   "audio/voice_v3/aida/game_start_5.mp3",
+   "audio/voice_v3/aida/game_start_6.mp3",
+   "audio/voice_v3/aida/game_start_7.mp3",
+   "audio/voice_v3/aida/game_start_8.mp3",
+   "audio/voice_v3/aida/game_start_9.mp3",
+   "audio/voice_v3/aida/game_start_10.mp3",
+   "audio/voice_v3/aida/game_start_11.mp3",
+   "audio/voice_v3/aida/game_start_12.mp3"
+  ],
+  "inning_def": [
+   "audio/voice_v3/aida/inning_def_1.mp3",
+   "audio/voice_v3/aida/inning_def_2.mp3",
+   "audio/voice_v3/aida/inning_def_3.mp3",
+   "audio/voice_v3/aida/inning_def_4.mp3",
+   "audio/voice_v3/aida/inning_def_5.mp3",
+   "audio/voice_v3/aida/inning_def_6.mp3",
+   "audio/voice_v3/aida/inning_def_7.mp3",
+   "audio/voice_v3/aida/inning_def_8.mp3",
+   "audio/voice_v3/aida/inning_def_9.mp3",
+   "audio/voice_v3/aida/inning_def_10.mp3",
+   "audio/voice_v3/aida/inning_def_11.mp3",
+   "audio/voice_v3/aida/inning_def_12.mp3"
+  ],
+  "ready_1B": [
+   "audio/voice_v3/aida/ready_1B_1.mp3",
+   "audio/voice_v3/aida/ready_1B_2.mp3",
+   "audio/voice_v3/aida/ready_1B_3.mp3",
+   "audio/voice_v3/aida/ready_1B_4.mp3",
+   "audio/voice_v3/aida/ready_1B_5.mp3",
+   "audio/voice_v3/aida/ready_1B_6.mp3",
+   "audio/voice_v3/aida/ready_1B_7.mp3"
+  ],
+  "ready_2B": [
+   "audio/voice_v3/aida/ready_2B_1.mp3",
+   "audio/voice_v3/aida/ready_2B_2.mp3",
+   "audio/voice_v3/aida/ready_2B_3.mp3",
+   "audio/voice_v3/aida/ready_2B_4.mp3",
+   "audio/voice_v3/aida/ready_2B_5.mp3",
+   "audio/voice_v3/aida/ready_2B_6.mp3",
+   "audio/voice_v3/aida/ready_2B_7.mp3"
+  ],
+  "ready_SS": [
+   "audio/voice_v3/aida/ready_SS_1.mp3",
+   "audio/voice_v3/aida/ready_SS_2.mp3",
+   "audio/voice_v3/aida/ready_SS_3.mp3",
+   "audio/voice_v3/aida/ready_SS_4.mp3",
+   "audio/voice_v3/aida/ready_SS_5.mp3",
+   "audio/voice_v3/aida/ready_SS_6.mp3",
+   "audio/voice_v3/aida/ready_SS_7.mp3"
+  ],
+  "ready_3B": [
+   "audio/voice_v3/aida/ready_3B_1.mp3",
+   "audio/voice_v3/aida/ready_3B_2.mp3",
+   "audio/voice_v3/aida/ready_3B_3.mp3",
+   "audio/voice_v3/aida/ready_3B_4.mp3",
+   "audio/voice_v3/aida/ready_3B_5.mp3",
+   "audio/voice_v3/aida/ready_3B_6.mp3",
+   "audio/voice_v3/aida/ready_3B_7.mp3"
+  ],
+  "ready_LF": [
+   "audio/voice_v3/aida/ready_LF_1.mp3",
+   "audio/voice_v3/aida/ready_LF_2.mp3",
+   "audio/voice_v3/aida/ready_LF_3.mp3",
+   "audio/voice_v3/aida/ready_LF_4.mp3",
+   "audio/voice_v3/aida/ready_LF_5.mp3",
+   "audio/voice_v3/aida/ready_LF_6.mp3",
+   "audio/voice_v3/aida/ready_LF_7.mp3"
+  ],
+  "ready_CF": [
+   "audio/voice_v3/aida/ready_CF_1.mp3",
+   "audio/voice_v3/aida/ready_CF_2.mp3",
+   "audio/voice_v3/aida/ready_CF_3.mp3",
+   "audio/voice_v3/aida/ready_CF_4.mp3",
+   "audio/voice_v3/aida/ready_CF_5.mp3",
+   "audio/voice_v3/aida/ready_CF_6.mp3",
+   "audio/voice_v3/aida/ready_CF_7.mp3",
+   "audio/voice_v3/aida/ready_CF_8.mp3"
+  ],
+  "ready_RF": [
+   "audio/voice_v3/aida/ready_RF_1.mp3",
+   "audio/voice_v3/aida/ready_RF_2.mp3",
+   "audio/voice_v3/aida/ready_RF_3.mp3",
+   "audio/voice_v3/aida/ready_RF_4.mp3",
+   "audio/voice_v3/aida/ready_RF_5.mp3",
+   "audio/voice_v3/aida/ready_RF_6.mp3",
+   "audio/voice_v3/aida/ready_RF_7.mp3"
+  ],
+  "pre_first": [
+   "audio/voice_v3/aida/pre_first_1.mp3",
+   "audio/voice_v3/aida/pre_first_2.mp3",
+   "audio/voice_v3/aida/pre_first_3.mp3",
+   "audio/voice_v3/aida/pre_first_4.mp3",
+   "audio/voice_v3/aida/pre_first_5.mp3",
+   "audio/voice_v3/aida/pre_first_6.mp3",
+   "audio/voice_v3/aida/pre_first_7.mp3",
+   "audio/voice_v3/aida/pre_first_8.mp3",
+   "audio/voice_v3/aida/pre_first_9.mp3",
+   "audio/voice_v3/aida/pre_first_10.mp3",
+   "audio/voice_v3/aida/pre_first_11.mp3",
+   "audio/voice_v3/aida/pre_first_12.mp3",
+   "audio/voice_v3/aida/pre_first_13.mp3",
+   "audio/voice_v3/aida/pre_first_14.mp3"
+  ],
+  "pre_ahead": [
+   "audio/voice_v3/aida/pre_ahead_1.mp3",
+   "audio/voice_v3/aida/pre_ahead_2.mp3",
+   "audio/voice_v3/aida/pre_ahead_3.mp3",
+   "audio/voice_v3/aida/pre_ahead_4.mp3",
+   "audio/voice_v3/aida/pre_ahead_5.mp3",
+   "audio/voice_v3/aida/pre_ahead_6.mp3",
+   "audio/voice_v3/aida/pre_ahead_7.mp3",
+   "audio/voice_v3/aida/pre_ahead_8.mp3",
+   "audio/voice_v3/aida/pre_ahead_9.mp3"
+  ],
+  "pre_ahead_p": [
+   "audio/voice_v3/aida/pre_ahead_p_1.mp3",
+   "audio/voice_v3/aida/pre_ahead_p_2.mp3",
+   "audio/voice_v3/aida/pre_ahead_p_3.mp3",
+   "audio/voice_v3/aida/pre_ahead_p_4.mp3",
+   "audio/voice_v3/aida/pre_ahead_p_5.mp3",
+   "audio/voice_v3/aida/pre_ahead_p_6.mp3"
+  ],
+  "pre_two_strikes": [
+   "audio/voice_v3/aida/pre_two_strikes_1.mp3",
+   "audio/voice_v3/aida/pre_two_strikes_2.mp3",
+   "audio/voice_v3/aida/pre_two_strikes_3.mp3",
+   "audio/voice_v3/aida/pre_two_strikes_4.mp3",
+   "audio/voice_v3/aida/pre_two_strikes_5.mp3",
+   "audio/voice_v3/aida/pre_two_strikes_6.mp3",
+   "audio/voice_v3/aida/pre_two_strikes_7.mp3",
+   "audio/voice_v3/aida/pre_two_strikes_8.mp3",
+   "audio/voice_v3/aida/pre_two_strikes_9.mp3",
+   "audio/voice_v3/aida/pre_two_strikes_10.mp3",
+   "audio/voice_v3/aida/pre_two_strikes_11.mp3",
+   "audio/voice_v3/aida/pre_two_strikes_12.mp3",
+   "audio/voice_v3/aida/pre_two_strikes_13.mp3"
+  ],
+  "pre_full": [
+   "audio/voice_v3/aida/pre_full_1.mp3",
+   "audio/voice_v3/aida/pre_full_2.mp3",
+   "audio/voice_v3/aida/pre_full_3.mp3",
+   "audio/voice_v3/aida/pre_full_4.mp3",
+   "audio/voice_v3/aida/pre_full_5.mp3",
+   "audio/voice_v3/aida/pre_full_6.mp3",
+   "audio/voice_v3/aida/pre_full_7.mp3",
+   "audio/voice_v3/aida/pre_full_8.mp3",
+   "audio/voice_v3/aida/pre_full_9.mp3",
+   "audio/voice_v3/aida/pre_full_10.mp3",
+   "audio/voice_v3/aida/pre_full_11.mp3",
+   "audio/voice_v3/aida/pre_full_12.mp3"
+  ],
+  "pre_even": [
+   "audio/voice_v3/aida/pre_even_1.mp3",
+   "audio/voice_v3/aida/pre_even_2.mp3",
+   "audio/voice_v3/aida/pre_even_3.mp3",
+   "audio/voice_v3/aida/pre_even_4.mp3"
+  ],
+  "pre_tie": [
+   "audio/voice_v3/aida/pre_tie_1.mp3",
+   "audio/voice_v3/aida/pre_tie_2.mp3",
+   "audio/voice_v3/aida/pre_tie_3.mp3",
+   "audio/voice_v3/aida/pre_tie_4.mp3",
+   "audio/voice_v3/aida/pre_tie_5.mp3",
+   "audio/voice_v3/aida/pre_tie_6.mp3",
+   "audio/voice_v3/aida/pre_tie_7.mp3",
+   "audio/voice_v3/aida/pre_tie_8.mp3",
+   "audio/voice_v3/aida/pre_tie_9.mp3"
+  ],
+  "pre_lead1": [
+   "audio/voice_v3/aida/pre_lead1_1.mp3",
+   "audio/voice_v3/aida/pre_lead1_2.mp3",
+   "audio/voice_v3/aida/pre_lead1_3.mp3",
+   "audio/voice_v3/aida/pre_lead1_4.mp3",
+   "audio/voice_v3/aida/pre_lead1_5.mp3",
+   "audio/voice_v3/aida/pre_lead1_6.mp3"
+  ],
+  "pre_lead": [
+   "audio/voice_v3/aida/pre_lead_1.mp3",
+   "audio/voice_v3/aida/pre_lead_2.mp3",
+   "audio/voice_v3/aida/pre_lead_3.mp3",
+   "audio/voice_v3/aida/pre_lead_4.mp3",
+   "audio/voice_v3/aida/pre_lead_5.mp3",
+   "audio/voice_v3/aida/pre_lead_6.mp3",
+   "audio/voice_v3/aida/pre_lead_7.mp3",
+   "audio/voice_v3/aida/pre_lead_8.mp3",
+   "audio/voice_v3/aida/pre_lead_9.mp3"
+  ],
+  "pre_behind": [
+   "audio/voice_v3/aida/pre_behind_1.mp3",
+   "audio/voice_v3/aida/pre_behind_2.mp3",
+   "audio/voice_v3/aida/pre_behind_3.mp3",
+   "audio/voice_v3/aida/pre_behind_4.mp3",
+   "audio/voice_v3/aida/pre_behind_5.mp3",
+   "audio/voice_v3/aida/pre_behind_6.mp3",
+   "audio/voice_v3/aida/pre_behind_7.mp3",
+   "audio/voice_v3/aida/pre_behind_8.mp3",
+   "audio/voice_v3/aida/pre_behind_9.mp3"
+  ],
+  "pre_tying": [
+   "audio/voice_v3/aida/pre_tying_1.mp3",
+   "audio/voice_v3/aida/pre_tying_2.mp3",
+   "audio/voice_v3/aida/pre_tying_3.mp3",
+   "audio/voice_v3/aida/pre_tying_4.mp3",
+   "audio/voice_v3/aida/pre_tying_5.mp3"
+  ],
+  "pre_goahead": [
+   "audio/voice_v3/aida/pre_goahead_1.mp3",
+   "audio/voice_v3/aida/pre_goahead_2.mp3",
+   "audio/voice_v3/aida/pre_goahead_3.mp3",
+   "audio/voice_v3/aida/pre_goahead_4.mp3",
+   "audio/voice_v3/aida/pre_goahead_5.mp3"
+  ],
+  "pre_sayonara": [
+   "audio/voice_v3/aida/pre_sayonara_1.mp3",
+   "audio/voice_v3/aida/pre_sayonara_2.mp3",
+   "audio/voice_v3/aida/pre_sayonara_3.mp3",
+   "audio/voice_v3/aida/pre_sayonara_4.mp3"
+  ],
+  "pre_early": [
+   "audio/voice_v3/aida/pre_early_1.mp3",
+   "audio/voice_v3/aida/pre_early_2.mp3",
+   "audio/voice_v3/aida/pre_early_3.mp3",
+   "audio/voice_v3/aida/pre_early_4.mp3",
+   "audio/voice_v3/aida/pre_early_5.mp3"
+  ],
+  "pre_mid": [
+   "audio/voice_v3/aida/pre_mid_1.mp3",
+   "audio/voice_v3/aida/pre_mid_2.mp3",
+   "audio/voice_v3/aida/pre_mid_3.mp3",
+   "audio/voice_v3/aida/pre_mid_4.mp3",
+   "audio/voice_v3/aida/pre_mid_5.mp3"
+  ],
+  "pre_late": [
+   "audio/voice_v3/aida/pre_late_1.mp3",
+   "audio/voice_v3/aida/pre_late_2.mp3",
+   "audio/voice_v3/aida/pre_late_3.mp3",
+   "audio/voice_v3/aida/pre_late_4.mp3",
+   "audio/voice_v3/aida/pre_late_5.mp3",
+   "audio/voice_v3/aida/pre_late_6.mp3",
+   "audio/voice_v3/aida/pre_late_7.mp3"
+  ],
+  "pre_final": [
+   "audio/voice_v3/aida/pre_final_1.mp3",
+   "audio/voice_v3/aida/pre_final_2.mp3",
+   "audio/voice_v3/aida/pre_final_3.mp3",
+   "audio/voice_v3/aida/pre_final_4.mp3",
+   "audio/voice_v3/aida/pre_final_5.mp3",
+   "audio/voice_v3/aida/pre_final_6.mp3",
+   "audio/voice_v3/aida/pre_final_7.mp3"
+  ],
+  "pre_last_out": [
+   "audio/voice_v3/aida/pre_last_out_1.mp3",
+   "audio/voice_v3/aida/pre_last_out_2.mp3",
+   "audio/voice_v3/aida/pre_last_out_3.mp3",
+   "audio/voice_v3/aida/pre_last_out_4.mp3",
+   "audio/voice_v3/aida/pre_last_out_5.mp3",
+   "audio/voice_v3/aida/pre_last_out_6.mp3",
+   "audio/voice_v3/aida/pre_last_out_7.mp3",
+   "audio/voice_v3/aida/pre_last_out_8.mp3",
+   "audio/voice_v3/aida/pre_last_out_9.mp3"
+  ],
+  "pre_extra": [
+   "audio/voice_v3/aida/pre_extra_1.mp3",
+   "audio/voice_v3/aida/pre_extra_2.mp3",
+   "audio/voice_v3/aida/pre_extra_3.mp3",
+   "audio/voice_v3/aida/pre_extra_4.mp3"
+  ],
+  "pre_hold": [
+   "audio/voice_v3/aida/pre_hold_1.mp3",
+   "audio/voice_v3/aida/pre_hold_2.mp3",
+   "audio/voice_v3/aida/pre_hold_3.mp3",
+   "audio/voice_v3/aida/pre_hold_4.mp3",
+   "audio/voice_v3/aida/pre_hold_5.mp3",
+   "audio/voice_v3/aida/pre_hold_6.mp3",
+   "audio/voice_v3/aida/pre_hold_7.mp3",
+   "audio/voice_v3/aida/pre_hold_8.mp3",
+   "audio/voice_v3/aida/pre_hold_9.mp3",
+   "audio/voice_v3/aida/pre_hold_10.mp3",
+   "audio/voice_v3/aida/pre_hold_11.mp3",
+   "audio/voice_v3/aida/pre_hold_12.mp3",
+   "audio/voice_v3/aida/pre_hold_13.mp3",
+   "audio/voice_v3/aida/pre_hold_14.mp3",
+   "audio/voice_v3/aida/pre_hold_15.mp3",
+   "audio/voice_v3/aida/pre_hold_16.mp3",
+   "audio/voice_v3/aida/pre_hold_17.mp3",
+   "audio/voice_v3/aida/pre_hold_18.mp3",
+   "audio/voice_v3/aida/pre_hold_19.mp3",
+   "audio/voice_v3/aida/pre_hold_20.mp3",
+   "audio/voice_v3/aida/pre_hold_21.mp3",
+   "audio/voice_v3/aida/pre_hold_22.mp3",
+   "audio/voice_v3/aida/pre_hold_23.mp3",
+   "audio/voice_v3/aida/pre_hold_24.mp3",
+   "audio/voice_v3/aida/pre_hold_25.mp3",
+   "audio/voice_v3/aida/pre_hold_26.mp3"
+  ],
+  "pre_pinch": [
+   "audio/voice_v3/aida/pre_pinch_1.mp3",
+   "audio/voice_v3/aida/pre_pinch_2.mp3",
+   "audio/voice_v3/aida/pre_pinch_3.mp3",
+   "audio/voice_v3/aida/pre_pinch_4.mp3",
+   "audio/voice_v3/aida/pre_pinch_5.mp3",
+   "audio/voice_v3/aida/pre_pinch_6.mp3",
+   "audio/voice_v3/aida/pre_pinch_7.mp3",
+   "audio/voice_v3/aida/pre_pinch_8.mp3",
+   "audio/voice_v3/aida/pre_pinch_9.mp3",
+   "audio/voice_v3/aida/pre_pinch_10.mp3",
+   "audio/voice_v3/aida/pre_pinch_11.mp3",
+   "audio/voice_v3/aida/pre_pinch_12.mp3",
+   "audio/voice_v3/aida/pre_pinch_13.mp3"
+  ],
+  "pre_two_out": [
+   "audio/voice_v3/aida/pre_two_out_1.mp3",
+   "audio/voice_v3/aida/pre_two_out_2.mp3",
+   "audio/voice_v3/aida/pre_two_out_3.mp3"
+  ],
+  "pre_no_out": [
+   "audio/voice_v3/aida/pre_no_out_1.mp3",
+   "audio/voice_v3/aida/pre_no_out_2.mp3",
+   "audio/voice_v3/aida/pre_no_out_3.mp3"
+  ],
+  "pre_scoring": [
+   "audio/voice_v3/aida/pre_scoring_1.mp3",
+   "audio/voice_v3/aida/pre_scoring_2.mp3",
+   "audio/voice_v3/aida/pre_scoring_3.mp3",
+   "audio/voice_v3/aida/pre_scoring_4.mp3",
+   "audio/voice_v3/aida/pre_scoring_5.mp3",
+   "audio/voice_v3/aida/pre_scoring_6.mp3"
+  ],
+  "pre_dp": [
+   "audio/voice_v3/aida/pre_dp_1.mp3",
+   "audio/voice_v3/aida/pre_dp_3.mp3",
+   "audio/voice_v3/aida/pre_dp_4.mp3",
+   "audio/voice_v3/aida/pre_dp_5.mp3"
+  ],
+  "pre_in": [
+   "audio/voice_v3/aida/pre_in_1.mp3",
+   "audio/voice_v3/aida/pre_in_2.mp3",
+   "audio/voice_v3/aida/pre_in_3.mp3",
+   "audio/voice_v3/aida/pre_in_4.mp3",
+   "audio/voice_v3/aida/pre_in_5.mp3"
+  ],
+  "pre_deep": [
+   "audio/voice_v3/aida/pre_deep_1.mp3",
+   "audio/voice_v3/aida/pre_deep_2.mp3",
+   "audio/voice_v3/aida/pre_deep_3.mp3",
+   "audio/voice_v3/aida/pre_deep_4.mp3"
+  ],
+  "pre_crowd": [
+   "audio/voice_v3/aida/pre_crowd_1.mp3",
+   "audio/voice_v3/aida/pre_crowd_2.mp3",
+   "audio/voice_v3/aida/pre_crowd_3.mp3",
+   "audio/voice_v3/aida/pre_crowd_4.mp3",
+   "audio/voice_v3/aida/pre_crowd_5.mp3",
+   "audio/voice_v3/aida/pre_crowd_6.mp3",
+   "audio/voice_v3/aida/pre_crowd_7.mp3",
+   "audio/voice_v3/aida/pre_crowd_8.mp3",
+   "audio/voice_v3/aida/pre_crowd_9.mp3",
+   "audio/voice_v3/aida/pre_crowd_10.mp3",
+   "audio/voice_v3/aida/pre_crowd_11.mp3",
+   "audio/voice_v3/aida/pre_crowd_12.mp3",
+   "audio/voice_v3/aida/pre_crowd_13.mp3",
+   "audio/voice_v3/aida/pre_crowd_14.mp3",
+   "audio/voice_v3/aida/pre_crowd_15.mp3",
+   "audio/voice_v3/aida/pre_crowd_16.mp3",
+   "audio/voice_v3/aida/pre_crowd_17.mp3",
+   "audio/voice_v3/aida/pre_crowd_18.mp3",
+   "audio/voice_v3/aida/pre_crowd_19.mp3",
+   "audio/voice_v3/aida/pre_crowd_20.mp3",
+   "audio/voice_v3/aida/pre_crowd_21.mp3",
+   "audio/voice_v3/aida/pre_crowd_22.mp3"
+  ],
+  "pre_atmos": [
+   "audio/voice_v3/aida/pre_atmos_2.mp3",
+   "audio/voice_v3/aida/pre_atmos_3.mp3",
+   "audio/voice_v3/aida/pre_atmos_4.mp3",
+   "audio/voice_v3/aida/pre_atmos_5.mp3",
+   "audio/voice_v3/aida/pre_atmos_6.mp3",
+   "audio/voice_v3/aida/pre_atmos_7.mp3",
+   "audio/voice_v3/aida/pre_atmos_8.mp3",
+   "audio/voice_v3/aida/pre_atmos_9.mp3",
+   "audio/voice_v3/aida/pre_atmos_10.mp3",
+   "audio/voice_v3/aida/pre_atmos_11.mp3",
+   "audio/voice_v3/aida/pre_atmos_12.mp3",
+   "audio/voice_v3/aida/pre_atmos_13.mp3",
+   "audio/voice_v3/aida/pre_atmos_14.mp3",
+   "audio/voice_v3/aida/pre_atmos_15.mp3",
+   "audio/voice_v3/aida/pre_atmos_16.mp3",
+   "audio/voice_v3/aida/pre_atmos_17.mp3",
+   "audio/voice_v3/aida/pre_atmos_18.mp3",
+   "audio/voice_v3/aida/pre_atmos_19.mp3",
+   "audio/voice_v3/aida/pre_atmos_20.mp3",
+   "audio/voice_v3/aida/pre_atmos_21.mp3",
+   "audio/voice_v3/aida/pre_atmos_22.mp3",
+   "audio/voice_v3/aida/pre_atmos_23.mp3",
+   "audio/voice_v3/aida/pre_atmos_24.mp3",
+   "audio/voice_v3/aida/pre_atmos_25.mp3",
+   "audio/voice_v3/aida/pre_atmos_26.mp3",
+   "audio/voice_v3/aida/pre_atmos_27.mp3"
+  ],
+  "pre_pitcher": [
+   "audio/voice_v3/aida/pre_pitcher_1.mp3",
+   "audio/voice_v3/aida/pre_pitcher_2.mp3",
+   "audio/voice_v3/aida/pre_pitcher_3.mp3",
+   "audio/voice_v3/aida/pre_pitcher_4.mp3",
+   "audio/voice_v3/aida/pre_pitcher_5.mp3",
+   "audio/voice_v3/aida/pre_pitcher_6.mp3",
+   "audio/voice_v3/aida/pre_pitcher_7.mp3",
+   "audio/voice_v3/aida/pre_pitcher_8.mp3",
+   "audio/voice_v3/aida/pre_pitcher_9.mp3",
+   "audio/voice_v3/aida/pre_pitcher_10.mp3",
+   "audio/voice_v3/aida/pre_pitcher_11.mp3",
+   "audio/voice_v3/aida/pre_pitcher_12.mp3",
+   "audio/voice_v3/aida/pre_pitcher_13.mp3",
+   "audio/voice_v3/aida/pre_pitcher_14.mp3",
+   "audio/voice_v3/aida/pre_pitcher_15.mp3",
+   "audio/voice_v3/aida/pre_pitcher_16.mp3",
+   "audio/voice_v3/aida/pre_pitcher_17.mp3",
+   "audio/voice_v3/aida/pre_pitcher_18.mp3",
+   "audio/voice_v3/aida/pre_pitcher_19.mp3"
+  ],
+  "pre_batter": [
+   "audio/voice_v3/aida/pre_batter_1.mp3",
+   "audio/voice_v3/aida/pre_batter_2.mp3",
+   "audio/voice_v3/aida/pre_batter_3.mp3",
+   "audio/voice_v3/aida/pre_batter_4.mp3",
+   "audio/voice_v3/aida/pre_batter_5.mp3",
+   "audio/voice_v3/aida/pre_batter_6.mp3",
+   "audio/voice_v3/aida/pre_batter_7.mp3",
+   "audio/voice_v3/aida/pre_batter_8.mp3",
+   "audio/voice_v3/aida/pre_batter_9.mp3",
+   "audio/voice_v3/aida/pre_batter_10.mp3",
+   "audio/voice_v3/aida/pre_batter_11.mp3",
+   "audio/voice_v3/aida/pre_batter_12.mp3",
+   "audio/voice_v3/aida/pre_batter_13.mp3",
+   "audio/voice_v3/aida/pre_batter_14.mp3",
+   "audio/voice_v3/aida/pre_batter_15.mp3",
+   "audio/voice_v3/aida/pre_batter_16.mp3"
+  ],
+  "pre_runner": [
+   "audio/voice_v3/aida/pre_runner_1.mp3",
+   "audio/voice_v3/aida/pre_runner_2.mp3",
+   "audio/voice_v3/aida/pre_runner_3.mp3",
+   "audio/voice_v3/aida/pre_runner_4.mp3",
+   "audio/voice_v3/aida/pre_runner_5.mp3",
+   "audio/voice_v3/aida/pre_runner_6.mp3",
+   "audio/voice_v3/aida/pre_runner_7.mp3"
+  ],
+  "pre_runner3": [
+   "audio/voice_v3/aida/pre_runner3_1.mp3",
+   "audio/voice_v3/aida/pre_runner3_2.mp3",
+   "audio/voice_v3/aida/pre_runner3_3.mp3"
+  ],
+  "good_contact": [
+   "audio/voice_v3/aida/good_contact_1.mp3",
+   "audio/voice_v3/aida/good_contact_2.mp3",
+   "audio/voice_v3/aida/good_contact_3.mp3",
+   "audio/voice_v3/aida/good_contact_4.mp3",
+   "audio/voice_v3/aida/good_contact_5.mp3",
+   "audio/voice_v3/aida/good_contact_6.mp3",
+   "audio/voice_v3/aida/good_contact_7.mp3",
+   "audio/voice_v3/aida/good_contact_8.mp3",
+   "audio/voice_v3/aida/good_contact_9.mp3",
+   "audio/voice_v3/aida/good_contact_10.mp3",
+   "audio/voice_v3/aida/good_contact_11.mp3",
+   "audio/voice_v3/aida/good_contact_12.mp3",
+   "audio/voice_v3/aida/good_contact_13.mp3",
+   "audio/voice_v3/aida/good_contact_14.mp3"
+  ],
+  "weak_contact": [
+   "audio/voice_v3/aida/weak_contact_1.mp3",
+   "audio/voice_v3/aida/weak_contact_2.mp3",
+   "audio/voice_v3/aida/weak_contact_3.mp3",
+   "audio/voice_v3/aida/weak_contact_4.mp3",
+   "audio/voice_v3/aida/weak_contact_5.mp3",
+   "audio/voice_v3/aida/weak_contact_6.mp3",
+   "audio/voice_v3/aida/weak_contact_7.mp3",
+   "audio/voice_v3/aida/weak_contact_8.mp3",
+   "audio/voice_v3/aida/weak_contact_9.mp3",
+   "audio/voice_v3/aida/weak_contact_10.mp3",
+   "audio/voice_v3/aida/weak_contact_11.mp3"
+  ],
+  "grounder_pitcher": [
+   "audio/voice_v3/aida/grounder_pitcher_1.mp3",
+   "audio/voice_v3/aida/grounder_pitcher_2.mp3",
+   "audio/voice_v3/aida/grounder_pitcher_3.mp3",
+   "audio/voice_v3/aida/grounder_pitcher_4.mp3",
+   "audio/voice_v3/aida/grounder_pitcher_5.mp3"
+  ],
+  "liner_left": [
+   "audio/voice_v3/aida/liner_left_1.mp3",
+   "audio/voice_v3/aida/liner_left_3.mp3",
+   "audio/voice_v3/aida/liner_left_4.mp3",
+   "audio/voice_v3/aida/liner_left_5.mp3"
+  ],
+  "liner_center": [
+   "audio/voice_v3/aida/liner_center_1.mp3",
+   "audio/voice_v3/aida/liner_center_3.mp3",
+   "audio/voice_v3/aida/liner_center_5.mp3",
+   "audio/voice_v3/aida/liner_center_6.mp3"
+  ],
+  "liner_right": [
+   "audio/voice_v3/aida/liner_right_1.mp3",
+   "audio/voice_v3/aida/liner_right_3.mp3",
+   "audio/voice_v3/aida/liner_right_4.mp3",
+   "audio/voice_v3/aida/liner_right_5.mp3"
+  ],
+  "liner_infield": [
+   "audio/voice_v3/aida/liner_infield_1.mp3",
+   "audio/voice_v3/aida/liner_infield_2.mp3",
+   "audio/voice_v3/aida/liner_infield_3.mp3",
+   "audio/voice_v3/aida/liner_infield_4.mp3"
+  ],
+  "fly_gap_left": [
+   "audio/voice_v3/aida/fly_gap_left_1.mp3",
+   "audio/voice_v3/aida/fly_gap_left_2.mp3",
+   "audio/voice_v3/aida/fly_gap_left_3.mp3",
+   "audio/voice_v3/aida/fly_gap_left_4.mp3",
+   "audio/voice_v3/aida/fly_gap_left_5.mp3"
+  ],
+  "fly_gap_right": [
+   "audio/voice_v3/aida/fly_gap_right_1.mp3",
+   "audio/voice_v3/aida/fly_gap_right_2.mp3",
+   "audio/voice_v3/aida/fly_gap_right_3.mp3",
+   "audio/voice_v3/aida/fly_gap_right_4.mp3",
+   "audio/voice_v3/aida/fly_gap_right_5.mp3"
+  ],
+  "fly_line_left": [
+   "audio/voice_v3/aida/fly_line_left_1.mp3",
+   "audio/voice_v3/aida/fly_line_left_2.mp3",
+   "audio/voice_v3/aida/fly_line_left_3.mp3",
+   "audio/voice_v3/aida/fly_line_left_4.mp3"
+  ],
+  "fly_line_right": [
+   "audio/voice_v3/aida/fly_line_right_1.mp3",
+   "audio/voice_v3/aida/fly_line_right_2.mp3",
+   "audio/voice_v3/aida/fly_line_right_3.mp3",
+   "audio/voice_v3/aida/fly_line_right_4.mp3"
+  ],
+  "fly_deep": [
+   "audio/voice_v3/aida/fly_deep_1.mp3",
+   "audio/voice_v3/aida/fly_deep_2.mp3",
+   "audio/voice_v3/aida/fly_deep_3.mp3",
+   "audio/voice_v3/aida/fly_deep_4.mp3",
+   "audio/voice_v3/aida/fly_deep_5.mp3",
+   "audio/voice_v3/aida/fly_deep_6.mp3",
+   "audio/voice_v3/aida/fly_deep_7.mp3",
+   "audio/voice_v3/aida/fly_deep_8.mp3",
+   "audio/voice_v3/aida/fly_deep_9.mp3",
+   "audio/voice_v3/aida/fly_deep_10.mp3"
+  ],
+  "fly_shallow": [
+   "audio/voice_v3/aida/fly_shallow_1.mp3",
+   "audio/voice_v3/aida/fly_shallow_2.mp3",
+   "audio/voice_v3/aida/fly_shallow_3.mp3",
+   "audio/voice_v3/aida/fly_shallow_4.mp3",
+   "audio/voice_v3/aida/fly_shallow_5.mp3",
+   "audio/voice_v3/aida/fly_shallow_6.mp3",
+   "audio/voice_v3/aida/fly_shallow_7.mp3",
+   "audio/voice_v3/aida/fly_shallow_8.mp3"
+  ],
+  "bunt_third": [
+   "audio/voice_v3/aida/bunt_third_1.mp3",
+   "audio/voice_v3/aida/bunt_third_2.mp3",
+   "audio/voice_v3/aida/bunt_third_3.mp3"
+  ],
+  "bunt_first": [
+   "audio/voice_v3/aida/bunt_first_1.mp3",
+   "audio/voice_v3/aida/bunt_first_2.mp3",
+   "audio/voice_v3/aida/bunt_first_3.mp3"
+  ],
+  "foul_fly": [
+   "audio/voice_v3/aida/foul_fly_1.mp3",
+   "audio/voice_v3/aida/foul_fly_2.mp3",
+   "audio/voice_v3/aida/foul_fly_3.mp3",
+   "audio/voice_v3/aida/foul_fly_4.mp3",
+   "audio/voice_v3/aida/foul_fly_5.mp3"
+  ],
+  "fly_carry": [
+   "audio/voice_v3/aida/fly_carry_1.mp3",
+   "audio/voice_v3/aida/fly_carry_2.mp3",
+   "audio/voice_v3/aida/fly_carry_3.mp3",
+   "audio/voice_v3/aida/fly_carry_4.mp3",
+   "audio/voice_v3/aida/fly_carry_5.mp3",
+   "audio/voice_v3/aida/fly_carry_6.mp3",
+   "audio/voice_v3/aida/fly_carry_7.mp3",
+   "audio/voice_v3/aida/fly_carry_8.mp3",
+   "audio/voice_v3/aida/fly_carry_9.mp3"
+  ],
+  "fence_q": [
+   "audio/voice_v3/aida/fence_q_1.mp3",
+   "audio/voice_v3/aida/fence_q_2.mp3",
+   "audio/voice_v3/aida/fence_q_3.mp3",
+   "audio/voice_v3/aida/fence_q_4.mp3",
+   "audio/voice_v3/aida/fence_q_5.mp3",
+   "audio/voice_v3/aida/fence_q_6.mp3",
+   "audio/voice_v3/aida/fence_q_7.mp3",
+   "audio/voice_v3/aida/fence_q_8.mp3"
+  ],
+  "chase_q": [
+   "audio/voice_v3/aida/chase_q_1.mp3",
+   "audio/voice_v3/aida/chase_q_3.mp3",
+   "audio/voice_v3/aida/chase_q_4.mp3",
+   "audio/voice_v3/aida/chase_q_5.mp3",
+   "audio/voice_v3/aida/chase_q_6.mp3",
+   "audio/voice_v3/aida/chase_q_8.mp3",
+   "audio/voice_v3/aida/chase_q_9.mp3"
+  ],
+  "drop_q": [
+   "audio/voice_v3/aida/drop_q_1.mp3",
+   "audio/voice_v3/aida/drop_q_2.mp3",
+   "audio/voice_v3/aida/drop_q_3.mp3",
+   "audio/voice_v3/aida/drop_q_4.mp3",
+   "audio/voice_v3/aida/drop_q_5.mp3",
+   "audio/voice_v3/aida/drop_q_6.mp3",
+   "audio/voice_v3/aida/drop_q_7.mp3"
+  ],
+  "caught_IF": [
+   "audio/voice_v3/aida/caught_IF_1.mp3",
+   "audio/voice_v3/aida/caught_IF_2.mp3",
+   "audio/voice_v3/aida/caught_IF_3.mp3",
+   "audio/voice_v3/aida/caught_IF_4.mp3",
+   "audio/voice_v3/aida/caught_IF_5.mp3",
+   "audio/voice_v3/aida/caught_IF_6.mp3"
+  ],
+  "running_catch": [
+   "audio/voice_v3/aida/running_catch_1.mp3",
+   "audio/voice_v3/aida/running_catch_2.mp3",
+   "audio/voice_v3/aida/running_catch_3.mp3",
+   "audio/voice_v3/aida/running_catch_4.mp3",
+   "audio/voice_v3/aida/running_catch_5.mp3",
+   "audio/voice_v3/aida/running_catch_6.mp3",
+   "audio/voice_v3/aida/running_catch_7.mp3"
+  ],
+  "sliding_catch": [
+   "audio/voice_v3/aida/sliding_catch_1.mp3",
+   "audio/voice_v3/aida/sliding_catch_2.mp3",
+   "audio/voice_v3/aida/sliding_catch_3.mp3"
+  ],
+  "crowd_roar": [
+   "audio/voice_v3/aida/crowd_roar_1.mp3",
+   "audio/voice_v3/aida/crowd_roar_2.mp3",
+   "audio/voice_v3/aida/crowd_roar_3.mp3",
+   "audio/voice_v3/aida/crowd_roar_4.mp3",
+   "audio/voice_v3/aida/crowd_roar_5.mp3",
+   "audio/voice_v3/aida/crowd_roar_6.mp3",
+   "audio/voice_v3/aida/crowd_roar_7.mp3",
+   "audio/voice_v3/aida/crowd_roar_8.mp3",
+   "audio/voice_v3/aida/crowd_roar_9.mp3",
+   "audio/voice_v3/aida/crowd_roar_10.mp3",
+   "audio/voice_v3/aida/crowd_roar_11.mp3",
+   "audio/voice_v3/aida/crowd_roar_12.mp3",
+   "audio/voice_v3/aida/crowd_roar_13.mp3"
+  ],
+  "to_cut": [
+   "audio/voice_v3/aida/to_cut_1.mp3",
+   "audio/voice_v3/aida/to_cut_2.mp3",
+   "audio/voice_v3/aida/to_cut_3.mp3",
+   "audio/voice_v3/aida/to_cut_4.mp3",
+   "audio/voice_v3/aida/to_cut_5.mp3",
+   "audio/voice_v3/aida/to_cut_6.mp3"
+  ],
+  "close_call": [
+   "audio/voice_v3/aida/close_call_1.mp3",
+   "audio/voice_v3/aida/close_call_2.mp3",
+   "audio/voice_v3/aida/close_call_3.mp3",
+   "audio/voice_v3/aida/close_call_4.mp3",
+   "audio/voice_v3/aida/close_call_5.mp3",
+   "audio/voice_v3/aida/close_call_6.mp3",
+   "audio/voice_v3/aida/close_call_7.mp3",
+   "audio/voice_v3/aida/close_call_8.mp3"
+  ],
+  "bad_throw": [
+   "audio/voice_v3/aida/bad_throw_1.mp3",
+   "audio/voice_v3/aida/bad_throw_2.mp3",
+   "audio/voice_v3/aida/bad_throw_3.mp3",
+   "audio/voice_v3/aida/bad_throw_4.mp3",
+   "audio/voice_v3/aida/bad_throw_5.mp3"
+  ],
+  "missed": [
+   "audio/voice_v3/aida/missed_1.mp3",
+   "audio/voice_v3/aida/missed_2.mp3",
+   "audio/voice_v3/aida/missed_3.mp3",
+   "audio/voice_v3/aida/missed_4.mp3"
+  ],
+  "out_first": [
+   "audio/voice_v3/aida/out_first_1.mp3",
+   "audio/voice_v3/aida/out_first_2.mp3",
+   "audio/voice_v3/aida/out_first_3.mp3",
+   "audio/voice_v3/aida/out_first_4.mp3",
+   "audio/voice_v3/aida/out_first_5.mp3",
+   "audio/voice_v3/aida/out_first_6.mp3",
+   "audio/voice_v3/aida/out_first_7.mp3"
+  ],
+  "out_close": [
+   "audio/voice_v3/aida/out_close_1.mp3",
+   "audio/voice_v3/aida/out_close_2.mp3",
+   "audio/voice_v3/aida/out_close_3.mp3",
+   "audio/voice_v3/aida/out_close_4.mp3",
+   "audio/voice_v3/aida/out_close_6.mp3",
+   "audio/voice_v3/aida/out_close_7.mp3",
+   "audio/voice_v3/aida/out_close_8.mp3"
+  ],
+  "out_force": [
+   "audio/voice_v3/aida/out_force_1.mp3",
+   "audio/voice_v3/aida/out_force_2.mp3",
+   "audio/voice_v3/aida/out_force_3.mp3",
+   "audio/voice_v3/aida/out_force_4.mp3"
+  ],
+  "safe_close": [
+   "audio/voice_v3/aida/safe_close_1.mp3",
+   "audio/voice_v3/aida/safe_close_2.mp3",
+   "audio/voice_v3/aida/safe_close_3.mp3",
+   "audio/voice_v3/aida/safe_close_4.mp3",
+   "audio/voice_v3/aida/safe_close_5.mp3"
+  ],
+  "infield_hit": [
+   "audio/voice_v3/aida/infield_hit_1.mp3",
+   "audio/voice_v3/aida/infield_hit_2.mp3",
+   "audio/voice_v3/aida/infield_hit_3.mp3",
+   "audio/voice_v3/aida/infield_hit_4.mp3"
+  ],
+  "home_out": [
+   "audio/voice_v3/aida/home_out_1.mp3",
+   "audio/voice_v3/aida/home_out_2.mp3",
+   "audio/voice_v3/aida/home_out_3.mp3",
+   "audio/voice_v3/aida/home_out_5.mp3",
+   "audio/voice_v3/aida/home_out_6.mp3"
+  ],
+  "home_safe": [
+   "audio/voice_v3/aida/home_safe_1.mp3",
+   "audio/voice_v3/aida/home_safe_2.mp3",
+   "audio/voice_v3/aida/home_safe_3.mp3",
+   "audio/voice_v3/aida/home_safe_4.mp3"
+  ],
+  "escape": [
+   "audio/voice_v3/aida/escape_1.mp3",
+   "audio/voice_v3/aida/escape_2.mp3",
+   "audio/voice_v3/aida/escape_3.mp3",
+   "audio/voice_v3/aida/escape_4.mp3",
+   "audio/voice_v3/aida/escape_5.mp3",
+   "audio/voice_v3/aida/escape_6.mp3",
+   "audio/voice_v3/aida/escape_7.mp3",
+   "audio/voice_v3/aida/escape_8.mp3",
+   "audio/voice_v3/aida/escape_9.mp3",
+   "audio/voice_v3/aida/escape_10.mp3",
+   "audio/voice_v3/aida/escape_11.mp3",
+   "audio/voice_v3/aida/escape_12.mp3"
+  ],
+  "zero_inning": [
+   "audio/voice_v3/aida/zero_inning_1.mp3",
+   "audio/voice_v3/aida/zero_inning_2.mp3",
+   "audio/voice_v3/aida/zero_inning_3.mp3"
+  ],
+  "now_two_out": [
+   "audio/voice_v3/aida/now_two_out_1.mp3",
+   "audio/voice_v3/aida/now_two_out_2.mp3",
+   "audio/voice_v3/aida/now_two_out_3.mp3",
+   "audio/voice_v3/aida/now_two_out_4.mp3",
+   "audio/voice_v3/aida/now_two_out_5.mp3"
+  ],
+  "now_one_out": [
+   "audio/voice_v3/aida/now_one_out_1.mp3",
+   "audio/voice_v3/aida/now_one_out_2.mp3",
+   "audio/voice_v3/aida/now_one_out_3.mp3"
+  ],
+  "runner_hold_3": [
+   "audio/voice_v3/aida/runner_hold_3_1.mp3",
+   "audio/voice_v3/aida/runner_hold_3_2.mp3",
+   "audio/voice_v3/aida/runner_hold_3_3.mp3",
+   "audio/voice_v3/aida/runner_hold_3_4.mp3",
+   "audio/voice_v3/aida/runner_hold_3_5.mp3"
+  ],
+  "runner_to_3": [
+   "audio/voice_v3/aida/runner_to_3_1.mp3",
+   "audio/voice_v3/aida/runner_to_3_2.mp3",
+   "audio/voice_v3/aida/runner_to_3_4.mp3"
+  ],
+  "batter_to_2": [
+   "audio/voice_v3/aida/batter_to_2_1.mp3",
+   "audio/voice_v3/aida/batter_to_2_2.mp3",
+   "audio/voice_v3/aida/batter_to_2_3.mp3",
+   "audio/voice_v3/aida/batter_to_2_4.mp3",
+   "audio/voice_v3/aida/batter_to_2_5.mp3"
+  ],
+  "batter_to_3": [
+   "audio/voice_v3/aida/batter_to_3_1.mp3",
+   "audio/voice_v3/aida/batter_to_3_2.mp3",
+   "audio/voice_v3/aida/batter_to_3_3.mp3",
+   "audio/voice_v3/aida/batter_to_3_4.mp3"
+  ],
+  "runner_back": [
+   "audio/voice_v3/aida/runner_back_1.mp3",
+   "audio/voice_v3/aida/runner_back_2.mp3",
+   "audio/voice_v3/aida/runner_back_3.mp3",
+   "audio/voice_v3/aida/runner_back_4.mp3"
+  ],
+  "run_more": [
+   "audio/voice_v3/aida/run_more_1.mp3",
+   "audio/voice_v3/aida/run_more_2.mp3",
+   "audio/voice_v3/aida/run_more_3.mp3",
+   "audio/voice_v3/aida/run_more_4.mp3"
+  ],
+  "run_add": [
+   "audio/voice_v3/aida/run_add_1.mp3",
+   "audio/voice_v3/aida/run_add_2.mp3",
+   "audio/voice_v3/aida/run_add_3.mp3",
+   "audio/voice_v3/aida/run_add_4.mp3"
+  ],
+  "run_close": [
+   "audio/voice_v3/aida/run_close_1.mp3",
+   "audio/voice_v3/aida/run_close_2.mp3",
+   "audio/voice_v3/aida/run_close_3.mp3",
+   "audio/voice_v3/aida/run_close_4.mp3"
+  ],
+  "reverse": [
+   "audio/voice_v3/aida/reverse_1.mp3",
+   "audio/voice_v3/aida/reverse_2.mp3",
+   "audio/voice_v3/aida/reverse_3.mp3",
+   "audio/voice_v3/aida/reverse_4.mp3",
+   "audio/voice_v3/aida/reverse_5.mp3"
+  ],
+  "game_win": [
+   "audio/voice_v3/aida/game_win_1.mp3",
+   "audio/voice_v3/aida/game_win_2.mp3",
+   "audio/voice_v3/aida/game_win_3.mp3",
+   "audio/voice_v3/aida/game_win_4.mp3",
+   "audio/voice_v3/aida/game_win_5.mp3",
+   "audio/voice_v3/aida/game_win_6.mp3"
+  ],
+  "game_lose": [
+   "audio/voice_v3/aida/game_lose_1.mp3",
+   "audio/voice_v3/aida/game_lose_2.mp3",
+   "audio/voice_v3/aida/game_lose_3.mp3",
+   "audio/voice_v3/aida/game_lose_4.mp3"
+  ],
+  "count_00": [
+   "audio/voice_v3/aida/count_00_1.mp3",
+   "audio/voice_v3/aida/count_00_2.mp3"
+  ],
+  "count_01": [
+   "audio/voice_v3/aida/count_01_1.mp3",
+   "audio/voice_v3/aida/count_01_2.mp3"
+  ],
+  "count_02": [
+   "audio/voice_v3/aida/count_02_1.mp3",
+   "audio/voice_v3/aida/count_02_2.mp3"
+  ],
+  "count_10": [
+   "audio/voice_v3/aida/count_10_1.mp3",
+   "audio/voice_v3/aida/count_10_2.mp3"
+  ],
+  "count_11": [
+   "audio/voice_v3/aida/count_11_1.mp3",
+   "audio/voice_v3/aida/count_11_2.mp3"
+  ],
+  "count_12": [
+   "audio/voice_v3/aida/count_12_1.mp3",
+   "audio/voice_v3/aida/count_12_2.mp3"
+  ],
+  "count_20": [
+   "audio/voice_v3/aida/count_20_1.mp3",
+   "audio/voice_v3/aida/count_20_2.mp3"
+  ],
+  "count_21": [
+   "audio/voice_v3/aida/count_21_1.mp3",
+   "audio/voice_v3/aida/count_21_2.mp3"
+  ],
+  "count_22": [
+   "audio/voice_v3/aida/count_22_1.mp3",
+   "audio/voice_v3/aida/count_22_2.mp3"
+  ],
+  "count_30": [
+   "audio/voice_v3/aida/count_30_1.mp3",
+   "audio/voice_v3/aida/count_30_2.mp3"
+  ],
+  "count_31": [
+   "audio/voice_v3/aida/count_31_1.mp3",
+   "audio/voice_v3/aida/count_31_2.mp3"
+  ],
+  "inn_top_1": [
+   "audio/voice_v3/aida/inn_top_1_1.mp3",
+   "audio/voice_v3/aida/inn_top_1_2.mp3"
+  ],
+  "inn_bot_1": [
+   "audio/voice_v3/aida/inn_bot_1_1.mp3",
+   "audio/voice_v3/aida/inn_bot_1_2.mp3"
+  ],
+  "inn_top_2": [
+   "audio/voice_v3/aida/inn_top_2_1.mp3",
+   "audio/voice_v3/aida/inn_top_2_2.mp3"
+  ],
+  "inn_bot_2": [
+   "audio/voice_v3/aida/inn_bot_2_1.mp3",
+   "audio/voice_v3/aida/inn_bot_2_2.mp3"
+  ],
+  "inn_top_3": [
+   "audio/voice_v3/aida/inn_top_3_1.mp3",
+   "audio/voice_v3/aida/inn_top_3_2.mp3"
+  ],
+  "inn_bot_3": [
+   "audio/voice_v3/aida/inn_bot_3_1.mp3",
+   "audio/voice_v3/aida/inn_bot_3_2.mp3"
+  ],
+  "inn_top_4": [
+   "audio/voice_v3/aida/inn_top_4_1.mp3",
+   "audio/voice_v3/aida/inn_top_4_2.mp3"
+  ],
+  "inn_bot_4": [
+   "audio/voice_v3/aida/inn_bot_4_1.mp3",
+   "audio/voice_v3/aida/inn_bot_4_2.mp3"
+  ],
+  "inn_top_5": [
+   "audio/voice_v3/aida/inn_top_5_1.mp3"
+  ],
+  "inn_bot_5": [
+   "audio/voice_v3/aida/inn_bot_5_1.mp3",
+   "audio/voice_v3/aida/inn_bot_5_2.mp3"
+  ],
+  "inn_top_6": [
+   "audio/voice_v3/aida/inn_top_6_1.mp3",
+   "audio/voice_v3/aida/inn_top_6_2.mp3"
+  ],
+  "inn_bot_6": [
+   "audio/voice_v3/aida/inn_bot_6_1.mp3",
+   "audio/voice_v3/aida/inn_bot_6_2.mp3"
+  ],
+  "inn_top_7": [
+   "audio/voice_v3/aida/inn_top_7_1.mp3",
+   "audio/voice_v3/aida/inn_top_7_2.mp3"
+  ],
+  "inn_bot_7": [
+   "audio/voice_v3/aida/inn_bot_7_1.mp3",
+   "audio/voice_v3/aida/inn_bot_7_2.mp3"
+  ],
+  "inn_top_8": [
+   "audio/voice_v3/aida/inn_top_8_1.mp3",
+   "audio/voice_v3/aida/inn_top_8_2.mp3"
+  ],
+  "inn_bot_8": [
+   "audio/voice_v3/aida/inn_bot_8_1.mp3",
+   "audio/voice_v3/aida/inn_bot_8_2.mp3"
+  ],
+  "inn_top_9": [
+   "audio/voice_v3/aida/inn_top_9_1.mp3",
+   "audio/voice_v3/aida/inn_top_9_2.mp3"
+  ],
+  "inn_bot_9": [
+   "audio/voice_v3/aida/inn_bot_9_1.mp3",
+   "audio/voice_v3/aida/inn_bot_9_2.mp3"
+  ],
+  "inn_top_10": [
+   "audio/voice_v3/aida/inn_top_10_1.mp3",
+   "audio/voice_v3/aida/inn_top_10_2.mp3"
+  ],
+  "inn_bot_10": [
+   "audio/voice_v3/aida/inn_bot_10_1.mp3",
+   "audio/voice_v3/aida/inn_bot_10_2.mp3"
+  ],
+  "inn_top_11": [
+   "audio/voice_v3/aida/inn_top_11_1.mp3",
+   "audio/voice_v3/aida/inn_top_11_2.mp3"
+  ],
+  "inn_bot_11": [
+   "audio/voice_v3/aida/inn_bot_11_1.mp3",
+   "audio/voice_v3/aida/inn_bot_11_2.mp3"
+  ],
+  "inn_top_12": [
+   "audio/voice_v3/aida/inn_top_12_1.mp3",
+   "audio/voice_v3/aida/inn_top_12_2.mp3"
+  ],
+  "inn_bot_12": [
+   "audio/voice_v3/aida/inn_bot_12_1.mp3",
+   "audio/voice_v3/aida/inn_bot_12_2.mp3"
+  ],
+  "lead_1": [
+   "audio/voice_v3/aida/lead_1_1.mp3",
+   "audio/voice_v3/aida/lead_1_2.mp3",
+   "audio/voice_v3/aida/lead_1_3.mp3"
+  ],
+  "behind_1": [
+   "audio/voice_v3/aida/behind_1_1.mp3",
+   "audio/voice_v3/aida/behind_1_2.mp3",
+   "audio/voice_v3/aida/behind_1_3.mp3"
+  ],
+  "lead_2": [
+   "audio/voice_v3/aida/lead_2_1.mp3",
+   "audio/voice_v3/aida/lead_2_2.mp3",
+   "audio/voice_v3/aida/lead_2_3.mp3"
+  ],
+  "behind_2": [
+   "audio/voice_v3/aida/behind_2_1.mp3",
+   "audio/voice_v3/aida/behind_2_2.mp3",
+   "audio/voice_v3/aida/behind_2_3.mp3"
+  ],
+  "lead_3": [
+   "audio/voice_v3/aida/lead_3_1.mp3",
+   "audio/voice_v3/aida/lead_3_2.mp3",
+   "audio/voice_v3/aida/lead_3_3.mp3"
+  ],
+  "behind_3": [
+   "audio/voice_v3/aida/behind_3_1.mp3",
+   "audio/voice_v3/aida/behind_3_2.mp3",
+   "audio/voice_v3/aida/behind_3_3.mp3"
+  ],
+  "lead_4": [
+   "audio/voice_v3/aida/lead_4_1.mp3",
+   "audio/voice_v3/aida/lead_4_2.mp3",
+   "audio/voice_v3/aida/lead_4_3.mp3"
+  ],
+  "behind_4": [
+   "audio/voice_v3/aida/behind_4_1.mp3",
+   "audio/voice_v3/aida/behind_4_2.mp3",
+   "audio/voice_v3/aida/behind_4_3.mp3"
+  ],
+  "lead_5": [
+   "audio/voice_v3/aida/lead_5_1.mp3",
+   "audio/voice_v3/aida/lead_5_2.mp3",
+   "audio/voice_v3/aida/lead_5_3.mp3"
+  ],
+  "behind_5": [
+   "audio/voice_v3/aida/behind_5_1.mp3",
+   "audio/voice_v3/aida/behind_5_2.mp3",
+   "audio/voice_v3/aida/behind_5_3.mp3"
+  ],
+  "out_go_P": [
+   "audio/voice_v3/aida/out_go_P_1.mp3",
+   "audio/voice_v3/aida/out_go_P_2.mp3",
+   "audio/voice_v3/aida/out_go_P_3.mp3",
+   "audio/voice_v3/aida/out_go_P_4.mp3"
+  ],
+  "out_go_1B": [
+   "audio/voice_v3/aida/out_go_1B_1.mp3",
+   "audio/voice_v3/aida/out_go_1B_2.mp3",
+   "audio/voice_v3/aida/out_go_1B_3.mp3",
+   "audio/voice_v3/aida/out_go_1B_4.mp3"
+  ],
+  "out_go_2B": [
+   "audio/voice_v3/aida/out_go_2B_1.mp3",
+   "audio/voice_v3/aida/out_go_2B_2.mp3",
+   "audio/voice_v3/aida/out_go_2B_3.mp3",
+   "audio/voice_v3/aida/out_go_2B_4.mp3"
+  ],
+  "out_go_SS": [
+   "audio/voice_v3/aida/out_go_SS_1.mp3",
+   "audio/voice_v3/aida/out_go_SS_2.mp3",
+   "audio/voice_v3/aida/out_go_SS_3.mp3",
+   "audio/voice_v3/aida/out_go_SS_4.mp3"
+  ],
+  "out_go_3B": [
+   "audio/voice_v3/aida/out_go_3B_1.mp3",
+   "audio/voice_v3/aida/out_go_3B_2.mp3",
+   "audio/voice_v3/aida/out_go_3B_3.mp3",
+   "audio/voice_v3/aida/out_go_3B_4.mp3"
+  ],
+  "out_fly_LF": [
+   "audio/voice_v3/aida/out_fly_LF_1.mp3",
+   "audio/voice_v3/aida/out_fly_LF_2.mp3",
+   "audio/voice_v3/aida/out_fly_LF_3.mp3"
+  ],
+  "out_fly_CF": [
+   "audio/voice_v3/aida/out_fly_CF_1.mp3",
+   "audio/voice_v3/aida/out_fly_CF_2.mp3",
+   "audio/voice_v3/aida/out_fly_CF_3.mp3"
+  ],
+  "out_fly_RF": [
+   "audio/voice_v3/aida/out_fly_RF_1.mp3",
+   "audio/voice_v3/aida/out_fly_RF_2.mp3",
+   "audio/voice_v3/aida/out_fly_RF_3.mp3"
+  ],
+  "out_pop_P": [
+   "audio/voice_v3/aida/out_pop_P_1.mp3",
+   "audio/voice_v3/aida/out_pop_P_2.mp3"
+  ],
+  "out_pop_C": [
+   "audio/voice_v3/aida/out_pop_C_1.mp3",
+   "audio/voice_v3/aida/out_pop_C_2.mp3"
+  ],
+  "out_pop_1B": [
+   "audio/voice_v3/aida/out_pop_1B_1.mp3",
+   "audio/voice_v3/aida/out_pop_1B_2.mp3"
+  ],
+  "out_pop_2B": [
+   "audio/voice_v3/aida/out_pop_2B_1.mp3",
+   "audio/voice_v3/aida/out_pop_2B_2.mp3"
+  ],
+  "out_pop_SS": [
+   "audio/voice_v3/aida/out_pop_SS_1.mp3",
+   "audio/voice_v3/aida/out_pop_SS_2.mp3"
+  ],
+  "out_pop_3B": [
+   "audio/voice_v3/aida/out_pop_3B_1.mp3",
+   "audio/voice_v3/aida/out_pop_3B_2.mp3"
+  ],
+  "out_liner_P": [
+   "audio/voice_v3/aida/out_liner_P_1.mp3",
+   "audio/voice_v3/aida/out_liner_P_2.mp3"
+  ],
+  "out_liner_1B": [
+   "audio/voice_v3/aida/out_liner_1B_1.mp3",
+   "audio/voice_v3/aida/out_liner_1B_2.mp3"
+  ],
+  "out_liner_2B": [
+   "audio/voice_v3/aida/out_liner_2B_1.mp3",
+   "audio/voice_v3/aida/out_liner_2B_2.mp3"
+  ],
+  "out_liner_SS": [
+   "audio/voice_v3/aida/out_liner_SS_1.mp3",
+   "audio/voice_v3/aida/out_liner_SS_2.mp3"
+  ],
+  "out_liner_3B": [
+   "audio/voice_v3/aida/out_liner_3B_1.mp3",
+   "audio/voice_v3/aida/out_liner_3B_2.mp3"
+  ],
+  "out_liner_LF": [
+   "audio/voice_v3/aida/out_liner_LF_1.mp3",
+   "audio/voice_v3/aida/out_liner_LF_2.mp3"
+  ],
+  "out_liner_CF": [
+   "audio/voice_v3/aida/out_liner_CF_1.mp3",
+   "audio/voice_v3/aida/out_liner_CF_2.mp3"
+  ],
+  "out_liner_RF": [
+   "audio/voice_v3/aida/out_liner_RF_1.mp3",
+   "audio/voice_v3/aida/out_liner_RF_2.mp3"
+  ],
+  "hit_double": [
+   "audio/voice_v3/aida/hit_double_1.mp3",
+   "audio/voice_v3/aida/hit_double_2.mp3",
+   "audio/voice_v3/aida/hit_double_3.mp3",
+   "audio/voice_v3/aida/hit_double_4.mp3"
+  ],
+  "hit_triple": [
+   "audio/voice_v3/aida/hit_triple_1.mp3",
+   "audio/voice_v3/aida/hit_triple_2.mp3",
+   "audio/voice_v3/aida/hit_triple_3.mp3",
+   "audio/voice_v3/aida/hit_triple_4.mp3"
   ]
  },
  "gain": {
   "audio/cheer.mp3": 0.84,
   "audio/applause.mp3": 0.82
+ },
+ "pa": {
+  "batter_1": [
+   "audio/pa/batter_1.mp3"
+  ],
+  "batter_2": [
+   "audio/pa/batter_2.mp3"
+  ],
+  "batter_3": [
+   "audio/pa/batter_3.mp3"
+  ],
+  "batter_4": [
+   "audio/pa/batter_4.mp3"
+  ],
+  "batter_5": [
+   "audio/pa/batter_5.mp3"
+  ],
+  "batter_6": [
+   "audio/pa/batter_6.mp3"
+  ],
+  "batter_7": [
+   "audio/pa/batter_7.mp3"
+  ],
+  "batter_8": [
+   "audio/pa/batter_8.mp3"
+  ],
+  "batter_9": [
+   "audio/pa/batter_9.mp3"
+  ],
+  "foul_caution": [
+   "audio/pa/foul_caution.mp3",
+   "audio/pa/foul_caution_2.mp3"
+  ]
+ },
+ "vendor": {
+  "call": [
+   "audio/vendor/vendor_1.mp3",
+   "audio/vendor/vendor_2.mp3",
+   "audio/vendor/vendor_3.mp3",
+   "audio/vendor/vendor_4.mp3",
+   "audio/vendor/vendor_5.mp3",
+   "audio/vendor/vendor_6.mp3"
+  ]
  }
 }

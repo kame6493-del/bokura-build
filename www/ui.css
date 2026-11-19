@@ -24,10 +24,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bgArt::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40%;
   background:repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 60px, rgba(0,0,0,.05) 60px 120px)}
 /* ChatGPT で作った夏の球場の絵(文字・ロゴなし)。縦持ちは縦長の絵 */
-.bgArt{background:url("img/bg_wide.jpg?v=1118b") center 40%/cover no-repeat, linear-gradient(180deg, var(--sky1), var(--turf2))}
+.bgArt{background:url("img/bg5_wide.jpg?v=1118d") center 40%/cover no-repeat, linear-gradient(180deg, var(--sky1), var(--turf2))}
 .bgArt::after{display:none}
 .bgArt::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(9,27,58,.10),rgba(9,27,58,0) 40%,rgba(9,27,58,.25))}
-@media (max-aspect-ratio:3/4){ .bgArt{background:url("img/bg_tall.jpg?v=1118b") center/cover no-repeat, url("img/bg_wide.jpg?v=1118b") center/cover no-repeat, linear-gradient(180deg, var(--sky1), var(--turf2))} }
+@media (max-aspect-ratio:3/4){ .bgArt{background:url("img/bg5_tall.jpg?v=1118d") center/cover no-repeat, url("img/bg5_wide.jpg?v=1118d") center/cover no-repeat, linear-gradient(180deg, var(--sky1), var(--turf2))} }
 #panel,#credits{background:rgba(5,14,32,.55)}
 #panel .bgArt{display:none}
 

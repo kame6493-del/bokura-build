@@ -248,12 +248,7 @@ export class Play {
       b.t += dt;
       const pos = samplePath(b.path, b.t, V());
       this.ball.update(pos, dt, cam, 0.04, 0.6);
-      // 打球を目で追う(頭を回す)。遠くへ飛んだら少し寄る
-      const want = pos.clone();
-      this.camLook.lerp(want, 1 - Math.exp(-dt * 7));
-      cam.lookAt(this.camLook);
-      const d = cam.position.distanceTo(pos);
-      cam.fov = THREE.MathUtils.lerp(cam.fov, clamp(38 - (d - 20) * 0.12, 22, 38), 1 - Math.exp(-dt * 2)); cam.updateProjectionMatrix();
+      // 11/20 持ち主「球場を歩くモードではボールを追わない・画面を自動で動かさない」: 打球を目で追う・寄るのはやめた(カメラは打席の向きのまま)
       if (!b.shown && b.t >= Math.min(b.tLand, 7)) {
         b.shown = true;
         const sub = `打球 ${Math.round(b.ev)} km/h ・ 角度 ${Math.round(b.la)}° ・ ${Math.round(b.dist)} m`;

@@ -21,6 +21,22 @@ export const QUALS = {
 };
 export const QUAL_ORDER = ['ultra', 'high', 'std', 'lite'];
 
+// ---------------------------------------------------------------- スマホ(11/19 午後 持ち主「スマホで最高画質だとめっちゃ重かった。要らない」。docs/スマホ対応の引き継ぎ.md)
+// スマホ(タッチ)の札は 自動・標準・軽量 だけ(最高・高画質の後処理と 4096 の影はスマホでは重い)。初めは「自動」。
+// 自動: 模型は軽量と同じ lite の glb。遊んでいる間の fps を 2 秒ずつ測り、落ちたら段を下げ、余裕が続けば 1 段上げる(下の AUTO_LV)。
+export const TOUCH_ORDER = ['auto', 'std', 'lite'];
+QUALS.auto = { label: '自動', pr: (d) => Math.min(d, 1.25), shadow: 0, S: 70, ao: null, bloom: false, detail: '1k', aniso: 4, post: false, msaa: 0, crowd: 'lite', lod: 45, clouds: 3, auto: true };
+// 自動の段。pr: 画面の細かさの上限 / crowd: 近くの観客の人の形(lite 7m・std 15m)/ lod: 選手を骨入りの体で描く距離 / walk: 歩く人の形の数 /
+// cull: 小さい物(半径 2.5m まで)を描く距離(0 = 全部)/ indoor: 屋内の物(コンコース・売店・裏の部屋)を描く距離 [席・グラウンドにいる時(壁の向こう), コンコースにいる時] / detail: 芝・土の細かさの絵 / shadow: 太陽の影(上の段だけ。入れ切りは止まっている間に)
+export const AUTO_LV = [
+  { pr: 0.8, crowd: 'min', lod: 18, walk: 3, cull: 40, indoor: [25, 60], detail: 0, shadow: 0 },
+  { pr: 1.0, crowd: 'lite', lod: 28, walk: 5, cull: 65, indoor: [30, 80], detail: 1, shadow: 0 },
+  { pr: 1.25, crowd: 'lite', lod: 45, walk: 8, cull: 100, indoor: [40, 100], detail: 1, shadow: 0 },   // 初め(前の「軽量」と同じ細かさ)
+  { pr: 1.5, crowd: 'lite', lod: 60, walk: 8, cull: 150, indoor: [55, 140], detail: 1, shadow: 0 },
+  { pr: 2.0, crowd: 'std', lod: 80, walk: 8, cull: 0, indoor: null, detail: 1, shadow: 2048, S: 70 },
+];
+const AUTO_START = 2, AUTO_DOWN = 44, AUTO_UP = 57;   // 目標は 1 秒 45〜60 こま(描くのは 60 まで)
+
 // ---------------------------------------------------------------- 空(three の物理の空 Preetham に、雲・星・夜の色を足す)
 const SKY_FRAG_ADD = /* glsl */`
 uniform float uGain, uTime, uCloud, uNight, uNoDisk;
@@ -74,7 +90,6 @@ function makeSkyMaterial(oct) {
 const SKYS = {
   koshien: {
     day: { turbidity: 2.6, rayleigh: 1.1, mie: 0.004, g: 0.8, gain: 0.42, cloud: 0.42, tint: 0xf2f5fa, night: 0, env: 'sky' },
-    evening: { turbidity: 9, rayleigh: 3.2, mie: 0.009, g: 0.9, gain: 0.5, cloud: 0.5, tint: 0xffb488, night: 0, env: 'sky', sunY: 0.06 },   // 空の太陽は光より低く(夕焼けの色)
     night: { turbidity: 2, rayleigh: 1, mie: 0.003, g: 0.8, gain: 0.0, cloud: 0.25, tint: 0x232a38, night: 1, env: 'room' },
   },
   dome: {
@@ -217,7 +232,7 @@ function groundPatch(m, opt, U) {
 }
 
 // ---------------------------------------------------------------- 本体
-export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, shot }) {
+export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, shot, onAuto, autoStore, openView }) {
   const stadium = dome ? 'dome' : 'koshien';
   const d = window.devicePixelRatio || 1;
   let qk = 'std', Q = QUALS.std, timeKey = 'day';
@@ -264,16 +279,56 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
   const fabric = loader.load('models/tex/detail_fabric_512.jpg');
   fabric.wrapS = fabric.wrapT = THREE.RepeatWrapping; fabric.colorSpace = THREE.NoColorSpace; fabric.anisotropy = 8;
 
+  // スマホ: 模型の絵を小さくしてから GPU に送る(浜風は絵が 200 枚・約 350MB あり、スマホでは落ちる元)。
+  // 繰り返して貼る材質の絵(〜_albedo・床・壁など)は 512、看板・字の絵などそのほかは 1024 まで。?fulltex=1 で小さくしない
+  const TEX_MAX = touch && !/[?&]fulltex=/.test(location.search) ? 1024 : 0;
+  const TEX_TILE = /(_albedo|_normal|_rough|_orm|_ao$|floor|wall|tile|paving|ceiling|concrete|asphalt|brick|metal|steel|galvalume|louver|padding|chalk|turf|grass|soil)/i;
+  let texSaved = 0;
+  function shrinkTex(t) {
+    if (!TEX_MAX || !t || !t.isTexture || t.isCompressedTexture || t.isDataTexture || t.isCanvasTexture || t.isVideoTexture || t.userData.shrunk) return;
+    t.userData.shrunk = true;
+    const im = t.image, w = im && im.width, h = im && im.height;
+    if (!w || !h || typeof document === 'undefined' || !((typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap) || (typeof HTMLImageElement !== 'undefined' && im instanceof HTMLImageElement))) return;   // 後で描き直す絵(canvas)は触らない
+    const lim = TEX_TILE.test(t.name || '') ? 512 : TEX_MAX, k = lim / Math.max(w, h);
+    if (k >= 1) return;
+    try {
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      t.image = c; t.needsUpdate = true; texSaved += w * h - c.width * c.height;
+    } catch (e) { /* 描けない絵はそのまま */ }
+  }
+  // スマホの「自動」: 小さい物(半径 2.5m まで)を遠くでは描かない。visible をほかの所(屋内の出し入れなど)と取り合わないよう、
+  // その物だけ visible を「ほかの所が決めた値 かつ 近い」に替える(当たり判定・光線は描く形と関係ないので変わらない)
+  const culls = [];
+  const _s = new THREE.Sphere();
+  // indoor: 屋内の物(コンコース・売店・裏の部屋。main.js の indoorMeshes)は大きさによらず、席から遠い所を描かない(壁の向こうで見えない「遠くの店の中身」)
+  function addCull(o, indoor) {
+    const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+    if (!g.boundingSphere) return;
+    o.updateMatrixWorld(true);
+    _s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+    const old = culls.find((c) => c.o === o);
+    if (old) { if (indoor) old.indoor = true; return; }
+    if (!indoor && !(_s.radius <= 2.5)) return;
+    const d = Object.getOwnPropertyDescriptor(o, 'visible'); if (!d || !('value' in d)) return;
+    let want = d.value; const c = { o, x: _s.center.x, y: _s.center.y, z: _s.center.z, r: _s.radius, far: false, indoor: !!indoor };
+    Object.defineProperty(o, 'visible', { configurable: true, enumerable: true, get() { return want && !c.far; }, set(v) { want = v; } });
+    culls.push(c);
+  }
+
   // 材質の手直し(読み込んだ球場のモデルに 1 回だけ)
   const mapped = [];
   function patchModel(root) {
+    if (touch) root.updateMatrixWorld(true);
     root.traverse((o) => {
       if (!o.isMesh) return;
+      if (touch && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry && !o.userData.cullK) { o.userData.cullK = 1; addCull(o); }
       const ms = Array.isArray(o.material) ? o.material : [o.material];
       for (const m of ms) {
         if (!m || m.userData.gfx) continue;
         m.userData.gfx = true;
         const n = m.name || '';
+        if (TEX_MAX) for (const k in m) { const t = m[k]; if (t && t.isTexture && k !== 'envMap') shrinkTex(t); }
         for (const k of ['map', 'normalMap', 'roughnessMap']) if (m[k]) mapped.push(m[k]);
         // 芝・土
         if (n === 'grass' || n === 'turf') groundPatch(m, { kind: 'grass', tile: 2.2, alb: 0.75, nrm: 0.55, vary: 0.12, far: 90, stripe: !dome }, GU);
@@ -292,6 +347,9 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
       }
     });
     setAniso();
+    // スマホ: 球場の模型は動かないので、毎フレームの行列の計算をやめる(浜風は 1,000 個を超える)。
+    // 動かす物(列車など)は自分で matrix と matrixWorldNeedsUpdate を書くので、そのまま動く。?nofreeze=1 で止めない
+    if (touch && !/[?&]nofreeze=/.test(location.search)) root.traverse((o) => { if (!o.isSkinnedMesh && !o.isBone) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
   }
   function setAniso() { for (const t of mapped) if (t.anisotropy !== Q.aniso) { t.anisotropy = Q.aniso; t.needsUpdate = true; } }
 
@@ -318,7 +376,7 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
   function applyBloom() {
     if (!bloom) return;
     const night = timeKey === 'night';
-    bloom.strength = night ? 0.38 : timeKey === 'evening' ? 0.26 : 0.14;
+    bloom.strength = night ? 0.38 : 0.14;
     bloom.threshold = night ? 1.6 : 1.2;
     bloom.radius = night ? 0.6 : 0.45;
   }
@@ -331,7 +389,11 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
   addEventListener('resize', () => setTimeout(resize, 0));
 
   function shadowOn(t) { return Q.shadow > 0 && (t.shadow || dome || timeKey === 'night'); }
+  let curT = null, shadowMute = false;
   function applyShadow(t) {
+    curT = t;
+    if (Q.auto) { autoShadow(true); return; }
+    shadowMute = false;
     const on = shadowOn(t);
     renderer.shadowMap.enabled = Q.shadow > 0;
     sun.castShadow = on;
@@ -342,15 +404,96 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
     sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.035 * (S / 105);
   }
 
+  // ---------------------------------------------------------------- 自動(スマホ)
+  let autoLv = AUTO_START, autoCeil = AUTO_LV.length - 1, autoUpAt = -1e9, autoFps = 0;
+  const aw = { t0: 0, last: 0, n: 0, sum: 0, good: 0, bad: 0, settle: 1 }, autoLog = [];
+  function autoQ(i) {
+    const L = AUTO_LV[i];
+    return Object.assign({}, QUALS.auto, { pr: (dd) => Math.min(dd, L.pr), shadow: L.shadow || 0, S: L.S || 70, crowd: L.crowd, lod: L.lod, walk: L.walk, cull: L.cull, indoor: L.indoor, detailK: L.detail, lv: i });
+  }
+  // 影の入れ切りは、すべての材質の作り直し(スマホで 1〜数秒止まる)になるので、遊んでいる間はしない。
+  // 切る時は、影を描く範囲を 0 にして(作り直さずに)すぐ消し、止まっている間(メニュー・一時停止・始める時)に本当に切る。入れる時も止まっている間だけ
+  function autoShadow(idleNow) {
+    const want = !!(Q.shadow > 0 && curT && (curT.shadow || dome || timeKey === 'night'));
+    if (want === sun.castShadow) { shadowMute = false; }
+    else if (!want) { shadowMute = true; if (idleNow) { sun.castShadow = false; renderer.shadowMap.enabled = false; shadowMute = false; } }
+    else if (idleNow) {
+      if (sun.shadow.mapSize.x !== Q.shadow) { sun.shadow.mapSize.set(Q.shadow, Q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+      renderer.shadowMap.enabled = true; sun.castShadow = true; shadowMute = false;
+      sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.035 * (Q.S / 105);
+    } else shadowMute = !sun.castShadow ? false : shadowMute;
+    if (sun.castShadow && !shadowMute) { const S = Q.S; Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S }); sun.shadow.camera.updateProjectionMatrix(); }
+  }
+  function setLv(i, why) {
+    i = Math.max(0, Math.min(AUTO_LV.length - 1, i));
+    if (i === autoLv && Q.lv === i) return;
+    autoLog.push({ t: Math.round(performance.now() / 100) / 10, from: autoLv, to: i, fps: Math.round(autoFps), why });
+    if (autoLog.length > 30) autoLog.shift();
+    autoLv = i; Q = autoQ(i);
+    GU.k.value = Q.detailK;
+    resize();
+    autoShadow(false);
+    cullTick(true);
+    if (autoStore) try { autoStore.set(i); } catch (e) { /* 使えない環境 */ }
+    if (onAuto) onAuto(Q);
+  }
+  // 遊んでいる間だけ、2 秒ずつの fps で決める(メニュー・一時停止・隠れている間は測らない)。fps は 0.25 秒を超える 1 こま(読み込み・作り直しの引っかかり)を除いた、ふだんの速さ。
+  // 44 を下回るのが 2 回(4 秒)続いたら 1 段下げる(25 を下回ったら 1 回で)。57 以上が 3 回(6 秒)続いたら 1 段上げる。
+  // 上げて 20 秒の内に落ちた段へは、その後は上げない(行ったり来たりしない)
+  function autoTick(now, idle) {
+    if (qk !== 'auto') return;
+    if (idle) { aw.t0 = 0; aw.good = 0; aw.bad = 0; aw.settle = 1; if (sun.castShadow !== !!(Q.shadow > 0 && curT && (curT.shadow || dome || timeKey === 'night'))) autoShadow(true); return; }
+    if (!aw.t0) { aw.t0 = aw.last = now; aw.n = 0; aw.sum = 0; return; }
+    const dtf = now - aw.last; aw.last = now;
+    if (dtf <= 250) { aw.n++; aw.sum += dtf; }
+    const span = now - aw.t0;
+    if (span < 2000) return;
+    const f = aw.sum > 400 ? aw.n * 1000 / aw.sum : 0, ok = aw.sum > 400; aw.t0 = now; aw.n = 0; aw.sum = 0;
+    if (!ok) return;   // ほとんど止まっていた(裏に回った・長い読み込み)
+    autoFps = f;
+    if (aw.settle > 0) { aw.settle--; return; }   // 段を替えた直後・始めた直後は 1 回見送る
+    if (f < AUTO_DOWN && autoLv > 0) {
+      aw.good = 0;
+      if (++aw.bad >= 2 || f < 25) {
+        if (now - autoUpAt < 20000) autoCeil = Math.min(autoCeil, autoLv - 1);
+        setLv(autoLv - 1, 'down'); aw.bad = 0; aw.settle = 1;
+      }
+    } else if (f >= AUTO_UP) {
+      aw.bad = 0;
+      if (++aw.good >= 3 && autoLv < autoCeil) { setLv(autoLv + 1, 'up'); autoUpAt = now; aw.good = 0; aw.settle = 1; }
+    } else { aw.good = 0; aw.bad = 0; }
+  }
+  // 小さい物を遠くで描かない(自動の時だけ。0.25 秒ごと)
+  let cullT = 0, cullOn = false;
+  function cullTick(force) {
+    const now = performance.now();
+    if (!force && now - cullT < 250) return;
+    cullT = now;
+    // 自動は段ごと。スマホで選んだ「軽量」は自動の段 1 と同じ距離
+    const L = qk === 'auto' ? Q : touch && qk === 'lite' ? AUTO_LV[1] : null;
+    const D = L ? (L.cull || 0) : 0, DI = L && L.indoor ? L.indoor[openView && openView() ? 0 : 1] : 0;   // openView: 席・グラウンドにいる(main.js)
+    if (!D && !DI) { if (cullOn) { for (const c of culls) c.far = false; cullOn = false; } return; }
+    cullOn = true;
+    const p = camera.position;
+    for (const c of culls) { const d0 = c.indoor ? Math.min(DI || 1e9, D || 1e9) : D; if (!d0 || d0 >= 1e9) { c.far = false; continue; } const dx = c.x - p.x, dy = c.y - p.y, dz = c.z - p.z, R = d0 + c.r; c.far = dx * dx + dy * dy + dz * dz > R * R; }
+  }
+
   function setQuality(q) {
     qk = QUALS[q] ? q : 'std'; Q = QUALS[qk];
+    if (qk === 'auto') {
+      let s0 = AUTO_START; if (autoStore) try { const v = autoStore.get(); if (Number.isFinite(v)) s0 = Math.max(0, Math.min(3, v)); } catch (e) { /* 使えない環境 */ }
+      autoLv = s0; autoCeil = AUTO_LV.length - 1; Q = autoQ(autoLv); aw.settle = 1;
+    }
     loadDetail(Q.detail);
     if (Q.detail) for (const kind of ['soil', 'grass']) if (loaded[kind + Q.detail]) GU[kind].tex.value = loaded[kind + Q.detail];
-    GU.k.value = Q.detail ? 1 : 0;
+    GU.k.value = Q.auto ? Q.detailK : Q.detail ? 1 : 0;
     if (skyMat.defines.CLOUD_OCT !== Q.clouds) { skyMat.defines.CLOUD_OCT = Q.clouds; skyMat.needsUpdate = true; }
     setAniso();
     resize();
     buildComposer();
+    if (curT) applyShadow(curT);
+    cullTick(true);
+    if (Q.auto && onAuto) onAuto(Q);
     return Q;
   }
 
@@ -376,12 +519,14 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
   function update(dt) {
     sky.position.copy(camera.position);
     if (!shot) { skyT += dt || 0; skyMat.uniforms.uTime.value = skyT; }
+    cullTick(false);
     if (!sun.castShadow) return;
     camera.getWorldDirection(_f); _f.y = 0; if (_f.lengthSq() < 1e-6) _f.set(0, 0, -1); _f.normalize();
-    const S = Q.S;
+    const S = shadowMute ? 0.02 : Q.S;   // 自動で影を消す途中(作り直しを待つ間): 描く範囲を 0 に
+    if (shadowMute) { Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S }); }
     _c.copy(camera.position).addScaledVector(_f, S * 0.55); _c.y = 0;
     // 影の地図の 1 画素に合わせて動かす(動いた時のちらつきを抑える)
-    const texel = (2 * S) / Q.shadow;
+    const texel = (2 * S) / (Q.shadow || sun.shadow.mapSize.x || 2048);
     _c.x = Math.round(_c.x / texel) * texel; _c.z = Math.round(_c.z / texel) * texel;
     const D = 450;
     sun.position.copy(_c).addScaledVector(sunDir, D);
@@ -398,7 +543,10 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
   }
 
   return {
-    sky, setQuality, setTime, update, render, patchModel, resize,
+    sky, setQuality, setTime, update, render, patchModel, resize, autoTick, setLv,
+    cullIndoor: (list) => { if (!touch) return; for (const o of list) if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry) addCull(o, true); cullTick(true); },
+    autoInfo: () => (qk === 'auto' ? { lv: autoLv, ceil: autoCeil, fps: Math.round(autoFps), log: autoLog.slice(-8), culled: culls.reduce((n, c) => n + (c.far ? 1 : 0), 0), culls: culls.length, mute: shadowMute } : null),
+    texInfo: () => ({ max: TEX_MAX, savedMB: Math.round(texSaved * 4 * 1.33 / 1048576) }),
     get quality() { return qk; }, get Q() { return Q; }, fabric,
     info: () => ({ quality: qk, pr: renderer.getPixelRatio(), post: !!composer, ao: !!aoPass, bloom: !!bloom, shadow: sun.castShadow ? Q.shadow : 0, S: Q.S }),
   };

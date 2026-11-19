@@ -192,10 +192,11 @@ export function runnersTick(st, P = PRO) {
         // 次の塁も: 塁の手前 1/3 で判断する(それより後は決めた走者は止まらない)
         const nxt = cur + 1;
         // 打球が外野へ抜けて、まだ誰も拾っていない時(P.earlyRead)は、二塁を回る前に先の塁を決める(本物の走者は抜けた瞬間に打球と外野手の向きを見る)
-        const early = P.earlyRead && st.ball && !st.ball.holder && st.ball.throwTo == null && st.ball.pickT != null && st.ball.pickPos && dist0(st.ball.pickPos) > 42 && (r.dist || 0) > 0.2 * L;   // 早めに決めるのは外野で拾う球だけ(内野のゴロは拾われるまで待つ)
+        const early = P.earlyRead && st.ball && !st.ball.holder && st.ball.throwTo == null && st.ball.pickT != null && st.ball.pickPos && dist0(st.ball.pickPos) > 42 && (!st.ball.ballPos || dist0(st.ball.ballPos) > 33) && (r.dist || 0) > 0.2 * L;   // 球が内野を抜けてから(拾われる所の見積もりがぶれる間は待つ)   // 早めに決めるのは外野で拾う球だけ(内野のゴロは拾われるまで待つ)
         if (cur <= 3 && !taken.has(nxt) && ((r.dist || 0) > 0.6 * L || early)) {
           const m2 = bt(nxt) - rt(nxt);
-          if (m2 > need(nxt)) d = { act: 'go', to: nxt, coach: nxt === 4 ? 'wave' : null, why: `${nxt === 4 ? '本塁' : nxt + '塁'}も間に合う(差 ${m2.toFixed(2)}秒)` };
+          if (m2 > need(nxt) + (nxt === 4 ? 0 : (P.extendMargin ?? 0.3))) d = {   // 二塁・三塁へ伸ばすのは余裕 0.3 秒を足して(際どい時は伸ばさない: 見積もりのぶれで行って戻るのを防ぐ)。本塁は needFor と走者ごとの思い切りで決めているので足さない(足すと二塁からの生還が 76% → 57% に落ちた)
+            act: 'go', to: nxt, coach: nxt === 4 ? 'wave' : null, why: `${nxt === 4 ? '本塁' : nxt + '塁'}も間に合う(差 ${m2.toFixed(2)}秒)` };
         }
         if (d.to === 4 && cur === 4) d.coach = 'wave';
       }
