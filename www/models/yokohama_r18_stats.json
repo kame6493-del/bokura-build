@@ -1,0 +1,38 @@
+{
+ "pc": {
+  "roof": 25697,
+  "outside": 58593,
+  "main": 128584,
+  "net": 934,
+  "seats": 455112,
+  "interior": 63980,
+  "collision": 182437,
+  "source": "Bowl2026_R18_PC.blend",
+  "files_mb": {
+   "yokohama_r18_collision.glb": 0.19,
+   "yokohama_r18_field.json": 0.01,
+   "yokohama_r18_interior.glb": 1.28,
+   "yokohama_r18_ivy_hi.glb": 0.0,
+   "yokohama_r18_ivy_lo.glb": 0.0,
+   "yokohama_r18_places.json": 0.03,
+   "yokohama_r18_seats.bin": 0.26,
+   "yokohama_r18_seats.glb": 1.52,
+   "yokohama_r18_stadium.glb": 1.36,
+   "yokohama_r18_stats.json": 0.0
+  }
+ },
+ "lite": {
+  "roof": 14000,
+  "outside": 32515,
+  "main": 67165,
+  "net": 632,
+  "seats": 91248,
+  "interior": 25378,
+  "source": "Bowl2026_R18_Mobile.blend",
+  "files_mb": {
+   "yokohama_r18_lite_interior.glb": 1.01,
+   "yokohama_r18_lite_seats.glb": 0.44,
+   "yokohama_r18_lite_stadium.glb": 0.68
+  }
+ }
+}

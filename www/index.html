@@ -5,16 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ぼくらのボールパーク</title>
 <meta name="description" content="守って、歩いて、球場まるごと">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" sizes="48x48" href="./img/hade_icon_48.png"><link rel="apple-touch-icon" href="./img/hade_icon_180.png"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#0a1030">
 <link rel="stylesheet" href="./shop/shop.css">
-<link rel="stylesheet" href="./ui.css?v=202611201621">
-<link rel="stylesheet" href="./ui_v3.css?v=202611201621">
+<link rel="stylesheet" href="./ui.css?v=202611231530">
+<link rel="stylesheet" href="./ui_v3.css?v=202611231530">
 <link rel="stylesheet" href="./ui_v4.css">
-<link rel="stylesheet" href="./ui_v5.css?v=202611201621">
-<link rel="stylesheet" href="./stadium_picker.css?v=202611201621">
-<link rel="stylesheet" href="./fp.css?v=202611201621">
-<link rel="stylesheet" href="./mobile.css?v=202611201621">
-<style id="iosOnly">.stFree{display:none!important}</style>
+<link rel="stylesheet" href="./ui_v5.css?v=202611231530">
+<link rel="stylesheet" href="./stadium_picker.css?v=202611231530">
+<link rel="stylesheet" href="./fp.css?v=202611231530">
+<link rel="stylesheet" href="./mobile.css?v=202611231530">
+<link rel="stylesheet" href="./hype.css?v=202611231530">
+<link rel="stylesheet" href="./load.css?v=202611231530">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -31,7 +32,7 @@
       <button class="mode" data-mode="knock"><span class="ic ic-ball"></span><b>ノック</b></button>
       <button class="mode" data-mode="bat"><span class="ic ic-bat"></span><b>打席</b></button>
       <button class="mode" data-mode="mound"><span class="ic ic-mound"></span><b>マウンド</b></button>
-      <button class="mode" data-mode="watch"><span class="ic ic-walk"></span><b>観戦して歩く</b></button>
+      <button class="mode" data-mode="watch"><span class="ic ic-walk"></span><b>ボールパークで過ごす</b></button>
       <button class="mode wide" data-mode="walk"><span class="ic ic-walk"></span><b>球場を歩く</b></button>
     </div>
     <button id="start" class="hide" disabled>はじめる</button>
@@ -82,6 +83,7 @@
   <div class="sheet pause">
     <div class="head"><h2>一時停止</h2><span id="fps"></span></div>
     <button id="pzResume" class="go">続ける</button>
+    <button id="pzReplay" class="btn hide">リプレイを見る</button>
     <div class="row2"><button id="pzRestart" class="btn">最初から</button><button id="pzTitle" class="btn">タイトルへ</button></div>
     <div class="opt"><div class="lab"><i class="li li-view"></i>視点</div><div class="seg" id="views"><button data-v="3p">後ろから</button><button data-v="1p">自分の目</button></div></div>
     <div class="opt"><div class="lab"><i class="li li-time"></i>時間帯</div><div class="seg" id="times"></div></div>
@@ -89,6 +91,9 @@
       <label class="vol"><span>全体</span><input type="range" id="volAll" min="0" max="100" value="80"></label>
       <label class="vol"><span>球場</span><input type="range" id="volAmb" min="0" max="100" value="70"></label>
       <label class="vol"><span>実況</span><input type="range" id="volVoice" min="0" max="100" value="80"></label>
+      <label class="vol"><span>応援歌</span><input type="range" id="volSong" min="0" max="150" value="100"></label>
+      <label class="vol"><span>歓声</span><input type="range" id="volCrowd" min="0" max="150" value="100"></label>
+      <label class="vol"><span>効果音</span><input type="range" id="volSfx" min="0" max="150" value="100"></label>
     </div>
     <div class="opt"><div class="lab"><i class="li li-mic"></i>そのほか</div><div class="seg wrap"><button id="voiceBtn">実況</button><button id="soundBtn">音</button><button id="crowdBtn">観客</button><button id="photoBtn">写真</button></div></div>
     <div class="opt"><div class="lab"><i class="li li-cheer"></i>観客の入り</div><div class="seg" id="fills"></div></div>
@@ -152,7 +157,8 @@
 } }
 </script>
 <script src="./shop/config.js"></script><script src="./shop/gate.js"></script>
-<script type="module" src="./main.js?v=202611201621"></script>
+<script type="module" src="./main.js?v=202611231530"></script>
 <script type="module" src="./shop/shop.js"></script>
+<script type="module" src="./js/hype.js?v=202611231530"></script>
 </body>
 </html>

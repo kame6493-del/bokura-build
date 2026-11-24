@@ -311,7 +311,7 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
     if (old) { if (indoor) old.indoor = true; return; }
     if (!indoor && !(_s.radius <= 2.5)) return;
     const d = Object.getOwnPropertyDescriptor(o, 'visible'); if (!d || !('value' in d)) return;
-    let want = d.value; const c = { o, x: _s.center.x, y: _s.center.y, z: _s.center.z, r: _s.radius, far: false, indoor: !!indoor };
+    let want = d.value; const c = { o, x: _s.center.x, y: _s.center.y, z: _s.center.z, r: _s.radius, far: false, indoor: !!indoor, max: o.userData.cullMax || 0 };   // max: その物だけの描く距離の上限(11/21 スマホの interior.glb の区切り)
     Object.defineProperty(o, 'visible', { configurable: true, enumerable: true, get() { return want && !c.far; }, set(v) { want = v; } });
     culls.push(c);
   }
@@ -475,7 +475,7 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
     if (!D && !DI) { if (cullOn) { for (const c of culls) c.far = false; cullOn = false; } return; }
     cullOn = true;
     const p = camera.position;
-    for (const c of culls) { const d0 = c.indoor ? Math.min(DI || 1e9, D || 1e9) : D; if (!d0 || d0 >= 1e9) { c.far = false; continue; } const dx = c.x - p.x, dy = c.y - p.y, dz = c.z - p.z, R = d0 + c.r; c.far = dx * dx + dy * dy + dz * dz > R * R; }
+    for (const c of culls) { const d0 = c.indoor ? Math.min(DI || 1e9, D || 1e9, c.max || 1e9) : D; if (!d0 || d0 >= 1e9) { c.far = false; continue; } const dx = c.x - p.x, dy = c.y - p.y, dz = c.z - p.z, R = d0 + c.r; c.far = dx * dx + dy * dy + dz * dz > R * R; }
   }
 
   function setQuality(q) {

@@ -1,0 +1,37 @@
+{
+ "pc": {
+  "roof": 65814,
+  "outside": 12570,
+  "main": 225133,
+  "net": 2610,
+  "seats": 613596,
+  "concourse": 210410,
+  "collision": 414570,
+  "source": "Dome2026_R30_PC_Baked.blend",
+  "files_mb": {
+   "dome_r30_collision.glb": 0.4,
+   "dome_r30_concourse.glb": 3.32,
+   "dome_r30_ivy_hi.glb": 0.0,
+   "dome_r30_ivy_lo.glb": 0.0,
+   "dome_r30_places.json": 0.03,
+   "dome_r30_seats.bin": 0.35,
+   "dome_r30_seats.glb": 3.89,
+   "dome_r30_stadium.glb": 2.8,
+   "dome_r30_stats.json": 0.0
+  }
+ },
+ "lite": {
+  "roof": 21763,
+  "outside": 7496,
+  "main": 117342,
+  "net": 2222,
+  "seats": 39468,
+  "concourse": 41928,
+  "source": "Dome2026_R30_Mobile.blend",
+  "files_mb": {
+   "dome_r30_lite_concourse.glb": 2.08,
+   "dome_r30_lite_seats.glb": 0.25,
+   "dome_r30_lite_stadium.glb": 1.21
+  }
+ }
+}

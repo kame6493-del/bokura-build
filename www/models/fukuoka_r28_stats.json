@@ -1,0 +1,46 @@
+{
+ "pc": {
+  "roof_movable": 63014,
+  "roof_open": 63014,
+  "roof": 36756,
+  "outside": 164963,
+  "main": 96616,
+  "net": 1626,
+  "seats": 375364,
+  "interior": 137428,
+  "collision_open": 195262,
+  "collision": 217276,
+  "source": "Bay2026_R28_PC.blend",
+  "files_mb": {
+   "fukuoka_r28_collision.glb": 0.24,
+   "fukuoka_r28_collision_open.glb": 0.22,
+   "fukuoka_r28_field.json": 0.01,
+   "fukuoka_r28_interior.glb": 2.45,
+   "fukuoka_r28_ivy_hi.glb": 0.0,
+   "fukuoka_r28_ivy_lo.glb": 0.0,
+   "fukuoka_r28_places.json": 0.04,
+   "fukuoka_r28_roof_open.glb": 0.22,
+   "fukuoka_r28_seats.bin": 0.24,
+   "fukuoka_r28_seats.glb": 1.26,
+   "fukuoka_r28_stadium.glb": 1.49,
+   "fukuoka_r28_stats.json": 0.0
+  }
+ },
+ "lite": {
+  "roof_movable": 9876,
+  "roof_open": 9876,
+  "roof": 6496,
+  "outside": 148739,
+  "main": 47331,
+  "net": 646,
+  "seats": 24044,
+  "interior": 17572,
+  "source": "Bay2026_R28_Mobile.blend",
+  "files_mb": {
+   "fukuoka_r28_lite_interior.glb": 1.49,
+   "fukuoka_r28_lite_roof_open.glb": 0.03,
+   "fukuoka_r28_lite_seats.glb": 0.13,
+   "fukuoka_r28_lite_stadium.glb": 0.85
+  }
+ }
+}

@@ -9,6 +9,7 @@
 //  - 投球の間は本物に近く(9〜13 秒、打者が替わる時は +5 秒、攻守交代は 45 秒)。?wfast=N で N 倍速(試験用)。
 import * as R from './rules.js';
 import { Walkers } from './walkers.js';   // コンコース・通路を歩く人・売店・売り子
+import { Seiretsu } from './seiretsu.js';   // 11/21 試合の終わり・始まりの整列(高校野球)・ハイタッチ(プロ風)
 
 const OF = ['LF', 'CF', 'RF'];
 // ファウルの種類の割合。転がる・ライナーのファウルを野手が止めるとアウトに数えられることがあるので少なめ(1 試合 40 本のうちファウルフライのアウトが 2〜3 個になるように)
@@ -23,6 +24,7 @@ export class Watch {
     this.stats = null;
     this.proxy = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, pitch: 0, onGround: true, mv: new THREE.Vector3(), lastSafe: new THREE.Vector3() };
     this.pctx = this.makeCtx();
+    this.sei = new Seiretsu(this);   // ?noseiretsu=1 で前の形(試合終了の札のあと 30 秒で次の試合)
   }
   // ---------------------------------------------------------------- defense に渡す ctx(本物の ctx を元に、自分に関わる所だけ差し替える)
   makeCtx() {
@@ -70,7 +72,7 @@ export class Watch {
     d.ctx = this.pctx;
     this.patch();
     this.stats = { pitches: 0, H: { them: 0, us: 0 }, K: { them: 0, us: 0 }, BB: { them: 0, us: 0 }, HR: { them: 0, us: 0 }, PA: { them: 0, us: 0 }, games: 0 };
-    this.simT = 0; this.gapUntil = null; this.paOpen = false; this.arr = null; this.overT = null;
+    this.simT = 0; this.gapUntil = null; this.paOpen = false; this.arr = null; this.overT = null; this.pc = null; this.pcWait = null;
     d.begin({ mode: 'game', pos: 'C', diff: 'normal', mark: 'off', keepDiff: true });   // 見えない捕手の手の届く所は ふつう(1.2 m)のまま。1.4 m だと打った瞬間の球を捕ってしまう
     d.watching = true;
     this.base.sound.watchMode = true;
@@ -79,6 +81,11 @@ export class Watch {
     this.firstPitch = true;
     this.startWalkers();
     this.gap(this.fast > 1 ? 1 : 2.5);
+    // 11/20 試合が始まる合図(最初の試合も、終わって次の試合が自動で始まる時も)。detail: { game(この観戦で何試合目か、1 から), restart(次の試合なら true), stadium }
+    this.gameNo = (this.gameNo || 0) + 1;
+    try { window.dispatchEvent(new CustomEvent('gamestart', { detail: { game: this.gameNo, restart: this.gameNo > 1, stadium: (this.base && this.base.stadium) || null } })); } catch (e) { /* 聞く人がいなくても試合は始まる */ }
+    // 11/21 高校野球で、前の試合から続けて始まる時は、両チームがベンチから出て整列・礼をしてから(js/seiretsu.js)
+    if (this._restarting && !this.params.has('noseiretsu') && this.sei.style() === 'hs') this.sei.beginOpen(); else this.sei.restoreUmps();
     // 乱入(11/20 持ち主「守備人として乱入できる感じに」): グラウンドに降りた自分が打球を先に捕れる。捕ったら 1〜4 のキー・送球のボタンで投げる
     this.intr = { holding: false, pl: null, n: 0 };
     d.intruder = { grab: (pl, p, tt) => this.intrGrab(pl, p, tt) };
@@ -124,6 +131,7 @@ export class Watch {
     if (!this.on) return;
     const d = this.d;
     this.on = false;
+    this.sei.abort();   // 整列の途中でやめた時(控え・攻める側の体を隠し、審判を守備位置へ)
     d.intruder = null; this.intr = null;
     if (this._kd) { removeEventListener('keydown', this._kd, true); this._kd = null; }
     d.stop(true);
@@ -181,6 +189,45 @@ export class Watch {
   }
   gap(sec) { this.gapUntil = this.simT + sec / this.fast; this.d.wait = sec / this.fast + 0.05; }
 
+  // ---------------------------------------------------------------- 投手交代(11/20)
+  // 守っている側の今の投手: 球数・この投手で取られた点・背番号・交代の回数。side は 'home'(後攻 = 表に守る)/ 'away'
+  pcState() {
+    const g = this.d.g, side = g.half === 'top' ? 'home' : 'away';
+    if (!this.pc) this.pc = {};
+    if (!this.pc[side]) { const rng = this.d.rng; this.pc[side] = { side, n: 0, num: 1, starter: true, changes: 0, limit: 90 + Math.round(rng() * 20), runs0: 0, lateChecked: null }; }
+    return this.pc[side];
+  }
+  // 打席の間に、交代するかを決める。交代したら合図(window の 'pitcherchange')を出して、救援投手がマウンドに着くまで待つ
+  //   合図: new CustomEvent('pitcherchange', { detail: { side, from, to, inning, half, pitches, runs, why, waitSec, maxWaitSec } })
+  //   聞いた側(リリーフカーなど)は window.__watch.holdForReliever(秒) で待ち時間を延ばし(最長 maxWaitSec)、着いたら window.__watch.relieverArrived() を呼ぶ。
+  //   誰も何もしなければ、救援投手が歩いて(小走りで)来る waitSec 秒で再開する
+  pitcherChange() {
+    const d = this.d, g = d.g, rng = d.rng, P = this.pcState();
+    const bat = g.half === 'top' ? 'them' : 'us', runs = g.score[bat] - P.runs0;
+    const total = Object.values(this.pc).reduce((a, x) => a + x.changes, 0);
+    if (P.changes >= 2 || total >= 3 || g.outs >= 3) return false;
+    let why = null;
+    if (P.n >= P.limit) why = '球数';
+    else if (runs >= (P.starter ? 6 : 4)) why = '失点';
+    else if (g.inning >= 7 && P.starter && P.n >= 70 && P.lateChecked !== `${g.inning}${g.half}`) { P.lateChecked = `${g.inning}${g.half}`; if (rng() < 0.45) why = '終盤'; }
+    if (!why) return false;
+    const from = P.num, to = P.changes === 0 ? 10 + Math.floor(rng() * 2) * 8 : 11 + Math.floor(rng() * 3);   // 救援投手の背番号(10・18、二人目は 11〜13)
+    Object.assign(P, { n: 0, num: to, starter: false, changes: P.changes + 1, limit: 25 + Math.round(rng() * 25), runs0: g.score[bat] });
+    const waitSec = 18, maxWaitSec = 38;
+    const detail = { side: P.side, from, to, inning: g.inning, half: g.half, pitches: this.stats.pitches, runs, why, waitSec, maxWaitSec };
+    (this.pcLog = this.pcLog || []).push({ ...detail, simT: +this.simT.toFixed(1) });
+    if (d.ctx.ui) d.ctx.ui.callBanner('ピッチャー交代', 'play');
+    this.base.sound.crowdEvent('change', 0.4);
+    if (d.fig.P && d.fig.P.setNumber) d.fig.P.setNumber(String(to));
+    this.pcWait = { t0: this.simT, max: this.simT + maxWaitSec / this.fast };
+    this.gap(waitSec);
+    try { window.dispatchEvent(new CustomEvent('pitcherchange', { detail })); } catch (e) { /* 聞く人がいなくても試合は続く */ }
+    return true;
+  }
+  // 救援投手を運ぶ側(リリーフカー)から: 待ち時間を延ばす(秒。合図から数えて最長 maxWaitSec)・着いたので再開する
+  holdForReliever(sec) { if (!this.pcWait) return false; this.gapUntil = Math.min(this.pcWait.max, Math.max(this.gapUntil ?? this.simT, this.simT + sec / this.fast)); this.d.wait = this.gapUntil - this.simT + 0.05; return true; }
+  relieverArrived() { if (!this.pcWait) return false; this.pcWait = null; this.gapUntil = Math.min(this.gapUntil ?? this.simT, this.simT + 1.2 / this.fast); this.d.wait = this.gapUntil - this.simT + 0.05; return true; }
+
   // ---------------------------------------------------------------- 1 球ずつ
   nextPitch() {
     const d = this.d, g = d.g, rng = d.rng;
@@ -190,13 +237,14 @@ export class Watch {
       // 前の打席(プレー)が終わった: 次の打席までの間(打席の間 2〜3 秒、攻守交代 5〜8 秒。11/18 夜 持ち主「テンポが悪い」)
       const changing = g.outs >= 3;
       if (changing) { this.changeSides(); return; }   // 3 アウト: すぐ交代(間は changeSides が決める)
-      this.gap(1.5 + rng());
+      this.gap(1.0 + rng() * 0.6);   // 11/20 持ち主「なるべくサクサクに」: 打席の間 1.5〜2.5 → 1.0〜1.6 秒(プレーの後の 1.15 秒はそのまま)
       return;
     }
     if (this.simT < this.gapUntil) { d.wait = this.gapUntil - this.simT + 0.05; return; }
-    this.gapUntil = null;
+    this.gapUntil = null; this.pcWait = null;
     if (g.outs >= 3) return this.nextPitch();
     if (this.firstPitch) { this.firstPitch = false; d.umpCall('play', 0); d.say(['play_ball'], { maxWait: 1 }); }
+    if (!this.paOpen && this.pitcherChange()) return;   // 投手交代(救援投手がマウンドに着くまで待つ)
     if (!this.paOpen) {
       g.pa++; g.balls = 0; g.strikes = 0; g.hand = rng() < 0.35 ? 'L' : 'R';
       this.paOpen = true;
@@ -215,11 +263,12 @@ export class Watch {
       }
       const k = R.pitchKind(rng, g);
       this.stats.pitches++;
+      this.pcState().n++;   // 今の投手の球数
       if (k === 'inplay') { d.updateHUD(); return this.ballInPlay(R.chooseBIP(rng, g)); }
       const final = k === 'hbp' || (k === 'ball' && g.balls >= 3) || ((k === 'called' || k === 'swinging') && g.strikes >= 2);
       if (final) {
         d.updateHUD();
-        d.startPlay({ fielder: 'SS', L: 0.2, by: 'bat', type: 'grounder', sitT: 0 });
+        d.startPlay({ fielder: 'SS', L: 0.2, by: 'bat', type: 'grounder', sitT: 0, plan: {} });   // 11/20 打球にならない球: 守備の割り当てをしない(前は遊撃ゴロの割り当てで、毎球 投手が一塁の後ろへ走っていた)
         const pl = d.play;
         pl.watchPitch = k;
         if (k === 'swinging') pl.swingCourse = 'miss';
@@ -328,6 +377,7 @@ export class Watch {
     if (r === 'over') { this.gameOver(); return; }
     this.paOpen = false;
     this.setKits(g.half);
+    if (d.fig.P && d.fig.P.setNumber) d.fig.P.setNumber(String(this.pcState().num));   // 守る側の今の投手の背番号
     d.layRunners(); d.snapHome(); d.updateHUD();
     d.later0(1.5 / this.fast, () => { if (d.ctx.ui) d.ctx.ui.callBanner(`${g.inning}回${g.half === 'top' ? '表' : '裏'}`, 'play'); });
     d.later0(1.6 / this.fast, () => d.say([g.half === 'top' ? `inn_top_${g.inning}` : `inning_${g.inning}`], { maxWait: 3 }));
@@ -344,13 +394,17 @@ export class Watch {
     if (d.ctx.ui) d.ctx.ui.callBanner('試合終了', 'play');
     this.lastGame = { sec: Math.round(this.simT - (this.gameT0 || 0)), score: { ...g.score }, inning: g.inning, half: g.half, result: g.result, stats: JSON.parse(JSON.stringify(this.stats)) };
     (this.games = this.games || []).push(this.lastGame);
+    try { window.dispatchEvent(new CustomEvent('gameend', { detail: { game: this.gameNo || 1, score: { ...g.score }, result: g.result, nextInSec: 30 } })); } catch (e) { /* なくてよい */ }
     d.updateHUD();
+    if (!this.params.has('noseiretsu')) this.sei.beginEnd();   // 11/21 整列(高校野球)・ハイタッチ(プロ風)。終わったら次の試合(30 秒の中)
   }
   // 試合が終わってしばらくしたら、次の試合を始める(観客は歩き続けられる)
   restartGame() {
-    const keep = this.games || [];
-    this.start();
-    this.games = keep;
+    const keep = this.games || [], n = this.gameNo || 0, st = this.stuck || [];
+    this.gameNo = n;
+    this._restarting = true;
+    try { this.start(); } finally { this._restarting = false; }
+    this.games = keep; this.stuck = st;
   }
 
   // 聞こえ方: 本塁からの距離で打球音を小さく、コンコース(頭の上がふさがっていて、6 m 以内に席が無い所)では球場の音をこもらせる
@@ -396,9 +450,19 @@ export class Watch {
     this.simT += dt;
     if (this.walkers) this.walkers.update(dt, this.base.player.pos, this.base.camera);
     this.listenTick(dt);
+    // 11/21 整列(js/seiretsu.js): 試合の終わりは終わったら次の試合へ、始まりは終わったらプレイボール
+    if (this.sei.on) {
+      this.sei.update(dt);
+      if (this.sei.done) {
+        const k = this.sei.kind; this.sei.finish();
+        if (k === 'end') { this.overT = null; this.restartGame(); }
+        else { this._wdT = this.simT; this._wdKey = null; this.gap(1.2); }
+      }
+      return;
+    }
     if (this.overT != null) {
       d.update(dt); this.drawCatcher(dt);
-      if (this.simT - this.overT > 40 / this.fast) { this.overT = null; this.restartGame(); }
+      if (this.simT - this.overT > 30 / this.fast) { this.overT = null; this.restartGame(); }   // 試合終了のあいさつ・歓声のあと 30 秒で次の試合(11/20 持ち主「1試合が丸々終わると再度また試合始まる」)
       return;
     }
     // 乱入して捕った後: 投げる・踏む・タッチは自分の場所から(見えない操作の人を自分に重ねる)。プレーが終わったら元の捕手に戻る
@@ -409,11 +473,35 @@ export class Watch {
     }
     this.bot(dt);
     d.update(dt);
+    this.watchdog();
     // 球場のスコアボードの安打の数: 観戦は表・裏とも本当に打っているので、こちらの数で
     const sb = this.getScoreboard && this.getScoreboard();
     if (sb && sb.trk && sb.trk.g === d.g) sb.trk.H = { ...this.stats.H };
     if (this.arr) this.arriveTick(dt);
     this.drawCatcher(dt);
+  }
+  // 詰まりの逃げ道(11/20 持ち主「観戦モードですが試合止まることある」): 次の球に進まないまま 25 秒(本物の秒)たったら、
+  // 今のプレーを終わらせる・待ちを解いて次へ。投手交代の待ち(最長 38 秒)と試合の後(30 秒)は除く。起きた事は this.stuck に残す
+  watchdog() {
+    const d = this.d;
+    // プレーの中で、球も走者も野手も 4 秒動かない(打って 3 秒より後)のは詰まり: そのプレーを終わらせる(前は defense.js の 25 秒の打ち切りまで待っていた)
+    const pl0 = d.play;
+    if (pl0 && !pl0.watchPitch && pl0.contactT != null && pl0.endT == null && pl0.t - pl0.contactT > 3 && !d.anyMoving() && !Object.values(d.fig).some((f) => f.root.visible && (f.spd || 0) > 0.5)) {   // 野手が球へ歩いている間は詰まりではない
+      const bp = d.ballPos ? `${d.ballPos.x.toFixed(1)},${d.ballPos.z.toFixed(1)}` : '-', hk = `${bp}|${pl0.holder || ''}|${pl0.thrown ? 1 : 0}`;
+      if (hk !== this._stillK) { this._stillK = hk; this._stillT = this.simT; }
+      else if (this.simT - this._stillT > 4) { (this.stuck = this.stuck || []).push({ simT: +this.simT.toFixed(1), why: 'still:' + (pl0.holder || (d.ball ? 'ball' : 'none')), pitches: this.stats.pitches, inning: d.g && d.g.inning }); d.finishPlay(pl0, null); this._stillK = null; }
+    } else this._stillK = null;
+    const key = `${this.stats.pitches}|${d.play ? 1 : 0}|${d.play && d.play.endT != null ? 1 : 0}|${d.g ? d.g.outs + ',' + d.g.inning : ''}`;
+    if (key !== this._wdKey) { this._wdKey = key; this._wdT = this.simT; return; }
+    if (this.overT != null || this.pcWait) { this._wdT = this.simT; return; }
+    if (this.simT - (this._wdT ?? this.simT) < 25) return;   // 試合の時計で 25 秒(プレーは ?wfast でも等倍で進むので倍速を掛けない)
+    const pl = d.play;
+    const why = pl ? (pl.endT != null ? 'play_end_wait' : pl.holder ? 'holder:' + pl.holder : pl.thrown ? 'thrown' : d.ball ? 'ball' : 'play') : this.arr ? 'pitch_arrive' : this.gapUntil != null ? 'gap' : 'wait';
+    (this.stuck = this.stuck || []).push({ simT: +this.simT.toFixed(1), why, pitches: this.stats.pitches, inning: d.g && d.g.inning });
+    if (pl && pl.endT == null) d.finishPlay(pl, null);
+    else if (pl && pl.endT != null) pl.endT = Math.min(pl.endT, 0.05);
+    else { this.arr = null; this.gapUntil = null; d.wait = 0.05; }
+    this._wdT = this.simT;
   }
   // 捕手の形(見えない操作の人の所に描く)
   drawCatcher(dt) {

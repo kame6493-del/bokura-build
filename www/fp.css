@@ -86,3 +86,60 @@ body.photo #fpGuide{display:none!important}
   background:rgba(6,38,74,.78);border:1.5px solid var(--v5-yellow,#fdc803);color:#fff;font-family:var(--v5-head,sans-serif);font-weight:900;font-size:14px;white-space:nowrap;opacity:0;transition:opacity .2s}
 #fpTop.on{opacity:1}
 body.photo #fpTop{display:none!important}
+
+/* ---------------------------------------------------------------- 11/20 夜 すっきりの形(js/freeplay.js の simple。?fpfull=1 で前の形)
+   持ち主「ゲーム中のお金は下に目立たないところに」「案内が滅茶苦茶邪魔」「すべるはおかしい」「アルバイトはいつでもスキップ」 */
+/* お金: 左下の端(スティックの下)に数字だけ小さく。増えた・減った時は横に小さく出て消える */
+#fpWallet.fpLow{top:auto!important;right:auto!important;left:max(20px,env(safe-area-inset-left));bottom:calc(max(24px,env(safe-area-inset-bottom)) + 136px);flex-direction:row;align-items:center;gap:6px;opacity:.82}
+#fpWallet.fpLow .v{font-size:12px;font-weight:800;padding:1px 8px;border-width:1px;border-color:rgba(255,255,255,.45);background:rgba(6,38,74,.5)}
+#fpWallet.fpLow .tk{display:none}
+#fpWallet.fpLow .pop{position:static;font-size:12px;top:auto}
+/* PC(スティックが無い): 左下の端 */
+@media (min-width:900px) and (pointer:fine){ #fpWallet.fpLow{left:max(14px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom))} }
+/* スマホ: スティックのすぐ上(スティックの円 128px の上) */
+/* 一言の帯(本当に要る物だけ。もぎりの「チケットを購入してください」など): 下の真ん中、ボタンより上に小さく 1 行。すぐ消える */
+#fpSay{position:fixed;left:50%;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 176px);transform:translateX(-50%);z-index:9;pointer-events:none;max-width:calc(100% - 32px);
+  padding:5px 14px;border-radius:999px;background:rgba(6,38,74,.8);border:1.5px solid rgba(255,255,255,.7);color:#fff;font-family:var(--v5-head,sans-serif);font-weight:900;font-size:15px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .15s}
+#fpSay.on{opacity:1}
+@media (min-width:900px) and (pointer:fine){ #fpSay{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 52px)} }
+@media (max-height:500px){ #fpSay{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 112px)} }
+body.photo #fpSay{display:none!important}
+/* 仕事の帯と「やめる」: 下の真ん中に並べる(上の点数板と重ならない) */
+#fpJob{position:fixed;left:50%;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 222px);transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:8px;pointer-events:none}
+#fpJob #fpBar{position:static;transform:none;font-size:14px;padding:4px 12px}
+#fpQuit{pointer-events:auto;min-width:72px;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid #fff;background:rgba(160,40,40,.85);color:#fff;font-family:var(--v5-head,sans-serif);font-weight:900;font-size:15px;cursor:pointer}
+#fpQuit.hide{display:none}
+@media (min-width:900px) and (pointer:fine){ #fpJob{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 96px)} }
+@media (max-height:500px){ #fpJob{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 40px);left:auto;transform:none;right:calc(max(10px,env(safe-area-inset-right)) + 150px)} }   /* 上の真ん中の試合の知らせ(#fpTop)の下 */
+body.photo #fpJob{display:none!important}
+/* 11/21 手に食べ物を持っている時だけ出る「食べる」「しまう」、手が空で袋に物がある時の「袋」(仕事の帯と同じ所。仕事中は出ない) */
+#fpHand{position:fixed;left:50%;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 222px);transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:8px}
+#fpHand.hide{display:none}
+#fpHand button{min-width:76px;min-height:46px;padding:0 16px;border-radius:999px;border:2px solid #fff;background:rgba(7,133,30,.88);color:#fff;font-family:var(--v5-head,sans-serif);font-weight:900;font-size:16px;cursor:pointer}
+#fpHand button.stow,#fpHand button.bag{background:rgba(1,82,174,.85);font-size:14px;min-width:64px}
+@media (min-width:900px) and (pointer:fine){ #fpHand{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 96px)} }
+@media (max-height:500px){ #fpHand{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 12px)} }
+body.photo #fpHand{display:none!important}
+/* 11/21 1 時 持ち主「スマホ画面ですが お金の見える位置はめだたないところで」: スマホの縦は、左上の小さな球場の図の下に、小さく薄く(枠なし) */
+@media (max-width:480px) and (orientation:portrait){
+  #fpWallet.fpLow{bottom:auto!important;top:calc(max(10px,env(safe-area-inset-top)) + 236px)!important;left:max(12px,env(safe-area-inset-left))!important;opacity:.55}
+  #fpWallet.fpLow .v{font-size:11px;font-weight:700;padding:0 6px;border:none;background:rgba(6,38,74,.35)}
+  #fpWallet.fpLow .pop{font-size:11px}
+}
+/* 11/22 持ち主「袋1とか見ずらい」: 袋の絵の丸いボタン + 数の丸い印(0 の時は出さない)。PC は左下(お金の上)、スマホ縦は右下の「ジャンプ」の上(真ん中の視界をふさがない) */
+#fpBag{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 30px);z-index:9;width:56px;height:56px;padding:0;border-radius:50%;
+  border:3px solid #fff;background:radial-gradient(circle at 50% 35%,#1f6fc9,#0b3f86 70%);box-shadow:0 3px 0 rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}
+#fpBag.hide{display:none}
+#fpBag .bg{width:38px;height:38px;display:block;pointer-events:none}
+#fpBag .n{position:absolute;right:-6px;top:-6px;min-width:24px;height:24px;padding:0 5px;box-sizing:border-box;border-radius:12px;background:#ffd65a;border:2px solid #3a2300;color:#3a2300;
+  font:900 14px/20px var(--v5-head,sans-serif);text-align:center;pointer-events:none}
+#fpBag:active{transform:translateY(2px)}
+@media (max-width:640px),(pointer:coarse){ #fpBag{left:auto;right:max(18px,env(safe-area-inset-right));bottom:calc(max(24px,env(safe-area-inset-bottom)) + 118px)} }
+@media (max-height:500px){ #fpBag{left:auto;right:max(18px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 96px);width:50px;height:50px} #fpBag .bg{width:34px;height:34px} }
+body.photo #fpBag{display:none!important}
+/* 袋の窓の 1 行に並ぶ「食べる」「持つ」「しまう」 */
+#fpSheet .row.acts .p{display:flex;gap:6px}
+#fpSheet .row .act{display:inline-flex;align-items:center;justify-content:center;min-width:58px;min-height:38px;padding:0 10px;border-radius:999px;border:2px solid #fff;background:rgba(1,82,174,.9);color:#fff;font-size:14px;font-weight:900}
+#fpSheet .row .act.main{background:rgba(7,133,30,.92)}
+#fpSheet .row .act:active{transform:translateY(2px)}

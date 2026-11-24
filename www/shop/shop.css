@@ -31,3 +31,9 @@
 #ippomeShop .ipRow.all{border-color:#f0c84a;background:rgba(240,200,74,.12)}
 /* 11/19 球場を選ぶ画面では下の端に決定のボタンがあるので、札は真ん中より少し下に出す */
 #ippomeToast{bottom:auto;top:58%}
+/* 11/25 買う画面に球場の絵(選んだ球場は大きく、ほかは小さく)・選ぶ画面のカードに値段の札 */
+#ippomeShop .ipHero{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin:4px 0 0;border:2px solid #d8f23a;background:#0a2c18}
+#ippomeShop .ipThumb{width:64px;height:40px;flex:0 0 64px;object-fit:cover;border-radius:8px;background:#0a2c18}
+#stadiumScreen i.ipPrice{font-style:normal;font-weight:800;font-size:11px;padding:1px 7px;border-radius:999px;background:#f08a24;color:#fff;margin-left:4px;white-space:nowrap}
+/* カードの角の札は site の CSS が鍵と無料だけ見せる(.stCard .stTags i:not(.stLock):not(.stFree){display:none})。値段の札も見せる */
+#stadiumScreen .stCard .stTags i.ipPrice{display:inline-flex;align-items:center;margin-left:0;padding:2px 6px}

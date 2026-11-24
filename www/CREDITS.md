@@ -8,6 +8,7 @@
 - 投手(打席の向こうで投げる人): Universal Base Characters [Standard] 「Superhero_Male_FullBody」 by Quaternius(CC0 1.0)。https://quaternius.com/packs/universalbasecharacters.html 。models/LICENSE_Quaternius_UBC.txt。ユニフォームは無地、胸・背中の文字と番号、帽子の印は消した。
 - 投球の動き: CMU Graphics Lab Motion Capture Database(http://mocap.cs.cmu.edu/)被験者 124 の 124_01 / 124_02 Baseball Pitch。"The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." BVH への変換は https://github.com/una-dinosauria/cmu-mocap 。
 - 野手・走者・打者・ノッカー・審判(2026-11-17 v3 から): 投手と同じ Quaternius「Universal Base Characters」の骨組み入りの体(CC0 1.0、https://quaternius.com/packs/universalbasecharacters.html 、models/LICENSE_Quaternius_UBC.txt)を 1 つ読み込んで使い回す。目と髪の部品は外し(顔なし)、無地の架空のユニフォーム・帽子・グラブを着せる。動き(構え・走る・ゴロとフライの捕球・送球・塁で受ける・打つ・スライディング・審判のアウト/セーフ)はjs/athletes.js で姿勢を書き、pitcher.js の姿勢ソルバー(手足の 2 骨 IK)で動かしている(動きの素材は使っていない)。
+- 自分の目の守備で捕った時に出るグラブ(models/fp_glove.glb): "Baseball Glove" by Laser Design(https://sketchfab.com/3d-models/baseball-glove-5b54ed8243804b6baa399a61439fe5e1 、https://sketchfab.com/Laserdesign)、CC BY 4.0(https://creativecommons.org/licenses/by/4.0/)。変更あり: 195 万面のスキャンを 9 千面に減らして色と凹凸を焼き直し、メーカーのロゴ・札・刻印の文字を消した。
 - 遠くの人と観客の簡単な人の形: 自作(プログラムで円柱と球を組んだもの。顔・名前・番号・ロゴは無し)。
 
 ## 音(2026-11-17 の v2 で入れ替え。音は自作・合成していない。審判の声は VOICEVOX、実況の声は AivisSpeech で作った)
@@ -90,8 +91,8 @@
 | audio/foultip.mp3, audio/tick.mp3 | Hit a ball (+ BallCatch.wav) | Breviceps / ToastHatter | https://freesound.org/s/457039/ , https://freesound.org/s/514989/ |
 | audio/mitt.mp3, mitt2.mp3 | Glove Catch 1 FF014.aif / catching a baseball glove | martinimeniscus / Luisa_Sanchez | https://freesound.org/s/164499/ , https://freesound.org/s/816984/ |
 | audio/ambience.mp3 | Camden Yards audio.mp3 | dudermensch | https://freesound.org/s/170079/ |
-| audio/ooh.mp3 | Crowd Ooohs and Ahhhs in Excitement | noah0189 | https://freesound.org/s/264499/ |
-| audio/cheer.mp3 | MLB Crowd Cheer - 09032022.wav | tylermyers1992 | https://freesound.org/s/649156/ |
+| audio/ooh.mp3(11/21 から大飛球の「おおーっ」にも使う) | Crowd Ooohs and Ahhhs in Excitement | noah0189 | https://freesound.org/s/264499/ |
+| audio/cheer.mp3(11/21 から大飛球の「おおーっ」の地にも使う) | MLB Crowd Cheer - 09032022.wav | tylermyers1992 | https://freesound.org/s/649156/ |
 | audio/roar.mp3 | Crowd and field noise before and during homerun hit | bmadore | https://freesound.org/s/691975/ |
 | audio/applause.mp3 | Large crowd applause.wav | Bansemer | https://freesound.org/s/160493/ |
 

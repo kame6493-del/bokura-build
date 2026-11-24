@@ -3,6 +3,7 @@
 // 絵(胸の文字・記章・数字)は ChatGPT で作った白黒の絵(白 = 形)を models/players_v3/uniform/ に置き、ここで学校の色に塗る。
 import * as THREE from 'three';
 import { KIT } from './figures.js';
+import { STADIUMS, stadiumInfo } from './stadiums.js';
 
 // 学校(名前も記章も架空。検索で同じ名前の高校が出ない事を確かめた)
 // letter: 胸の文字の色 / outline: 文字の縁(null で無し)/ pipe: パイピング / pipeK: [袖口, 前立て, 襟, ズボンの横の線]
@@ -16,13 +17,181 @@ export const SCHOOLS = {
   kaedehara: { name: '楓原', jersey: 0xeef0ee, pants: 0xeef0ee, cap: 0x1d4a33, sock: 0x1d4a33, under: 0x1d4a33, belt: 0x16161a,
     letter: 0x1d4a33, outline: null, pipe: 0x1d4a33, pipeK: [1, 0, 1, 1], emblem: 0xf2f2ee, num: 0x1d4a33, numOutline: null },
 };
-const pickS = { home: 'soha', away: 'takanomori' };
-const OFF = new URLSearchParams(location.search).has('nouni');   // ?nouni=1 で前の無地のユニフォーム(比べる用)
+const Q = new URLSearchParams(location.search);
+const OFF = Q.has('nouni');   // ?nouni=1 で前の無地のユニフォーム(比べる用)
 const DRESSED = new Set();
+
+// 11/21 チームカラー(持ち主「プロ野球ならそのチーム本拠地の色のチームが後攻に」「高校野球なら完全ランダムで結構多い種類のチームカラーで」)
+// 高校野球(応援の型 hs): 試合ごとに架空の高校 40 校から先攻・後攻を選ぶ(似た色同士にしない)。
+// プロ風(pro): 後攻 = その球場の元の本拠地の球団の色(ホーム)、先攻 = ほかの球団の色のビジター。チーム名・胸の字は全部架空(実在の球団名・ロゴは出さない)。
+// chest: [書き方, 文字] 書き方 = kanji(明朝の太字)・block(太いローマ字)・script(斜めの筆記体ふう)。art があれば絵(chest_<art>.png)を使う
+// crowd: [応援席の主の色, 2 番目の色](crowd.js がアルプス・外野の応援団の服・メガホン・タオル・旗・風船に使う)。無ければ帽子と字の色から
+// fam: 似た色の印(同じ印を持つ球団同士は対戦させない) / stripe: 縦じまの色
+const W = 0xf1f1ef;
+const hs = (name, chest, jersey, cap, letter, outline, pipe, pipeK, emblem, x = {}) => ({ name, chest, jersey, pants: x.pants ?? jersey, cap, sock: x.sock ?? cap, under: x.under ?? cap,
+  belt: x.belt ?? cap, letter, outline, pipe, pipeK, emblem, num: x.num ?? letter, numOutline: x.numOutline ?? outline, crowd: x.crowd, stripe: null });
+const HS = {
+  asagi: hs('浅葱ヶ崎', ['kanji', '浅葱ヶ崎'], W, 0x0f6f7a, 0x0f7f8a, null, 0x0f6f7a, [1, 1, 1, 0], 0xf2f2ee),
+  shion: hs('紫苑館', ['script', 'Shion'], W, 0x3d1f6b, 0x4b2585, 0xc9a54a, 0x4b2585, [1, 1, 1, 0], 0xc9a54a),
+  kohaku: hs('琥珀橋', ['block', 'KOHAKU'], 0x8f939a, 0x17181b, 0xd8701c, 0x17181b, 0xd8701c, [1, 0, 1, 1], 0xd8701c),
+  aotake: hs('青竹ノ里', ['kanji', '青竹'], W, 0x1d5e2e, 0x23733a, 0xe8c547, 0x23733a, [1, 0, 1, 1], 0xe8c547),
+  akane: hs('茜ヶ浜', ['script', 'Akane'], W, 0x9c1430, 0xa8183a, null, 0x9c1430, [1, 1, 1, 0], 0xf2f2ee),
+  gunjo: hs('群青坂', ['block', 'GUNJO'], W, 0x1f3fae, 0x2346be, null, 0x2346be, [1, 1, 1, 1], 0xf2f2ee),
+  yamabuki: hs('山吹野', ['kanji', '山吹'], W, 0x16233f, 0xf0b419, 0x16233f, 0xf0b419, [1, 1, 1, 0], 0xf0b419),
+  tetsujo: hs('鉄城', ['kanji', '鉄城'], 0x8c9097, 0x1b2440, 0x1b2440, 0xf0eee8, 0x1b2440, [1, 0, 1, 1], 0xf0eee8),
+  kokuyo: hs('黒耀ヶ丘', ['block', 'KOKUYO'], W, 0x111214, 0x111214, null, 0x111214, [1, 1, 1, 1], 0xf2f2ee, { crowd: [0x151517, 0xf4f4f0] }),
+  nadeshiko: hs('撫子原', ['script', 'Nadeshiko'], W, 0x8e1f4f, 0xb02c64, null, 0xb02c64, [1, 1, 1, 0], 0xf2f2ee),
+  moegi: hs('萌黄台', ['kanji', '萌黄'], W, 0x16233f, 0x7fb21c, 0x16233f, 0x7fb21c, [1, 0, 1, 1], 0x9ccc2a),
+  midori: hs('碧ヶ淵', ['block', 'MIDORI'], W, 0x0b4d4a, 0x0b5a56, null, 0x0b4d4a, [1, 1, 1, 0], 0xf2f2ee),
+  amawashi: hs('天鷲', ['script', 'Amawashi'], 0x9fc6e6, 0x14244a, 0x14244a, 0xf4f4f0, 0x14244a, [1, 1, 1, 1], 0xf4f4f0, { crowd: [0x5aa6e0, 0x14244a] }),
+  hoshigamine: hs('星ヶ嶺', ['block', 'HOSHIGAMINE'], 0x92969d, 0x1d3a9a, 0x1d3a9a, 0xc81e2a, 0xc81e2a, [1, 0, 1, 1], 0xf2f2ee),
+  shakudo: hs('赤銅', ['kanji', '赤銅'], W, 0x17181b, 0xb5541c, 0x17181b, 0xb5541c, [1, 1, 1, 0], 0xd06424),
+  ruri: hs('瑠璃ノ島', ['script', 'Ruri'], W, 0x1a3c8c, 0x1f49a6, 0xf4f4f0, 0x1a3c8c, [1, 1, 1, 0], 0xf4f4f0),
+  kurumi: hs('胡桃ヶ谷', ['kanji', '胡桃'], W, 0x4a2a17, 0x5a331c, null, 0x4a2a17, [1, 0, 1, 1], 0xe9d9b8, { crowd: [0x6b3f22, 0xe9d9b8] }),
+  kinga: hs('金鴉', ['block', 'KINGA'], W, 0x111214, 0xc9a23a, 0x111214, 0xc9a23a, [1, 1, 1, 1], 0xc9a23a, { crowd: [0xd2a93a, 0x151517] }),
+  aizome: hs('藍染川', ['kanji', '藍染'], 0xc9ccd1, 0x1b2a5c, 0x1b2a5c, null, 0x1b2a5c, [1, 1, 1, 0], 0xf2f2ee),
+  kagero: hs('陽炎坂', ['script', 'Kagero'], W, 0x16233f, 0xd8222c, 0xd9b245, 0xd8222c, [1, 1, 1, 0], 0xd8222c),
+  kokenomori: hs('苔ノ森', ['kanji', '苔ノ森'], 0x8f939a, 0x1f4a2a, 0x1f4a2a, 0xf0eee8, 0x1f4a2a, [1, 0, 1, 1], 0xf0eee8),
+  kaien: hs('海燕', ['block', 'KAIEN'], 0xb9d4ea, 0x0f2347, 0x0f2347, null, 0x0f2347, [1, 1, 1, 1], 0xf4f4f0, { crowd: [0x7fb8e6, 0x0f2347] }),
+  hakko: hs('白虹', ['script', 'Hakko'], W, 0x16233f, 0x3d93d6, 0x16233f, 0x3d93d6, [1, 1, 1, 0], 0x7fc0ee),
+  aoigase: hs('葵ヶ瀬', ['kanji', '葵'], W, 0x13214a, 0x13214a, 0xd1ad4a, 0xd1ad4a, [1, 1, 1, 0], 0xd1ad4a),
+  koganeno: hs('黄金野', ['block', 'KOGANE'], 0x8f939a, 0x111214, 0x111214, 0xf2c21a, 0xf2c21a, [1, 0, 1, 1], 0xf2c21a, { crowd: [0xf2c21a, 0x151517] }),
+  kinshu: hs('錦秋', ['kanji', '錦秋'], W, 0x16233f, 0xe8731c, 0x16233f, 0xe8731c, [1, 1, 1, 0], 0xe8731c),
+  muhyo: hs('霧氷館', ['script', 'Muhyo'], W, 0x16233f, 0x2a83c4, 0x16233f, 0x2a83c4, [1, 1, 1, 1], 0xf2f2ee),
+  akarinomisaki: hs('灯ノ岬', ['block', 'AKARI'], 0x9a9ea4, 0x16233f, 0xc81e2a, 0x16233f, 0xc81e2a, [1, 0, 1, 1], 0xc81e2a),
+  budo: hs('葡萄ヶ丘', ['kanji', '葡萄'], W, 0x5a1a3c, 0x6b2048, null, 0x5a1a3c, [1, 1, 1, 0], 0xf2f2ee),
+  narukami: hs('鳴神', ['kanji', '鳴神'], 0x1a2340, 0x1a2340, 0xf4f4f0, 0xd2a93a, 0xd2a93a, [1, 1, 1, 1], 0xd2a93a, { pants: 0xe6e6e2, crowd: [0x22305a, 0xd2a93a] }),
+  hisui: hs('翡翠浜', ['script', 'Hisui'], W, 0x0f6a4a, 0x14855c, null, 0x0f6a4a, [1, 1, 1, 0], 0xf2f2ee),
+  sakunomori: hs('朔ノ杜', ['kanji', '朔ノ杜'], W, 0x111214, 0x111214, 0xc9a23a, 0xc9a23a, [1, 1, 1, 0], 0xc9a23a),
+  koka: hs('紅霞', ['block', 'KOKA'], 0x92969d, 0x7a1424, 0xa01a2e, 0xf0eee8, 0xa01a2e, [1, 0, 1, 1], 0xf0eee8),
+  sorasumi: hs('空澄', ['script', 'Sorasumi'], W, 0x2b7fc4, 0x2b7fc4, null, 0x2b7fc4, [1, 1, 1, 1], 0xf2f2ee),
+  somanokawa: hs('杣ノ川', ['kanji', '杣ノ川'], W, 0x5a1a24, 0x641b28, null, 0x5a1a24, [1, 0, 1, 1], 0xf2f2ee),
+  daidai: hs('橙ヶ原', ['block', 'DAIDAI'], W, 0x111214, 0xec6a14, 0x111214, 0xec6a14, [1, 1, 1, 1], 0xec6a14),
+};
+// 前からの 4 校は ChatGPT の絵の胸の文字
+Object.assign(SCHOOLS.soha, { art: 'soha', crowd: [0x1c2b4a, 0xf4f4f0] });
+for (const k of ['takanomori', 'hinoura', 'kaedehara']) SCHOOLS[k].art = k;
+Object.assign(SCHOOLS, HS);
+export const HS_KEYS = Object.keys(SCHOOLS);
+// プロ風: 球場 → 元の本拠地の球団の色(h = ホーム、v = ビジター)。名前は架空
+const team = (o) => ({ pants: o.jersey, sock: o.cap, under: o.cap, belt: o.cap, outline: null, pipe: o.cap, pipeK: [1, 1, 1, 0], emblem: 0xf4f4f0, stripe: null, ...o, num: o.num ?? o.letter, numOutline: o.numOutline ?? o.outline ?? null });
+const pro = (name, fam, crowd, h, v) => ({ name, fam, crowd, h: team(h), v: team(v) });
+const BK = 0x121214, YL = 0xf5c400, OR = 0xf26a1b, WH = 0xf4f4f2;
+const PRO = {
+  // 甲子園: 白に黒の縦じま・黒の字、黒の帽子に黄色の記章。応援席は黄色と黒
+  koshien: pro('Lynx', ['yellow', 'stripe'], [YL, BK],
+    { chest: ['script', 'Lynx'], jersey: WH, stripe: BK, cap: BK, letter: BK, pipeK: [0, 0, 0, 0], emblem: YL },
+    { chest: ['script', 'Lynx'], jersey: 0xa3a5a9, cap: BK, letter: BK, outline: YL, pipe: YL, pipeK: [1, 0, 1, 1], emblem: YL }),
+  // 東京ドーム: 白に橙の字(黒の縁)・橙のパイピング、黒の帽子に橙の記章。応援席は橙
+  dome: pro('Comets', ['orange'], [OR, BK],
+    { chest: ['block', 'COMETS'], jersey: WH, cap: BK, letter: OR, outline: BK, pipe: OR, pipeK: [1, 1, 1, 1], emblem: OR },
+    { chest: ['block', 'COMETS'], jersey: 0x8e9298, cap: BK, letter: BK, outline: OR, pipe: OR, pipeK: [1, 1, 1, 1], emblem: OR }),
+  // 神宮: 白に紺の字・赤の縁、緑のパイピング、紺の帽子。応援席は緑と紺
+  park: pro('Larks', ['navy', 'green'], [0x1f8a46, 0x13235a],
+    { chest: ['script', 'Larks'], jersey: WH, cap: 0x13235a, letter: 0x13235a, outline: 0xc8102e, pipe: 0x1f8a46, pipeK: [1, 1, 1, 1] },
+    { chest: ['script', 'Larks'], jersey: 0x9099a6, cap: 0x13235a, letter: 0x13235a, outline: 0xc8102e, pipe: 0x1f8a46, pipeK: [1, 0, 1, 1] }),
+  // バンテリン: 白に青の字・青の帽子とストッキング。応援席は青
+  ring: pro('Wyverns', ['blue'], [0x0b55b0, 0xf4f4f0],
+    { chest: ['script', 'Wyverns'], jersey: WH, cap: 0x08408e, letter: 0x0b4ea2, pipe: 0x0b4ea2, pipeK: [1, 1, 1, 0] },
+    { chest: ['block', 'WYVERNS'], jersey: 0xa9b8ca, cap: 0x08408e, letter: 0x08408e, outline: 0xf4f4f0, pipe: 0x08408e, pipeK: [1, 0, 1, 1] }),
+  // マツダ: 白に赤の字(紺の縁)・赤の帽子とストッキング。応援席は赤
+  railside: pro('Rapids', ['red'], [0xd4001f, 0xf4f4f0],
+    { chest: ['script', 'Rapids'], jersey: WH, cap: 0xc8001d, letter: 0xd2001f, outline: 0x1a2541, pipe: 0xd2001f, pipeK: [1, 1, 1, 1] },
+    { chest: ['script', 'Rapids'], jersey: 0x9a9ea4, cap: 0xc8001d, letter: 0xd2001f, outline: 0x1a2541, pipe: 0xd2001f, pipeK: [1, 0, 1, 1] }),
+  // 横浜: 白に明るい青の字・青の帽子。応援席は明るい青
+  bowl: pro('Harbors', ['blue'], [0x1166cc, 0xf4f4f0],
+    { chest: ['block', 'HARBORS'], jersey: WH, cap: 0x0b3c8c, letter: 0x0d5fb8, pipe: 0x0d5fb8, pipeK: [1, 1, 1, 1] },
+    { chest: ['block', 'HARBORS'], jersey: 0x0d4a9e, pants: 0xb5bac2, cap: 0x0b3c8c, letter: 0xf4f4f0, pipe: 0xf4f4f0, pipeK: [1, 0, 1, 0] }),
+  // 楽天モバイル: 白にえんじの字・金の縁、えんじの帽子。応援席はえんじ
+  north: pro('Griffins', ['red', 'gold'], [0x8e0c28, 0xc9a24a],
+    { chest: ['block', 'GRIFFINS'], jersey: WH, cap: 0x7a0a22, letter: 0x8c0b26, outline: 0xc9a24a, pipe: 0x8c0b26, pipeK: [1, 1, 1, 1], emblem: 0xc9a24a },
+    { chest: ['block', 'GRIFFINS'], jersey: 0x93979e, cap: 0x7a0a22, letter: 0x8c0b26, outline: 0xc9a24a, pipe: 0x8c0b26, pipeK: [1, 0, 1, 1], emblem: 0xc9a24a }),
+  // エスコン: 白に青の字・金の縁、紺の帽子。応援席は青
+  roof: pro('Pioneers', ['blue', 'gold'], [0x1b5fb8, 0xb5995a],
+    { chest: ['block', 'PIONEERS'], jersey: WH, cap: 0x0f2346, letter: 0x0b3f8f, outline: 0xb5995a, pipe: 0x0b3f8f, pipeK: [1, 1, 1, 0], emblem: 0xb5995a },
+    { chest: ['block', 'PIONEERS'], jersey: 0x8a9099, cap: 0x0f2346, letter: 0x0f2346, outline: 0xb5995a, pipe: 0xb5995a, pipeK: [1, 0, 1, 1], emblem: 0xb5995a }),
+  // PayPay: 白に黒の字・黄色の縁と線、黒の帽子に黄色。応援席は黄色と黒
+  bay: pro('Ospreys', ['yellow', 'black'], [YL, BK],
+    { chest: ['block', 'OSPREYS'], jersey: WH, cap: BK, letter: BK, outline: YL, pipe: YL, pipeK: [1, 1, 1, 1], emblem: YL },
+    { chest: ['block', 'OSPREYS'], jersey: 0x1a1a1c, pants: 0x9b9ea3, cap: BK, letter: YL, pipe: YL, pipeK: [1, 1, 1, 1], emblem: YL }),
+  // ZOZO: 白に黒の縦じま・黒の字、黒の帽子。応援席は黒と白
+  shore: pro('Breakers', ['black', 'stripe'], [BK, 0xf4f4f0],
+    { chest: ['script', 'Breakers'], jersey: WH, stripe: BK, cap: BK, letter: BK, pipeK: [0, 0, 0, 0] },
+    { chest: ['script', 'Breakers'], jersey: 0x8f9196, cap: BK, letter: BK, outline: 0xf4f4f0, pipe: BK, pipeK: [1, 0, 1, 1] }),
+  // ベルーナ: 白に青の字、青の帽子。応援席は青
+  grove: pro('Pumas', ['blue'], [0x2559b6, 0xf4f4f0],
+    { chest: ['script', 'Pumas'], jersey: WH, cap: 0x16357f, letter: 0x16357f, pipe: 0x16357f, pipeK: [1, 1, 1, 1] },
+    { chest: ['script', 'Pumas'], jersey: 0x9fb4cf, cap: 0x16357f, letter: 0x16357f, outline: 0xc8102e, pipe: 0x16357f, pipeK: [1, 0, 1, 1] }),
+  // 京セラ: 白に紺の字・金の縁、紺の帽子に金。応援席は紺と金
+  canal: pro('Mustangs', ['navy', 'gold'], [0x18295a, 0xc9a24a],
+    { chest: ['block', 'MUSTANGS'], jersey: WH, cap: 0x0e1f45, letter: 0x0e1f45, outline: 0xc9a24a, pipe: 0xc9a24a, pipeK: [1, 1, 1, 1], emblem: 0xc9a24a },
+    { chest: ['block', 'MUSTANGS'], jersey: 0x152649, pants: 0x9ea2a8, cap: 0x0e1f45, letter: 0xc9a24a, pipe: 0xc9a24a, pipeK: [1, 1, 1, 1], emblem: 0xc9a24a }),
+};
+for (const [id, t] of Object.entries(PRO)) for (const hv of ['h', 'v']) SCHOOLS[`pro_${id}_${hv}`] = { ...t[hv], name: t.name, crowd: t.crowd, fam: t.fam, pro: id };
+export const PRO_IDS = Object.keys(PRO);
+const pickS = { home: 'soha', away: 'takanomori' };
+// 応援の型と球場(crowd.js・ui.js と同じ決め方: ?cheer > 設定 r4walk.cheer > 球場の屋根)
+const STADIUM_ID = (() => { const ok = (v) => (STADIUMS.some((x) => x.id === v) ? v : 'koshien'); const q = Q.get('stadium'); if (q) return ok(q); try { return ok(JSON.parse(localStorage.getItem('r4walk.sel') || '{}').stadium); } catch (e) { return 'koshien'; } })();
+let teamStyle = (() => {
+  const q = Q.get('cheer'); if (q === 'pro' || q === 'hs') return q;
+  try { const s = JSON.parse(localStorage.getItem('r4walk.cheer') || 'null'); if (s === 'pro' || s === 'hs') return s; } catch (e) { /* なし */ }
+  return stadiumInfo(STADIUM_ID).indoor ? 'pro' : 'hs';
+})();
+// 色の近さ(目の感じ方に寄せて緑を重く。0〜約 380)
+const cd = (a, b) => { const r = ((a >> 16) & 255) - ((b >> 16) & 255), g = ((a >> 8) & 255) - ((b >> 8) & 255), bl = (a & 255) - (b & 255); return Math.sqrt(0.3 * r * r + 0.59 * g * g + 0.11 * bl * bl) * 1.5; };
+const sat = (c) => { const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255; return Math.max(r, g, b) - Math.min(r, g, b); };
+// 応援席の色(crowd が無い学校は、帽子と字のうち鮮やかな方 + もう一方か白)
+export function crowdOf(S) {
+  if (S.crowd) return S.crowd;
+  const m = sat(S.letter) >= sat(S.cap) ? S.letter : S.cap, o = m === S.letter ? S.cap : S.letter;
+  return [m, cd(m, o) < 60 ? 0xf4f4f0 : o];
+}
+// 2 チームが見分けにくいか(同じ色の印、字の色が近い、帽子と地が両方近い、応援席の色が近い)
+export function similar(a, b) {
+  const A = SCHOOLS[a], B = SCHOOLS[b];
+  if (A.fam && B.fam) return A.fam.some((f) => B.fam.includes(f));
+  if (cd(A.letter, B.letter) < 75) return true;
+  if (cd(A.cap, B.cap) < 50 && cd(A.jersey, B.jersey) < 45) return true;
+  if (cd(crowdOf(A)[0], crowdOf(B)[0]) < 70) return true;
+  return false;
+}
+const rand = (n) => Math.floor(Math.random() * n);
+function pickTeams() {
+  const q = Q.get('teams');   // 撮影用 ?teams=後攻,先攻(SCHOOLS の名前)
+  if (q) { const [h, a] = q.split(','); if (SCHOOLS[h] && SCHOOLS[a]) { pickS.home = h; pickS.away = a; return; } }
+  if (teamStyle === 'pro') {
+    const id = PRO[STADIUM_ID] ? STADIUM_ID : 'koshien', qa = Q.get('away');
+    const others = PRO_IDS.filter((k) => k !== id && !similar(`pro_${id}_h`, `pro_${k}_h`));
+    pickS.home = `pro_${id}_h`; pickS.away = `pro_${qa && PRO[qa] ? qa : others[rand(others.length)]}_v`;
+  } else {
+    const home = HS_KEYS[rand(HS_KEYS.length)], ok = HS_KEYS.filter((k) => k !== home && !similar(home, k));
+    pickS.home = home; pickS.away = ok[rand(ok.length)];
+  }
+}
+pickTeams();
+const LISTEN = new Set();
+// 応援席など、チームの色を合わせたい物を登録(crowd.js)。チームが替わると呼ぶ
+export function onTeams(cb) { LISTEN.add(cb); }
+const notify = () => { for (const cb of LISTEN) try { cb(); } catch (e) { console.warn(e); } };
+const redress = () => { for (const a of DRESSED) a.dress(); };
+// 応援の型が替わった時(crowd.js の _makeData から)。quiet = 知らせない(呼んだ側が自分で塗り直す)
+export function setTeamStyle(style, quiet) {
+  if ((style !== 'pro' && style !== 'hs') || style === teamStyle) return false;
+  teamStyle = style; pickTeams(); redress();
+  if (!quiet) notify();
+  return true;
+}
+let matchN = 0;
+// 新しい試合(defense.js の試合の始め)。初めの試合は読み込みの時に選んだ組のまま、2 試合目から選び直す
+export function newMatch() {
+  if (matchN++ === 0) return;
+  pickTeams(); redress(); notify();
+}
+export function teamsNow() { return { style: teamStyle, stadium: STADIUM_ID, home: pickS.home, away: pickS.away, homeName: SCHOOLS[pickS.home].name, awayName: SCHOOLS[pickS.away].name, homeCrowd: crowdOf(SCHOOLS[pickS.home]), awayCrowd: crowdOf(SCHOOLS[pickS.away]) }; }
 // 守る側・攻める側の学校を替える(ゲームの作業者用。例 setSchools('hinoura', 'kaedehara'))
 export function setSchools(home, away) {
   if (SCHOOLS[home]) pickS.home = home; if (SCHOOLS[away]) pickS.away = away;
-  for (const a of DRESSED) a.dress();
+  redress(); notify();
 }
 export function schoolOf(kit) {
   const side = kit && kit.side === 'away' ? 'away' : kit === KIT.away ? 'away' : 'home';
@@ -68,6 +237,40 @@ function maskOf(name) {
   const m = { c, x0, y0, x1, y1, cols: null };
   maskCache.set(name, m);
   return m;
+}
+// 11/21 絵の無いチーム: 胸の字・記章を文字で描いて、絵と同じ形(白 = 形の透明の地)にする。字は全部架空のチーム名
+const FONTS = {
+  kanji: '900 150px "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", "Noto Serif CJK JP", serif',
+  block: '900 150px "Arial Black", "Helvetica Neue", Impact, sans-serif',
+  script: 'italic 700 170px "Brush Script MT", "Segoe Script", Georgia, "Times New Roman", serif',
+};
+function textMask(id, text, font, script) {
+  if (maskCache.has(id)) return maskCache.get(id);
+  const c = document.createElement('canvas'); c.width = 1400; c.height = 300;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.font = font; g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'center';
+  g.save(); g.translate(700, 150);
+  if (script) g.rotate(-0.06);   // 筆記体は少し右上がり
+  g.fillText(text, 0, 0, 1360);
+  if (script) { g.lineWidth = 9; g.strokeStyle = '#fff'; g.beginPath(); const w = Math.min(1300, g.measureText(text).width); g.moveTo(-w * 0.42, 78); g.quadraticCurveTo(0, 96, w * 0.48, 66); g.stroke(); }   // 筆記体の下の払い
+  g.restore();
+  const d = g.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < x0) { x0 = 0; y0 = 0; x1 = 1; y1 = 1; }
+  const m = { c, x0, y0, x1, y1, cols: null };
+  maskCache.set(id, m);
+  return m;
+}
+function chestMask(key, S) {
+  if (S.art) return maskOf(`chest_${S.art}.png`);
+  const [kind, text] = S.chest || ['block', (S.name || key).toUpperCase()];
+  return textMask('chest|' + key, text, FONTS[kind] || FONTS.block, kind === 'script');
+}
+function emblemMask(key, S) {
+  if (S.art) return maskOf(`emblem_${S.art}.png`);
+  const [kind, text] = S.chest || ['block', key];
+  const ch = kind === 'kanji' ? [...text][0] : text[0].toUpperCase();
+  return textMask('emblem|' + key, ch, (FONTS[kind] || FONTS.block).replace(/1[57]0px/, '220px'), false);
 }
 // 数字の絵(0〜9 を横に並べた 1 枚)を、白の列のすき間で 10 個に分ける
 function digitBoxes(m) {
@@ -163,7 +366,7 @@ function attachToBone(r, bone, mesh, skinned) {
 
 // 体の材質(athletes.js の bodyMaterial)に足すシェーダー: パイピングと土の汚れ。vObjP・vObjN・vSlot は athletes.js が作る
 export function uniformUniforms() {
-  return { uPipe: { value: new THREE.Color(0x1c2b4a) }, uPipeK: { value: new THREE.Vector4(0, 0, 0, 0) }, uDirt: { value: 0 }, uCatch: { value: 0 } };
+  return { uPipe: { value: new THREE.Color(0x1c2b4a) }, uPipeK: { value: new THREE.Vector4(0, 0, 0, 0) }, uDirt: { value: 0 }, uCatch: { value: 0 }, uStripe: { value: new THREE.Vector4(0, 0, 0, 0) } };
 }
 export function uniformShader(sh, U) {
   Object.assign(sh.uniforms, U);
@@ -172,7 +375,7 @@ export function uniformShader(sh, U) {
     .replace('#include <common>', `#include <common>
 uniform vec4 uPipeK;`);
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform vec3 uPipe; uniform vec4 uPipeK; uniform float uDirt; uniform float uCatch;
+uniform vec3 uPipe; uniform vec4 uPipeK; uniform float uDirt; uniform float uCatch; uniform vec4 uStripe;
 float uHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float uNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(uHash(i), uHash(i + vec3(1,0,0)), f.x), mix(uHash(i + vec3(0,1,0)), uHash(i + vec3(1,1,0)), f.x), f.y),
@@ -180,6 +383,15 @@ float uNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 *
     .replace('// 白い布でも陰影が残るよう、布の反射率を本物の布くらいに', `// 白い布でも陰影が残るよう、布の反射率を本物の布くらいに
 { // ユニフォーム(uniform.js): パイピング(袖口・前立て・襟・ズボンの横)と土の汚れ
   float ax = abs(vObjP.x);
+  if (uStripe.w > 0.5 && vSlot < 1.5) {   // 11/21 縦じま(上着・ズボン)。体のまわりの角度で 2.6cm おき。遠くでは細い線をならした色へ
+    float cx = vSlot > 0.5 && vObjP.y < 0.8 ? sign(vObjP.x) * 0.095 : 0.0;
+    float rr = vSlot > 0.5 && vObjP.y < 0.8 ? 0.075 : 0.15;
+    float u = atan(vObjP.z + 0.01, vObjP.x - cx) * rr / 0.026;
+    float fw = max(fwidth(u), 1e-4), d = abs(fract(u) - 0.5) * 2.0;
+    float line = 1.0 - smoothstep(0.1 - fw, 0.1 + fw, d);
+    line = mix(line, 0.1, smoothstep(0.25, 0.6, fw));
+    diffuseColor.rgb = mix(diffuseColor.rgb, uStripe.rgb * 0.82, line * 0.92);
+  }
   float pipe = 0.0;
   if (vSlot < 0.5) {
     float aa = max(fwidth(ax), 0.0015);
@@ -262,13 +474,14 @@ export function dressUniform(a) {
   for (const m of a.parts.Body) {
     const U = m.material.userData.uni; if (!U) continue;
     U.uPipe.value.setHex(S.pipe); U.uPipeK.value.set(...(plain ? [0, 0, 0, 0] : S.pipeK));
+    if (U.uStripe) { const c = new THREE.Color(S.stripe ?? 0); U.uStripe.value.set(c.r, c.g, c.b, !plain && S.stripe != null ? 1 : 0); }
     U.uDirt.value = plain ? 0 : dirtOf(a);
     U.uCatch.value = !plain && a.opt && a.opt.mitt ? 1 : 0;
   }
   // 胸の文字
   const ch = r.uni.chest;
   if (ch) {
-    const m = plain ? null : maskOf(`chest_${key}.png`);
+    const m = plain ? null : chestMask(key, S);
     ch.mesh.visible = !!m && !(a.opt && a.opt.mitt);
     const k = key + '|' + (m ? 1 : 0);
     if (m && ch.key !== k) {
@@ -285,7 +498,7 @@ export function dressUniform(a) {
   // 帽子・ヘルメットの記章
   for (const part of ['Cap', 'Helmet']) {
     const e = r.uni[part]; if (!e) continue;
-    const m = plain ? null : maskOf(`emblem_${key}.png`);
+    const m = plain ? null : emblemMask(key, S);
     const { side } = schoolOf(a.kit);
     const custom = a.kit.cap !== (KIT[side] || KIT.home).cap;   // 自分の印の帽子(オレンジ)は記章なし
     e.mesh.visible = !!m && !custom && a.parts[part].some((x) => x.visible);
@@ -331,4 +544,4 @@ export function drawNumber(a, canvas, num, colorOverride) {
 // 背番号の板の絵の大きさ(高さが足りないので 256 にする)
 export const NUM_CANVAS = 256;
 // 必要な絵を先に読み始める
-export function preloadUniform() { for (const k of Object.keys(SCHOOLS)) { loadImg(`chest_${k}.png`); loadImg(`emblem_${k}.png`); } loadImg('digits.png'); }
+export function preloadUniform() { for (const k of Object.keys(SCHOOLS)) if (SCHOOLS[k].art) { loadImg(`chest_${k}.png`); loadImg(`emblem_${k}.png`); } loadImg('digits.png'); }

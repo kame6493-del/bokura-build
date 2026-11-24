@@ -65,6 +65,21 @@ function makeBallTexture() {
   return t;
 }
 
+// 11/20 持ち主「試合中に使われているボールの大きさ…かなり大きい気がするので忠実な感じに」: 見た目の拡大は 20 m まで等倍、
+// それより遠くは少しずつ大きく 2 倍まで(前は距離に比例して 40 m で約 5 倍・100 m で約 12 倍)。遠くの球は大きさでなく、
+// 細い残像の線(画面で 1.5 px くらいは残る太さ)・明るさ(遠いほど白く光る)・地面の薄い影(defense.js)で見失わないようにする。当たり判定(PHYS.r)は変えない
+// 11/20 夜 持ち主「だいぶ小さくて見えづらくなった…見えて認知できるくらいのサイズに」: 画面の上で直径が 6.5 px(CSS の px)より小さくならないだけ大きくする。
+// 上限は最初の作り(距離 × 0.0045 / r: 40 m で 4.9 倍・100 m で 12 倍)の 1.5 倍。近くは本物の大きさ。
+// 例(試験の撮影): PC(高さ 720)は直径 6.5 px を保つ、スマホ縦(844)は 5〜6.5 px、スマホ横(390)は遠くで 3.7 px(画素の細かい本物のスマホでは 7〜11 画素)
+export const BALL_MIN_PX = 6.5;
+export const BALL_MAX_SCALE = 8;   // 球の見た目は本物の 8 倍まで(調整役の決まり)
+function screenH() { return (typeof window !== 'undefined' && window.innerHeight) || 720; }
+export function ballVisScale(dist, cam) {
+  if (dist <= 0.5) return 1;
+  const H = (typeof window !== 'undefined' && window.innerHeight) || 720, fov = (cam && cam.fov) || 60;
+  const px = 2 * PHYS.r * H / (2 * dist * Math.tan(fov * Math.PI / 360));   // 本物の大きさの時の直径(px)
+  return Math.max(1, Math.min(BALL_MIN_PX / px, BALL_MAX_SCALE));   // 11/20 夜 球そのものは本物の 8 倍まで。それでも 6.5 px に届かない時(スマホの横画面の遠く)は、下の BallView の「点」で 6.5 px にする
+}
 export class BallView {
   constructor(scene) {
     this.tex = makeBallTexture();
@@ -86,18 +101,28 @@ export class BallView {
     for (let i = 0; i < this.N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setIndex(idx);
     this.trailMat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      uniforms: { color: { value: new THREE.Color(0xdfe9ff) }, strength: { value: 0.35 } },
+      transparent: true, depthWrite: false, blending: THREE.NormalBlending, side: THREE.DoubleSide,   // 11/20 足し算の光(空の前で消えていた)から、薄い灰色の線に。土・芝・空のどれの前でも細く見える
+      uniforms: { color: { value: new THREE.Color(0xc4cad3) }, strength: { value: 0.35 } },
       vertexShader: 'attribute float alpha; varying float va; void main(){ va = alpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: 'uniform vec3 color; uniform float strength; varying float va; void main(){ gl_FragColor = vec4(color * va * strength * 0.8, va * strength); }',
+      fragmentShader: 'uniform vec3 color; uniform float strength; varying float va; void main(){ gl_FragColor = vec4(color * (0.82 + 0.18 * va), min(0.85, va * strength * 1.9)); }',
     });
     this.trail = new THREE.Mesh(g, this.trailMat);
     this.trail.frustumCulled = false;
     scene.add(this.trail);
     this.trail.visible = false;
     this.spin = new THREE.Vector3();
+    // 遠くの球の「点」(11/20 夜 持ち主「見えて認知できるくらい」): 球を 8 倍にしても画面で 6.5 px に届かない時だけ、
+    // 球の所に画面で直径 6.5 px の白い丸(縁を少し灰色にして空の前でも見える)を重ねる。大きさは画面の px で決まる(距離で小さくならない)
+    {
+      const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+      const gr = g.createRadialGradient(13, 12, 2, 16, 16, 15); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.7, '#eef0f2'); gr.addColorStop(0.92, '#8d949c'); gr.addColorStop(1, 'rgba(90,96,104,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(16, 16, 15.5, 0, Math.PI * 2); g.fill();
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      this.dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, sizeAttenuation: false, transparent: true, depthWrite: false }));
+      this.dot.visible = false; this.dot.renderOrder = 2; scene.add(this.dot);
+    }
   }
-  show(v) { this.mesh.visible = v; if (!v) { this.trail.visible = false; this.hist.length = 0; } }
+  show(v) { this.mesh.visible = v; if (!v) { this.trail.visible = false; this.hist.length = 0; if (this.dot) this.dot.visible = false; } }
   setSpin(w) { this.spin.set(w[0], w[1], w[2]); }
   update(pos, dt, cam, width = 0.03, strength = 0.35) {
     if (!this.mesh.visible) { this.trail.visible = false; return; }
@@ -108,10 +133,13 @@ export class BallView {
       const ax = this.spin.clone().divideScalar(om);
       this.mesh.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(ax, om * dt));
     }
-    // 遠くても見えるように、見かけの大きさに下限を付ける
+    // 見かけの大きさ: 20 m までは本物の大きさ、遠くは 2 倍まで(ballVisScale)。遠いほど明るく(白く光らせて見失わない)
     const dist = pos.distanceTo(cam.position);
-    const s = Math.max(this.visScale, dist * 0.0045 / PHYS.r * (cam.fov / 40));
+    const s = Math.max(this.visScale, ballVisScale(dist, cam));
     this.mesh.scale.setScalar(s);
+    this.fitDot(pos, dist, s, cam);
+    const glow = 0.13 + Math.min(0.3, Math.max(0, dist - 15) / 150);
+    this.mesh.material.emissive.setRGB(glow, glow, glow);
     // 残像
     this.hist.unshift(pos.clone());
     if (this.hist.length > this.N) this.hist.length = this.N;
@@ -125,13 +153,22 @@ export class BallView {
       const dir = p.clone().sub(q);
       if (dir.lengthSq() < 1e-10) dir.set(0, 0, 1);
       const view = p.clone().sub(camPos);
-      const side = dir.cross(view).normalize().multiplyScalar(width * Math.sqrt(s) * (1 - i / this.N));
+      const side = dir.cross(view).normalize().multiplyScalar(Math.max(width * Math.sqrt(s), width > 0 ? view.length() * 0.0011 : 0) * (1 - i / this.N));   // 遠くの残像は画面で細い線が残る太さ(距離 × 0.0011)
       this.trailPos.set([p.x + side.x, p.y + side.y, p.z + side.z, p.x - side.x, p.y - side.y, p.z - side.z], i * 6);
       const a = i < this.hist.length ? Math.pow(1 - i / this.N, 1.6) : 0;
       this.trailAlpha[i * 2] = a; this.trailAlpha[i * 2 + 1] = a;
     }
     this.trail.geometry.attributes.position.needsUpdate = true;
     this.trail.geometry.attributes.alpha.needsUpdate = true;
+  }
+  // 球の見た目(倍率 s)が画面で BALL_MIN_PX に届かない時だけ、その大きさの点を重ねる(defense.js が倍率を替えた後にも呼ぶ)
+  fitDot(pos, dist, s, cam) {
+    if (!this.dot) return;
+    const fovT = 2 * Math.tan(((cam && cam.fov) || 60) * Math.PI / 360), H = screenH();
+    const px = 2 * PHYS.r * s * H / (dist * fovT);
+    const need = this.mesh.visible && s > 0.01 && dist > 3 && px < BALL_MIN_PX - 0.2;
+    this.dot.visible = need;
+    if (need) { this.dot.position.copy(pos); this.dot.scale.setScalar(BALL_MIN_PX / H * fovT); }
   }
   clearTrail() { this.hist.length = 0; this.trail.visible = false; }
 }

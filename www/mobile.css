@@ -22,3 +22,31 @@
   #wayf{flex-direction:row-reverse!important;align-items:flex-start!important;top:calc(max(10px,env(safe-area-inset-top)) + 108px)!important}   /* 持っているお金とチケットの札(右上、〜100px)の下 */
   #wayf canvas{width:84px!important;height:84px!important}
 }
+
+/* 全体の地図(js/wayfinding.js の #wfMap。丸い地図を押す/M で開く)。safe area の余白は wayfinding.js の中の CSS(後から読まれるのでそちらが効く)。
+   丸い地図を押した時に視点の指にならないよう main.js の CONTROLS に #wayf canvas を入れてある */
+
+/* 11/20 モード名が「ボールパークで過ごす」(10 字)になり、PC の横一列(幅 250px)で字が枠の右へはみ出していた(1280x720 で 7px)。
+   この 1 つだけ字を少し小さく・絵を 36px に。4 つの幅はそろえたまま、狭い PC(900〜1100px)でも枠に収める。スマホの縦・横は 1 行に収まっていて直さない */
+@media (min-width:900px) and (min-height:560px){
+  #title .modes[data-n="4"]{width:min(1054px,calc(100vw - 32px))}
+  #title .modes[data-n="4"] .mode,#title .modes[data-n="4"] .mode.big{flex:1 1 0;width:auto;min-width:0;max-width:250px}
+  #title .modes[data-n="4"] .mode[data-mode="watch"]{font-size:clamp(17px,1.75vw,21px);letter-spacing:0;gap:8px}
+  #title .modes[data-n="4"] .mode[data-mode="watch"] .ic{width:36px;height:36px}
+}
+
+/* 11/20 夜 持ち主「ボールパークで過ごすの文字がずれてる」(スマホ): 端末の字(Android の Noto・iPhone のヒラギノ)は Edge より幅が広く、
+   10 字が枠に入りきらず 2 行に折れたり右へずれたりしていた。スマホの縦・横では、この 1 つだけ字を幅に合わせて小さくし、折り返さない */
+@media (max-width:899px),(max-height:559px){
+  #title .mode[data-mode="watch"]{white-space:nowrap;letter-spacing:0;gap:6px;font-size:min(1em,clamp(16px,5.4vw,22px))}
+  #title .mode[data-mode="watch"] b{white-space:nowrap}
+  #title .mode[data-mode="watch"] .ic{width:32px;height:32px;flex:0 0 32px}
+}
+@media (max-height:559px) and (min-width:600px){ #title .mode[data-mode="watch"]{font-size:clamp(16px,2.6vw,21px)} }
+
+/* 11/22 タイトルが 3 つ(守備の試合・ノック・過ごす)になり、PC の横一列で「ボールパークで過ごす」が 2 行に折れていた。この 1 つだけ字を少し小さく・1 行に */
+@media (min-width:900px) and (min-height:560px){
+  #title .modes[data-n="3"] .mode[data-mode="watch"]{white-space:nowrap;letter-spacing:0;gap:8px;padding-left:18px;padding-right:18px;font-size:24px}
+  #title .modes[data-n="3"] .mode[data-mode="watch"] b{white-space:nowrap;font-size:24px}
+  #title .modes[data-n="3"] .mode[data-mode="watch"] .ic{width:36px;height:36px;flex:0 0 36px}
+}

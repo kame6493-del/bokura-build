@@ -5572,6 +5572,377 @@
     -106.22
    ],
    "note": "元からある口(find_openings.py)"
+  },
+  {
+   "k": "path",
+   "id": "dome_of_link_1b",
+   "pts": [
+    [
+     111.6,
+     10.5,
+     -43.2
+    ],
+    [
+     116.0,
+     10.5,
+     -38.2
+    ]
+   ],
+   "fromY": 10.0,
+   "w": 2.6,
+   "h": 2.8,
+   "plain": true,
+   "nowalls": true,
+   "label": "外野席・25 ゲートへ",
+   "note": "11/21 外野の角(25・11 ゲートの中の外野の上の広場)が、外のデッキの上に出ているコンコースの内の壁で切れていて、内野のコンコースとつながっていなかった(格子の塊が別)。本物の 2F コンコースは一周つながる(Stadium Journey「試合前はコンコースを自由に歩ける」)ので、壁に口を開ける"
+  },
+  {
+   "k": "path",
+   "id": "dome_of_link_3b",
+   "pts": [
+    [
+     -118.6,
+     10.5,
+     -50.6
+    ],
+    [
+     -121.0,
+     10.5,
+     -45.6
+    ]
+   ],
+   "fromY": 10.0,
+   "w": 2.6,
+   "h": 2.8,
+   "plain": true,
+   "nowalls": true,
+   "label": "外野席・11 ゲートへ",
+   "note": "11/21 外野の角(25・11 ゲートの中の外野の上の広場)が、外のデッキの上に出ているコンコースの内の壁で切れていて、内野のコンコースとつながっていなかった(格子の塊が別)。本物の 2F コンコースは一周つながる(Stadium Journey「試合前はコンコースを自由に歩ける」)ので、壁に口を開ける"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     1.5,
+     73.5
+    ],
+    [
+     1.5,
+     65.5
+    ]
+   ],
+   "fromY": 10.0,
+   "n": "22",
+   "label": "本塁側 入場口",
+   "small": "22 ゲート",
+   "w": 2.2,
+   "h": 2.4,
+   "real": true,
+   "plain": true,
+   "nowalls": true,
+   "src": "https://stadiumjourney.com/stadiums/tokyo-dome-s941",
+   "doors": 8,
+   "note": "本塁の後ろ(正面。両わきに大階段)"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     21.06,
+     70.83
+    ],
+    [
+     18.7,
+     58.66
+    ]
+   ],
+   "fromY": 18.22,
+   "n": "31",
+   "label": "一塁側 入場口",
+   "small": "31 ゲート",
+   "w": 2.2,
+   "h": 2.4,
+   "real": true,
+   "plain": true,
+   "nowalls": true,
+   "src": "https://stadiumjourney.com/stadiums/tokyo-dome-s941",
+   "doors": 2,
+   "note": "バルコニーの階へ(R30: デッキの外の折り返し階段 → 上の踊り場 → 連絡通路。階段の下 [24.04, 10.5, 77.26])"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     37.18,
+     63.28
+    ],
+    [
+     32.3,
+     50.06
+    ]
+   ],
+   "fromY": 18.22,
+   "n": "30",
+   "label": "一塁側 入場口",
+   "small": "30 ゲート",
+   "w": 2.2,
+   "h": 2.4,
+   "real": true,
+   "plain": true,
+   "nowalls": true,
+   "src": "https://stadiumjourney.com/stadiums/tokyo-dome-s941",
+   "doors": 2,
+   "note": "バルコニーの階へ(R30: デッキの外の折り返し階段 → 上の踊り場 → 連絡通路。階段の下 [41.19, 10.5, 69.24])"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     52.29,
+     50.96
+    ],
+    [
+     48.32,
+     44.02
+    ]
+   ],
+   "fromY": 10.0,
+   "n": "21",
+   "label": "一塁側 入場口",
+   "small": "21 ゲート",
+   "w": 2.2,
+   "h": 2.4,
+   "real": true,
+   "plain": true,
+   "nowalls": true,
+   "src": "https://stadiumjourney.com/stadiums/tokyo-dome-s941",
+   "doors": 6,
+   "note": "一塁側"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     67.0,
+     37.57
+    ],
+    [
+     60.47,
+     30.26
+    ]
+   ],
+   "fromY": 27.02,
+   "n": "40",
+   "label": "一塁側 入場口",
+   "small": "40 ゲート",
+   "w": 2.2,
+   "h": 2.4,
+   "real": true,
+   "plain": true,
+   "nowalls": true,
+   "src": "https://stadiumjourney.com/stadiums/tokyo-dome-s941",
+   "doors": 2,
+   "note": "2 階席の 4F へ(R30: デッキの外の折り返し階段 → 上の踊り場 → 連絡通路。階段の下 [74.3, 10.5, 43.19])"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     86.29,
+     19.07
+    ],
+    [
+     79.6,
+     14.69
+    ]
+   ],
+   "fromY": 10.0,
+   "n": "20",
+   "label": "一塁側 入場口",
+   "small": "20 ゲート",
+   "w": 2.2,
+   "h": 2.4,
+   "real": true,
+   "plain": true,
+   "nowalls": true,
+   "src": "https://stadiumjourney.com/stadiums/tokyo-dome-s941",
+   "doors": 5,
+   "note": "一塁側"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     100.03,
+     -63.52
+    ],
+    [
+     92.26,
+     -61.62
+    ]
+   ],
+   "fromY": 10.0,
+   "n": "25",
+   "label": "右翼 入場口",
+   "small": "25 ゲート",
+   "w": 2.2,
+   "h": 2.4,
+   "real": true,
+   "plain": true,
+   "nowalls": true,
+   "src": "https://stadiumjourney.com/stadiums/tokyo-dome-s941",
+   "doors": 6,
+   "note": "右翼の外野席"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     -21.95,
+     72.82
+    ],
+    [
+     -19.08,
+     58.4
+    ]
+   ],
+   "fromY": 18.22,
+   "n": "32",
+   "label": "三塁側 入場口",
+   "small": "32 ゲート",
+   "w": 2.2,
+   "h": 2.4,
+   "real": true,
+   "plain": true,
+   "nowalls": true,
+   "src": "https://stadiumjourney.com/stadiums/tokyo-dome-s941",
+   "doors": 2,
+   "note": "バルコニーの階へ(R30: デッキの外の折り返し階段 → 上の踊り場 → 連絡通路。階段の下 [-25.05, 10.5, 79.72])"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     -39.15,
+     65.86
+    ],
+    [
+     -32.99,
+     49.58
+    ]
+   ],
+   "fromY": 18.22,
+   "n": "33",
+   "label": "三塁側 入場口",
+   "small": "33 ゲート",
+   "w": 2.2,
+   "h": 2.4,
+   "real": true,
+   "plain": true,
+   "nowalls": true,
+   "src": "https://stadiumjourney.com/stadiums/tokyo-dome-s941",
+   "doors": 2,
+   "note": "バルコニーの階へ(R30: デッキの外の折り返し階段 → 上の踊り場 → 連絡通路。階段の下 [-43.49, 10.5, 72.48])"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     -51.99,
+     54.63
+    ],
+    [
+     -47.96,
+     47.72
+    ]
+   ],
+   "fromY": 10.0,
+   "n": "23",
+   "label": "三塁側 入場口",
+   "small": "23 ゲート",
+   "w": 2.2,
+   "h": 2.4,
+   "real": true,
+   "plain": true,
+   "nowalls": true,
+   "src": "https://stadiumjourney.com/stadiums/tokyo-dome-s941",
+   "doors": 6,
+   "note": "三塁側"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     -65.77,
+     38.83
+    ],
+    [
+     -59.37,
+     31.41
+    ]
+   ],
+   "fromY": 27.02,
+   "n": "41",
+   "label": "三塁側 入場口",
+   "small": "41 ゲート",
+   "w": 2.2,
+   "h": 2.4,
+   "real": true,
+   "plain": true,
+   "nowalls": true,
+   "src": "https://stadiumjourney.com/stadiums/tokyo-dome-s941",
+   "doors": 2,
+   "note": "2 階席の 4F へ(R30: デッキの外の折り返し階段 → 上の踊り場 → 連絡通路。階段の下 [-69.87, 10.5, 40.99])"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     -77.54,
+     17.3
+    ],
+    [
+     -71.01,
+     12.68
+    ]
+   ],
+   "fromY": 10.0,
+   "n": "24",
+   "label": "三塁側 入場口",
+   "small": "24 ゲート",
+   "w": 2.2,
+   "h": 2.4,
+   "real": true,
+   "plain": true,
+   "nowalls": true,
+   "src": "https://stadiumjourney.com/stadiums/tokyo-dome-s941",
+   "doors": 5,
+   "note": "三塁側"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     -100.85,
+     -60.63
+    ],
+    [
+     -93.08,
+     -58.73
+    ]
+   ],
+   "fromY": 10.0,
+   "n": "11",
+   "label": "左翼 入場口",
+   "small": "11 ゲート",
+   "w": 2.2,
+   "h": 2.4,
+   "real": true,
+   "plain": true,
+   "nowalls": true,
+   "src": "https://stadiumjourney.com/stadiums/tokyo-dome-s941",
+   "doors": 6,
+   "note": "左翼の外野席"
   }
  ],
  "park": [
@@ -9166,24 +9537,501 @@
    "note": "席の最前列の前の柵(gen_rails.py)"
   },
   {
-   "k": "vom",
-   "c": [
-    64.4,
-    0.2
+   "k": "gate",
+   "a": [
+    108.5,
+    -49.5
    ],
    "to": [
-    0,
-    -40
+    60.7,
+    -45.3
    ],
-   "fromY": 1,
-   "label": "一塁側 内野席",
-   "max": 60
+   "scan": 1.5,
+   "n": "1",
+   "label": "一塁側 入場口",
+   "small": "1 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 4.0,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 95.0 度(模型の 外野の外の壁 に 95.0 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": true,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    89.0,
+    -14.5
+   ],
+   "to": [
+    42.9,
+    -27.7
+   ],
+   "scan": 1.0,
+   "n": "2",
+   "label": "一塁側 入場口",
+   "small": "2 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 3.5,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 74.0 度(模型の アーケードの扉 に 74.0 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": true,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    85.7,
+    -9.4
+   ],
+   "to": [
+    40.5,
+    -25.5
+   ],
+   "scan": 1.0,
+   "n": "3",
+   "label": "一塁側 入場口",
+   "small": "3 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 3.5,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 69.0 度(模型の アーケードの扉 に 70.3 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": true,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    68.4,
+    16.1
+   ],
+   "to": [
+    31.3,
+    -14.4
+   ],
+   "scan": 1.0,
+   "n": "4",
+   "label": "一塁側 入場口",
+   "small": "4 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 3.5,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 51.0 度(模型の アーケードの扉 に 50.7 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": true,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    60.1,
+    26.8
+   ],
+   "to": [
+    28.0,
+    -8.9
+   ],
+   "scan": 1.0,
+   "n": "5",
+   "label": "一塁側 入場口",
+   "small": "5 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 3.5,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 42.0 度(模型の アーケードの扉 に 42.0 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": true,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    36.4,
+    54.7
+   ],
+   "to": [
+    19.2,
+    9.9
+   ],
+   "scan": 1.5,
+   "n": "6",
+   "label": "一塁側 入場口",
+   "small": "6 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 7.5,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 21.0 度(模型の 正面のガラス に 21.0 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": false,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    0.0,
+    65.6
+   ],
+   "to": [
+    0.0,
+    17.6
+   ],
+   "scan": 1.5,
+   "n": "7",
+   "label": "本塁側 入場口",
+   "small": "7 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 7.5,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 0.0 度(模型の 正面のガラス に 0.0 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": false,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    -36.5,
+    55.1
+   ],
+   "to": [
+    -19.3,
+    10.3
+   ],
+   "scan": 1.5,
+   "n": "8",
+   "label": "三塁側 入場口",
+   "small": "8 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 7.5,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 -21.0 度(模型の 正面のガラス に -21.0 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": false,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    -61.2,
+    25.6
+   ],
+   "to": [
+    -28.4,
+    -9.5
+   ],
+   "scan": 1.0,
+   "n": "9",
+   "label": "三塁側 入場口",
+   "small": "9 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 3.5,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 -43.0 度(模型の アーケードの扉 に -43.0 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": true,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    -69.8,
+    14.4
+   ],
+   "to": [
+    -32.0,
+    -15.1
+   ],
+   "scan": 1.0,
+   "n": "10",
+   "label": "三塁側 入場口",
+   "small": "10 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 3.5,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 -53.0 度(模型の アーケードの扉 に -52.1 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": true,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    -83.4,
+    -5.2
+   ],
+   "to": [
+    -39.1,
+    -23.7
+   ],
+   "scan": 1.0,
+   "n": "11",
+   "label": "三塁側 入場口",
+   "small": "11 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 3.5,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 -69.0 度(模型の アーケードの扉 に -67.4 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": true,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    -90.0,
+    -15.4
+   ],
+   "to": [
+    -43.7,
+    -28.0
+   ],
+   "scan": 1.0,
+   "n": "12",
+   "label": "三塁側 入場口",
+   "small": "12 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 3.5,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 -74.0 度(模型の アーケードの扉 に -74.7 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": true,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    -108.5,
+    -49.5
+   ],
+   "to": [
+    -60.7,
+    -45.3
+   ],
+   "scan": 1.5,
+   "n": "13",
+   "label": "三塁側 入場口",
+   "small": "13 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 4.0,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 -95.0 度(模型の 外野の外の壁 に -95.0 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": true,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    -101.3,
+    -108.3
+   ],
+   "to": [
+    -61.5,
+    -81.5
+   ],
+   "scan": 1.5,
+   "n": "14",
+   "label": "左翼 入場口",
+   "small": "14 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 4.0,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 -124.0 度(模型の 外野の外の壁 に -124.0 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": true,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    -57.6,
+    -144.0
+   ],
+   "to": [
+    -34.4,
+    -102.0
+   ],
+   "scan": 1.5,
+   "n": "15",
+   "label": "左翼 入場口",
+   "small": "15 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 4.0,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 -151.0 度(模型の 外野の外の壁 に -151.0 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": true,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    0.0,
+    -159.6
+   ],
+   "to": [
+    0.0,
+    -111.6
+   ],
+   "scan": 1.5,
+   "n": "16",
+   "label": "センター 入場口",
+   "small": "16 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 4.0,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 180.0 度(模型の 外野の外の壁 に 180.0 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": true,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    57.7,
+    -144.0
+   ],
+   "to": [
+    34.4,
+    -102.0
+   ],
+   "scan": 1.5,
+   "n": "17",
+   "label": "右翼 入場口",
+   "small": "17 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 4.0,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 151.0 度(模型の 外野の外の壁 に 151.0 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": true,
+   "nowalls": true
+  },
+  {
+   "k": "gate",
+   "a": [
+    101.6,
+    -108.5
+   ],
+   "to": [
+    61.8,
+    -81.7
+   ],
+   "scan": 1.5,
+   "n": "18",
+   "label": "右翼 入場口",
+   "small": "18 入口",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 4.0,
+   "real": true,
+   "src": "https://www.jingu-stadium.com/seats/",
+   "note": "本物の図の角度 124.0 度(模型の 外野の外の壁 に 124.0 度で合わせた)",
+   "look": "number",
+   "signShape": "round",
+   "signColor": "#1f4f9e",
+   "signSub": "GATE",
+   "shutter": true,
+   "nowalls": true
+  },
+  {
+   "k": "hide",
+   "mat": "^gate_number_plates",
+   "note": "本物と違う所の号門の番号の板を見せない(gen_real_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    95.4,
-    -32.4
+    95.8,
+    -48.38
    ],
    "to": [
     0.0,
@@ -9193,222 +10041,213 @@
    "label": "右翼 外野席(1 入口)",
    "max": 60,
    "n": "1",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
-   "look": "plate"
+   "look": "plate",
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    86.3,
-    -18.9
+    77.39,
+    -17.79
    ],
    "to": [
-    0.0,
-    -40.0
+    23.7,
+    -33.2
    ],
    "fromY": 1,
    "label": "一塁側 内野席(2 入口)",
    "max": 60,
    "n": "2",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
-   "look": "plate"
+   "look": "plate",
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    57.4,
-    20.3
+    74.29,
+    -13.43
    ],
    "to": [
-    0.0,
-    -40.0
+    21.7,
+    -32.3
    ],
    "fromY": 1,
    "label": "一塁側 内野席(3 入口)",
    "max": 60,
    "n": "3",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
    "look": "plate",
-   "noPlate": true
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    52.6,
-    27.1
+    59.05,
+    8.38
    ],
    "to": [
-    0.0,
-    -40.0
+    15.8,
+    -27.0
    ],
    "fromY": 1,
    "label": "一塁側 内野席(4 入口)",
    "max": 60,
    "n": "4",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
    "look": "plate",
-   "noPlate": true
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    48.2,
-    33.1
+    52.05,
+    17.8
    ],
    "to": [
-    0.0,
-    -40.0
+    14.6,
+    -23.7
    ],
    "fromY": 1,
    "label": "一塁側 内野席(5 入口)",
    "max": 60,
    "n": "5",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
    "look": "plate",
-   "noPlate": true
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    7.3,
-    61.8
+    30.59,
+    39.68
    ],
    "to": [
-    0.0,
-    -40.0
+    12.0,
+    -8.8
    ],
    "fromY": 1,
-   "label": "一塁側 内野席(6 入口)",
+   "label": "本塁の後ろ 内野席(6 入口)",
    "max": 60,
    "n": "6",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
    "look": "plate",
-   "noPlate": true
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    -0.1,
-    61.8
+    0.0,
+    49.5
    ],
    "to": [
     0.0,
-    -40.0
+    -2.4
    ],
    "fromY": 1,
    "label": "本塁の後ろ 内野席(7 入口)",
    "max": 60,
    "n": "7",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
    "look": "plate",
-   "noPlate": true
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    -6.7,
-    61.9
+    -30.75,
+    40.09
    ],
    "to": [
-    0.0,
-    -40.0
+    -12.1,
+    -8.4
    ],
    "fromY": 1,
-   "label": "三塁側 内野席(8 入口)",
+   "label": "本塁の後ろ 内野席(8 入口)",
    "max": 60,
    "n": "8",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
    "look": "plate",
-   "noPlate": true
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    -48.5,
-    34.4
+    -52.92,
+    16.75
    ],
    "to": [
-    0.0,
-    -40.0
+    -14.8,
+    -24.1
    ],
    "fromY": 1,
    "label": "三塁側 内野席(9 入口)",
    "max": 60,
    "n": "9",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
    "look": "plate",
-   "noPlate": true
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    -53.5,
-    27.8
+    -60.27,
+    6.99
    ],
    "to": [
-    0.0,
-    -40.0
+    -16.2,
+    -27.4
    ],
    "fromY": 1,
    "label": "三塁側 内野席(10 入口)",
    "max": 60,
    "n": "10",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
    "look": "plate",
-   "noPlate": true
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    -58.4,
-    21.1
+    -72.19,
+    -9.89
    ],
    "to": [
-    0.0,
-    -40.0
+    -20.6,
+    -31.4
    ],
    "fromY": 1,
    "label": "三塁側 内野席(11 入口)",
    "max": 60,
    "n": "11",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
    "look": "plate",
-   "noPlate": true
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    -89.6,
-    -22.7
+    -78.34,
+    -18.57
    ],
    "to": [
-    0.0,
-    -40.0
+    -24.4,
+    -33.3
    ],
    "fromY": 1,
    "label": "三塁側 内野席(12 入口)",
    "max": 60,
    "n": "12",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
-   "look": "plate"
+   "look": "plate",
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    -96.8,
-    -36.4
+    -95.8,
+    -48.38
    ],
    "to": [
     0.0,
@@ -9418,15 +10257,15 @@
    "label": "左翼 外野席(13 入口)",
    "max": 60,
    "n": "13",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
-   "look": "plate"
+   "look": "plate",
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    -89.4,
-    -91.7
+    -90.65,
+    -101.15
    ],
    "to": [
     0.0,
@@ -9436,16 +10275,15 @@
    "label": "左翼 外野席(14 入口)",
    "max": 60,
    "n": "14",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
    "look": "plate",
-   "noPlate": true
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    -76.1,
-    -111.0
+    -51.42,
+    -132.77
    ],
    "to": [
     0.0,
@@ -9455,35 +10293,33 @@
    "label": "左翼 外野席(15 入口)",
    "max": 60,
    "n": "15",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
    "look": "plate",
-   "noPlate": true
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    -1.3,
-    -148.9
+    0.0,
+    -146.77
    ],
    "to": [
     0.0,
     -40.0
    ],
    "fromY": 1,
-   "label": "センター 外野席(16 入口)",
+   "label": "右翼 外野席(16 入口)",
    "max": 60,
    "n": "16",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
    "look": "plate",
-   "noPlate": true
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    75.6,
-    -111.8
+    51.45,
+    -132.82
    ],
    "to": [
     0.0,
@@ -9493,16 +10329,15 @@
    "label": "右翼 外野席(17 入口)",
    "max": 60,
    "n": "17",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
    "look": "plate",
-   "noPlate": true
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
   },
   {
    "k": "vom",
    "c": [
-    89.5,
-    -91.6
+    90.96,
+    -101.36
    ],
    "to": [
     0.0,
@@ -9512,10 +10347,183 @@
    "label": "右翼 外野席(18 入口)",
    "max": 60,
    "n": "18",
-   "note": "模型の入口の番号の板(研究の座席図から)・シャッターの位置に合わせた(11/19 gate_test)",
    "w": 2.0,
    "look": "plate",
-   "noPlate": true
+   "note": "11/21 R21: 入口を入った正面の階段(park_r21_gates.py)"
+  },
+  {
+   "k": "vom",
+   "c": [
+    -91.94,
+    -44.89
+   ],
+   "to": [
+    0.0,
+    -40.0
+   ],
+   "fromY": 1,
+   "label": "左翼 外野席",
+   "max": 60,
+   "w": 2.4,
+   "note": "11/21 R21: 模型の内の壁の席への口(階段)の所"
+  },
+  {
+   "k": "vom",
+   "c": [
+    -9.91,
+    48.21
+   ],
+   "to": [
+    0.0,
+    -40.0
+   ],
+   "fromY": 1,
+   "label": "本塁の後ろ 内野席",
+   "max": 60,
+   "w": 2.4,
+   "note": "11/21 R21: 模型の内の壁の席への口(階段)の所"
+  },
+  {
+   "k": "vom",
+   "c": [
+    4.09,
+    48.22
+   ],
+   "to": [
+    0.0,
+    -40.0
+   ],
+   "fromY": 1,
+   "label": "本塁の後ろ 内野席",
+   "max": 60,
+   "w": 2.4,
+   "note": "11/21 R21: 模型の内の壁の席への口(階段)の所"
+  },
+  {
+   "k": "vom",
+   "c": [
+    40.68,
+    32.08
+   ],
+   "to": [
+    0.0,
+    -40.0
+   ],
+   "fromY": 1,
+   "label": "本塁の後ろ 内野席",
+   "max": 60,
+   "w": 2.4,
+   "note": "11/21 R21: 模型の内の壁の席への口(階段)の所"
+  },
+  {
+   "k": "vom",
+   "c": [
+    89.08,
+    -39.82
+   ],
+   "to": [
+    0.0,
+    -40.0
+   ],
+   "fromY": 1,
+   "label": "一塁側 内野席",
+   "max": 60,
+   "w": 2.4,
+   "note": "11/21 R21: 模型の内の壁の席への口(階段)の所"
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     92.0,
+     -83.5
+    ],
+    [
+     99.3,
+     -64.6
+    ]
+   ],
+   "fromY": 1,
+   "w": 2.6,
+   "h": 2.8,
+   "label": "外野の通路(1 入口へ)",
+   "small": "外野席・1 入口",
+   "pict": "walk",
+   "back": "外野の下の売店",
+   "wallColor": "0x8a4a3c",
+   "ceilColor": "0x6b625c",
+   "r21": true,
+   "note": "11/21 R21: 外野の下の通路の右翼の端(行き止まりの薄い壁)を 1 入口の側へ抜く。本物は外野の 1〜13 入口がつながっている(観戦案内)"
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     -3.4,
+     0,
+     57.24
+    ],
+    [
+     -5.94,
+     0,
+     57.12
+    ],
+    [
+     -14.21,
+     4.6,
+     56.26
+    ],
+    [
+     -22.22,
+     9,
+     54.73
+    ],
+    [
+     -24.2,
+     9,
+     54.24
+    ],
+    [
+     -23.7,
+     9,
+     52.31
+    ],
+    [
+     -21.76,
+     9,
+     52.78
+    ],
+    [
+     -14.25,
+     13.5,
+     54.23
+    ],
+    [
+     -6.65,
+     18,
+     55.07
+    ],
+    [
+     -4.99,
+     18,
+     55.17
+    ],
+    [
+     -4.88,
+     18,
+     53.07
+    ]
+   ],
+   "w": 1.7,
+   "h": 2.0,
+   "label": "2 階席",
+   "small": "2 階席へ",
+   "pict": "stairs",
+   "back": "1 階・出口",
+   "wallColor": "0x8a4a3c",
+   "ceilColor": "0x9a9a96",
+   "r21": true,
+   "note": "11/21 R21: 本塁の後ろの正面のホール(ガラスとスタンドの後ろの壁の間)から 2 階席の最後列の後ろ(18 m)へ上がる階段。本物は 6・8 入口から 2 階席へ上がれる(公式の座席表)"
   }
  ],
  "ring": [
@@ -18303,21 +19311,25 @@
    "back": "出口・外へ",
    "side": "gate",
    "look": "glass",
-   "noPlate": true,
-   "transom": 0.8
+   "noPlate": false,
+   "transom": 0.8,
+   "signShape": "band",
+   "signColor": "#6b3a24",
+   "real": true,
+   "src": "https://dragons.jp/nagoyadome/facilities/image/2026/coinlocker2f.jpg"
   },
   {
    "k": "path",
    "pts": [
     [
-     -84.71,
+     -91.41,
      6.0,
-     28.6
+     19.37
     ],
     [
-     -77.71,
+     -83.86,
      6.0,
-     22.93
+     14.46
     ]
    ],
    "w": 4.0,
@@ -18330,62 +19342,74 @@
    "back": "出口・外へ",
    "side": "gate",
    "look": "glass",
-   "noPlate": true,
-   "transom": 0.8
+   "noPlate": false,
+   "transom": 0.8,
+   "signShape": "band",
+   "signColor": "#6b3a24",
+   "real": true,
+   "src": "https://dragons.jp/nagoyadome/facilities/image/2026/coinlocker2f.jpg"
   },
   {
    "k": "path",
    "pts": [
     [
-     -116.86,
+     -106.5,
      6.0,
-     -52.28
+     -89.66
     ],
     [
-     -107.91,
+     -98.33,
      6.0,
-     -51.34
+     -85.86
     ]
    ],
    "w": 4.0,
    "h": 3.2,
    "gate": true,
    "n": "3",
-   "label": "三塁側 入場口",
+   "label": "左翼 入場口",
    "pict": "gate",
    "small": "3 ゲート",
    "back": "出口・外へ",
    "side": "gate",
    "look": "glass",
-   "noPlate": true,
-   "transom": 0.8
+   "noPlate": false,
+   "transom": 0.8,
+   "signShape": "band",
+   "signColor": "#6b3a24",
+   "real": true,
+   "src": "https://dragons.jp/nagoyadome/facilities/image/2026/coinlocker2f.jpg"
   },
   {
    "k": "path",
    "pts": [
     [
-     -83.64,
+     -28.12,
      6.0,
-     -132.89
+     -161.79
     ],
     [
-     -77.62,
+     -26.1,
      6.0,
-     -126.2
+     -153.02
     ]
    ],
    "w": 4.0,
    "h": 3.2,
    "gate": true,
    "n": "4",
-   "label": "三塁側 入場口",
+   "label": "センター 入場口",
    "pict": "gate",
    "small": "4 ゲート",
    "back": "出口・外へ",
    "side": "gate",
    "look": "glass",
-   "noPlate": true,
-   "transom": 0.8
+   "noPlate": false,
+   "transom": 0.8,
+   "signShape": "band",
+   "signColor": "#6b3a24",
+   "real": true,
+   "src": "https://dragons.jp/nagoyadome/facilities/image/2026/coinlocker2f.jpg"
   },
   {
    "k": "path",
@@ -18405,81 +19429,93 @@
    "h": 3.2,
    "gate": true,
    "n": "5",
-   "label": "外野側 入場口",
+   "label": "センター 入場口",
    "pict": "gate",
    "small": "5 ゲート",
    "back": "出口・外へ",
    "side": "gate",
    "look": "glass",
-   "noPlate": true,
-   "transom": 0.8
+   "noPlate": false,
+   "transom": 0.8,
+   "signShape": "band",
+   "signColor": "#6b3a24",
+   "real": true,
+   "src": "https://dragons.jp/nagoyadome/facilities/image/2026/coinlocker2f.jpg"
   },
   {
    "k": "path",
    "pts": [
     [
-     83.64,
+     28.12,
      6.0,
-     -132.89
+     -161.79
     ],
     [
-     77.62,
+     26.1,
      6.0,
-     -126.2
+     -153.02
     ]
    ],
    "w": 4.0,
    "h": 3.2,
    "gate": true,
    "n": "6",
-   "label": "一塁側 入場口",
+   "label": "センター 入場口",
    "pict": "gate",
    "small": "6 ゲート",
    "back": "出口・外へ",
    "side": "gate",
    "look": "glass",
-   "noPlate": true,
-   "transom": 0.8
+   "noPlate": false,
+   "transom": 0.8,
+   "signShape": "band",
+   "signColor": "#6b3a24",
+   "real": true,
+   "src": "https://dragons.jp/nagoyadome/facilities/image/2026/coinlocker2f.jpg"
   },
   {
    "k": "path",
    "pts": [
     [
-     116.86,
+     105.61,
      6.0,
-     -52.28
+     -91.51
     ],
     [
-     107.91,
+     97.52,
      6.0,
-     -51.34
+     -87.57
     ]
    ],
    "w": 4.0,
    "h": 3.2,
    "gate": true,
    "n": "7",
-   "label": "一塁側 入場口",
+   "label": "右翼 入場口",
    "pict": "gate",
    "small": "7 ゲート",
    "back": "出口・外へ",
    "side": "gate",
    "look": "glass",
-   "noPlate": true,
-   "transom": 0.8
+   "noPlate": false,
+   "transom": 0.8,
+   "signShape": "band",
+   "signColor": "#6b3a24",
+   "real": true,
+   "src": "https://dragons.jp/nagoyadome/facilities/image/2026/coinlocker2f.jpg"
   },
   {
    "k": "path",
    "pts": [
     [
-     84.71,
+     90.37,
      6.0,
-     28.6
+     20.95
     ],
     [
-     77.71,
+     82.9,
      6.0,
-     22.93
+     15.92
     ]
    ],
    "w": 4.0,
@@ -18492,8 +19528,12 @@
    "back": "出口・外へ",
    "side": "gate",
    "look": "glass",
-   "noPlate": true,
-   "transom": 0.8
+   "noPlate": false,
+   "transom": 0.8,
+   "signShape": "band",
+   "signColor": "#6b3a24",
+   "real": true,
+   "src": "https://dragons.jp/nagoyadome/facilities/image/2026/coinlocker2f.jpg"
   },
   {
    "k": "path",
@@ -18618,68 +19658,6 @@
    "pict": "stairs",
    "small": "階段",
    "back": "デッキ・入場口へ"
-  },
-  {
-   "k": "rail",
-   "pts": [
-    [
-     0.0,
-     71.35,
-     7.1
-    ],
-    [
-     2.92,
-     71.53,
-     7.1
-    ],
-    [
-     5.85,
-     71.7,
-     7.1
-    ],
-    [
-     8.77,
-     71.47,
-     7.1
-    ],
-    [
-     11.69,
-     71.24,
-     7.1
-    ],
-    [
-     14.59,
-     70.85,
-     7.1
-    ],
-    [
-     17.5,
-     70.47,
-     7.1
-    ],
-    [
-     20.32,
-     69.69,
-     7.1
-    ],
-    [
-     23.15,
-     68.92,
-     7.1
-    ],
-    [
-     26.05,
-     68.48,
-     7.1
-    ],
-    [
-     28.95,
-     68.04,
-     7.1
-    ]
-   ],
-   "note": "デッキの外の縁の柵(gen_outside.py)",
-   "outside": true
   },
   {
    "k": "rail",
@@ -19031,7 +20009,21 @@
     ]
    ],
    "note": "デッキの外の縁の柵(gen_outside.py)",
-   "outside": true
+   "outside": true,
+   "skipIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21"
+   ]
   },
   {
    "k": "rail",
@@ -19403,7 +20395,21 @@
     ]
    ],
    "note": "デッキの外の縁の柵(gen_outside.py)",
-   "outside": true
+   "outside": true,
+   "skipIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21"
+   ]
   },
   {
    "k": "rail",
@@ -19550,7 +20556,21 @@
     ]
    ],
    "note": "デッキの外の縁の柵(gen_outside.py)",
-   "outside": true
+   "outside": true,
+   "skipIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21"
+   ]
   },
   {
    "k": "rail",
@@ -19924,80 +20944,24 @@
      -40.08,
      64.42,
      7.1
-    ],
-    [
-     -37.32,
-     65.4,
-     7.1
-    ],
-    [
-     -34.56,
-     66.38,
-     7.1
-    ],
-    [
-     -31.76,
-     67.21,
-     7.1
-    ],
-    [
-     -28.95,
-     68.04,
-     7.1
-    ],
-    [
-     -26.05,
-     68.48,
-     7.1
-    ],
-    [
-     -23.15,
-     68.92,
-     7.1
-    ],
-    [
-     -20.32,
-     69.69,
-     7.1
-    ],
-    [
-     -17.5,
-     70.47,
-     7.1
-    ],
-    [
-     -14.59,
-     70.85,
-     7.1
-    ],
-    [
-     -11.69,
-     71.24,
-     7.1
-    ],
-    [
-     -8.77,
-     71.47,
-     7.1
-    ],
-    [
-     -5.85,
-     71.7,
-     7.1
-    ],
-    [
-     -2.92,
-     71.53,
-     7.1
-    ],
-    [
-     0.0,
-     71.35,
-     7.1
     ]
    ],
    "note": "デッキの外の縁の柵(gen_outside.py)",
-   "outside": true
+   "outside": true,
+   "skipIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21"
+   ]
   },
   {
    "k": "rail",
@@ -22299,6 +23263,2960 @@
    "label": "本塁の後ろ 内野席",
    "max": 40,
    "src": "model_vom"
+  },
+  {
+   "k": "rail",
+   "pts": [
+    [
+     -38.32,
+     65.93,
+     7.1
+    ],
+    [
+     -38.12,
+     66.93,
+     7.1
+    ],
+    [
+     -37.93,
+     67.94,
+     7.1
+    ],
+    [
+     -37.73,
+     68.94,
+     7.1
+    ],
+    [
+     -37.53,
+     69.94,
+     7.1
+    ],
+    [
+     -37.34,
+     70.95,
+     7.1
+    ],
+    [
+     -37.14,
+     71.95,
+     7.1
+    ],
+    [
+     -36.94,
+     72.95,
+     7.1
+    ],
+    [
+     -36.75,
+     73.96,
+     7.1
+    ],
+    [
+     -36.55,
+     74.96,
+     7.1
+    ],
+    [
+     -36.36,
+     75.96,
+     7.1
+    ],
+    [
+     -36.16,
+     76.97,
+     7.1
+    ],
+    [
+     -35.96,
+     77.97,
+     7.1
+    ],
+    [
+     -35.77,
+     78.97,
+     7.1
+    ],
+    [
+     -35.57,
+     79.97,
+     7.1
+    ],
+    [
+     -35.37,
+     80.98,
+     7.1
+    ],
+    [
+     -35.18,
+     81.98,
+     7.1
+    ],
+    [
+     -34.98,
+     82.98,
+     7.1
+    ],
+    [
+     -34.79,
+     83.99,
+     7.1
+    ],
+    [
+     -34.59,
+     84.99,
+     7.1
+    ],
+    [
+     -34.39,
+     85.99,
+     7.1
+    ],
+    [
+     -34.2,
+     87.0,
+     7.1
+    ],
+    [
+     -34.0,
+     88.0,
+     7.1
+    ]
+   ],
+   "outside": true,
+   "r22": true,
+   "note": "R22: 1 ゲートの前の広場の縁の柵(ring_r22_tables.py。大階段の口は開ける)",
+   "onlyIf": [
+    "ring_r22"
+   ]
+  },
+  {
+   "k": "rail",
+   "pts": [
+    [
+     38.32,
+     65.93,
+     7.1
+    ],
+    [
+     38.12,
+     66.93,
+     7.1
+    ],
+    [
+     37.93,
+     67.94,
+     7.1
+    ],
+    [
+     37.73,
+     68.94,
+     7.1
+    ],
+    [
+     37.53,
+     69.94,
+     7.1
+    ],
+    [
+     37.34,
+     70.95,
+     7.1
+    ],
+    [
+     37.14,
+     71.95,
+     7.1
+    ],
+    [
+     36.94,
+     72.95,
+     7.1
+    ],
+    [
+     36.75,
+     73.96,
+     7.1
+    ],
+    [
+     36.55,
+     74.96,
+     7.1
+    ],
+    [
+     36.36,
+     75.96,
+     7.1
+    ],
+    [
+     36.16,
+     76.97,
+     7.1
+    ],
+    [
+     35.96,
+     77.97,
+     7.1
+    ],
+    [
+     35.77,
+     78.97,
+     7.1
+    ],
+    [
+     35.57,
+     79.97,
+     7.1
+    ],
+    [
+     35.37,
+     80.98,
+     7.1
+    ],
+    [
+     35.18,
+     81.98,
+     7.1
+    ],
+    [
+     34.98,
+     82.98,
+     7.1
+    ],
+    [
+     34.79,
+     83.99,
+     7.1
+    ],
+    [
+     34.59,
+     84.99,
+     7.1
+    ],
+    [
+     34.39,
+     85.99,
+     7.1
+    ],
+    [
+     34.2,
+     87.0,
+     7.1
+    ],
+    [
+     34.0,
+     88.0,
+     7.1
+    ]
+   ],
+   "outside": true,
+   "r22": true,
+   "note": "R22: 1 ゲートの前の広場の縁の柵(ring_r22_tables.py。大階段の口は開ける)",
+   "onlyIf": [
+    "ring_r22"
+   ]
+  },
+  {
+   "k": "rail",
+   "pts": [
+    [
+     -34.0,
+     88.0,
+     7.1
+    ],
+    [
+     -32.97,
+     88.0,
+     7.1
+    ],
+    [
+     -31.94,
+     88.0,
+     7.1
+    ],
+    [
+     -30.91,
+     88.0,
+     7.1
+    ],
+    [
+     -29.88,
+     88.0,
+     7.1
+    ],
+    [
+     -28.85,
+     88.0,
+     7.1
+    ],
+    [
+     -27.82,
+     88.0,
+     7.1
+    ],
+    [
+     -26.79,
+     88.0,
+     7.1
+    ],
+    [
+     -25.76,
+     88.0,
+     7.1
+    ],
+    [
+     -24.73,
+     88.0,
+     7.1
+    ],
+    [
+     -23.7,
+     88.0,
+     7.1
+    ],
+    [
+     -22.67,
+     88.0,
+     7.1
+    ],
+    [
+     -21.63,
+     88.0,
+     7.1
+    ],
+    [
+     -20.6,
+     88.0,
+     7.1
+    ],
+    [
+     -19.57,
+     88.0,
+     7.1
+    ],
+    [
+     -18.54,
+     88.0,
+     7.1
+    ],
+    [
+     -17.51,
+     88.0,
+     7.1
+    ],
+    [
+     -16.48,
+     88.0,
+     7.1
+    ],
+    [
+     -15.45,
+     88.0,
+     7.1
+    ],
+    [
+     -14.42,
+     88.0,
+     7.1
+    ],
+    [
+     -13.39,
+     88.0,
+     7.1
+    ],
+    [
+     -12.36,
+     88.0,
+     7.1
+    ],
+    [
+     -11.33,
+     88.0,
+     7.1
+    ],
+    [
+     -10.3,
+     88.0,
+     7.1
+    ]
+   ],
+   "outside": true,
+   "r22": true,
+   "note": "R22: 1 ゲートの前の広場の縁の柵(ring_r22_tables.py。大階段の口は開ける)",
+   "onlyIf": [
+    "ring_r22"
+   ]
+  },
+  {
+   "k": "rail",
+   "pts": [
+    [
+     10.3,
+     88.0,
+     7.1
+    ],
+    [
+     11.33,
+     88.0,
+     7.1
+    ],
+    [
+     12.36,
+     88.0,
+     7.1
+    ],
+    [
+     13.39,
+     88.0,
+     7.1
+    ],
+    [
+     14.42,
+     88.0,
+     7.1
+    ],
+    [
+     15.45,
+     88.0,
+     7.1
+    ],
+    [
+     16.48,
+     88.0,
+     7.1
+    ],
+    [
+     17.51,
+     88.0,
+     7.1
+    ],
+    [
+     18.54,
+     88.0,
+     7.1
+    ],
+    [
+     19.57,
+     88.0,
+     7.1
+    ],
+    [
+     20.6,
+     88.0,
+     7.1
+    ],
+    [
+     21.63,
+     88.0,
+     7.1
+    ],
+    [
+     22.67,
+     88.0,
+     7.1
+    ],
+    [
+     23.7,
+     88.0,
+     7.1
+    ],
+    [
+     24.73,
+     88.0,
+     7.1
+    ],
+    [
+     25.76,
+     88.0,
+     7.1
+    ],
+    [
+     26.79,
+     88.0,
+     7.1
+    ],
+    [
+     27.82,
+     88.0,
+     7.1
+    ],
+    [
+     28.85,
+     88.0,
+     7.1
+    ],
+    [
+     29.88,
+     88.0,
+     7.1
+    ],
+    [
+     30.91,
+     88.0,
+     7.1
+    ],
+    [
+     31.94,
+     88.0,
+     7.1
+    ],
+    [
+     32.97,
+     88.0,
+     7.1
+    ],
+    [
+     34.0,
+     88.0,
+     7.1
+    ]
+   ],
+   "outside": true,
+   "r22": true,
+   "note": "R22: 1 ゲートの前の広場の縁の柵(ring_r22_tables.py。大階段の口は開ける)",
+   "onlyIf": [
+    "ring_r22"
+   ]
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     95.01,
+     6.0,
+     -9.22
+    ],
+    [
+     94.34,
+     6.0,
+     -7.76
+    ],
+    [
+     85.48,
+     14.9,
+     7.59
+    ],
+    [
+     84.56,
+     14.9,
+     8.89
+    ]
+   ],
+   "w": 2.4,
+   "h": 2.6,
+   "label": "4階へ",
+   "pict": "stairs",
+   "small": "階段 4F プライム席",
+   "back": "2階コンコースへ",
+   "walls": true,
+   "r22": true,
+   "note": "R22: 2F から 4F(プライム席の後ろの通路)へ。模型 NagoyaDome2026 tools/ng_r22.py の 4)",
+   "onlyIf": [
+    "ring_r22"
+   ]
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     -95.01,
+     6.0,
+     -9.22
+    ],
+    [
+     -94.34,
+     6.0,
+     -7.76
+    ],
+    [
+     -85.48,
+     14.9,
+     7.59
+    ],
+    [
+     -84.56,
+     14.9,
+     8.89
+    ]
+   ],
+   "w": 2.4,
+   "h": 2.6,
+   "label": "4階へ",
+   "pict": "stairs",
+   "small": "階段 4F プライム席",
+   "back": "2階コンコースへ",
+   "walls": true,
+   "r22": true,
+   "note": "R22: 2F から 4F(プライム席の後ろの通路)へ。模型 NagoyaDome2026 tools/ng_r22.py の 4)",
+   "skipIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21"
+   ]
+  },
+  {
+   "k": "rail",
+   "pts": [
+    [
+     0.0,
+     71.35,
+     7.1
+    ],
+    [
+     2.92,
+     71.53,
+     7.1
+    ],
+    [
+     5.85,
+     71.7,
+     7.1
+    ],
+    [
+     8.77,
+     71.47,
+     7.1
+    ],
+    [
+     11.69,
+     71.24,
+     7.1
+    ],
+    [
+     14.59,
+     70.85,
+     7.1
+    ],
+    [
+     17.5,
+     70.47,
+     7.1
+    ],
+    [
+     20.32,
+     69.69,
+     7.1
+    ],
+    [
+     23.15,
+     68.92,
+     7.1
+    ],
+    [
+     26.05,
+     68.48,
+     7.1
+    ],
+    [
+     28.95,
+     68.04,
+     7.1
+    ]
+   ],
+   "note": "デッキの外の縁の柵(gen_outside.py)(R21 以前の版の形。ring_r23_tables.py)",
+   "outside": true,
+   "onlyIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21"
+   ],
+   "r23old": true
+  },
+  {
+   "k": "rail",
+   "pts": [
+    [
+     61.73,
+     55.06,
+     7.1
+    ],
+    [
+     64.33,
+     53.59,
+     7.1
+    ],
+    [
+     66.92,
+     52.11,
+     7.1
+    ],
+    [
+     69.28,
+     50.3,
+     7.1
+    ],
+    [
+     71.65,
+     48.48,
+     7.1
+    ],
+    [
+     73.92,
+     46.55,
+     7.1
+    ],
+    [
+     76.18,
+     44.61,
+     7.1
+    ],
+    [
+     78.52,
+     42.73,
+     7.1
+    ],
+    [
+     80.86,
+     40.86,
+     7.1
+    ],
+    [
+     82.48,
+     39.63,
+     7.1
+    ],
+    [
+     84.1,
+     38.41,
+     7.1
+    ],
+    [
+     85.72,
+     37.18,
+     7.1
+    ],
+    [
+     87.16,
+     35.76,
+     7.1
+    ],
+    [
+     88.59,
+     34.33,
+     7.1
+    ],
+    [
+     90.03,
+     32.91,
+     7.1
+    ],
+    [
+     91.26,
+     31.3,
+     7.1
+    ],
+    [
+     92.49,
+     29.7,
+     7.1
+    ],
+    [
+     93.72,
+     28.09,
+     7.1
+    ],
+    [
+     95.15,
+     26.61,
+     7.1
+    ],
+    [
+     96.57,
+     25.12,
+     7.1
+    ],
+    [
+     98.0,
+     23.64,
+     7.1
+    ],
+    [
+     99.07,
+     21.9,
+     7.1
+    ],
+    [
+     100.13,
+     20.17,
+     7.1
+    ],
+    [
+     101.2,
+     18.43,
+     7.1
+    ],
+    [
+     102.62,
+     16.86,
+     7.1
+    ],
+    [
+     104.03,
+     15.3,
+     7.1
+    ],
+    [
+     105.45,
+     13.73,
+     7.1
+    ],
+    [
+     106.34,
+     11.87,
+     7.1
+    ],
+    [
+     107.23,
+     10.0,
+     7.1
+    ],
+    [
+     108.12,
+     8.14,
+     7.1
+    ],
+    [
+     109.22,
+     6.35,
+     7.1
+    ],
+    [
+     110.32,
+     4.56,
+     7.1
+    ],
+    [
+     111.42,
+     2.77,
+     7.1
+    ],
+    [
+     112.27,
+     0.86,
+     7.1
+    ],
+    [
+     113.13,
+     -1.05,
+     7.1
+    ],
+    [
+     113.98,
+     -2.96,
+     7.1
+    ],
+    [
+     114.74,
+     -4.92,
+     7.1
+    ],
+    [
+     115.49,
+     -6.89,
+     7.1
+    ],
+    [
+     116.25,
+     -8.85,
+     7.1
+    ],
+    [
+     116.74,
+     -10.89,
+     7.1
+    ],
+    [
+     117.23,
+     -12.94,
+     7.1
+    ],
+    [
+     117.72,
+     -14.98,
+     7.1
+    ],
+    [
+     118.6,
+     -16.97,
+     7.1
+    ],
+    [
+     119.47,
+     -18.95,
+     7.1
+    ],
+    [
+     120.35,
+     -20.94,
+     7.1
+    ],
+    [
+     120.79,
+     -23.03,
+     7.1
+    ],
+    [
+     121.24,
+     -25.12,
+     7.1
+    ],
+    [
+     121.68,
+     -27.21,
+     7.1
+    ],
+    [
+     122.01,
+     -29.33,
+     7.1
+    ],
+    [
+     122.35,
+     -31.45,
+     7.1
+    ],
+    [
+     122.68,
+     -33.57,
+     7.1
+    ],
+    [
+     122.9,
+     -35.71,
+     7.1
+    ],
+    [
+     123.13,
+     -37.86,
+     7.1
+    ],
+    [
+     123.35,
+     -40.0,
+     7.1
+    ],
+    [
+     123.46,
+     -42.16,
+     7.1
+    ],
+    [
+     123.57,
+     -44.32,
+     7.1
+    ],
+    [
+     123.68,
+     -46.48,
+     7.1
+    ],
+    [
+     123.68,
+     -48.65,
+     7.1
+    ],
+    [
+     123.67,
+     -50.83,
+     7.1
+    ],
+    [
+     123.67,
+     -53.0,
+     7.1
+    ],
+    [
+     123.72,
+     -55.2,
+     7.1
+    ],
+    [
+     123.76,
+     -57.41,
+     7.1
+    ],
+    [
+     123.81,
+     -59.61,
+     7.1
+    ],
+    [
+     123.57,
+     -61.8,
+     7.1
+    ],
+    [
+     123.34,
+     -63.98,
+     7.1
+    ],
+    [
+     123.1,
+     -66.17,
+     7.1
+    ],
+    [
+     122.91,
+     -68.39,
+     7.1
+    ],
+    [
+     122.72,
+     -70.61,
+     7.1
+    ],
+    [
+     122.53,
+     -72.83,
+     7.1
+    ]
+   ],
+   "note": "デッキの外の縁の柵(gen_outside.py)(R21 以前の版の形。ring_r23_tables.py)",
+   "outside": true,
+   "onlyIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21"
+   ],
+   "r23old": true
+  },
+  {
+   "k": "rail",
+   "pts": [
+    [
+     108.9,
+     -110.72,
+     7.1
+    ],
+    [
+     107.89,
+     -112.78,
+     7.1
+    ],
+    [
+     106.87,
+     -114.85,
+     7.1
+    ],
+    [
+     105.86,
+     -116.91,
+     7.1
+    ],
+    [
+     104.47,
+     -118.72,
+     7.1
+    ],
+    [
+     103.08,
+     -120.54,
+     7.1
+    ],
+    [
+     101.69,
+     -122.35,
+     7.1
+    ],
+    [
+     100.21,
+     -124.09,
+     7.1
+    ],
+    [
+     98.72,
+     -125.82,
+     7.1
+    ],
+    [
+     97.24,
+     -127.56,
+     7.1
+    ],
+    [
+     95.9,
+     -129.45,
+     7.1
+    ],
+    [
+     94.57,
+     -131.34,
+     7.1
+    ],
+    [
+     93.23,
+     -133.23,
+     7.1
+    ],
+    [
+     91.56,
+     -134.81,
+     7.1
+    ],
+    [
+     89.89,
+     -136.4,
+     7.1
+    ],
+    [
+     88.22,
+     -137.98,
+     7.1
+    ],
+    [
+     86.79,
+     -139.86,
+     7.1
+    ],
+    [
+     85.35,
+     -141.75,
+     7.1
+    ],
+    [
+     83.92,
+     -143.63,
+     7.1
+    ],
+    [
+     82.17,
+     -145.18,
+     7.1
+    ],
+    [
+     80.43,
+     -146.74,
+     7.1
+    ],
+    [
+     78.68,
+     -148.29,
+     7.1
+    ],
+    [
+     76.75,
+     -149.61,
+     7.1
+    ],
+    [
+     74.83,
+     -150.94,
+     7.1
+    ],
+    [
+     72.9,
+     -152.26,
+     7.1
+    ],
+    [
+     70.91,
+     -153.48,
+     7.1
+    ],
+    [
+     68.91,
+     -154.7,
+     7.1
+    ],
+    [
+     66.92,
+     -155.92,
+     7.1
+    ],
+    [
+     64.87,
+     -157.03,
+     7.1
+    ],
+    [
+     62.82,
+     -158.15,
+     7.1
+    ],
+    [
+     60.77,
+     -159.26,
+     7.1
+    ],
+    [
+     58.73,
+     -160.42,
+     7.1
+    ],
+    [
+     56.69,
+     -161.57,
+     7.1
+    ],
+    [
+     54.65,
+     -162.73,
+     7.1
+    ],
+    [
+     52.6,
+     -163.94,
+     7.1
+    ],
+    [
+     50.56,
+     -165.15,
+     7.1
+    ],
+    [
+     48.51,
+     -166.36,
+     7.1
+    ],
+    [
+     46.28,
+     -167.15,
+     7.1
+    ],
+    [
+     44.06,
+     -167.94,
+     7.1
+    ],
+    [
+     41.83,
+     -168.73,
+     7.1
+    ],
+    [
+     39.56,
+     -169.4,
+     7.1
+    ],
+    [
+     37.3,
+     -170.07,
+     7.1
+    ],
+    [
+     35.03,
+     -170.74,
+     7.1
+    ],
+    [
+     32.77,
+     -171.45,
+     7.1
+    ],
+    [
+     30.5,
+     -172.17,
+     7.1
+    ],
+    [
+     28.24,
+     -172.88,
+     7.1
+    ],
+    [
+     25.91,
+     -173.31,
+     7.1
+    ],
+    [
+     23.58,
+     -173.75,
+     7.1
+    ],
+    [
+     21.25,
+     -174.18,
+     7.1
+    ],
+    [
+     18.9,
+     -174.49,
+     7.1
+    ],
+    [
+     16.55,
+     -174.8,
+     7.1
+    ],
+    [
+     14.2,
+     -175.11,
+     7.1
+    ],
+    [
+     11.83,
+     -175.13,
+     7.1
+    ],
+    [
+     9.45,
+     -175.14,
+     7.1
+    ],
+    [
+     7.08,
+     -175.16,
+     7.1
+    ],
+    [
+     4.72,
+     -175.22,
+     7.1
+    ],
+    [
+     2.36,
+     -175.29,
+     7.1
+    ],
+    [
+     0.0,
+     -175.35,
+     7.1
+    ],
+    [
+     -2.36,
+     -175.29,
+     7.1
+    ],
+    [
+     -4.72,
+     -175.22,
+     7.1
+    ],
+    [
+     -7.08,
+     -175.16,
+     7.1
+    ],
+    [
+     -9.45,
+     -175.14,
+     7.1
+    ],
+    [
+     -11.83,
+     -175.13,
+     7.1
+    ],
+    [
+     -14.2,
+     -175.11,
+     7.1
+    ],
+    [
+     -16.55,
+     -174.8,
+     7.1
+    ],
+    [
+     -18.9,
+     -174.49,
+     7.1
+    ],
+    [
+     -21.25,
+     -174.18,
+     7.1
+    ],
+    [
+     -23.58,
+     -173.75,
+     7.1
+    ],
+    [
+     -25.91,
+     -173.31,
+     7.1
+    ],
+    [
+     -28.24,
+     -172.88,
+     7.1
+    ],
+    [
+     -30.5,
+     -172.17,
+     7.1
+    ],
+    [
+     -32.77,
+     -171.45,
+     7.1
+    ],
+    [
+     -35.03,
+     -170.74,
+     7.1
+    ]
+   ],
+   "note": "デッキの外の縁の柵(gen_outside.py)(R21 以前の版の形。ring_r23_tables.py)",
+   "outside": true,
+   "onlyIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21"
+   ],
+   "r23old": true
+  },
+  {
+   "k": "rail",
+   "pts": [
+    [
+     -72.9,
+     -152.26,
+     7.1
+    ],
+    [
+     -74.83,
+     -150.94,
+     7.1
+    ],
+    [
+     -76.75,
+     -149.61,
+     7.1
+    ],
+    [
+     -78.68,
+     -148.29,
+     7.1
+    ],
+    [
+     -80.43,
+     -146.74,
+     7.1
+    ],
+    [
+     -82.17,
+     -145.18,
+     7.1
+    ],
+    [
+     -83.92,
+     -143.63,
+     7.1
+    ],
+    [
+     -85.35,
+     -141.75,
+     7.1
+    ],
+    [
+     -86.79,
+     -139.86,
+     7.1
+    ],
+    [
+     -88.22,
+     -137.98,
+     7.1
+    ],
+    [
+     -89.89,
+     -136.4,
+     7.1
+    ],
+    [
+     -91.56,
+     -134.81,
+     7.1
+    ],
+    [
+     -93.23,
+     -133.23,
+     7.1
+    ],
+    [
+     -94.57,
+     -131.34,
+     7.1
+    ],
+    [
+     -95.9,
+     -129.45,
+     7.1
+    ],
+    [
+     -97.24,
+     -127.56,
+     7.1
+    ],
+    [
+     -98.72,
+     -125.82,
+     7.1
+    ],
+    [
+     -100.21,
+     -124.09,
+     7.1
+    ],
+    [
+     -101.69,
+     -122.35,
+     7.1
+    ],
+    [
+     -103.08,
+     -120.54,
+     7.1
+    ],
+    [
+     -104.47,
+     -118.72,
+     7.1
+    ],
+    [
+     -105.86,
+     -116.91,
+     7.1
+    ],
+    [
+     -106.87,
+     -114.85,
+     7.1
+    ],
+    [
+     -107.89,
+     -112.78,
+     7.1
+    ],
+    [
+     -108.9,
+     -110.72,
+     7.1
+    ],
+    [
+     -109.8,
+     -108.62,
+     7.1
+    ],
+    [
+     -110.69,
+     -106.53,
+     7.1
+    ],
+    [
+     -111.59,
+     -104.43,
+     7.1
+    ]
+   ],
+   "note": "デッキの外の縁の柵(gen_outside.py)(R21 以前の版の形。ring_r23_tables.py)",
+   "outside": true,
+   "onlyIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21"
+   ],
+   "r23old": true
+  },
+  {
+   "k": "rail",
+   "pts": [
+    [
+     -123.1,
+     -66.17,
+     7.1
+    ],
+    [
+     -123.34,
+     -63.98,
+     7.1
+    ],
+    [
+     -123.57,
+     -61.8,
+     7.1
+    ],
+    [
+     -123.81,
+     -59.61,
+     7.1
+    ],
+    [
+     -123.76,
+     -57.41,
+     7.1
+    ],
+    [
+     -123.72,
+     -55.2,
+     7.1
+    ],
+    [
+     -123.67,
+     -53.0,
+     7.1
+    ],
+    [
+     -123.67,
+     -50.83,
+     7.1
+    ],
+    [
+     -123.68,
+     -48.65,
+     7.1
+    ],
+    [
+     -123.68,
+     -46.48,
+     7.1
+    ],
+    [
+     -123.57,
+     -44.32,
+     7.1
+    ],
+    [
+     -123.46,
+     -42.16,
+     7.1
+    ],
+    [
+     -123.35,
+     -40.0,
+     7.1
+    ],
+    [
+     -123.13,
+     -37.86,
+     7.1
+    ],
+    [
+     -122.9,
+     -35.71,
+     7.1
+    ],
+    [
+     -122.68,
+     -33.57,
+     7.1
+    ],
+    [
+     -122.35,
+     -31.45,
+     7.1
+    ],
+    [
+     -122.01,
+     -29.33,
+     7.1
+    ],
+    [
+     -121.68,
+     -27.21,
+     7.1
+    ],
+    [
+     -121.24,
+     -25.12,
+     7.1
+    ],
+    [
+     -120.79,
+     -23.03,
+     7.1
+    ],
+    [
+     -120.35,
+     -20.94,
+     7.1
+    ],
+    [
+     -119.47,
+     -18.95,
+     7.1
+    ],
+    [
+     -118.6,
+     -16.97,
+     7.1
+    ],
+    [
+     -117.72,
+     -14.98,
+     7.1
+    ],
+    [
+     -117.23,
+     -12.94,
+     7.1
+    ],
+    [
+     -116.74,
+     -10.89,
+     7.1
+    ],
+    [
+     -116.25,
+     -8.85,
+     7.1
+    ],
+    [
+     -115.49,
+     -6.89,
+     7.1
+    ],
+    [
+     -114.74,
+     -4.92,
+     7.1
+    ],
+    [
+     -113.98,
+     -2.96,
+     7.1
+    ],
+    [
+     -113.13,
+     -1.05,
+     7.1
+    ],
+    [
+     -112.27,
+     0.86,
+     7.1
+    ],
+    [
+     -111.42,
+     2.77,
+     7.1
+    ],
+    [
+     -110.32,
+     4.56,
+     7.1
+    ],
+    [
+     -109.22,
+     6.35,
+     7.1
+    ],
+    [
+     -108.12,
+     8.14,
+     7.1
+    ],
+    [
+     -107.23,
+     10.0,
+     7.1
+    ],
+    [
+     -106.34,
+     11.87,
+     7.1
+    ],
+    [
+     -105.45,
+     13.73,
+     7.1
+    ],
+    [
+     -104.32,
+     15.46,
+     7.1
+    ],
+    [
+     -103.19,
+     17.2,
+     7.1
+    ],
+    [
+     -102.06,
+     18.93,
+     7.1
+    ],
+    [
+     -100.71,
+     20.5,
+     7.1
+    ],
+    [
+     -99.35,
+     22.07,
+     7.1
+    ],
+    [
+     -98.0,
+     23.64,
+     7.1
+    ],
+    [
+     -96.57,
+     25.12,
+     7.1
+    ],
+    [
+     -95.15,
+     26.61,
+     7.1
+    ],
+    [
+     -93.72,
+     28.09,
+     7.1
+    ],
+    [
+     -92.49,
+     29.7,
+     7.1
+    ],
+    [
+     -91.26,
+     31.3,
+     7.1
+    ],
+    [
+     -90.03,
+     32.91,
+     7.1
+    ],
+    [
+     -88.59,
+     34.33,
+     7.1
+    ],
+    [
+     -87.16,
+     35.76,
+     7.1
+    ],
+    [
+     -85.72,
+     37.18,
+     7.1
+    ],
+    [
+     -84.1,
+     38.41,
+     7.1
+    ],
+    [
+     -82.48,
+     39.63,
+     7.1
+    ],
+    [
+     -80.86,
+     40.86,
+     7.1
+    ],
+    [
+     -78.52,
+     42.73,
+     7.1
+    ],
+    [
+     -76.18,
+     44.61,
+     7.1
+    ],
+    [
+     -73.92,
+     46.55,
+     7.1
+    ],
+    [
+     -71.65,
+     48.48,
+     7.1
+    ],
+    [
+     -69.28,
+     50.3,
+     7.1
+    ],
+    [
+     -66.92,
+     52.11,
+     7.1
+    ],
+    [
+     -64.33,
+     53.59,
+     7.1
+    ],
+    [
+     -61.73,
+     55.06,
+     7.1
+    ],
+    [
+     -59.2,
+     56.61,
+     7.1
+    ],
+    [
+     -56.68,
+     58.16,
+     7.1
+    ],
+    [
+     -53.95,
+     59.35,
+     7.1
+    ],
+    [
+     -51.23,
+     60.55,
+     7.1
+    ],
+    [
+     -48.36,
+     61.36,
+     7.1
+    ],
+    [
+     -45.49,
+     62.18,
+     7.1
+    ],
+    [
+     -42.78,
+     63.3,
+     7.1
+    ],
+    [
+     -40.08,
+     64.42,
+     7.1
+    ],
+    [
+     -37.32,
+     65.4,
+     7.1
+    ],
+    [
+     -34.56,
+     66.38,
+     7.1
+    ],
+    [
+     -31.76,
+     67.21,
+     7.1
+    ],
+    [
+     -28.95,
+     68.04,
+     7.1
+    ],
+    [
+     -26.05,
+     68.48,
+     7.1
+    ],
+    [
+     -23.15,
+     68.92,
+     7.1
+    ],
+    [
+     -20.32,
+     69.69,
+     7.1
+    ],
+    [
+     -17.5,
+     70.47,
+     7.1
+    ],
+    [
+     -14.59,
+     70.85,
+     7.1
+    ],
+    [
+     -11.69,
+     71.24,
+     7.1
+    ],
+    [
+     -8.77,
+     71.47,
+     7.1
+    ],
+    [
+     -5.85,
+     71.7,
+     7.1
+    ],
+    [
+     -2.92,
+     71.53,
+     7.1
+    ],
+    [
+     0.0,
+     71.35,
+     7.1
+    ]
+   ],
+   "note": "デッキの外の縁の柵(gen_outside.py)(R21 以前の版の形。ring_r23_tables.py)",
+   "outside": true,
+   "onlyIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21"
+   ],
+   "r23old": true
+  },
+  {
+   "k": "rail",
+   "pts": [
+    [
+     -38.32,
+     65.93,
+     7.1
+    ],
+    [
+     -38.22,
+     66.43,
+     7.1
+    ],
+    [
+     -38.12,
+     66.93,
+     7.1
+    ],
+    [
+     -38.02,
+     67.44,
+     7.1
+    ],
+    [
+     -37.93,
+     67.94,
+     7.1
+    ],
+    [
+     -37.83,
+     68.44,
+     7.1
+    ],
+    [
+     -37.73,
+     68.94,
+     7.1
+    ],
+    [
+     -37.63,
+     69.44,
+     7.1
+    ],
+    [
+     -37.53,
+     69.94,
+     7.1
+    ],
+    [
+     -37.43,
+     70.45,
+     7.1
+    ],
+    [
+     -37.34,
+     70.95,
+     7.1
+    ],
+    [
+     -37.24,
+     71.45,
+     7.1
+    ],
+    [
+     -37.14,
+     71.95,
+     7.1
+    ],
+    [
+     -37.04,
+     72.45,
+     7.1
+    ],
+    [
+     -36.94,
+     72.95,
+     7.1
+    ],
+    [
+     -36.85,
+     73.45,
+     7.1
+    ],
+    [
+     -36.75,
+     73.96,
+     7.1
+    ],
+    [
+     -36.65,
+     74.46,
+     7.1
+    ],
+    [
+     -36.55,
+     74.96,
+     7.1
+    ],
+    [
+     -36.45,
+     75.46,
+     7.1
+    ],
+    [
+     -36.36,
+     75.96,
+     7.1
+    ],
+    [
+     -36.26,
+     76.46,
+     7.1
+    ],
+    [
+     -36.16,
+     76.97,
+     7.1
+    ],
+    [
+     -36.06,
+     77.47,
+     7.1
+    ]
+   ],
+   "outside": true,
+   "r23": true,
+   "skipIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21",
+    "ring_r22"
+   ],
+   "note": "R23: 1 ゲートの前の広場の縁の柵(三塁側に駅への屋根つき通路の口。ring_r23_tables.py)"
+  },
+  {
+   "k": "rail",
+   "pts": [
+    [
+     -34.29,
+     86.5,
+     7.1
+    ],
+    [
+     -34.2,
+     87.0,
+     7.1
+    ],
+    [
+     -34.1,
+     87.5,
+     7.1
+    ],
+    [
+     -34.0,
+     88.0,
+     7.1
+    ]
+   ],
+   "outside": true,
+   "r23": true,
+   "skipIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21",
+    "ring_r22"
+   ],
+   "note": "R23: 1 ゲートの前の広場の縁の柵(三塁側に駅への屋根つき通路の口。ring_r23_tables.py)"
+  },
+  {
+   "k": "rail",
+   "pts": [
+    [
+     38.32,
+     65.93,
+     7.1
+    ],
+    [
+     38.12,
+     66.93,
+     7.1
+    ],
+    [
+     37.93,
+     67.94,
+     7.1
+    ],
+    [
+     37.73,
+     68.94,
+     7.1
+    ],
+    [
+     37.53,
+     69.94,
+     7.1
+    ],
+    [
+     37.34,
+     70.95,
+     7.1
+    ],
+    [
+     37.14,
+     71.95,
+     7.1
+    ],
+    [
+     36.94,
+     72.95,
+     7.1
+    ],
+    [
+     36.75,
+     73.96,
+     7.1
+    ],
+    [
+     36.55,
+     74.96,
+     7.1
+    ],
+    [
+     36.36,
+     75.96,
+     7.1
+    ],
+    [
+     36.16,
+     76.97,
+     7.1
+    ],
+    [
+     35.96,
+     77.97,
+     7.1
+    ],
+    [
+     35.77,
+     78.97,
+     7.1
+    ],
+    [
+     35.57,
+     79.97,
+     7.1
+    ],
+    [
+     35.37,
+     80.98,
+     7.1
+    ],
+    [
+     35.18,
+     81.98,
+     7.1
+    ],
+    [
+     34.98,
+     82.98,
+     7.1
+    ],
+    [
+     34.79,
+     83.99,
+     7.1
+    ],
+    [
+     34.59,
+     84.99,
+     7.1
+    ],
+    [
+     34.39,
+     85.99,
+     7.1
+    ],
+    [
+     34.2,
+     87.0,
+     7.1
+    ],
+    [
+     34.0,
+     88.0,
+     7.1
+    ]
+   ],
+   "outside": true,
+   "r23": true,
+   "skipIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21",
+    "ring_r22"
+   ],
+   "note": "R23: 1 ゲートの前の広場の縁の柵(三塁側に駅への屋根つき通路の口。ring_r23_tables.py)"
+  },
+  {
+   "k": "rail",
+   "pts": [
+    [
+     -34.0,
+     88.0,
+     7.1
+    ],
+    [
+     -32.97,
+     88.0,
+     7.1
+    ],
+    [
+     -31.94,
+     88.0,
+     7.1
+    ],
+    [
+     -30.91,
+     88.0,
+     7.1
+    ],
+    [
+     -29.88,
+     88.0,
+     7.1
+    ],
+    [
+     -28.85,
+     88.0,
+     7.1
+    ],
+    [
+     -27.82,
+     88.0,
+     7.1
+    ],
+    [
+     -26.79,
+     88.0,
+     7.1
+    ],
+    [
+     -25.76,
+     88.0,
+     7.1
+    ],
+    [
+     -24.73,
+     88.0,
+     7.1
+    ],
+    [
+     -23.7,
+     88.0,
+     7.1
+    ],
+    [
+     -22.67,
+     88.0,
+     7.1
+    ],
+    [
+     -21.63,
+     88.0,
+     7.1
+    ],
+    [
+     -20.6,
+     88.0,
+     7.1
+    ],
+    [
+     -19.57,
+     88.0,
+     7.1
+    ],
+    [
+     -18.54,
+     88.0,
+     7.1
+    ],
+    [
+     -17.51,
+     88.0,
+     7.1
+    ],
+    [
+     -16.48,
+     88.0,
+     7.1
+    ],
+    [
+     -15.45,
+     88.0,
+     7.1
+    ],
+    [
+     -14.42,
+     88.0,
+     7.1
+    ],
+    [
+     -13.39,
+     88.0,
+     7.1
+    ],
+    [
+     -12.36,
+     88.0,
+     7.1
+    ],
+    [
+     -11.33,
+     88.0,
+     7.1
+    ],
+    [
+     -10.3,
+     88.0,
+     7.1
+    ]
+   ],
+   "outside": true,
+   "r23": true,
+   "skipIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21",
+    "ring_r22"
+   ],
+   "note": "R23: 1 ゲートの前の広場の縁の柵(三塁側に駅への屋根つき通路の口。ring_r23_tables.py)"
+  },
+  {
+   "k": "rail",
+   "pts": [
+    [
+     10.3,
+     88.0,
+     7.1
+    ],
+    [
+     11.33,
+     88.0,
+     7.1
+    ],
+    [
+     12.36,
+     88.0,
+     7.1
+    ],
+    [
+     13.39,
+     88.0,
+     7.1
+    ],
+    [
+     14.42,
+     88.0,
+     7.1
+    ],
+    [
+     15.45,
+     88.0,
+     7.1
+    ],
+    [
+     16.48,
+     88.0,
+     7.1
+    ],
+    [
+     17.51,
+     88.0,
+     7.1
+    ],
+    [
+     18.54,
+     88.0,
+     7.1
+    ],
+    [
+     19.57,
+     88.0,
+     7.1
+    ],
+    [
+     20.6,
+     88.0,
+     7.1
+    ],
+    [
+     21.63,
+     88.0,
+     7.1
+    ],
+    [
+     22.67,
+     88.0,
+     7.1
+    ],
+    [
+     23.7,
+     88.0,
+     7.1
+    ],
+    [
+     24.73,
+     88.0,
+     7.1
+    ],
+    [
+     25.76,
+     88.0,
+     7.1
+    ],
+    [
+     26.79,
+     88.0,
+     7.1
+    ],
+    [
+     27.82,
+     88.0,
+     7.1
+    ],
+    [
+     28.85,
+     88.0,
+     7.1
+    ],
+    [
+     29.88,
+     88.0,
+     7.1
+    ],
+    [
+     30.91,
+     88.0,
+     7.1
+    ],
+    [
+     31.94,
+     88.0,
+     7.1
+    ],
+    [
+     32.97,
+     88.0,
+     7.1
+    ],
+    [
+     34.0,
+     88.0,
+     7.1
+    ]
+   ],
+   "outside": true,
+   "r23": true,
+   "skipIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21",
+    "ring_r22"
+   ],
+   "note": "R23: 1 ゲートの前の広場の縁の柵(三塁側に駅への屋根つき通路の口。ring_r23_tables.py)"
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     64.52,
+     6.0,
+     27.0
+    ],
+    [
+     65.29,
+     6.0,
+     26.36
+    ],
+    [
+     70.75,
+     10.25,
+     21.48
+    ],
+    [
+     71.46,
+     10.25,
+     20.78
+    ]
+   ],
+   "w": 2.4,
+   "h": 2.6,
+   "label": "3階へ",
+   "pict": "stairs",
+   "small": "階段 3F 横丁",
+   "back": "2階コンコースへ",
+   "walls": true,
+   "r23": true,
+   "skipIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21",
+    "ring_r22"
+   ],
+   "note": "R23: 3F の横丁(NagoyaDome2026 tools/ng_r23.py の 1i)"
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     97.74,
+     10.25,
+     -28.84
+    ],
+    [
+     97.51,
+     10.25,
+     -27.87
+    ],
+    [
+     95.27,
+     14.9,
+     -20.17
+    ],
+    [
+     94.95,
+     14.9,
+     -19.22
+    ]
+   ],
+   "w": 2.4,
+   "h": 2.6,
+   "label": "4階へ",
+   "pict": "stairs",
+   "small": "階段 4F プライム席",
+   "back": "3階の横丁へ",
+   "walls": true,
+   "r23": true,
+   "skipIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21",
+    "ring_r22"
+   ],
+   "note": "R23: 3F の横丁(NagoyaDome2026 tools/ng_r23.py の 1i)"
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     75.84,
+     14.9,
+     11.64
+    ],
+    [
+     74.92,
+     14.9,
+     10.86
+    ],
+    [
+     73.46,
+     15.7,
+     9.64
+    ],
+    [
+     73.0,
+     15.7,
+     9.26
+    ]
+   ],
+   "w": 1.6,
+   "h": 2.3,
+   "label": "プライム席",
+   "pict": "walk",
+   "small": "4F プライム席",
+   "back": "4階の通路へ",
+   "r23": true,
+   "skipIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21",
+    "ring_r22"
+   ],
+   "note": "R23: 4F の通路からプライム席の段へ(ガラスの腰壁を抜く。ng_r23.py の 1j)"
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     46.48,
+     14.9,
+     35.41
+    ],
+    [
+     45.91,
+     14.9,
+     34.35
+    ],
+    [
+     45.02,
+     15.7,
+     32.67
+    ],
+    [
+     44.74,
+     15.7,
+     32.14
+    ]
+   ],
+   "w": 1.6,
+   "h": 2.3,
+   "label": "プライム席",
+   "pict": "walk",
+   "small": "4F プライム席",
+   "back": "4階の通路へ",
+   "r23": true,
+   "skipIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21",
+    "ring_r22"
+   ],
+   "note": "R23: 4F の通路からプライム席の段へ(ガラスの腰壁を抜く。ng_r23.py の 1j)"
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     -46.48,
+     14.9,
+     35.41
+    ],
+    [
+     -45.91,
+     14.9,
+     34.35
+    ],
+    [
+     -45.02,
+     15.7,
+     32.67
+    ],
+    [
+     -44.74,
+     15.7,
+     32.14
+    ]
+   ],
+   "w": 1.6,
+   "h": 2.3,
+   "label": "プライム席",
+   "pict": "walk",
+   "small": "4F プライム席",
+   "back": "4階の通路へ",
+   "r23": true,
+   "skipIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21",
+    "ring_r22"
+   ],
+   "note": "R23: 4F の通路からプライム席の段へ(ガラスの腰壁を抜く。ng_r23.py の 1j)"
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     -75.84,
+     14.9,
+     11.64
+    ],
+    [
+     -74.92,
+     14.9,
+     10.86
+    ],
+    [
+     -73.46,
+     15.7,
+     9.64
+    ],
+    [
+     -73.0,
+     15.7,
+     9.26
+    ]
+   ],
+   "w": 1.6,
+   "h": 2.3,
+   "label": "プライム席",
+   "pict": "walk",
+   "small": "4F プライム席",
+   "back": "4階の通路へ",
+   "r23": true,
+   "skipIf": [
+    "ring_r2",
+    "ring_r9",
+    "ring_r11",
+    "ring_r12",
+    "ring_r14",
+    "ring_r15",
+    "ring_r16",
+    "ring_r17",
+    "ring_r18",
+    "ring_r19",
+    "ring_r20",
+    "ring_r21",
+    "ring_r22"
+   ],
+   "note": "R23: 4F の通路からプライム席の段へ(ガラスの腰壁を抜く。ng_r23.py の 1j)"
   }
  ],
  "railside": [
@@ -23152,7 +27070,12 @@
    "look": "steel",
    "signText": "A",
    "signSub": "GATE",
-   "signColor": "#c8102e"
+   "signColor": "#c8102e",
+   "tent": {
+    "w": 2.5,
+    "d": 3.5,
+    "h": 2.7
+   }
   },
   {
    "k": "path",
@@ -23188,7 +27111,12 @@
    "look": "steel",
    "signText": "C",
    "signSub": "GATE",
-   "signColor": "#c8102e"
+   "signColor": "#c8102e",
+   "tent": {
+    "w": 2.5,
+    "d": 3.5,
+    "h": 2.7
+   }
   },
   {
    "k": "path",
@@ -23219,7 +27147,7 @@
    "label": "左翼 入場口",
    "n": "B",
    "pict": "gate",
-   "small": "JR側ゲート",
+   "small": "線路側ゲート",
    "back": "出口",
    "side": "gate",
    "gate": true,
@@ -23229,7 +27157,12 @@
    "look": "steel",
    "signText": "B",
    "signSub": "GATE",
-   "signColor": "#c8102e"
+   "signColor": "#c8102e",
+   "tent": {
+    "w": 2.5,
+    "d": 3.5,
+    "h": 2.7
+   }
   },
   {
    "k": "path",
@@ -26314,680 +30247,6 @@
    "note": "席の最前列の前の柵(gen_rails.py)"
   },
   {
-   "k": "vom",
-   "c": [
-    0.0,
-    46.5
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "本塁の後ろ 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    11.4,
-    41.2
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "一塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    24.1,
-    44.1
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "一塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    35.6,
-    39.9
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "一塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    42.4,
-    27.8
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "一塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    51.7,
-    21.7
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "一塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    56.9,
-    11.2
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "一塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    63.0,
-    2.5
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "一塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    68.3,
-    -6.7
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "一塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    73.2,
-    -16.2
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "一塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    78.3,
-    -26.2
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "一塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    84.4,
-    -37.1
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "一塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    91.0,
-    -49.6
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "一塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    96.1,
-    -64.0
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "右翼 外野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    -12.0,
-    45.2
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "三塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    -24.1,
-    44.1
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "三塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    -35.6,
-    39.9
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "三塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    -45.0,
-    32.1
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "三塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    -51.7,
-    21.7
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "三塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    -57.2,
-    11.5
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "三塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    -63.0,
-    2.5
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "三塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    -67.9,
-    -6.9
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "三塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    -73.2,
-    -16.2
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "三塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    -78.3,
-    -26.2
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "三塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    -84.4,
-    -37.1
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "三塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    -91.0,
-    -49.6
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "三塁側 内野席",
-   "max": 40
-  },
-  {
-   "k": "vom",
-   "c": [
-    -96.1,
-    -64.0
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "fromY": 0.5,
-   "label": "左翼 外野席",
-   "max": 40
-  },
-  {
-   "k": "gate",
-   "a": [
-    91.6,
-    18.0
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "scan": 0,
-   "n": "1",
-   "label": "一塁側 入場口",
-   "small": "1 GATE",
-   "w": 4.6,
-   "h": 4.4,
-   "in": 4.0,
-   "real": true,
-   "src": "https://www.yokohama-stadium.co.jp/sta-map/",
-   "noPillars": true,
-   "signY": 5.0,
-   "modelDoor": true,
-   "note": "模型のれんがの門(角度 58 度)を開けて使う。地図の位置との差 9 度",
-   "look": "brick",
-   "signColor": "#1f5fae"
-  },
-  {
-   "k": "gate",
-   "a": [
-    69.1,
-    42.9
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "scan": 0,
-   "n": "2",
-   "label": "一塁側 入場口",
-   "small": "2 GATE",
-   "w": 4.6,
-   "h": 4.4,
-   "in": 4.0,
-   "real": true,
-   "src": "https://www.yokohama-stadium.co.jp/sta-map/",
-   "noPillars": true,
-   "signY": 5.0,
-   "modelDoor": true,
-   "note": "模型のれんがの門(角度 40 度)を開けて使う。地図の位置との差 1 度",
-   "look": "brick",
-   "signColor": "#1f5fae"
-  },
-  {
-   "k": "gate",
-   "a": [
-    43.8,
-    56.1
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "scan": 2,
-   "n": "3",
-   "label": "一塁側 入場口",
-   "small": "3 GATE",
-   "w": 3.0,
-   "h": 3.0,
-   "in": 4.0,
-   "real": true,
-   "src": "https://www.yokohama-stadium.co.jp/sta-map/",
-   "look": "brick",
-   "signColor": "#1f5fae"
-  },
-  {
-   "k": "gate",
-   "a": [
-    -43.4,
-    56.1
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "scan": 2,
-   "n": "4",
-   "label": "三塁側 入場口",
-   "small": "4 GATE",
-   "w": 3.0,
-   "h": 3.0,
-   "in": 4.0,
-   "real": true,
-   "src": "https://www.yokohama-stadium.co.jp/sta-map/",
-   "look": "brick",
-   "signColor": "#1f5fae"
-  },
-  {
-   "k": "gate",
-   "a": [
-    -77.9,
-    33.2
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "scan": 0,
-   "n": "5",
-   "label": "三塁側 入場口",
-   "small": "5 GATE",
-   "w": 4.6,
-   "h": 4.4,
-   "in": 4.0,
-   "real": true,
-   "src": "https://www.yokohama-stadium.co.jp/sta-map/",
-   "noPillars": true,
-   "signY": 5.0,
-   "modelDoor": true,
-   "note": "模型のれんがの門(角度 313 度)を開けて使う。地図の位置との差 6 度",
-   "look": "brick",
-   "signColor": "#1f5fae"
-  },
-  {
-   "k": "gate",
-   "a": [
-    -90.4,
-    17.4
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "scan": 0,
-   "n": "6",
-   "label": "三塁側 入場口",
-   "small": "6 GATE",
-   "w": 4.6,
-   "h": 4.4,
-   "in": 4.0,
-   "real": true,
-   "src": "https://www.yokohama-stadium.co.jp/sta-map/",
-   "noPillars": true,
-   "signY": 5.0,
-   "modelDoor": true,
-   "note": "模型のれんがの門(角度 302 度)を開けて使う。地図の位置との差 3 度",
-   "look": "brick",
-   "signColor": "#1f5fae"
-  },
-  {
-   "k": "gate",
-   "a": [
-    -53.8,
-    -129.8
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "scan": 0,
-   "n": "7",
-   "label": "左翼 入場口",
-   "small": "7 GATE",
-   "w": 4.6,
-   "h": 4.4,
-   "in": 4.0,
-   "real": true,
-   "src": "https://www.yokohama-stadium.co.jp/sta-map/",
-   "noPillars": true,
-   "signY": 5.0,
-   "modelDoor": true,
-   "note": "模型のれんがの門(角度 211 度)を開けて使う。地図の位置との差 10 度",
-   "look": "brick",
-   "signColor": "#1f5fae"
-  },
-  {
-   "k": "gate",
-   "a": [
-    55.4,
-    -130.7
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "scan": 0,
-   "n": "8",
-   "label": "右翼 入場口",
-   "small": "8 GATE",
-   "w": 4.6,
-   "h": 4.4,
-   "in": 4.0,
-   "real": true,
-   "src": "https://www.yokohama-stadium.co.jp/sta-map/",
-   "noPillars": true,
-   "signY": 5.0,
-   "modelDoor": true,
-   "note": "模型のれんがの門(角度 149 度)を開けて使う。地図の位置との差 12 度",
-   "look": "brick",
-   "signColor": "#1f5fae"
-  },
-  {
-   "k": "gate",
-   "a": [
-    110.7,
-    -61.4
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "scan": 2,
-   "n": "9",
-   "label": "一塁側 入場口",
-   "small": "9 GATE",
-   "w": 3.0,
-   "h": 3.0,
-   "in": 4.0,
-   "real": true,
-   "src": "https://www.yokohama-stadium.co.jp/sta-map/",
-   "look": "brick",
-   "signColor": "#1f5fae"
-  },
-  {
-   "k": "gate",
-   "a": [
-    99.1,
-    -75.9
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "scan": 0,
-   "n": "10",
-   "label": "一塁側 入場口",
-   "small": "10 GATE",
-   "w": 4.6,
-   "h": 4.4,
-   "in": 4.0,
-   "real": true,
-   "src": "https://www.yokohama-stadium.co.jp/sta-map/",
-   "noPillars": true,
-   "signY": 5.0,
-   "modelDoor": true,
-   "note": "模型のれんがの門(角度 110 度)を開けて使う。地図の位置との差 8 度",
-   "look": "brick",
-   "signColor": "#1f5fae"
-  },
-  {
-   "k": "gate",
-   "a": [
-    -107.3,
-    -49.1
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "scan": 2,
-   "n": "11",
-   "label": "三塁側 入場口",
-   "small": "11 GATE",
-   "w": 3.0,
-   "h": 3.0,
-   "in": 4.0,
-   "real": true,
-   "src": "https://www.yokohama-stadium.co.jp/sta-map/",
-   "look": "brick",
-   "signColor": "#1f5fae"
-  },
-  {
-   "k": "gate",
-   "a": [
-    -99.0,
-    -75.6
-   ],
-   "to": [
-    0.0,
-    -40.0
-   ],
-   "scan": 0,
-   "n": "12",
-   "label": "三塁側 入場口",
-   "small": "12 GATE",
-   "w": 4.6,
-   "h": 4.4,
-   "in": 4.0,
-   "real": true,
-   "src": "https://www.yokohama-stadium.co.jp/sta-map/",
-   "noPillars": true,
-   "signY": 5.0,
-   "modelDoor": true,
-   "note": "模型のれんがの門(角度 250 度)を開けて使う。地図の位置との差 0 度",
-   "look": "brick",
-   "signColor": "#1f5fae"
-  },
-  {
    "k": "hide",
    "mat": "^gate_number_plates$",
    "note": "本物と違う所の号門の番号の板を見せない(gen_real_gates.py)"
@@ -26995,71 +30254,910 @@
   {
    "k": "gate",
    "a": [
-    13.9,
-    66.7
+    88.55,
+    -3.54
    ],
    "to": [
-    0,
-    -40
+    26.56,
+    -1.06
    ],
-   "scan": 0,
-   "plain": false,
-   "look": "brick",
-   "noPillars": true,
-   "noPlate": true,
-   "label": "出入口",
-   "w": 4.6,
-   "h": 4.4,
+   "outY": 5.5,
+   "scan": 1.5,
+   "n": "1",
+   "label": "一塁側 入場口",
+   "small": "1 GATE",
+   "w": 4.0,
+   "h": 3.2,
    "in": 4.0,
-   "door_open": true,
-   "note": "模型のれんがの門(角度 7 度)。本物の GATE 番号に当てなかった所なので番号なしの出入口として開ける"
+   "nowalls": true,
+   "real": true,
+   "src": "https://www.yokohama-stadium.co.jp/pdf/foods-shop/stadium_map.pdf(公式 2F フロアマップ)",
+   "look": "number",
+   "signColor": "#1f4fa0",
+   "signShape": "band",
+   "signSub": "GATE",
+   "back": "出口・Yデッキ",
+   "note": "11/21 R17: 2 階の Y デッキの上から入る(本物の角度 92 度、模型のデッキの幅 2.2 m)"
   },
   {
    "k": "gate",
    "a": [
-    80.0,
-    34.1
+    62.28,
+    31.68
    ],
    "to": [
-    0,
-    -40
+    18.68,
+    9.5
    ],
-   "scan": 0,
-   "plain": false,
-   "look": "brick",
-   "noPillars": true,
-   "noPlate": true,
-   "label": "出入口",
-   "w": 4.6,
-   "h": 4.4,
+   "outY": 5.5,
+   "scan": 1.5,
+   "n": "2",
+   "label": "一塁側 入場口",
+   "small": "2 GATE",
+   "w": 4.0,
+   "h": 3.2,
    "in": 4.0,
-   "door_open": true,
-   "note": "模型のれんがの門(角度 47 度)。本物の GATE 番号に当てなかった所なので番号なしの出入口として開ける"
+   "nowalls": true,
+   "real": true,
+   "src": "https://www.yokohama-stadium.co.jp/pdf/foods-shop/stadium_map.pdf(公式 2F フロアマップ)",
+   "look": "number",
+   "signColor": "#1f4fa0",
+   "signShape": "band",
+   "signSub": "GATE",
+   "back": "出口・Yデッキ",
+   "note": "11/21 R17: 2 階の Y デッキの上から入る(本物の角度 63 度、模型のデッキの幅 5.2 m)"
   },
   {
    "k": "gate",
    "a": [
-    -67.8,
-    42.3
+    40.5,
+    48.8
    ],
    "to": [
-    0,
-    -40
+    12.15,
+    14.64
    ],
-   "scan": 0,
-   "plain": false,
-   "look": "brick",
-   "noPillars": true,
-   "noPlate": true,
-   "label": "出入口",
-   "w": 4.6,
-   "h": 4.4,
+   "outY": 5.5,
+   "scan": 1.5,
+   "n": "3",
+   "label": "一塁側 入場口",
+   "small": "3 GATE",
+   "w": 4.0,
+   "h": 3.2,
    "in": 4.0,
-   "door_open": true,
-   "note": "模型のれんがの門(角度 321 度)。本物の GATE 番号に当てなかった所なので番号なしの出入口として開ける"
+   "nowalls": true,
+   "real": true,
+   "src": "https://www.yokohama-stadium.co.jp/pdf/foods-shop/stadium_map.pdf(公式 2F フロアマップ)",
+   "look": "number",
+   "signColor": "#1f4fa0",
+   "signShape": "band",
+   "signSub": "GATE",
+   "back": "出口・Yデッキ",
+   "note": "11/21 R17: 2 階の Y デッキの上から入る(本物の角度 40 度、模型のデッキの幅 0.0 m)"
+  },
+  {
+   "k": "gate",
+   "a": [
+    -40.1,
+    48.8
+   ],
+   "to": [
+    -12.03,
+    14.64
+   ],
+   "outY": 5.5,
+   "scan": 1.5,
+   "n": "4",
+   "label": "三塁側 入場口",
+   "small": "4 GATE",
+   "w": 4.0,
+   "h": 3.2,
+   "in": 4.0,
+   "nowalls": true,
+   "real": true,
+   "src": "https://www.yokohama-stadium.co.jp/pdf/foods-shop/stadium_map.pdf(公式 2F フロアマップ)",
+   "look": "number",
+   "signColor": "#1f4fa0",
+   "signShape": "band",
+   "signSub": "GATE",
+   "back": "出口・Yデッキ",
+   "note": "11/21 R17: 2 階の Y デッキの上から入る(本物の角度 -39 度、模型のデッキの幅 0.0 m)"
+  },
+  {
+   "k": "gate",
+   "a": [
+    -61.5,
+    31.28
+   ],
+   "to": [
+    -18.45,
+    9.38
+   ],
+   "outY": 5.5,
+   "scan": 1.5,
+   "n": "5",
+   "label": "三塁側 入場口",
+   "small": "5 GATE",
+   "w": 4.0,
+   "h": 3.2,
+   "in": 4.0,
+   "nowalls": true,
+   "real": true,
+   "src": "https://www.yokohama-stadium.co.jp/pdf/foods-shop/stadium_map.pdf(公式 2F フロアマップ)",
+   "look": "number",
+   "signColor": "#1f4fa0",
+   "signShape": "band",
+   "signSub": "GATE",
+   "back": "出口・Yデッキ",
+   "note": "11/21 R17: 2 階の Y デッキの上から入る(本物の角度 -63 度、模型のデッキの幅 3.5 m)"
+  },
+  {
+   "k": "gate",
+   "a": [
+    -75.21,
+    14.39
+   ],
+   "to": [
+    -22.56,
+    4.32
+   ],
+   "outY": 5.5,
+   "scan": 1.5,
+   "n": "6",
+   "label": "三塁側 入場口",
+   "small": "6 GATE",
+   "w": 4.0,
+   "h": 3.2,
+   "in": 4.0,
+   "nowalls": true,
+   "real": true,
+   "src": "https://www.yokohama-stadium.co.jp/pdf/foods-shop/stadium_map.pdf(公式 2F フロアマップ)",
+   "look": "number",
+   "signColor": "#1f4fa0",
+   "signShape": "band",
+   "signSub": "GATE",
+   "back": "出口・Yデッキ",
+   "note": "11/21 R17: 2 階の Y デッキの上から入る(本物の角度 -79 度、模型のデッキの幅 4.2 m)"
+  },
+  {
+   "k": "gate",
+   "a": [
+    -50.5,
+    -121.9
+   ],
+   "to": [
+    -15.15,
+    -36.57
+   ],
+   "scan": 1.5,
+   "n": "7",
+   "label": "左翼 入場口",
+   "small": "7 GATE",
+   "w": 4.0,
+   "h": 3.0,
+   "in": 4.0,
+   "nowalls": true,
+   "real": true,
+   "src": "https://www.yokohama-stadium.co.jp/pdf/foods-shop/stadium_map.pdf(公式 1F フロアマップ)",
+   "look": "number",
+   "signColor": "#1f4fa0",
+   "signShape": "band",
+   "signSub": "GATE",
+   "back": "出口",
+   "note": "11/21 R17b: 外野の 1 階の通路(通路 27〜30)へ入る"
+  },
+  {
+   "k": "gate",
+   "a": [
+    51.5,
+    -121.6
+   ],
+   "to": [
+    15.45,
+    -36.48
+   ],
+   "scan": 1.5,
+   "n": "8",
+   "label": "右翼 入場口",
+   "small": "8 GATE",
+   "w": 4.0,
+   "h": 3.0,
+   "in": 4.0,
+   "nowalls": true,
+   "real": true,
+   "src": "https://www.yokohama-stadium.co.jp/pdf/foods-shop/stadium_map.pdf(公式 1F フロアマップ)",
+   "look": "number",
+   "signColor": "#1f4fa0",
+   "signShape": "band",
+   "signSub": "GATE",
+   "back": "出口",
+   "note": "11/21 R17b: 外野の 1 階の通路(通路 27〜30)へ入る"
+  },
+  {
+   "k": "gate",
+   "a": [
+    93.31,
+    -38.65
+   ],
+   "to": [
+    27.99,
+    -11.59
+   ],
+   "outY": 5.5,
+   "scan": 1.5,
+   "n": "9",
+   "label": "ウィング 一塁側 入場口",
+   "small": "9 GATE",
+   "w": 4.0,
+   "h": 3.2,
+   "in": 4.0,
+   "nowalls": true,
+   "real": true,
+   "src": "https://www.yokohama-stadium.co.jp/pdf/foods-shop/stadium_map.pdf(公式 2F フロアマップ)",
+   "look": "number",
+   "signColor": "#1f4fa0",
+   "signShape": "band",
+   "signSub": "GATE",
+   "back": "出口・Yデッキ",
+   "note": "11/21 R17: 2 階の Y デッキの上から入る(本物の角度 120 度、模型のデッキの幅 4.0 m)"
+  },
+  {
+   "k": "gate",
+   "a": [
+    92.71,
+    -47.24
+   ],
+   "to": [
+    27.81,
+    -14.17
+   ],
+   "outY": 5.5,
+   "scan": 1.5,
+   "n": "10",
+   "label": "ウィング 一塁側 入場口",
+   "small": "10 GATE",
+   "w": 4.0,
+   "h": 3.2,
+   "in": 4.0,
+   "nowalls": true,
+   "real": true,
+   "src": "https://www.yokohama-stadium.co.jp/pdf/foods-shop/stadium_map.pdf(公式 2F フロアマップ)",
+   "look": "number",
+   "signColor": "#1f4fa0",
+   "signShape": "band",
+   "signSub": "GATE",
+   "back": "出口・Yデッキ",
+   "note": "11/21 R17: 2 階の Y デッキの上から入る(本物の角度 134 度、模型のデッキの幅 3.8 m)"
+  },
+  {
+   "k": "gate",
+   "a": [
+    -93.2,
+    -38.6
+   ],
+   "to": [
+    -27.96,
+    -11.58
+   ],
+   "outY": 5.5,
+   "scan": 1.5,
+   "n": "11",
+   "label": "ウィング 三塁側 入場口",
+   "small": "11 GATE",
+   "w": 4.0,
+   "h": 3.2,
+   "in": 4.0,
+   "nowalls": true,
+   "real": true,
+   "src": "https://www.yokohama-stadium.co.jp/pdf/foods-shop/stadium_map.pdf(公式 2F フロアマップ)",
+   "look": "number",
+   "signColor": "#1f4fa0",
+   "signShape": "band",
+   "signSub": "GATE",
+   "back": "出口・Yデッキ",
+   "note": "11/21 R17: 2 階の Y デッキの上から入る(本物の角度 -116 度、模型のデッキの幅 4.2 m)"
+  },
+  {
+   "k": "gate",
+   "a": [
+    -92.99,
+    -47.38
+   ],
+   "to": [
+    -27.9,
+    -14.21
+   ],
+   "outY": 5.5,
+   "scan": 1.5,
+   "n": "12",
+   "label": "ウィング 三塁側 入場口",
+   "small": "12 GATE",
+   "w": 4.0,
+   "h": 3.2,
+   "in": 4.0,
+   "nowalls": true,
+   "real": true,
+   "src": "https://www.yokohama-stadium.co.jp/pdf/foods-shop/stadium_map.pdf(公式 2F フロアマップ)",
+   "look": "number",
+   "signColor": "#1f4fa0",
+   "signShape": "band",
+   "signSub": "GATE",
+   "back": "出口・Yデッキ",
+   "note": "11/21 R17: 2 階の Y デッキの上から入る(本物の角度 -128 度、模型のデッキの幅 3.2 m)"
+  },
+  {
+   "k": "vom",
+   "a": [
+    83.75,
+    -48.7
+   ],
+   "to": [
+    63.81,
+    -60.14
+   ],
+   "fromY": 6.0,
+   "level": true,
+   "n": "3",
+   "label": "3 通路 一塁側 内野席",
+   "max": 30,
+   "w": 3.0,
+   "h": 2.5,
+   "back": "コンコース・出口",
+   "note": "11/21 R17: 公式 2F フロアマップの通路番号の位置。2 階のコンコースから平らに席の中段へ"
+  },
+  {
+   "k": "vom",
+   "a": [
+    81.15,
+    -32.68
+   ],
+   "to": [
+    56.25,
+    -46.96
+   ],
+   "fromY": 6.0,
+   "level": true,
+   "n": "5",
+   "label": "5 通路 一塁側 内野席",
+   "max": 30,
+   "w": 3.0,
+   "h": 2.5,
+   "back": "コンコース・出口",
+   "note": "11/21 R17: 公式 2F フロアマップの通路番号の位置。2 階のコンコースから平らに席の中段へ"
+  },
+  {
+   "k": "vom",
+   "a": [
+    70.8,
+    -14.64
+   ],
+   "to": [
+    45.91,
+    -28.92
+   ],
+   "fromY": 6.0,
+   "level": true,
+   "n": "7",
+   "label": "7 通路 一塁側 内野席",
+   "max": 30,
+   "w": 3.0,
+   "h": 2.5,
+   "back": "コンコース・出口",
+   "note": "11/21 R17: 公式 2F フロアマップの通路番号の位置。2 階のコンコースから平らに席の中段へ"
+  },
+  {
+   "k": "vom",
+   "a": [
+    61.26,
+    2.0
+   ],
+   "to": [
+    36.36,
+    -12.28
+   ],
+   "fromY": 6.0,
+   "level": true,
+   "n": "9",
+   "label": "9 通路 一塁側 内野席",
+   "max": 30,
+   "w": 3.0,
+   "h": 2.5,
+   "back": "コンコース・出口",
+   "note": "11/21 R17: 公式 2F フロアマップの通路番号の位置。2 階のコンコースから平らに席の中段へ"
+  },
+  {
+   "k": "vom",
+   "a": [
+    47.33,
+    26.28
+   ],
+   "to": [
+    22.43,
+    12.0
+   ],
+   "fromY": 6.0,
+   "level": true,
+   "n": "11",
+   "label": "11 通路 一塁側 内野席",
+   "max": 30,
+   "w": 3.0,
+   "h": 2.5,
+   "back": "コンコース・出口",
+   "note": "11/21 R17: 公式 2F フロアマップの通路番号の位置。2 階のコンコースから平らに席の中段へ"
+  },
+  {
+   "k": "vom",
+   "a": [
+    -47.92,
+    25.87
+   ],
+   "to": [
+    -22.97,
+    11.67
+   ],
+   "fromY": 6.0,
+   "level": true,
+   "n": "15",
+   "label": "15 通路 三塁側 内野席",
+   "max": 30,
+   "w": 3.0,
+   "h": 2.5,
+   "back": "コンコース・出口",
+   "note": "11/21 R17: 公式 2F フロアマップの通路番号の位置。2 階のコンコースから平らに席の中段へ"
+  },
+  {
+   "k": "vom",
+   "a": [
+    -61.76,
+    1.54
+   ],
+   "to": [
+    -36.82,
+    -12.65
+   ],
+   "fromY": 6.0,
+   "level": true,
+   "n": "17",
+   "label": "17 通路 三塁側 内野席",
+   "max": 30,
+   "w": 3.0,
+   "h": 2.5,
+   "back": "コンコース・出口",
+   "note": "11/21 R17: 公式 2F フロアマップの通路番号の位置。2 階のコンコースから平らに席の中段へ"
+  },
+  {
+   "k": "vom",
+   "a": [
+    -70.86,
+    -14.44
+   ],
+   "to": [
+    -45.91,
+    -28.63
+   ],
+   "fromY": 6.0,
+   "level": true,
+   "n": "19",
+   "label": "19 通路 三塁側 内野席",
+   "max": 30,
+   "w": 3.0,
+   "h": 2.5,
+   "back": "コンコース・出口",
+   "note": "11/21 R17: 公式 2F フロアマップの通路番号の位置。2 階のコンコースから平らに席の中段へ"
+  },
+  {
+   "k": "vom",
+   "a": [
+    -81.14,
+    -32.51
+   ],
+   "to": [
+    -56.19,
+    -46.7
+   ],
+   "fromY": 6.0,
+   "level": true,
+   "n": "21",
+   "label": "21 通路 三塁側 内野席",
+   "max": 30,
+   "w": 3.0,
+   "h": 2.5,
+   "back": "コンコース・出口",
+   "note": "11/21 R17: 公式 2F フロアマップの通路番号の位置。2 階のコンコースから平らに席の中段へ"
+  },
+  {
+   "k": "vom",
+   "a": [
+    -83.91,
+    -49.33
+   ],
+   "to": [
+    -64.1,
+    -60.6
+   ],
+   "fromY": 6.0,
+   "level": true,
+   "n": "23",
+   "label": "23 通路 三塁側 内野席",
+   "max": 30,
+   "w": 3.0,
+   "h": 2.5,
+   "back": "コンコース・出口",
+   "note": "11/21 R17: 公式 2F フロアマップの通路番号の位置。2 階のコンコースから平らに席の中段へ"
+  },
+  {
+   "k": "vom",
+   "c": [
+    87.17,
+    -63.33
+   ],
+   "to": [
+    17.43,
+    -12.67
+   ],
+   "fromY": 6.0,
+   "level": true,
+   "n": "1",
+   "label": "1 通路 一塁側 内野席",
+   "max": 40,
+   "w": 2.4,
+   "h": 2.5,
+   "back": "Yデッキ・出口",
+   "note": "11/21 R17: 2 階の帯の外(ポールの近く)。Y デッキから"
+  },
+  {
+   "k": "vom",
+   "c": [
+    -89.6,
+    -65.1
+   ],
+   "to": [
+    -17.92,
+    -13.02
+   ],
+   "fromY": 6.0,
+   "level": true,
+   "n": "25",
+   "label": "25 通路 三塁側 内野席",
+   "max": 40,
+   "w": 2.4,
+   "h": 2.5,
+   "back": "Yデッキ・出口",
+   "note": "11/21 R17: 2 階の帯の外(ポールの近く)。Y デッキから"
+  },
+  {
+   "k": "vom",
+   "a": [
+    -43.15,
+    -112.41
+   ],
+   "to": [
+    0.0,
+    0.0
+   ],
+   "fromY": 0.5,
+   "slope": 0.75,
+   "lead": 0.5,
+   "n": "27",
+   "label": "27 通路 外野席",
+   "max": 25,
+   "w": 2.4,
+   "h": 2.5,
+   "back": "外野の通路・出口",
+   "note": "11/21 R17b: 外野の 1 階の通路から外野席へ"
+  },
+  {
+   "k": "vom",
+   "a": [
+    -21.3,
+    -120.78
+   ],
+   "to": [
+    0.0,
+    0.0
+   ],
+   "fromY": 0.5,
+   "slope": 0.85,
+   "lead": 0.5,
+   "n": "28",
+   "label": "28 通路 外野席",
+   "max": 25,
+   "w": 2.4,
+   "h": 2.5,
+   "back": "外野の通路・出口",
+   "note": "11/21 R17b: 外野の 1 階の通路から外野席へ"
+  },
+  {
+   "k": "vom",
+   "a": [
+    21.48,
+    -121.82
+   ],
+   "to": [
+    0.0,
+    0.0
+   ],
+   "fromY": 0.5,
+   "slope": 0.75,
+   "lead": 0.5,
+   "n": "29",
+   "label": "29 通路 外野席",
+   "max": 25,
+   "w": 2.4,
+   "h": 2.5,
+   "back": "外野の通路・出口",
+   "note": "11/21 R17b: 外野の 1 階の通路から外野席へ"
+  },
+  {
+   "k": "vom",
+   "a": [
+    43.66,
+    -113.74
+   ],
+   "to": [
+    0.0,
+    0.0
+   ],
+   "fromY": 0.5,
+   "slope": 0.75,
+   "lead": 0.5,
+   "n": "30",
+   "label": "30 通路 外野席",
+   "max": 25,
+   "w": 2.4,
+   "h": 2.5,
+   "back": "外野の通路・出口",
+   "note": "11/21 R17b: 外野の 1 階の通路から外野席へ"
+  },
+  {
+   "k": "vom",
+   "a": [
+    -71.7,
+    -85.45
+   ],
+   "to": [
+    0.0,
+    0.0
+   ],
+   "fromY": 0.5,
+   "slope": 0.75,
+   "lead": 0.5,
+   "n": "26",
+   "label": "26 通路 外野席",
+   "max": 25,
+   "w": 2.4,
+   "h": 2.5,
+   "back": "外野の通路・出口",
+   "note": "11/21 R18: 外野の 1 階の通路(26・31 まで延ばした)から外野席へ"
+  },
+  {
+   "k": "vom",
+   "a": [
+    72.02,
+    -85.84
+   ],
+   "to": [
+    0.0,
+    0.0
+   ],
+   "fromY": 0.5,
+   "slope": 0.75,
+   "lead": 0.5,
+   "n": "31",
+   "label": "31 通路 外野席",
+   "max": 25,
+   "w": 2.4,
+   "h": 2.5,
+   "back": "外野の通路・出口",
+   "note": "11/21 R18: 外野の 1 階の通路(26・31 まで延ばした)から外野席へ"
+  },
+  {
+   "k": "gate",
+   "a": [
+    0.0,
+    -133.6
+   ],
+   "to": [
+    0.0,
+    -40.0
+   ],
+   "scan": 1.5,
+   "n": "C",
+   "label": "センター 入場口",
+   "small": "CENTER GATE",
+   "w": 4.0,
+   "h": 2.8,
+   "in": 4.0,
+   "nowalls": true,
+   "real": true,
+   "src": "https://www.yokohama-stadium.co.jp/pdf/foods-shop/stadium_map.pdf(公式 1F フロアマップの外野の真ん中の門。名前は架空)",
+   "look": "number",
+   "signColor": "#1f4fa0",
+   "signShape": "band",
+   "signSub": "GATE",
+   "back": "出口",
+   "note": "11/21 R18: スコアボードの足の下の口から外野の 1 階の通路へ"
+  },
+  {
+   "k": "path",
+   "wing": true,
+   "pts": [
+    [
+     97.27,
+     5.5,
+     -11.94
+    ],
+    [
+     96.16,
+     -36.91
+    ]
+   ],
+   "fromY": 21.0,
+   "w": 2.4,
+   "h": 2.6,
+   "label": "ウィング席(一塁側)",
+   "pict": "stairs",
+   "small": "階段",
+   "back": "Y デッキ・出口",
+   "walls": true,
+   "note": "11/21 R17b: デッキからウィング席へ上がる中の階段"
+  },
+  {
+   "k": "path",
+   "wing": true,
+   "pts": [
+    [
+     -97.27,
+     5.5,
+     -11.94
+    ],
+    [
+     -96.16,
+     -36.91
+    ]
+   ],
+   "fromY": 21.0,
+   "w": 2.4,
+   "h": 2.6,
+   "label": "ウィング席(三塁側)",
+   "pict": "stairs",
+   "small": "階段",
+   "back": "Y デッキ・出口",
+   "walls": true,
+   "note": "11/21 R17b: デッキからウィング席へ上がる中の階段"
   }
  ],
  "north": [
+  {
+   "k": "gate",
+   "r15ent": true,
+   "pts": [
+    [
+     -20.42,
+     97.93
+    ],
+    [
+     -21.69,
+     92.58
+    ]
+   ],
+   "fromY": 1.01,
+   "w": 8.0,
+   "h": 3.6,
+   "plain": true,
+   "hideFloor": true,
+   "nowalls": true,
+   "n": "L",
+   "label": "レフトエントランス",
+   "small": "レフトエントランス",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "note": "11/21 R15: 外の柵のエントランス(チケットはここで確かめる。模型は赤い格子のトラスの門、改札の両わきは鉄の柵)。スタンドの GATE は inner(開いたまま)"
+  },
+  {
+   "k": "gate",
+   "r15ent": true,
+   "pts": [
+    [
+     57.88,
+     61.65
+    ],
+    [
+     53.74,
+     58.02
+    ]
+   ],
+   "fromY": 0.98,
+   "w": 8.0,
+   "h": 3.6,
+   "plain": true,
+   "hideFloor": true,
+   "nowalls": true,
+   "n": "R",
+   "label": "ライトエントランス",
+   "small": "ライトエントランス",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "note": "11/21 R15: 外の柵のエントランス(チケットはここで確かめる。模型は赤い格子のトラスの門、改札の両わきは鉄の柵)。スタンドの GATE は inner(開いたまま)"
+  },
+  {
+   "k": "gate",
+   "r15ent": true,
+   "pts": [
+    [
+     -11.16,
+     -184.75
+    ],
+    [
+     -13.01,
+     -179.58
+    ]
+   ],
+   "fromY": 1.01,
+   "w": 8.0,
+   "h": 3.6,
+   "plain": true,
+   "hideFloor": true,
+   "nowalls": true,
+   "n": "C",
+   "label": "センターエントランス",
+   "small": "センターエントランス",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "note": "11/21 R15: 外の柵のエントランス(チケットはここで確かめる。模型は赤い格子のトラスの門、改札の両わきは鉄の柵)。スタンドの GATE は inner(開いたまま)"
+  },
+  {
+   "k": "gate",
+   "r15ent": true,
+   "pts": [
+    [
+     92.61,
+     -140.91
+    ],
+    [
+     89.06,
+     -136.71
+    ]
+   ],
+   "fromY": 0.98,
+   "w": 8.0,
+   "h": 3.6,
+   "plain": true,
+   "hideFloor": true,
+   "nowalls": true,
+   "n": "B",
+   "label": "団体バス専用エントランス",
+   "small": "団体バス専用エントランス",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "note": "11/21 R15: 外の柵のエントランス(チケットはここで確かめる。模型は赤い格子のトラスの門、改札の両わきは鉄の柵)。スタンドの GATE は inner(開いたまま)"
+  },
+  {
+   "k": "gate",
+   "r15ent": true,
+   "pts": [
+    [
+     119.1,
+     -78.06
+    ],
+    [
+     113.6,
+     -77.93
+    ]
+   ],
+   "fromY": 0.98,
+   "w": 7.4,
+   "h": 3.6,
+   "plain": true,
+   "hideFloor": true,
+   "nowalls": true,
+   "n": "P",
+   "label": "パーキング側エントランス",
+   "small": "パーキング側エントランス",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "note": "11/21 R15: 外の柵のエントランス(チケットはここで確かめる。模型は赤い格子のトラスの門、改札の両わきは鉄の柵)。スタンドの GATE は inner(開いたまま)"
+  },
   {
    "k": "gate",
    "a": [
@@ -27075,10 +31173,16 @@
    "w": 4.0,
    "h": 3.2,
    "in": 4.0,
-   "look": "number",
+   "look": "steel",
    "shutter": true,
-   "signColor": "#1f4e9a",
-   "signSub": "GATE"
+   "signColor": "#9b1b30",
+   "signSub": "GATE",
+   "steelCol": "red",
+   "truss": true,
+   "small": "GATE 1",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "inner": true
   },
   {
    "k": "gate",
@@ -27090,15 +31194,21 @@
     0,
     -40
    ],
-   "n": "2",
+   "n": "17",
    "label": "一塁側 入場口",
    "w": 4.0,
    "h": 3.2,
    "in": 4.0,
-   "look": "number",
+   "look": "steel",
    "shutter": true,
-   "signColor": "#1f4e9a",
-   "signSub": "GATE"
+   "signColor": "#9b1b30",
+   "signSub": "GATE",
+   "steelCol": "red",
+   "truss": true,
+   "small": "GATE 17",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "inner": true
   },
   {
    "k": "gate",
@@ -27110,15 +31220,21 @@
     0,
     -40
    ],
-   "n": "3",
+   "n": "6",
    "label": "三塁側 入場口",
    "w": 4.0,
    "h": 3.2,
    "in": 4.0,
-   "look": "number",
+   "look": "steel",
    "shutter": true,
-   "signColor": "#1f4e9a",
-   "signSub": "GATE"
+   "signColor": "#9b1b30",
+   "signSub": "GATE",
+   "steelCol": "red",
+   "truss": true,
+   "small": "GATE 6",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "inner": true
   },
   {
    "k": "gate",
@@ -27130,15 +31246,21 @@
     0,
     -40
    ],
-   "n": "4",
+   "n": "14",
    "label": "一塁側 入場口",
    "w": 4.0,
    "h": 3.2,
    "in": 4.0,
-   "look": "number",
+   "look": "steel",
    "shutter": true,
-   "signColor": "#1f4e9a",
-   "signSub": "GATE"
+   "signColor": "#9b1b30",
+   "signSub": "GATE",
+   "steelCol": "red",
+   "truss": true,
+   "small": "GATE 14",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "inner": true
   },
   {
    "k": "gate",
@@ -27150,15 +31272,21 @@
     0,
     -40
    ],
-   "n": "5",
+   "n": "9",
    "label": "三塁側 入場口",
    "w": 4.0,
    "h": 3.2,
    "in": 4.0,
-   "look": "number",
+   "look": "steel",
    "shutter": true,
-   "signColor": "#1f4e9a",
-   "signSub": "GATE"
+   "signColor": "#9b1b30",
+   "signSub": "GATE",
+   "steelCol": "red",
+   "truss": true,
+   "small": "GATE 9",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "inner": true
   },
   {
    "k": "vom",
@@ -30631,12 +34759,17 @@
    ],
    "scan": 1.5,
    "plain": true,
-   "label": "出入口",
+   "label": "右翼 入場口",
    "w": 3.0,
    "h": 3.0,
    "in": 3.0,
    "door_open": true,
-   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定"
+   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定",
+   "n": "13",
+   "small": "GATE 13",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "inner": true
   },
   {
    "k": "gate",
@@ -30655,7 +34788,8 @@
    "h": 3.0,
    "in": 3.0,
    "door_open": true,
-   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定"
+   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定",
+   "inner": true
   },
   {
    "k": "gate",
@@ -30669,12 +34803,17 @@
    ],
    "scan": 1.5,
    "plain": true,
-   "label": "出入口",
+   "label": "センター 入場口",
    "w": 3.0,
    "h": 3.0,
    "in": 3.0,
    "door_open": true,
-   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定"
+   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定",
+   "n": "11",
+   "small": "GATE 11",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "inner": true
   },
   {
    "k": "gate",
@@ -30693,7 +34832,8 @@
    "h": 3.0,
    "in": 3.0,
    "door_open": true,
-   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定"
+   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定",
+   "inner": true
   },
   {
    "k": "gate",
@@ -30707,12 +34847,17 @@
    ],
    "scan": 1.5,
    "plain": true,
-   "label": "出入口",
+   "label": "左翼 入場口",
    "w": 3.0,
    "h": 3.0,
    "in": 3.0,
    "door_open": true,
-   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定"
+   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定",
+   "n": "10",
+   "small": "GATE 10",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "inner": true
   },
   {
    "k": "gate",
@@ -30726,12 +34871,17 @@
    ],
    "scan": 1.5,
    "plain": true,
-   "label": "出入口",
+   "label": "三塁側 入場口",
    "w": 3.0,
    "h": 3.0,
    "in": 3.0,
    "door_open": true,
-   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定"
+   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定",
+   "n": "5",
+   "small": "GATE 5",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "inner": true
   },
   {
    "k": "gate",
@@ -30745,12 +34895,17 @@
    ],
    "scan": 1.5,
    "plain": true,
-   "label": "出入口",
+   "label": "三塁側 入場口",
    "w": 3.0,
    "h": 3.0,
    "in": 3.0,
    "door_open": true,
-   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定"
+   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定",
+   "n": "4",
+   "small": "GATE 4",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "inner": true
   },
   {
    "k": "gate",
@@ -30764,12 +34919,17 @@
    ],
    "scan": 1.5,
    "plain": true,
-   "label": "出入口",
+   "label": "三塁側 入場口",
    "w": 3.0,
    "h": 3.0,
    "in": 3.0,
    "door_open": true,
-   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定"
+   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定",
+   "n": "3",
+   "small": "GATE 3",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "inner": true
   },
   {
    "k": "gate",
@@ -30783,12 +34943,17 @@
    ],
    "scan": 1.5,
    "plain": true,
-   "label": "出入口",
+   "label": "本塁側 入場口",
    "w": 3.0,
    "h": 3.0,
    "in": 3.0,
    "door_open": true,
-   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定"
+   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定",
+   "n": "2",
+   "small": "GATE 2",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "inner": true
   },
   {
    "k": "gate",
@@ -30802,12 +34967,17 @@
    ],
    "scan": 1.5,
    "plain": true,
-   "label": "出入口",
+   "label": "本塁側 入場口",
    "w": 3.0,
    "h": 3.0,
    "in": 3.0,
    "door_open": true,
-   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定"
+   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定",
+   "n": "19",
+   "small": "GATE 19",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "inner": true
   },
   {
    "k": "gate",
@@ -30821,12 +34991,17 @@
    ],
    "scan": 1.5,
    "plain": true,
-   "label": "出入口",
+   "label": "一塁側 入場口",
    "w": 3.0,
    "h": 3.0,
    "in": 3.0,
    "door_open": true,
-   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定"
+   "note": "模型の入口の見た目(gate_plate_blank_blue)を通れるようにした(add_model_doors.py)。本物の位置は推定",
+   "n": "18",
+   "small": "GATE 18",
+   "real": true,
+   "src": "https://www.rakuteneagles.jp/media/sites/3/stadium/pdf_guidemap01.pdf",
+   "inner": true
   },
   {
    "k": "rail",
@@ -34461,232 +38636,6 @@
    "k": "path",
    "pts": [
     [
-     -113.19,
-     0,
-     -77.65
-    ],
-    [
-     -110.35,
-     0,
-     -76.71
-    ],
-    [
-     -97.73,
-     7.71,
-     -72.51
-    ],
-    [
-     -94.89,
-     7.71,
-     -71.56
-    ]
-   ],
-   "w": 3.0,
-   "h": 2.8,
-   "label": "三塁側 入場口",
-   "n": "G1",
-   "pict": "gate",
-   "small": "ゲート",
-   "back": "出口",
-   "side": "gate",
-   "gate": true,
-   "wallColor": "0x9a968f",
-   "ceilColor": "0xb08a5c",
-   "real": true,
-   "src": "https://www.hkdballpark.com/map/gate/",
-   "note": "公式の入場ゲートの地図(G1〜G6)の角度。会社名は出さず G 番号だけ",
-   "look": "glass",
-   "canopy": 3.5,
-   "signText": "G1",
-   "signColor": "#20262b"
-  },
-  {
-   "k": "path",
-   "pts": [
-    [
-     96.82,
-     0,
-     -95.9
-    ],
-    [
-     94.22,
-     0,
-     -94.4
-    ],
-    [
-     82.71,
-     7.71,
-     -87.75
-    ],
-    [
-     80.11,
-     7.71,
-     -86.25
-    ]
-   ],
-   "w": 3.0,
-   "h": 2.8,
-   "label": "一塁側 入場口",
-   "n": "G3",
-   "pict": "gate",
-   "small": "ゲート",
-   "back": "出口",
-   "side": "gate",
-   "gate": true,
-   "wallColor": "0x9a968f",
-   "ceilColor": "0xb08a5c",
-   "real": true,
-   "src": "https://www.hkdballpark.com/map/gate/",
-   "note": "公式の入場ゲートの地図(G1〜G6)の角度。会社名は出さず G 番号だけ",
-   "look": "glass",
-   "canopy": 3.5,
-   "signText": "G3",
-   "signColor": "#20262b"
-  },
-  {
-   "k": "path",
-   "pts": [
-    [
-     76.44,
-     0,
-     -1.05
-    ],
-    [
-     73.77,
-     0,
-     -2.41
-    ],
-    [
-     61.92,
-     7.71,
-     -8.45
-    ],
-    [
-     59.25,
-     7.71,
-     -9.81
-    ]
-   ],
-   "w": 3.0,
-   "h": 2.8,
-   "label": "一塁側 入場口",
-   "n": "G4",
-   "pict": "gate",
-   "small": "ゲート",
-   "back": "出口",
-   "side": "gate",
-   "gate": true,
-   "wallColor": "0x9a968f",
-   "ceilColor": "0xb08a5c",
-   "real": true,
-   "src": "https://www.hkdballpark.com/map/gate/",
-   "note": "公式の入場ゲートの地図(G1〜G6)の角度。会社名は出さず G 番号だけ",
-   "look": "glass",
-   "canopy": 3.5,
-   "signText": "G4",
-   "signColor": "#20262b"
-  },
-  {
-   "k": "path",
-   "pts": [
-    [
-     -42.37,
-     0,
-     38.03
-    ],
-    [
-     -40.94,
-     0,
-     35.4
-    ],
-    [
-     -34.59,
-     7.71,
-     23.71
-    ],
-    [
-     -33.16,
-     7.71,
-     21.08
-    ]
-   ],
-   "w": 3.0,
-   "h": 2.8,
-   "label": "三塁側 入場口",
-   "n": "G5",
-   "pict": "gate",
-   "small": "ゲート",
-   "back": "出口",
-   "side": "gate",
-   "gate": true,
-   "wallColor": "0x9a968f",
-   "ceilColor": "0xb08a5c",
-   "real": true,
-   "src": "https://www.hkdballpark.com/map/gate/",
-   "note": "公式の入場ゲートの地図(G1〜G6)の角度。会社名は出さず G 番号だけ",
-   "look": "glass",
-   "canopy": 3.5,
-   "signText": "G5",
-   "signColor": "#20262b"
-  },
-  {
-   "k": "gate",
-   "a": [
-    -35.8,
-    -175.4
-   ],
-   "to": [
-    0,
-    -40
-   ],
-   "scan": 3,
-   "n": "G2",
-   "label": "左翼 入場口",
-   "small": "ゲート",
-   "w": 3.0,
-   "h": 3.0,
-   "in": 4.0,
-   "real": true,
-   "src": "https://www.hkdballpark.com/map/gate/",
-   "note": "外野エリア(1F)の口",
-   "wallColor": "0x9a968f",
-   "ceilColor": "0xb08a5c",
-   "look": "glass",
-   "canopy": 3.5,
-   "signText": "G2",
-   "signColor": "#20262b"
-  },
-  {
-   "k": "gate",
-   "a": [
-    43.3,
-    -173.1
-   ],
-   "to": [
-    0,
-    -40
-   ],
-   "scan": 3,
-   "n": "G6",
-   "label": "右翼 入場口",
-   "small": "ゲート",
-   "w": 3.0,
-   "h": 3.0,
-   "in": 4.0,
-   "real": true,
-   "src": "https://www.hkdballpark.com/map/gate/",
-   "note": "外野エリア(1F)の口",
-   "wallColor": "0x9a968f",
-   "ceilColor": "0xb08a5c",
-   "look": "glass",
-   "canopy": 3.5,
-   "signText": "G6",
-   "signColor": "#20262b"
-  },
-  {
-   "k": "path",
-   "pts": [
-    [
      70.21,
      0,
      -110.21
@@ -34752,6 +38701,276 @@
    "wallColor": "0x9a968f",
    "ceilColor": "0xb08a5c",
    "note": "外の地面から外野席の段(7.71 m)へ上がる階段(前の推定の入場口 6・7 を、入場口でなく外野席への階段として残す。11/19)"
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     -107.02,
+     0.0,
+     -24.87
+    ],
+    [
+     -99.87,
+     0.0,
+     -32.02
+    ],
+    [
+     -90.11,
+     7.71,
+     -41.78
+    ],
+    [
+     -87.99,
+     7.71,
+     -43.9
+    ]
+   ],
+   "w": 3.0,
+   "h": 2.8,
+   "label": "三塁側 入場口",
+   "n": "G1",
+   "pict": "gate",
+   "small": "ゲート",
+   "back": "出口",
+   "side": "gate",
+   "gate": true,
+   "wallColor": "0xd9d4c8",
+   "ceilColor": "0xb08a5c",
+   "real": true,
+   "src": "https://www.hkdballpark.com/map/gate/ https://www.hkdballpark.com/pdf/floormap.pdf?2026",
+   "note": "公式の入場ゲートの地図: 三塁側(先行入場)。R21: 本物の角度、2F MAIN の通路へ上がる(roof_r21_tables.py)",
+   "look": "glass",
+   "canopy": 3.5,
+   "signText": "G1",
+   "signColor": "#0096c8",
+   "signShape": "band",
+   "signInTransom": true
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     -71.88,
+     0.0,
+     -142.65
+    ],
+    [
+     -65.53,
+     0.0,
+     -133.59
+    ],
+    [
+     -76.18,
+     7.71,
+     -125.14
+    ],
+    [
+     -78.32,
+     7.71,
+     -123.18
+    ]
+   ],
+   "w": 3.0,
+   "h": 2.8,
+   "label": "左中間 入場口",
+   "n": "G2",
+   "pict": "gate",
+   "small": "ゲート",
+   "back": "出口",
+   "side": "gate",
+   "gate": true,
+   "wallColor": "0xd9d4c8",
+   "ceilColor": "0xb08a5c",
+   "real": true,
+   "src": "https://www.hkdballpark.com/map/gate/ https://www.hkdballpark.com/pdf/floormap.pdf?2026",
+   "note": "公式: 外野(左中間・宿の棟の横)。R21: 本物の角度、2F MAIN の通路へ上がる(roof_r21_tables.py)",
+   "look": "glass",
+   "canopy": 3.5,
+   "signText": "G2",
+   "signColor": "#0096c8",
+   "signShape": "band",
+   "signInTransom": true
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     95.83,
+     0.0,
+     -142.77
+    ],
+    [
+     88.15,
+     0.0,
+     -134.53
+    ],
+    [
+     77.73,
+     7.71,
+     -143.26
+    ],
+    [
+     75.4,
+     7.71,
+     -144.98
+    ]
+   ],
+   "w": 3.0,
+   "h": 2.8,
+   "label": "右中間 入場口",
+   "n": "G3",
+   "pict": "gate",
+   "small": "ゲート",
+   "back": "出口",
+   "side": "gate",
+   "gate": true,
+   "wallColor": "0xd9d4c8",
+   "ceilColor": "0xb08a5c",
+   "real": true,
+   "src": "https://www.hkdballpark.com/map/gate/ https://www.hkdballpark.com/pdf/floormap.pdf?2026",
+   "note": "公式: 外野(右中間、優先レーン)。R21: 本物の角度、2F MAIN の通路へ上がる(roof_r21_tables.py)",
+   "look": "glass",
+   "canopy": 3.5,
+   "signText": "G3",
+   "signColor": "#0096c8",
+   "signShape": "band",
+   "signInTransom": true
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     115.92,
+     0.0,
+     -21.47
+    ],
+    [
+     105.73,
+     0.0,
+     -31.66
+    ],
+    [
+     95.97,
+     7.71,
+     -41.42
+    ],
+    [
+     93.85,
+     7.71,
+     -43.54
+    ]
+   ],
+   "w": 3.0,
+   "h": 2.8,
+   "label": "一塁側 入場口",
+   "n": "G4",
+   "pict": "gate",
+   "small": "ゲート",
+   "back": "出口",
+   "side": "gate",
+   "gate": true,
+   "wallColor": "0xd9d4c8",
+   "ceilColor": "0xb08a5c",
+   "real": true,
+   "src": "https://www.hkdballpark.com/map/gate/ https://www.hkdballpark.com/pdf/floormap.pdf?2026",
+   "note": "公式: 一塁側(先行入場、当日券売場の横)。R21: 本物の角度、2F MAIN の通路へ上がる(roof_r21_tables.py)",
+   "look": "glass",
+   "canopy": 3.5,
+   "signText": "G4",
+   "signColor": "#0096c8",
+   "signShape": "band",
+   "signInTransom": true
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     -5.93,
+     0.0,
+     82.6
+    ],
+    [
+     -5.93,
+     0.0,
+     56.48
+    ],
+    [
+     -5.93,
+     7.71,
+     42.68
+    ],
+    [
+     -5.93,
+     7.71,
+     39.68
+    ]
+   ],
+   "w": 3.0,
+   "h": 2.8,
+   "label": "本塁の後ろ 入場口",
+   "n": "G5",
+   "pict": "gate",
+   "small": "ゲート",
+   "back": "出口",
+   "side": "gate",
+   "gate": true,
+   "wallColor": "0xd9d4c8",
+   "ceilColor": "0xb08a5c",
+   "real": true,
+   "src": "https://www.hkdballpark.com/map/gate/ https://www.hkdballpark.com/pdf/floormap.pdf?2026",
+   "note": "公式: 本塁の後ろ(VIP・関係者)。R21: 本物の角度、2F MAIN の通路へ上がる(roof_r21_tables.py)",
+   "look": "glass",
+   "canopy": 3.5,
+   "signText": "G5",
+   "signColor": "#0096c8",
+   "signShape": "band",
+   "signInTransom": true
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     -10.98,
+     0.0,
+     -165.48
+    ],
+    [
+     -9.78,
+     0.0,
+     -151.82
+    ],
+    [
+     3.8,
+     7.71,
+     -152.19
+    ],
+    [
+     6.7,
+     7.71,
+     -152.05
+    ]
+   ],
+   "w": 3.0,
+   "h": 2.8,
+   "label": "センター 入場口",
+   "n": "G6",
+   "pict": "gate",
+   "small": "ゲート",
+   "back": "出口",
+   "side": "gate",
+   "gate": true,
+   "wallColor": "0xd9d4c8",
+   "ceilColor": "0xb08a5c",
+   "real": true,
+   "src": "https://www.hkdballpark.com/map/gate/ https://www.hkdballpark.com/pdf/floormap.pdf?2026",
+   "note": "公式: 外野(センター、再入場)。R21: 本物の角度、2F MAIN の通路へ上がる(roof_r21_tables.py)",
+   "look": "glass",
+   "canopy": 3.5,
+   "signText": "G6",
+   "signColor": "#0096c8",
+   "signShape": "band",
+   "signInTransom": true
   }
  ],
  "bay": [
@@ -34865,11 +39084,13 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "本塁の後ろ 内野席",
+   "label": "11 通路 本塁の後ろ 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 12,
+   "n": "11",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)"
   },
   {
    "k": "path",
@@ -34887,11 +39108,14 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "一塁側 内野席",
+   "label": "10 通路 一塁側 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 18,
+   "n": "10",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)",
+   "note_r28": "R28: reach 12 → 18(内野は上の段の下をくぐって横の通路 r 79 m・10.1 m へ出る。前は「柵の向こうに席の段が無い」で作られなかった)"
   },
   {
    "k": "path",
@@ -34909,11 +39133,14 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "一塁側 内野席",
+   "label": "9 通路 一塁側 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 18,
+   "n": "9",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)",
+   "note_r28": "R28: reach 24 にすると上の段の下の何も無い所を 18〜27 m くぐる口になり、5 通路の口から人が横へ出てスタンドの下へ落ちた(いつもの歩かせ方)→ 18 に戻した(作られない)"
   },
   {
    "k": "path",
@@ -34931,11 +39158,14 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "一塁側 内野席",
+   "label": "8 通路 一塁側 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 18,
+   "n": "8",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)",
+   "note_r28": "R28: reach 24 にすると上の段の下の何も無い所を 18〜27 m くぐる口になり、5 通路の口から人が横へ出てスタンドの下へ落ちた(いつもの歩かせ方)→ 18 に戻した(作られない)"
   },
   {
    "k": "path",
@@ -34953,11 +39183,14 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "一塁側 内野席",
+   "label": "7 通路 一塁側 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 18,
+   "n": "7",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)",
+   "note_r28": "R28: reach 24 にすると上の段の下の何も無い所を 18〜27 m くぐる口になり、5 通路の口から人が横へ出てスタンドの下へ落ちた(いつもの歩かせ方)→ 18 に戻した(作られない)"
   },
   {
    "k": "path",
@@ -34975,11 +39208,14 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "一塁側 内野席",
+   "label": "6 通路 一塁側 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 18,
+   "n": "6",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)",
+   "note_r28": "R28: reach 24 にすると上の段の下の何も無い所を 18〜27 m くぐる口になり、5 通路の口から人が横へ出てスタンドの下へ落ちた(いつもの歩かせ方)→ 18 に戻した(作られない)"
   },
   {
    "k": "path",
@@ -34997,11 +39233,14 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "一塁側 内野席",
+   "label": "5 通路 一塁側 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 18,
+   "n": "5",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)",
+   "note_r28": "R28: reach 24 にすると上の段の下の何も無い所を 18〜27 m くぐる口になり、5 通路の口から人が横へ出てスタンドの下へ落ちた(いつもの歩かせ方)→ 18 に戻した(作られない)"
   },
   {
    "k": "path",
@@ -35016,14 +39255,17 @@
     ]
    ],
    "fromY": 11.3,
-   "w": 1.6,
+   "w": 2.2,
    "h": 2.4,
    "asVom": true,
-   "label": "一塁側 内野席",
+   "label": "4 通路 一塁側 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 12,
+   "n": "4",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)",
+   "note_r28": "R28: 模型のトンネルと同じ所なので幅をトンネルに合わせた(1.6 → 2.2 m。いつもの歩かせ方で口の曲がり角 (95.3, 10.7, -29.2) で止まった)"
   },
   {
    "k": "path",
@@ -35041,11 +39283,13 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "一塁側 内野席",
+   "label": "3 通路 一塁側 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 12,
+   "n": "3",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)"
   },
   {
    "k": "path",
@@ -35063,11 +39307,13 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "右翼 外野席",
+   "label": "2 通路 右翼 外野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 12,
+   "n": "2",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)"
   },
   {
    "k": "path",
@@ -35085,11 +39331,14 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "三塁側 内野席",
+   "label": "12 通路 三塁側 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 18,
+   "n": "12",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)",
+   "note_r28": "R28: reach 12 → 18(内野は上の段の下をくぐって横の通路 r 79 m・10.1 m へ出る。前は「柵の向こうに席の段が無い」で作られなかった)"
   },
   {
    "k": "path",
@@ -35107,11 +39356,14 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "三塁側 内野席",
+   "label": "13 通路 三塁側 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 18,
+   "n": "13",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)",
+   "note_r28": "R28: reach 24 にすると上の段の下の何も無い所を 18〜27 m くぐる口になり、5 通路の口から人が横へ出てスタンドの下へ落ちた(いつもの歩かせ方)→ 18 に戻した(作られない)"
   },
   {
    "k": "path",
@@ -35129,11 +39381,14 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "三塁側 内野席",
+   "label": "14 通路 三塁側 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 18,
+   "n": "14",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)",
+   "note_r28": "R28: reach 24 にすると上の段の下の何も無い所を 18〜27 m くぐる口になり、5 通路の口から人が横へ出てスタンドの下へ落ちた(いつもの歩かせ方)→ 18 に戻した(作られない)"
   },
   {
    "k": "path",
@@ -35151,11 +39406,14 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "三塁側 内野席",
+   "label": "15 通路 三塁側 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 18,
+   "n": "15",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)",
+   "note_r28": "R28: reach 24 にすると上の段の下の何も無い所を 18〜27 m くぐる口になり、5 通路の口から人が横へ出てスタンドの下へ落ちた(いつもの歩かせ方)→ 18 に戻した(作られない)"
   },
   {
    "k": "path",
@@ -35173,11 +39431,14 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "三塁側 内野席",
+   "label": "16 通路 三塁側 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 18,
+   "n": "16",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)",
+   "note_r28": "R28: reach 24 にすると上の段の下の何も無い所を 18〜27 m くぐる口になり、5 通路の口から人が横へ出てスタンドの下へ落ちた(いつもの歩かせ方)→ 18 に戻した(作られない)"
   },
   {
    "k": "path",
@@ -35195,11 +39456,13 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "三塁側 内野席",
+   "label": "17 通路 三塁側 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 12,
+   "n": "17",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)"
   },
   {
    "k": "path",
@@ -35214,14 +39477,17 @@
     ]
    ],
    "fromY": 11.3,
-   "w": 1.6,
+   "w": 2.2,
    "h": 2.4,
    "asVom": true,
-   "label": "三塁側 内野席",
+   "label": "18 通路 三塁側 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 12,
+   "n": "18",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)",
+   "note_r28": "R28: 模型のトンネルと同じ所なので幅をトンネルに合わせた(1.6 → 2.2 m。いつもの歩かせ方で口の曲がり角 (95.3, 10.7, -29.2) で止まった)"
   },
   {
    "k": "path",
@@ -35239,11 +39505,13 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "三塁側 内野席",
+   "label": "19 通路 三塁側 内野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 12,
+   "n": "19",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)"
   },
   {
    "k": "path",
@@ -35261,11 +39529,13 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "左翼 外野席",
+   "label": "20 通路 左翼 外野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 12,
+   "n": "20",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)"
   },
   {
    "k": "path",
@@ -35283,11 +39553,14 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "右翼 外野席",
+   "label": "31 通路 右翼 外野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 18,
+   "n": "31",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)",
+   "note_r28": "R28: reach 12 → 18(内野は上の段の下をくぐって横の通路 r 79 m・10.1 m へ出る。前は「柵の向こうに席の段が無い」で作られなかった)"
   },
   {
    "k": "path",
@@ -35305,11 +39578,13 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "右翼 外野席",
+   "label": "29 通路 右翼 外野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 12,
+   "n": "29",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)"
   },
   {
    "k": "path",
@@ -35327,11 +39602,13 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "センター 外野席",
+   "label": "27 通路 センター 外野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 12,
+   "n": "27",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)"
   },
   {
    "k": "path",
@@ -35349,11 +39626,14 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "左翼 外野席",
+   "label": "23 通路 左翼 外野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 18,
+   "n": "23",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)",
+   "note_r28": "R28: reach 12 → 18(内野は上の段の下をくぐって横の通路 r 79 m・10.1 m へ出る。前は「柵の向こうに席の段が無い」で作られなかった)"
   },
   {
    "k": "path",
@@ -35371,11 +39651,13 @@
    "w": 1.6,
    "h": 2.4,
    "asVom": true,
-   "label": "左翼 外野席",
+   "label": "25 通路 左翼 外野席",
    "pict": "stairs",
    "small": "席へ",
    "back": "コンコースへ",
-   "reach": 12
+   "reach": 12,
+   "n": "25",
+   "note": "R27: 本物の通路の番号(公式のグルメの頁の GATE と通路の番号から、本塁の真後ろが 11 通路・11.25 度ごと。確度 B)"
   },
   {
    "k": "path",
@@ -39877,15 +44159,18 @@
    "w": 4.0,
    "h": 3.2,
    "gate": true,
-   "n": "1",
+   "n": "2",
    "label": "一塁側 入場口",
    "pict": "gate",
-   "small": "1 ゲート",
+   "small": "2 ゲート",
    "back": "出口・外へ",
    "side": "gate",
    "look": "glass",
    "noPlate": true,
-   "transom": 0.8
+   "transom": 0.8,
+   "real": true,
+   "src": "https://www.softbankhawks.co.jp/ex/gourmet/shop_01/ https://www.softbankhawks.co.jp/ex/gourmet/shop_03/ https://www.softbankhawks.co.jp/ex/gourmet/shop_outfield/ https://faq.softbankhawks.co.jp/faq/show/6167?category_id=57&site_domain=open https://faq.softbankhawks.co.jp/faq/show/624?category_id=57&site_domain=open",
+   "note": "R27: 公式のグルメの頁の店の『GATE と通路』(1GATE 2〜7・2GATE 7〜11・3GATE 11〜15・4GATE 16〜20・5GATE 20〜25・6GATE 25〜28・7GATE 28〜31・8GATE 31〜2 通路)と、記事の『2 は一塁側寄り・3 は三塁側寄り』から、本塁の真後ろが 2 と 3 の間。模型の口(±31・±75・±120・±155 度)と本物の角度は ±5 度(確度 B)"
   },
   {
    "k": "path",
@@ -39904,15 +44189,18 @@
    "w": 4.0,
    "h": 3.2,
    "gate": true,
-   "n": "2",
+   "n": "3",
    "label": "三塁側 入場口",
    "pict": "gate",
-   "small": "2 ゲート",
+   "small": "3 ゲート",
    "back": "出口・外へ",
    "side": "gate",
    "look": "glass",
    "noPlate": true,
-   "transom": 0.8
+   "transom": 0.8,
+   "real": true,
+   "src": "https://www.softbankhawks.co.jp/ex/gourmet/shop_01/ https://www.softbankhawks.co.jp/ex/gourmet/shop_03/ https://www.softbankhawks.co.jp/ex/gourmet/shop_outfield/ https://faq.softbankhawks.co.jp/faq/show/6167?category_id=57&site_domain=open https://faq.softbankhawks.co.jp/faq/show/624?category_id=57&site_domain=open",
+   "note": "R27: 公式のグルメの頁の店の『GATE と通路』(1GATE 2〜7・2GATE 7〜11・3GATE 11〜15・4GATE 16〜20・5GATE 20〜25・6GATE 25〜28・7GATE 28〜31・8GATE 31〜2 通路)と、記事の『2 は一塁側寄り・3 は三塁側寄り』から、本塁の真後ろが 2 と 3 の間。模型の口(±31・±75・±120・±155 度)と本物の角度は ±5 度(確度 B)"
   },
   {
    "k": "path",
@@ -39931,15 +44219,18 @@
    "w": 4.0,
    "h": 3.2,
    "gate": true,
-   "n": "3",
+   "n": "1",
    "label": "一塁側 入場口",
    "pict": "gate",
-   "small": "3 ゲート",
+   "small": "1 ゲート",
    "back": "出口・外へ",
    "side": "gate",
    "look": "glass",
    "noPlate": true,
-   "transom": 0.8
+   "transom": 0.8,
+   "real": true,
+   "src": "https://www.softbankhawks.co.jp/ex/gourmet/shop_01/ https://www.softbankhawks.co.jp/ex/gourmet/shop_03/ https://www.softbankhawks.co.jp/ex/gourmet/shop_outfield/ https://faq.softbankhawks.co.jp/faq/show/6167?category_id=57&site_domain=open https://faq.softbankhawks.co.jp/faq/show/624?category_id=57&site_domain=open",
+   "note": "R27: 公式のグルメの頁の店の『GATE と通路』(1GATE 2〜7・2GATE 7〜11・3GATE 11〜15・4GATE 16〜20・5GATE 20〜25・6GATE 25〜28・7GATE 28〜31・8GATE 31〜2 通路)と、記事の『2 は一塁側寄り・3 は三塁側寄り』から、本塁の真後ろが 2 と 3 の間。模型の口(±31・±75・±120・±155 度)と本物の角度は ±5 度(確度 B)"
   },
   {
    "k": "path",
@@ -39966,7 +44257,10 @@
    "side": "gate",
    "look": "glass",
    "noPlate": true,
-   "transom": 0.8
+   "transom": 0.8,
+   "real": true,
+   "src": "https://www.softbankhawks.co.jp/ex/gourmet/shop_01/ https://www.softbankhawks.co.jp/ex/gourmet/shop_03/ https://www.softbankhawks.co.jp/ex/gourmet/shop_outfield/ https://faq.softbankhawks.co.jp/faq/show/6167?category_id=57&site_domain=open https://faq.softbankhawks.co.jp/faq/show/624?category_id=57&site_domain=open",
+   "note": "R27: 公式のグルメの頁の店の『GATE と通路』(1GATE 2〜7・2GATE 7〜11・3GATE 11〜15・4GATE 16〜20・5GATE 20〜25・6GATE 25〜28・7GATE 28〜31・8GATE 31〜2 通路)と、記事の『2 は一塁側寄り・3 は三塁側寄り』から、本塁の真後ろが 2 と 3 の間。模型の口(±31・±75・±120・±155 度)と本物の角度は ±5 度(確度 B)"
   },
   {
    "k": "path",
@@ -39985,15 +44279,18 @@
    "w": 4.0,
    "h": 3.2,
    "gate": true,
-   "n": "5",
-   "label": "一塁側 入場口",
+   "n": "8",
+   "label": "右翼 入場口",
    "pict": "gate",
-   "small": "5 ゲート",
+   "small": "8 ゲート",
    "back": "出口・外へ",
    "side": "gate",
    "look": "glass",
    "noPlate": true,
-   "transom": 0.8
+   "transom": 0.8,
+   "real": true,
+   "src": "https://www.softbankhawks.co.jp/ex/gourmet/shop_01/ https://www.softbankhawks.co.jp/ex/gourmet/shop_03/ https://www.softbankhawks.co.jp/ex/gourmet/shop_outfield/ https://faq.softbankhawks.co.jp/faq/show/6167?category_id=57&site_domain=open https://faq.softbankhawks.co.jp/faq/show/624?category_id=57&site_domain=open",
+   "note": "R27: 公式のグルメの頁の店の『GATE と通路』(1GATE 2〜7・2GATE 7〜11・3GATE 11〜15・4GATE 16〜20・5GATE 20〜25・6GATE 25〜28・7GATE 28〜31・8GATE 31〜2 通路)と、記事の『2 は一塁側寄り・3 は三塁側寄り』から、本塁の真後ろが 2 と 3 の間。模型の口(±31・±75・±120・±155 度)と本物の角度は ±5 度(確度 B)"
   },
   {
    "k": "path",
@@ -40012,15 +44309,18 @@
    "w": 4.0,
    "h": 3.2,
    "gate": true,
-   "n": "6",
-   "label": "三塁側 入場口",
+   "n": "5",
+   "label": "左翼 入場口",
    "pict": "gate",
-   "small": "6 ゲート",
+   "small": "5 ゲート",
    "back": "出口・外へ",
    "side": "gate",
    "look": "glass",
    "noPlate": true,
-   "transom": 0.8
+   "transom": 0.8,
+   "real": true,
+   "src": "https://www.softbankhawks.co.jp/ex/gourmet/shop_01/ https://www.softbankhawks.co.jp/ex/gourmet/shop_03/ https://www.softbankhawks.co.jp/ex/gourmet/shop_outfield/ https://faq.softbankhawks.co.jp/faq/show/6167?category_id=57&site_domain=open https://faq.softbankhawks.co.jp/faq/show/624?category_id=57&site_domain=open",
+   "note": "R27: 公式のグルメの頁の店の『GATE と通路』(1GATE 2〜7・2GATE 7〜11・3GATE 11〜15・4GATE 16〜20・5GATE 20〜25・6GATE 25〜28・7GATE 28〜31・8GATE 31〜2 通路)と、記事の『2 は一塁側寄り・3 は三塁側寄り』から、本塁の真後ろが 2 と 3 の間。模型の口(±31・±75・±120・±155 度)と本物の角度は ±5 度(確度 B)"
   },
   {
    "k": "path",
@@ -40040,14 +44340,17 @@
    "h": 3.2,
    "gate": true,
    "n": "7",
-   "label": "一塁側 入場口",
+   "label": "右翼 入場口",
    "pict": "gate",
    "small": "7 ゲート",
    "back": "出口・外へ",
    "side": "gate",
    "look": "glass",
    "noPlate": true,
-   "transom": 0.8
+   "transom": 0.8,
+   "real": true,
+   "src": "https://www.softbankhawks.co.jp/ex/gourmet/shop_01/ https://www.softbankhawks.co.jp/ex/gourmet/shop_03/ https://www.softbankhawks.co.jp/ex/gourmet/shop_outfield/ https://faq.softbankhawks.co.jp/faq/show/6167?category_id=57&site_domain=open https://faq.softbankhawks.co.jp/faq/show/624?category_id=57&site_domain=open",
+   "note": "R27: 公式のグルメの頁の店の『GATE と通路』(1GATE 2〜7・2GATE 7〜11・3GATE 11〜15・4GATE 16〜20・5GATE 20〜25・6GATE 25〜28・7GATE 28〜31・8GATE 31〜2 通路)と、記事の『2 は一塁側寄り・3 は三塁側寄り』から、本塁の真後ろが 2 と 3 の間。模型の口(±31・±75・±120・±155 度)と本物の角度は ±5 度(確度 B)"
   },
   {
    "k": "path",
@@ -40066,15 +44369,18 @@
    "w": 4.0,
    "h": 3.2,
    "gate": true,
-   "n": "8",
-   "label": "三塁側 入場口",
+   "n": "6",
+   "label": "左翼 入場口",
    "pict": "gate",
-   "small": "8 ゲート",
+   "small": "6 ゲート",
    "back": "出口・外へ",
    "side": "gate",
    "look": "glass",
    "noPlate": true,
-   "transom": 0.8
+   "transom": 0.8,
+   "real": true,
+   "src": "https://www.softbankhawks.co.jp/ex/gourmet/shop_01/ https://www.softbankhawks.co.jp/ex/gourmet/shop_03/ https://www.softbankhawks.co.jp/ex/gourmet/shop_outfield/ https://faq.softbankhawks.co.jp/faq/show/6167?category_id=57&site_domain=open https://faq.softbankhawks.co.jp/faq/show/624?category_id=57&site_domain=open",
+   "note": "R27: 公式のグルメの頁の店の『GATE と通路』(1GATE 2〜7・2GATE 7〜11・3GATE 11〜15・4GATE 16〜20・5GATE 20〜25・6GATE 25〜28・7GATE 28〜31・8GATE 31〜2 通路)と、記事の『2 は一塁側寄り・3 は三塁側寄り』から、本塁の真後ろが 2 と 3 の間。模型の口(±31・±75・±120・±155 度)と本物の角度は ±5 度(確度 B)"
   },
   {
    "k": "path",
@@ -43644,336 +47950,1116 @@
    ],
    "note": "周りの建物の当たり判定(gen_outside.py、研究の OSM の外形)",
    "outside": true
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     88.31,
+     -88.5
+    ],
+    [
+     84.25,
+     -86.55
+    ]
+   ],
+   "fromY": 11.3,
+   "w": 1.6,
+   "h": 2.4,
+   "asVom": true,
+   "label": "1 通路 右翼 外野席",
+   "pict": "stairs",
+   "small": "席へ",
+   "back": "コンコースへ",
+   "reach": 12,
+   "n": "1",
+   "note": "R27: 本物の通路の番号の所に足した口(外野。番号の並びは公式、角度は前後の口の間を等分。確度 B〜C)"
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     -88.31,
+     -88.5
+    ],
+    [
+     -84.25,
+     -86.55
+    ]
+   ],
+   "fromY": 11.3,
+   "w": 1.6,
+   "h": 2.4,
+   "asVom": true,
+   "label": "21 通路 左翼 外野席",
+   "pict": "stairs",
+   "small": "席へ",
+   "back": "コンコースへ",
+   "reach": 12,
+   "n": "21",
+   "note": "R27: 本物の通路の番号の所に足した口(外野。番号の並びは公式、角度は前後の口の間を等分。確度 B〜C)"
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     -78.47,
+     -104.7
+    ],
+    [
+     -74.87,
+     -102.01
+    ]
+   ],
+   "fromY": 11.3,
+   "w": 1.6,
+   "h": 2.4,
+   "asVom": true,
+   "label": "22 通路 左翼 外野席",
+   "pict": "stairs",
+   "small": "席へ",
+   "back": "コンコースへ",
+   "reach": 12,
+   "n": "22",
+   "note": "R27: 本物の通路の番号の所に足した口(外野。番号の並びは公式、角度は前後の口の間を等分。確度 B〜C)"
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     -51.5,
+     -129.38
+    ],
+    [
+     -49.13,
+     -125.55
+    ]
+   ],
+   "fromY": 11.3,
+   "w": 1.6,
+   "h": 2.4,
+   "asVom": true,
+   "label": "24 通路 左翼 外野席",
+   "pict": "stairs",
+   "small": "席へ",
+   "back": "コンコースへ",
+   "reach": 12,
+   "n": "24",
+   "note": "R27: 本物の通路の番号の所に足した口(外野。番号の並びは公式、角度は前後の口の間を等分。確度 B〜C)"
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     -18.03,
+     -142.33
+    ],
+    [
+     -17.2,
+     -137.9
+    ]
+   ],
+   "fromY": 11.3,
+   "w": 1.6,
+   "h": 2.4,
+   "asVom": true,
+   "label": "26 通路 左翼 外野席",
+   "pict": "stairs",
+   "small": "席へ",
+   "back": "コンコースへ",
+   "reach": 12,
+   "n": "26",
+   "note": "R27: 本物の通路の番号の所に足した口(外野。番号の並びは公式、角度は前後の口の間を等分。確度 B〜C)"
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     18.03,
+     -142.33
+    ],
+    [
+     17.2,
+     -137.9
+    ]
+   ],
+   "fromY": 11.3,
+   "w": 1.6,
+   "h": 2.4,
+   "asVom": true,
+   "label": "28 通路 右翼 外野席",
+   "pict": "stairs",
+   "small": "席へ",
+   "back": "コンコースへ",
+   "reach": 12,
+   "n": "28",
+   "note": "R27: 本物の通路の番号の所に足した口(外野。番号の並びは公式、角度は前後の口の間を等分。確度 B〜C)"
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     51.5,
+     -129.38
+    ],
+    [
+     49.13,
+     -125.55
+    ]
+   ],
+   "fromY": 11.3,
+   "w": 1.6,
+   "h": 2.4,
+   "asVom": true,
+   "label": "30 通路 右翼 外野席",
+   "pict": "stairs",
+   "small": "席へ",
+   "back": "コンコースへ",
+   "reach": 12,
+   "n": "30",
+   "note": "R27: 本物の通路の番号の所に足した口(外野。番号の並びは公式、角度は前後の口の間を等分。確度 B〜C)"
+  },
+  {
+   "k": "path",
+   "pts": [
+    [
+     78.47,
+     -104.7
+    ],
+    [
+     74.87,
+     -102.01
+    ]
+   ],
+   "fromY": 11.3,
+   "w": 1.6,
+   "h": 2.4,
+   "asVom": true,
+   "label": "32 通路 右翼 外野席",
+   "pict": "stairs",
+   "small": "席へ",
+   "back": "コンコースへ",
+   "reach": 12,
+   "n": "32",
+   "note": "R27: 本物の通路の番号の所に足した口(外野。番号の並びは公式、角度は前後の口の間を等分。確度 B〜C)"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -1.5,
+    48.2,
+    1.5,
+    49.2
+   ],
+   "y": 10.59,
+   "r28_tunnel": 0.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -1.5,
+    47.2,
+    1.5,
+    48.2
+   ],
+   "y": 10.59,
+   "r28_tunnel": 0.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -1.5,
+    46.2,
+    1.5,
+    47.2
+   ],
+   "y": 10.59,
+   "r28_tunnel": 0.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -1.5,
+    45.2,
+    1.5,
+    46.2
+   ],
+   "y": 10.59,
+   "r28_tunnel": 0.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -1.5,
+    44.2,
+    1.5,
+    45.2
+   ],
+   "y": 10.59,
+   "r28_tunnel": 0.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -1.5,
+    43.2,
+    1.5,
+    44.2
+   ],
+   "y": 10.59,
+   "r28_tunnel": 0.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -1.5,
+    42.2,
+    1.5,
+    43.2
+   ],
+   "y": 10.59,
+   "r28_tunnel": 0.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -1.5,
+    41.8,
+    1.5,
+    42.2
+   ],
+   "y": 10.59,
+   "r28_tunnel": 0.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    32.36,
+    41.41,
+    35.52,
+    43.41
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    32.0,
+    40.47,
+    35.16,
+    42.48
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    31.64,
+    39.54,
+    34.8,
+    41.55
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    31.28,
+    38.6,
+    34.44,
+    40.61
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    30.92,
+    37.67,
+    34.08,
+    39.68
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    30.57,
+    36.74,
+    33.73,
+    38.75
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    30.21,
+    35.8,
+    33.37,
+    37.81
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    29.85,
+    34.87,
+    33.01,
+    36.88
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    29.49,
+    33.94,
+    32.65,
+    35.95
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    29.13,
+    33.0,
+    32.29,
+    35.01
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    28.77,
+    32.07,
+    31.93,
+    34.08
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    28.42,
+    31.14,
+    31.57,
+    33.15
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    28.06,
+    30.2,
+    31.22,
+    32.21
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    27.7,
+    29.27,
+    30.86,
+    31.28
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    27.34,
+    28.34,
+    30.5,
+    30.34
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    26.98,
+    27.4,
+    30.14,
+    29.41
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    26.62,
+    26.47,
+    29.78,
+    28.48
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    26.3,
+    25.63,
+    29.42,
+    27.54
+   ],
+   "y": 10.59,
+   "r28_tunnel": 21.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    80.4,
+    0.52,
+    82.79,
+    3.61
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    79.54,
+    0.01,
+    81.93,
+    3.1
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    78.68,
+    -0.5,
+    81.07,
+    2.6
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    77.82,
+    -1.0,
+    80.2,
+    2.09
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    76.96,
+    -1.51,
+    79.34,
+    1.58
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    76.1,
+    -2.02,
+    78.48,
+    1.07
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    75.23,
+    -2.53,
+    77.62,
+    0.56
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    74.37,
+    -3.04,
+    76.76,
+    0.06
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    73.51,
+    -3.54,
+    75.9,
+    -0.45
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    72.65,
+    -4.05,
+    75.03,
+    -0.96
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    71.79,
+    -4.56,
+    74.17,
+    -1.47
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    70.93,
+    -5.07,
+    73.31,
+    -1.97
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    70.06,
+    -5.57,
+    72.45,
+    -2.48
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    69.2,
+    -6.08,
+    71.59,
+    -2.99
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    68.34,
+    -6.59,
+    70.73,
+    -3.5
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    67.48,
+    -7.1,
+    69.86,
+    -4.0
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    66.62,
+    -7.6,
+    69.0,
+    -4.51
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    65.76,
+    -8.11,
+    68.14,
+    -5.02
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    64.89,
+    -8.62,
+    67.28,
+    -5.53
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    64.12,
+    -9.07,
+    66.42,
+    -6.03
+   ],
+   "y": 10.59,
+   "r28_tunnel": 59.5,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    91.04,
+    -24.67,
+    92.74,
+    -21.51
+   ],
+   "y": 10.59,
+   "r28_tunnel": 76.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    90.07,
+    -24.91,
+    91.76,
+    -21.76
+   ],
+   "y": 10.59,
+   "r28_tunnel": 76.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    89.1,
+    -25.15,
+    90.79,
+    -22.0
+   ],
+   "y": 10.59,
+   "r28_tunnel": 76.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    88.13,
+    -25.39,
+    89.82,
+    -22.24
+   ],
+   "y": 10.59,
+   "r28_tunnel": 76.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    87.16,
+    -25.63,
+    88.85,
+    -22.48
+   ],
+   "y": 10.59,
+   "r28_tunnel": 76.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    86.19,
+    -25.88,
+    87.88,
+    -22.72
+   ],
+   "y": 10.59,
+   "r28_tunnel": 76.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    85.22,
+    -26.12,
+    86.91,
+    -22.97
+   ],
+   "y": 10.59,
+   "r28_tunnel": 76.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    84.25,
+    -26.36,
+    85.94,
+    -23.21
+   ],
+   "y": 10.59,
+   "r28_tunnel": 76.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    83.28,
+    -26.6,
+    84.97,
+    -23.45
+   ],
+   "y": 10.59,
+   "r28_tunnel": 76.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    82.31,
+    -26.84,
+    84.0,
+    -23.69
+   ],
+   "y": 10.59,
+   "r28_tunnel": 76.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    81.92,
+    -26.94,
+    83.03,
+    -23.93
+   ],
+   "y": 10.59,
+   "r28_tunnel": 76.0,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -43.53,
+    37.78,
+    -40.39,
+    40.01
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -43.08,
+    36.89,
+    -39.95,
+    39.11
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -42.64,
+    35.99,
+    -39.51,
+    38.22
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -42.2,
+    35.09,
+    -39.06,
+    37.32
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -41.75,
+    34.2,
+    -38.62,
+    36.42
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -41.31,
+    33.3,
+    -38.18,
+    35.53
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -40.87,
+    32.41,
+    -37.73,
+    34.63
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -40.42,
+    31.51,
+    -37.29,
+    33.73
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -39.98,
+    30.61,
+    -36.85,
+    32.84
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -39.54,
+    29.72,
+    -36.4,
+    31.94
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -39.09,
+    28.82,
+    -35.96,
+    31.05
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -38.65,
+    27.92,
+    -35.52,
+    30.15
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -38.21,
+    27.03,
+    -35.08,
+    29.25
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -37.77,
+    26.13,
+    -34.63,
+    28.36
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -37.32,
+    25.23,
+    -34.19,
+    27.46
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -36.88,
+    24.34,
+    -33.75,
+    26.56
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -36.44,
+    23.44,
+    -33.3,
+    25.67
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -35.99,
+    22.54,
+    -32.86,
+    24.77
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
+  },
+  {
+   "k": "patch",
+   "box": [
+    -35.55,
+    22.19,
+    -32.68,
+    23.87
+   ],
+   "y": 10.59,
+   "r28_tunnel": -26.3,
+   "note": "R28: 模型の通路口のトンネルの床の両端で人が落ちた(いつもの歩かせ方。R27 でも同じ)→ 床の 1 cm 下に見えない板"
   }
  ],
  "shore": [
   {
-   "k": "gate",
-   "a": [
-    -88.44,
-    4.52
-   ],
-   "to": [
-    -63.99,
-    -10.23
-   ],
-   "scan": 0,
-   "plain": true,
-   "n": "A",
-   "label": "Aゲート",
-   "small": "Aゲート",
-   "w": 3.0,
-   "h": 3.0,
-   "in": 3.0,
-   "door_open": true,
-   "note": "模型の入口(2 階の高さの外のデッキから、幅 6 m の通路と改札)。番号の板は模型にある"
-  },
-  {
-   "k": "gate",
-   "a": [
-    60.37,
-    40.38
-   ],
-   "to": [
-    39.18,
-    27.01
-   ],
-   "scan": 0,
-   "plain": true,
-   "n": "B",
-   "label": "Bゲート",
-   "small": "Bゲート",
-   "w": 3.0,
-   "h": 3.0,
-   "in": 3.0,
-   "door_open": true,
-   "note": "模型の入口(2 階の高さの外のデッキから、幅 6 m の通路と改札)。番号の板は模型にある",
-   "note_F": "11/19 作り込みF: 公式のスタジアム案内図に合わせ B は一塁側・F は三塁側・D は本塁の後ろの C の三塁側寄り(前は B と F が逆、D が無かった)"
-  },
-  {
-   "k": "gate",
-   "a": [
-    4.4,
-    59.71
-   ],
-   "to": [
-    2.76,
-    42.83
-   ],
-   "scan": 0,
-   "plain": true,
-   "n": "C",
-   "label": "Cゲート",
-   "small": "Cゲート",
-   "w": 3.0,
-   "h": 3.0,
-   "in": 3.0,
-   "door_open": true,
-   "note": "模型の入口(2 階の高さの外のデッキから、幅 6 m の通路と改札)。番号の板は模型にある"
-  },
-  {
-   "k": "gate",
-   "a": [
-    89.4,
-    8.56
-   ],
-   "to": [
-    61.82,
-    -8.85
-   ],
-   "scan": 0,
-   "plain": true,
-   "n": "E",
-   "label": "Eゲート",
-   "small": "Eゲート",
-   "w": 3.0,
-   "h": 3.0,
-   "in": 3.0,
-   "door_open": true,
-   "note": "模型の入口(2 階の高さの外のデッキから、幅 6 m の通路と改札)。番号の板は模型にある"
-  },
-  {
-   "k": "gate",
-   "a": [
-    -46.19,
-    47.9
-   ],
-   "to": [
-    -33.05,
-    32.02
-   ],
-   "scan": 0,
-   "plain": true,
-   "n": "F",
-   "label": "Fゲート",
-   "small": "Fゲート",
-   "w": 3.0,
-   "h": 3.0,
-   "in": 3.0,
-   "door_open": true,
-   "note": "模型の入口(2 階の高さの外のデッキから、幅 6 m の通路と改札)。番号の板は模型にある",
-   "note_F": "11/19 作り込みF: 公式のスタジアム案内図に合わせ B は一塁側・F は三塁側・D は本塁の後ろの C の三塁側寄り(前は B と F が逆、D が無かった)"
-  },
-  {
-   "k": "gate",
-   "a": [
-    -9.83,
-    60.04
-   ],
-   "to": [
-    -9.77,
-    43.93
-   ],
-   "scan": 0,
-   "plain": true,
-   "n": "D",
-   "label": "Dゲート",
-   "small": "Dゲート",
-   "w": 3.0,
-   "h": 3.0,
-   "in": 3.0,
-   "door_open": true,
-   "note": "模型の入口(2 階の高さの外のデッキから、幅 6 m の通路と改札)。番号の板は模型にある",
-   "note_F": "11/19 作り込みF: 公式のスタジアム案内図で C の三塁側寄りにある D ゲートを足した"
-  },
-  {
    "k": "mark",
-   "label": "201 1階席(三塁側)",
-   "a": [
-    -53.68,
-    4.83,
-    -21.12
-   ],
-   "b": [
-    -61.35,
-    4.83,
-    -16.5
-   ],
-   "note": "模型の通路口(白い箱の口と番号の板)"
-  },
-  {
-   "k": "mark",
-   "label": "202 1階席(三塁側)",
-   "a": [
-    -42.11,
-    4.83,
-    -1.94
-   ],
-   "b": [
-    -49.77,
-    4.83,
-    2.69
-   ],
-   "note": "模型の通路口(白い箱の口と番号の板)"
-  },
-  {
-   "k": "mark",
-   "label": "203 1階席(三塁側)",
-   "a": [
-    -35.91,
-    4.83,
-    8.34
-   ],
-   "b": [
-    -43.57,
-    4.83,
-    12.96
-   ],
-   "note": "模型の通路口(白い箱の口と番号の板)"
-  },
-  {
-   "k": "mark",
-   "label": "204 1階席(三塁側)",
-   "a": [
-    -27.53,
-    4.83,
-    17.83
-   ],
-   "b": [
-    -33.24,
-    4.83,
-    24.73
-   ],
-   "note": "模型の通路口(白い箱の口と番号の板)"
-  },
-  {
-   "k": "mark",
-   "label": "205 1階席(三塁側)",
-   "a": [
-    -21.98,
-    4.83,
-    22.42
-   ],
-   "b": [
-    -27.69,
-    4.83,
-    29.32
-   ],
-   "note": "模型の通路口(白い箱の口と番号の板)"
-  },
-  {
-   "k": "mark",
-   "label": "206 1階席(三塁側)",
-   "a": [
-    -16.23,
-    4.83,
-    27.18
-   ],
-   "b": [
-    -21.67,
-    4.83,
-    34.29
-   ],
-   "note": "模型の通路口(白い箱の口と番号の板)"
-  },
-  {
-   "k": "mark",
-   "label": "207 1階席(三塁側)",
-   "a": [
-    -1.83,
-    4.83,
-    28.75
-   ],
-   "b": [
-    -0.96,
-    4.83,
-    37.66
-   ],
-   "note": "模型の通路口(白い箱の口と番号の板)"
-  },
-  {
-   "k": "mark",
-   "label": "208 1階席(一塁側)",
-   "a": [
-    3.75,
-    4.83,
-    28.21
-   ],
-   "b": [
-    4.61,
-    4.83,
-    37.12
-   ],
-   "note": "模型の通路口(白い箱の口と番号の板)"
-  },
-  {
-   "k": "mark",
-   "label": "209 1階席(一塁側)",
-   "a": [
-    10.12,
-    4.83,
-    27.59
-   ],
-   "b": [
-    10.98,
-    4.83,
-    36.5
-   ],
-   "note": "模型の通路口(白い箱の口と番号の板)"
-  },
-  {
-   "k": "mark",
-   "label": "210 1階席(一塁側)",
-   "a": [
-    25.68,
-    4.83,
-    21.33
-   ],
-   "b": [
-    33.25,
-    4.83,
-    26.1
-   ],
-   "note": "模型の通路口(白い箱の口と番号の板)"
-  },
-  {
-   "k": "mark",
-   "label": "211 1階席(一塁側)",
-   "a": [
-    29.52,
-    4.83,
-    15.24
-   ],
-   "b": [
-    37.09,
-    4.83,
-    20.01
-   ],
-   "note": "模型の通路口(白い箱の口と番号の板)"
-  },
-  {
-   "k": "mark",
-   "label": "212 1階席(一塁側)",
-   "a": [
-    33.79,
-    4.83,
-    8.47
-   ],
-   "b": [
-    41.36,
-    4.83,
-    13.25
-   ],
-   "note": "模型の通路口(白い箱の口と番号の板)"
-  },
-  {
-   "k": "mark",
-   "label": "213 1階席(一塁側)",
-   "a": [
-    39.77,
-    4.83,
-    -1.0
-   ],
-   "b": [
-    47.34,
-    4.83,
-    3.78
-   ],
-   "note": "模型の通路口(白い箱の口と番号の板)"
-  },
-  {
-   "k": "mark",
-   "label": "214 1階席(一塁側)",
+   "label": "201 1階席(一塁側)",
    "a": [
     51.73,
     4.83,
@@ -43988,157 +49074,217 @@
   },
   {
    "k": "mark",
-   "label": "402 2階席(三塁側)",
+   "label": "202 1階席(一塁側)",
    "a": [
-    -72.05,
-    16.85,
-    -18.45
+    39.77,
+    4.83,
+    -1.0
    ],
    "b": [
-    -79.62,
-    16.85,
-    -13.88
+    47.34,
+    4.83,
+    3.78
    ],
    "note": "模型の通路口(白い箱の口と番号の板)"
   },
   {
    "k": "mark",
-   "label": "403 2階席(三塁側)",
+   "label": "203 1階席(一塁側)",
    "a": [
-    -68.33,
-    16.85,
-    -12.29
+    33.79,
+    4.83,
+    8.47
    ],
    "b": [
-    -75.9,
-    16.85,
-    -7.71
+    41.36,
+    4.83,
+    13.25
    ],
    "note": "模型の通路口(白い箱の口と番号の板)"
   },
   {
    "k": "mark",
-   "label": "404 2階席(三塁側)",
+   "label": "204 1階席(一塁側)",
    "a": [
-    -64.6,
-    16.85,
-    -6.12
+    29.52,
+    4.83,
+    15.24
    ],
    "b": [
-    -72.18,
-    16.85,
-    -1.55
+    37.09,
+    4.83,
+    20.01
    ],
    "note": "模型の通路口(白い箱の口と番号の板)"
   },
   {
    "k": "mark",
-   "label": "405 2階席(三塁側)",
+   "label": "205 1階席(一塁側)",
    "a": [
-    -61.3,
-    16.85,
-    -0.64
+    25.68,
+    4.83,
+    21.33
    ],
    "b": [
-    -68.88,
-    16.85,
-    3.93
+    33.25,
+    4.83,
+    26.1
    ],
    "note": "模型の通路口(白い箱の口と番号の板)"
   },
   {
    "k": "mark",
-   "label": "406 2階席(三塁側)",
+   "label": "206 1階席(一塁側)",
    "a": [
-    -55.1,
-    16.85,
-    9.64
+    10.12,
+    4.83,
+    27.59
    ],
    "b": [
-    -62.68,
-    16.85,
-    14.21
+    10.98,
+    4.83,
+    36.5
    ],
    "note": "模型の通路口(白い箱の口と番号の板)"
   },
   {
    "k": "mark",
-   "label": "407 2階席(三塁側)",
+   "label": "207 1階席(一塁側)",
    "a": [
-    -53.86,
-    16.85,
-    11.69
+    3.75,
+    4.83,
+    28.21
    ],
    "b": [
-    -61.44,
-    16.85,
-    16.27
+    4.61,
+    4.83,
+    37.12
    ],
    "note": "模型の通路口(白い箱の口と番号の板)"
   },
   {
    "k": "mark",
-   "label": "408 2階席(一塁側)",
+   "label": "208 1階席(三塁側)",
    "a": [
-    47.4,
-    16.85,
-    18.95
+    -1.83,
+    4.83,
+    28.75
    ],
    "b": [
-    54.88,
-    16.85,
-    23.68
+    -0.96,
+    4.83,
+    37.66
    ],
    "note": "模型の通路口(白い箱の口と番号の板)"
   },
   {
    "k": "mark",
-   "label": "409 2階席(一塁側)",
+   "label": "209 1階席(三塁側)",
    "a": [
-    52.53,
-    16.85,
-    10.83
+    -16.23,
+    4.83,
+    27.18
    ],
    "b": [
-    60.01,
-    16.85,
-    15.56
+    -21.67,
+    4.83,
+    34.29
    ],
    "note": "模型の通路口(白い箱の口と番号の板)"
   },
   {
    "k": "mark",
-   "label": "410 2階席(一塁側)",
+   "label": "210 1階席(三塁側)",
    "a": [
-    58.93,
-    16.85,
-    0.68
+    -21.98,
+    4.83,
+    22.42
    ],
    "b": [
-    66.42,
-    16.85,
-    5.41
+    -27.69,
+    4.83,
+    29.32
    ],
    "note": "模型の通路口(白い箱の口と番号の板)"
   },
   {
    "k": "mark",
-   "label": "411 2階席(一塁側)",
+   "label": "211 1階席(三塁側)",
    "a": [
-    64.91,
-    16.85,
-    -8.79
+    -27.53,
+    4.83,
+    17.83
    ],
    "b": [
-    72.4,
-    16.85,
-    -4.07
+    -33.24,
+    4.83,
+    24.73
    ],
    "note": "模型の通路口(白い箱の口と番号の板)"
   },
   {
    "k": "mark",
-   "label": "412 2階席(一塁側)",
+   "label": "212 1階席(三塁側)",
+   "a": [
+    -35.91,
+    4.83,
+    8.34
+   ],
+   "b": [
+    -43.57,
+    4.83,
+    12.96
+   ],
+   "note": "模型の通路口(白い箱の口と番号の板)"
+  },
+  {
+   "k": "mark",
+   "label": "213 1階席(三塁側)",
+   "a": [
+    -42.11,
+    4.83,
+    -1.94
+   ],
+   "b": [
+    -49.77,
+    4.83,
+    2.69
+   ],
+   "note": "模型の通路口(白い箱の口と番号の板)"
+  },
+  {
+   "k": "mark",
+   "label": "214 1階席(三塁側)",
+   "a": [
+    -53.68,
+    4.83,
+    -21.12
+   ],
+   "b": [
+    -61.35,
+    4.83,
+    -16.5
+   ],
+   "note": "模型の通路口(白い箱の口と番号の板)"
+  },
+  {
+   "k": "mark",
+   "label": "402 2階席(一塁側)",
+   "a": [
+    77.73,
+    16.85,
+    -29.09
+   ],
+   "b": [
+    85.21,
+    16.85,
+    -24.36
+   ],
+   "note": "模型の通路口(白い箱の口と番号の板)"
+  },
+  {
+   "k": "mark",
+   "label": "403 2階席(一塁側)",
    "a": [
     71.32,
     16.85,
@@ -44153,16 +49299,151 @@
   },
   {
    "k": "mark",
-   "label": "413 2階席(一塁側)",
+   "label": "404 2階席(一塁側)",
    "a": [
-    77.73,
+    64.91,
     16.85,
-    -29.09
+    -8.79
    ],
    "b": [
-    85.21,
+    72.4,
     16.85,
-    -24.36
+    -4.07
+   ],
+   "note": "模型の通路口(白い箱の口と番号の板)"
+  },
+  {
+   "k": "mark",
+   "label": "405 2階席(一塁側)",
+   "a": [
+    58.93,
+    16.85,
+    0.68
+   ],
+   "b": [
+    66.42,
+    16.85,
+    5.41
+   ],
+   "note": "模型の通路口(白い箱の口と番号の板)"
+  },
+  {
+   "k": "mark",
+   "label": "406 2階席(一塁側)",
+   "a": [
+    52.53,
+    16.85,
+    10.83
+   ],
+   "b": [
+    60.01,
+    16.85,
+    15.56
+   ],
+   "note": "模型の通路口(白い箱の口と番号の板)"
+  },
+  {
+   "k": "mark",
+   "label": "407 2階席(一塁側)",
+   "a": [
+    47.4,
+    16.85,
+    18.95
+   ],
+   "b": [
+    54.88,
+    16.85,
+    23.68
+   ],
+   "note": "模型の通路口(白い箱の口と番号の板)"
+  },
+  {
+   "k": "mark",
+   "label": "408 2階席(三塁側)",
+   "a": [
+    -53.86,
+    16.85,
+    11.69
+   ],
+   "b": [
+    -61.44,
+    16.85,
+    16.27
+   ],
+   "note": "模型の通路口(白い箱の口と番号の板)"
+  },
+  {
+   "k": "mark",
+   "label": "409 2階席(三塁側)",
+   "a": [
+    -55.1,
+    16.85,
+    9.64
+   ],
+   "b": [
+    -62.68,
+    16.85,
+    14.21
+   ],
+   "note": "模型の通路口(白い箱の口と番号の板)"
+  },
+  {
+   "k": "mark",
+   "label": "410 2階席(三塁側)",
+   "a": [
+    -61.3,
+    16.85,
+    -0.64
+   ],
+   "b": [
+    -68.88,
+    16.85,
+    3.93
+   ],
+   "note": "模型の通路口(白い箱の口と番号の板)"
+  },
+  {
+   "k": "mark",
+   "label": "411 2階席(三塁側)",
+   "a": [
+    -64.6,
+    16.85,
+    -6.12
+   ],
+   "b": [
+    -72.18,
+    16.85,
+    -1.55
+   ],
+   "note": "模型の通路口(白い箱の口と番号の板)"
+  },
+  {
+   "k": "mark",
+   "label": "412 2階席(三塁側)",
+   "a": [
+    -68.33,
+    16.85,
+    -12.29
+   ],
+   "b": [
+    -75.9,
+    16.85,
+    -7.71
+   ],
+   "note": "模型の通路口(白い箱の口と番号の板)"
+  },
+  {
+   "k": "mark",
+   "label": "413 2階席(三塁側)",
+   "a": [
+    -72.05,
+    16.85,
+    -18.45
+   ],
+   "b": [
+    -79.62,
+    16.85,
+    -13.88
    ],
    "note": "模型の通路口(白い箱の口と番号の板)"
   },
@@ -44493,6 +49774,239 @@
     63.79
    ],
    "note": "外の広場 → 2 階の高さの外のデッキ"
+  },
+  {
+   "k": "gate",
+   "n": "B",
+   "label": "一塁側 入場口",
+   "small": "Bゲート",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 4.0,
+   "real": true,
+   "src": "https://www.marines.co.jp/stadium/rule/",
+   "outY": 4.78,
+   "pts": [
+    [
+     58.84,
+     4.78,
+     39.42
+    ],
+    [
+     55.29,
+     4.78,
+     37.18
+    ]
+   ],
+   "note": "模型の 2 階の高さの外のデッキの口(幅 6 m の通路と改札の列)。R17 で外に色の帯と黒い板",
+   "nowalls": true,
+   "hideFloor": true,
+   "plain": true,
+   "sign": false
+  },
+  {
+   "k": "gate",
+   "n": "C",
+   "label": "本塁の後ろ 入場口",
+   "small": "Cゲート",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 4.0,
+   "real": true,
+   "src": "https://www.marines.co.jp/stadium/rule/",
+   "outY": 4.78,
+   "pts": [
+    [
+     4.22,
+     4.78,
+     57.92
+    ],
+    [
+     3.82,
+     4.78,
+     53.74
+    ]
+   ],
+   "note": "模型の 2 階の高さの外のデッキの口(幅 6 m の通路と改札の列)。R17 で外に色の帯と黒い板",
+   "nowalls": true,
+   "hideFloor": true,
+   "plain": true,
+   "sign": false
+  },
+  {
+   "k": "gate",
+   "n": "D",
+   "label": "本塁の後ろ(三塁寄り) 入場口",
+   "small": "Dゲート",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 4.0,
+   "real": true,
+   "src": "https://www.marines.co.jp/stadium/rule/",
+   "outY": 4.78,
+   "pts": [
+    [
+     -9.82,
+     4.78,
+     58.24
+    ],
+    [
+     -9.8,
+     4.78,
+     54.04
+    ]
+   ],
+   "note": "模型の 2 階の高さの外のデッキの口(幅 6 m の通路と改札の列)。R17 で外に色の帯と黒い板",
+   "nowalls": true,
+   "hideFloor": true,
+   "plain": true,
+   "sign": false
+  },
+  {
+   "k": "gate",
+   "n": "F",
+   "label": "三塁側 入場口",
+   "small": "Fゲート",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 4.0,
+   "real": true,
+   "src": "https://www.marines.co.jp/stadium/rule/",
+   "outY": 4.78,
+   "pts": [
+    [
+     -45.04,
+     4.78,
+     46.51
+    ],
+    [
+     -42.36,
+     4.78,
+     43.28
+    ]
+   ],
+   "note": "模型の 2 階の高さの外のデッキの口(幅 6 m の通路と改札の列)。R17 で外に色の帯と黒い板",
+   "nowalls": true,
+   "hideFloor": true,
+   "plain": true,
+   "sign": false
+  },
+  {
+   "k": "gate",
+   "n": "R",
+   "label": "ライトの外野席 入場口",
+   "small": "Rゲート",
+   "w": 4.0,
+   "h": 3.0,
+   "in": 4.0,
+   "real": true,
+   "src": "https://www.marines.co.jp/stadium/rule/",
+   "outY": 4.78,
+   "pts": [
+    [
+     79.47,
+     4.78,
+     -108.68
+    ],
+    [
+     78.52,
+     4.78,
+     -107.59
+    ]
+   ],
+   "note": "R17: 外野の外の階段の上(枠・色の帯・黒い板)。公式の観戦ルール: R はライト(ホーム外野)、L はレフト(ビジター外野)",
+   "nowalls": true,
+   "hideFloor": true,
+   "plain": true,
+   "sign": false
+  },
+  {
+   "k": "gate",
+   "n": "L",
+   "label": "レフトの外野席 入場口",
+   "small": "Lゲート",
+   "w": 4.0,
+   "h": 3.0,
+   "in": 4.0,
+   "real": true,
+   "src": "https://www.marines.co.jp/stadium/rule/",
+   "outY": 4.78,
+   "pts": [
+    [
+     -83.18,
+     4.78,
+     -97.75
+    ],
+    [
+     -82.22,
+     4.78,
+     -96.66
+    ]
+   ],
+   "note": "R17: 外野の外の階段の上(枠・色の帯・黒い板)。公式の観戦ルール: R はライト(ホーム外野)、L はレフト(ビジター外野)",
+   "nowalls": true,
+   "hideFloor": true,
+   "plain": true,
+   "sign": false
+  },
+  {
+   "k": "gate",
+   "n": "球場正面",
+   "label": "本塁の後ろ(1 階) 入場口",
+   "small": "球場正面",
+   "w": 3.0,
+   "h": 3.0,
+   "in": 4.0,
+   "real": true,
+   "src": "https://www.marines.co.jp/stadium/rule/",
+   "outY": 0.0,
+   "pts": [
+    [
+     -2.33,
+     0.0,
+     57.78
+    ],
+    [
+     -2.58,
+     0.0,
+     55.19
+    ]
+   ],
+   "note": "1 階のガラスの入口の広間",
+   "nowalls": true,
+   "hideFloor": true,
+   "plain": true,
+   "sign": false
+  },
+  {
+   "k": "mark",
+   "label": "場内の通路(レフト の外野席へ)",
+   "a": [
+    -97.04,
+    4.83,
+    -69.4
+   ],
+   "b": [
+    -97.29,
+    4.83,
+    -72.0
+   ],
+   "note": "R17: 2F コンコースの端の扉 → 外野のデッキ(場内)"
+  },
+  {
+   "k": "mark",
+   "label": "場内の通路(ライト の外野席へ)",
+   "a": [
+    97.02,
+    4.83,
+    -68.86
+   ],
+   "b": [
+    97.3,
+    4.83,
+    -71.45
+   ],
+   "note": "R17: 2F コンコースの端の扉 → 外野のデッキ(場内)"
   }
  ],
  "grove": [
@@ -44558,48 +50072,6 @@
    "k": "gate",
    "pts": [
     [
-     39.09,
-     12.0,
-     -168.31
-    ],
-    [
-     35.23,
-     12.0,
-     -156.42
-    ]
-   ],
-   "n": "1",
-   "label": "メインゲート",
-   "w": 8.0,
-   "h": 3.6,
-   "plain": true,
-   "note": "森かげ R1: 外の柵の切れ目(模型の門)。案内板だけ足す"
-  },
-  {
-   "k": "gate",
-   "pts": [
-    [
-     -47.39,
-     12.0,
-     -165.29
-    ],
-    [
-     -42.71,
-     12.0,
-     -153.7
-    ]
-   ],
-   "n": "2",
-   "label": "サブゲート",
-   "w": 8.0,
-   "h": 3.6,
-   "plain": true,
-   "note": "森かげ R1: 外の柵の切れ目(模型の門)。案内板だけ足す"
-  },
-  {
-   "k": "gate",
-   "pts": [
-    [
      0.0,
      12.0,
      78.5
@@ -44611,53 +50083,14 @@
     ]
    ],
    "n": "3",
-   "label": "本塁の後ろのゲート",
+   "label": "オーナーズゲート",
    "w": 8.0,
    "h": 3.6,
    "plain": true,
-   "note": "森かげ R1: 外の柵の切れ目(模型の門)。案内板だけ足す"
-  },
-  {
-   "k": "gate",
-   "pts": [
-    [
-     124.58,
-     12.0,
-     -26.03
-    ],
-    [
-     112.27,
-     12.0,
-     -28.2
-    ]
-   ],
-   "n": "4",
-   "label": "一塁側ゲート",
-   "w": 8.0,
-   "h": 3.6,
-   "plain": true,
-   "note": "森かげ R1: 外の柵の切れ目(模型の門)。案内板だけ足す"
-  },
-  {
-   "k": "gate",
-   "pts": [
-    [
-     -124.58,
-     12.0,
-     -26.03
-    ],
-    [
-     -112.27,
-     12.0,
-     -28.2
-    ]
-   ],
-   "n": "5",
-   "label": "三塁側ゲート",
-   "w": 8.0,
-   "h": 3.6,
-   "plain": true,
-   "note": "森かげ R1: 外の柵の切れ目(模型の門)。案内板だけ足す"
+   "note": "森かげ R1: 外の柵の切れ目(模型の門)。案内板だけ足す",
+   "small": "オーナーズゲート",
+   "real": true,
+   "src": "https://bellunadome.seibulions.co.jp/guide/bellunadome_stadiummap.pdf"
   },
   {
    "k": "mark",
@@ -45306,6 +50739,154 @@
    "y1": 47.0,
    "vis": "^building_grey$",
    "note": "11/19 入場口の作業者: 本塁の後ろのゲート(3)のすぐ外 2.7 m に、周りの建物(outside_2 の building_grey、x -16〜2.5・z 81〜90.6)が立っていて、外から見ると入場口が壁になっていた。その建物 1 棟を絵と当たり判定の両方から消す。模型の直しの表へ(周りの建物の位置)。地面(12.0)の当たり判定は残す(y0 12.12)"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     -10.47,
+     12.0,
+     -207.5
+    ],
+    [
+     -10.47,
+     12.0,
+     -197.5
+    ]
+   ],
+   "n": "1",
+   "label": "メインゲート",
+   "w": 6.6,
+   "h": 3.6,
+   "plain": true,
+   "small": "メインゲート 1〜7 レーン",
+   "real": true,
+   "src": "https://bellunadome.seibulions.co.jp/guide/bellunadome_stadiummap.pdf https://bellunadome.seibulions.co.jp/guide/bellunadome_areamap.pdf https://travel.watch.impress.co.jp/docs/news/1311437.html https://www.openstreetmap.org/node/1339599074",
+   "note": "森かげ R12: 方位を直した OSM のゲートの屋根(1529313332、幅 58 m)の下。れんがの柱で分けた 7 レーン × 4"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     -0.83,
+     12.0,
+     -207.5
+    ],
+    [
+     -0.83,
+     12.0,
+     -197.5
+    ]
+   ],
+   "n": "1",
+   "label": "メインゲート",
+   "w": 6.6,
+   "h": 3.6,
+   "plain": true,
+   "small": "メインゲート 8〜14 レーン",
+   "real": true,
+   "src": "https://bellunadome.seibulions.co.jp/guide/bellunadome_stadiummap.pdf https://bellunadome.seibulions.co.jp/guide/bellunadome_areamap.pdf https://travel.watch.impress.co.jp/docs/news/1311437.html https://www.openstreetmap.org/node/1339599074",
+   "note": "森かげ R12: 方位を直した OSM のゲートの屋根(1529313332、幅 58 m)の下。れんがの柱で分けた 7 レーン × 4"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     8.82,
+     12.0,
+     -207.5
+    ],
+    [
+     8.82,
+     12.0,
+     -197.5
+    ]
+   ],
+   "n": "1",
+   "label": "メインゲート",
+   "w": 6.6,
+   "h": 3.6,
+   "plain": true,
+   "small": "メインゲート 15〜21 レーン",
+   "real": true,
+   "src": "https://bellunadome.seibulions.co.jp/guide/bellunadome_stadiummap.pdf https://bellunadome.seibulions.co.jp/guide/bellunadome_areamap.pdf https://travel.watch.impress.co.jp/docs/news/1311437.html https://www.openstreetmap.org/node/1339599074",
+   "note": "森かげ R12: 方位を直した OSM のゲートの屋根(1529313332、幅 58 m)の下。れんがの柱で分けた 7 レーン × 4"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     18.48,
+     12.0,
+     -207.5
+    ],
+    [
+     18.48,
+     12.0,
+     -197.5
+    ]
+   ],
+   "n": "1",
+   "label": "メインゲート",
+   "w": 6.6,
+   "h": 3.6,
+   "plain": true,
+   "small": "メインゲート 22〜28 レーン",
+   "real": true,
+   "src": "https://bellunadome.seibulions.co.jp/guide/bellunadome_stadiummap.pdf https://bellunadome.seibulions.co.jp/guide/bellunadome_areamap.pdf https://travel.watch.impress.co.jp/docs/news/1311437.html https://www.openstreetmap.org/node/1339599074",
+   "note": "森かげ R12: 方位を直した OSM のゲートの屋根(1529313332、幅 58 m)の下。れんがの柱で分けた 7 レーン × 4"
+  },
+  {
+   "k": "gate",
+   "pts": [
+    [
+     -69.5,
+     12.0,
+     -196.0
+    ],
+    [
+     -57.5,
+     12.0,
+     -196.0
+    ]
+   ],
+   "n": "2",
+   "label": "サブゲート",
+   "w": 5.6,
+   "h": 3.4,
+   "plain": true,
+   "small": "サブゲート",
+   "real": true,
+   "src": "https://bellunadome.seibulions.co.jp/guide/bellunadome_stadiummap.pdf https://bellunadome.seibulions.co.jp/guide/bellunadome_areamap.pdf https://travel.watch.impress.co.jp/docs/news/1311437.html https://www.openstreetmap.org/node/1339599074",
+   "note": "森かげ R12: チケットのれんがの棟の西の端と獅子ビルの間(場内マップのライオンデッキの横)。外は西"
+  },
+  {
+   "k": "mark",
+   "a": [
+    57.72,
+    12.0,
+    31.45
+   ],
+   "b": [
+    38.41,
+    6.96,
+    19.89
+   ],
+   "label": "中段コンコース 1塁側(本塁の後ろ・店・トイレ)"
+  },
+  {
+   "k": "mark",
+   "a": [
+    -57.72,
+    12.0,
+    31.45
+   ],
+   "b": [
+    -38.41,
+    6.96,
+    19.89
+   ],
+   "label": "中段コンコース 3塁側(本塁の後ろ・店・トイレ)"
   }
  ],
  "canal": [
@@ -45873,7 +51454,7 @@
    "plain": true,
    "nowalls": true,
    "n": "1",
-   "label": "一塁側 入場口",
+   "label": "一塁側プラザ 入場口",
    "pict": "gate",
    "small": "1 ゲート",
    "back": "出口・外へ",
@@ -45925,7 +51506,7 @@
    "plain": true,
    "nowalls": true,
    "n": "3",
-   "label": "一塁側 入場口",
+   "label": "中央プラザ 入場口",
    "pict": "gate",
    "small": "3 ゲート",
    "back": "出口・外へ",
@@ -45951,7 +51532,7 @@
    "plain": true,
    "nowalls": true,
    "n": "4",
-   "label": "三塁側 入場口",
+   "label": "中央プラザ 入場口",
    "pict": "gate",
    "small": "4 ゲート",
    "back": "出口・外へ",
@@ -46003,7 +51584,7 @@
    "plain": true,
    "nowalls": true,
    "n": "6",
-   "label": "三塁側 入場口",
+   "label": "三塁側プラザ 入場口",
    "pict": "gate",
    "small": "6 ゲート",
    "back": "出口・外へ",
@@ -46055,7 +51636,7 @@
    "plain": true,
    "nowalls": true,
    "n": "8",
-   "label": "三塁側 入場口",
+   "label": "左翼側 入場口",
    "pict": "gate",
    "small": "8 ゲート",
    "back": "出口・外へ",
@@ -46081,7 +51662,7 @@
    "plain": true,
    "nowalls": true,
    "n": "9",
-   "label": "三塁側 入場口",
+   "label": "左翼側 入場口",
    "pict": "gate",
    "small": "9 ゲート",
    "back": "出口・外へ",
@@ -46107,7 +51688,7 @@
    "plain": true,
    "nowalls": true,
    "n": "10",
-   "label": "三塁側 入場口",
+   "label": "左翼側プラザ 入場口",
    "pict": "gate",
    "small": "10 ゲート",
    "back": "出口・外へ",
@@ -46133,7 +51714,7 @@
    "plain": true,
    "nowalls": true,
    "n": "11",
-   "label": "一塁側 入場口",
+   "label": "右翼側プラザ 入場口",
    "pict": "gate",
    "small": "11 ゲート",
    "back": "出口・外へ",
@@ -46159,7 +51740,7 @@
    "plain": true,
    "nowalls": true,
    "n": "12",
-   "label": "一塁側 入場口",
+   "label": "右翼側 入場口",
    "pict": "gate",
    "small": "12 ゲート",
    "back": "出口・外へ",
@@ -46185,7 +51766,7 @@
    "plain": true,
    "nowalls": true,
    "n": "13",
-   "label": "一塁側 入場口",
+   "label": "右翼側 入場口",
    "pict": "gate",
    "small": "13 ゲート",
    "back": "出口・外へ",
@@ -46477,28 +52058,28 @@
    "k": "mark",
    "label": "5 階のコンコースへの階段(一塁側)",
    "a": [
-    -74.09,
+    -99.32,
     7.0,
-    22.81
+    -52.59
    ],
    "b": [
-    -86.4,
+    -95.31,
     19.6,
-    5.85
+    -73.16
    ]
   },
   {
    "k": "mark",
    "label": "5 階のコンコースへの階段(三塁側)",
    "a": [
-    74.09,
+    99.32,
     7.0,
-    22.81
+    -52.59
    ],
    "b": [
-    86.4,
+    95.31,
     19.6,
-    5.85
+    -73.16
    ]
   },
   {

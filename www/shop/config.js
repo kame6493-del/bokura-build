@@ -1,1 +1,1 @@
-window.IPPOME_APP = {"mode": "koshien_only", "rcKeys": {}};
+window.IPPOME_APP = {"mode": "shop", "rcKeys": {"android": "goog_IMKvmKMdzYxorbAxieTLtCCIWmX", "ios": "appl_iBSfzYRsgJoPQwXZrmohRGCaIzV"}};

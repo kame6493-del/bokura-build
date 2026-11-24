@@ -439,6 +439,23 @@ export class Athlete {
     r.model.rotation.y = Math.PI + (spec.yaw || 0);
     r.mixer.update(dt);
     this._hands(spec);
+    if (this.lean) this._applyLean();   // 11/21 整列の礼・握手・ハイタッチ(js/seiretsu.js)
+  }
+  // 体を前へ倒す(礼)・右腕を前/上へ上げる(握手・ハイタッチ)。動きの後に骨を回して足す。lean = { bow: 倒す角度(rad), arm: 右腕を上げる角度(rad) }
+  _applyLean() {
+    const L = this.lean, r = this.rig; if (!r) return;
+    this.root.getWorldQuaternion(_lq);
+    _lax.set(1, 0, 0).applyQuaternion(_lq);   // 体の右の向き(前は -Z)
+    const rot = (bone, ang) => {
+      if (!bone || !bone.parent || !ang) return;
+      bone.parent.getWorldQuaternion(_lqp);
+      _lqw.setFromAxisAngle(_lax, ang);
+      _lqt.copy(_lqp).invert().multiply(_lqw).multiply(_lqp);
+      bone.quaternion.premultiply(_lqt);
+    };
+    if (L.bow) { const B = r.bones; rot(B.spine_01, -L.bow * 0.3); rot(B.spine_02, -L.bow * 0.35); rot(B.spine_03, -L.bow * 0.35); }
+    if (L.arm) rot(r.bones.upperarm_r, L.arm);
+    if (L.fore) { r.model.updateMatrixWorld(true); rot(r.bones.lowerarm_r, L.fore); }   // 11/21 肘を曲げて前腕を前へ(観戦で品を手に持つ時。js/freeplay.js)
   }
   // カメラのすぐ近く(水平 1.2 m 以内)の人は透かす(一人称で味方の頭が画面にかぶらないように、11/19 夜)
   _fadeNear(cam, wp) {
@@ -536,6 +553,7 @@ export class Athlete {
   }
 }
 const _v = V();
+const _lq = new THREE.Quaternion(), _lqp = new THREE.Quaternion(), _lqw = new THREE.Quaternion(), _lqt = new THREE.Quaternion(), _lax = V();
 const LOWER_BONES = new Set(['root', 'pelvis', 'spine_01', 'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r'].flatMap((n) => [n, BONE_MAP[n]]));
 // 歩き・走りの元の速さ(m/s)。表(docs動きの一覧_v3.md)の値ではなく、実測の表(11/18 作り直し)
 const LOCO = ['walk', 'run_jog', 'run_fast', 'run_sprint'];

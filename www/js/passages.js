@@ -12,6 +12,8 @@ const UP = [0, 1, 0];
 export class Passages {
   constructor({ THREE, stadium, data, quality }) {
     this.T = THREE; this.stadium = stadium; this.def = (data && data[stadium]) || []; this.quality = quality;
+    // 11/21 版で切り替える項目: skipIf = この URL の引数のどれかがあれば作らない、onlyIf = どれかがある時だけ作る(銀輪の ?ring_r21=1 などの前の版)
+    try { const sp = new URLSearchParams((typeof location !== 'undefined' && location.search) || ''); this.def = this.def.filter((d) => !(d.skipIf && d.skipIf.some((k) => sp.has(k))) && !(d.onlyIf && !d.onlyIf.some((k) => sp.has(k)))); } catch (e) { /* 表のまま */ }
     this.segs = []; this.items = []; this.colTris = []; this.group = new THREE.Group(); this.group.name = 'passages';
     this.mats = null; this.nightMats = [];
   }
@@ -263,11 +265,15 @@ export class Passages {
     // 残った inside は角柱の中 → 捨てる
   }
   // 当たり判定(世界座標・位置だけ)を切り抜き、道の当たり判定を足した新しいジオメトリを返す
-  carveCollision(geo) {
+  // 11/21 読み込みの固まりの直し: carveCollisionGen・carveSceneGen は少しずつ進められる形(main.js が 1 こまずつ譲りながら回す)。結果は同じ
+  carveCollision(geo) { const it = this.carveCollisionGen(geo); let r; do { r = it.next(); } while (!r.done); return r.value; }
+  carveScene(root) { const it = this.carveSceneGen(root); let r; do { r = it.next(); } while (!r.done); return r.value; }
+  *carveCollisionGen(geo) {
     const T = this.T, src = geo.index ? geo.toNonIndexed() : geo, P = src.attributes.position, out = [];
     const tb = new T.Box3(), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
     let cut = 0;
     for (let i = 0; i < P.count; i += 3) {
+      if (i % 12288 === 12285) yield;
       a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, i + 1); c.fromBufferAttribute(P, i + 2);
       tb.makeEmpty(); tb.expandByPoint(a); tb.expandByPoint(b); tb.expandByPoint(c);
       let polys = [[a.toArray(), b.toArray(), c.toArray()]];
@@ -286,7 +292,7 @@ export class Passages {
     return g;
   }
   // 絵の模型を切り抜く(各メッシュの自分の座標で。属性は全部線形に補間する)
-  carveScene(root) {
+  *carveSceneGen(root) {
     // 速さのため: 元の三角形は道に掛かる物だけ潰し(3 つの頂点を 1 点に)、切り抜いた残りは子のメッシュとして足す
     const T = this.T;
     const hides = this.items.filter((it) => it.hide).map((it) => new RegExp(it.hide.mat));
@@ -295,7 +301,9 @@ export class Passages {
     root.updateMatrixWorld(true);
     let changed = 0; const wb = new T.Box3(), inv = new T.Matrix4();
     const meshes = [], uses = new Map(); root.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && !o.userData.passagePiece && !(o.parent && o.parent.name === 'passages')) { meshes.push(o); uses.set(o.geometry, (uses.get(o.geometry) || 0) + 1); } });
+    let nY = 0;
     for (const o of meshes) {
+      if ((++nY & 15) === 0) yield;
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
       wb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
       if (o.isInstancedMesh) { this._carveInstanced(o); continue; }
@@ -318,6 +326,7 @@ export class Passages {
       const pieces = new Map(); let any = false;
       for (const gr of groups) {
         for (let t = gr.start / 3; t < (gr.start + gr.count) / 3 && t < triCount; t++) {
+          if ((t & 8191) === 8191) yield;
           const i0 = idx ? idx.getX(t * 3) : t * 3, i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1, i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
           const ax = PA[i0 * st], ay = PA[i0 * st + 1], az = PA[i0 * st + 2], bx = PA[i1 * st], by = PA[i1 * st + 1], bz = PA[i1 * st + 2], cx = PA[i2 * st], cy = PA[i2 * st + 1], cz = PA[i2 * st + 2];
           const x0 = Math.min(ax, bx, cx), x1 = Math.max(ax, bx, cx), y0 = Math.min(ay, by, cy), y1 = Math.max(ay, by, cy), z0 = Math.min(az, bz, cz), z1 = Math.max(az, bz, cz);
@@ -357,6 +366,7 @@ export class Passages {
         o.add(m);
       }
       changed++;
+      yield;
     }
     return changed;
   }
@@ -400,6 +410,8 @@ export class Passages {
       glass: std(0x9fc4d6, { metalness: 0.1, roughness: 0.08, transparent: true, opacity: 0.32, depthWrite: false }),
       shutter: std(0xa9adb0, { metalness: 0.45, roughness: 0.5 }),  // 巻き上げたシャッターの箱
       steel: std(0xe8e8e4, { metalness: 0.3, roughness: 0.5 }),     // 白い鉄骨のひさし(汽笛ヶ原)
+      steelRed: std(0x9b1b30, { metalness: 0.3, roughness: 0.5 }),  // えんじの鉄骨の門(観覧車の丘: 写真では、入口の上にえんじのトラスの門と GATE の字)
+      tent: std(0xf6f6f4, { roughness: 0.8, side: T.DoubleSide }),   // 入口の前の白いテントのひさし(汽笛ヶ原・森かげ)
       gatePost: std(0x9aa3a8, { metalness: 0.4, roughness: 0.4 }),
       rail: std(0x7d868c, { metalness: 0.5, roughness: 0.35 }),
       patch: std(0x3a3f38, { roughness: 0.95 }),
@@ -635,7 +647,8 @@ export class Passages {
         box('brickCap', p[0], p[2], f, r, 0.58, 0.53, F.y + H + 0.7, F.y + H + 0.86);
       }
       const p = at(0, 0, d.noPillars ? 0.12 : 0.9);
-      plate({ text: label, sub: 'GATE', bg: d.signColor || '#1f5fae', fg: '#ffffff', shape: 'round' }, p[0], F.y + (d.signY ?? H + 0.25), p[2], yaw, 1.4, 1.4);
+      if (d.signShape === 'band') plate({ text: label, sub: d.signSub || 'GATE', bg: d.signColor || '#1f4fa0', fg: '#ffffff', shape: 'band' }, p[0], F.y + (d.signY ?? H + 0.25), p[2], yaw, 3.6, 0.7);   // 11/20 灯台坂: 写真どおりの青い帯
+      else plate({ text: label, sub: 'GATE', bg: d.signColor || '#1f5fae', fg: '#ffffff', shape: 'round' }, p[0], F.y + (d.signY ?? H + 0.25), p[2], yaw, 1.4, 1.4);
     } else if (d.look === 'glass') {
       const hw = W / 2, gh = H + (d.transom ?? 1.0), side = d.sidePane ?? 1.6;
       for (const sd of [-1, 1]) {
@@ -652,17 +665,34 @@ export class Passages {
         box('canopy', p[0], p[2], f, r, hw + side + 1.2, cd / 2, F.y + gh + 0.3, F.y + gh + 0.55);
       }
       p = at(0, 0, 0.2);
-      plate({ text: label, sub: d.signSub || '', bg: d.signColor || '#20262b', fg: '#ffffff', shape: 'rect' }, p[0], F.y + gh + (d.canopy ? 0.6 : 0.2), p[2], yaw, 1.8, 0.7);
+      if (d.signShape === 'band') plate({ text: label, sub: d.signSub || 'GATE', bg: d.signColor || '#6b3a24', fg: '#ffffff', shape: 'band' }, p[0], d.signInTransom ? F.y + H + 0.12 + (gh - H - 0.12) / 2 : F.y + gh + (d.canopy ? 0.6 : 0.2), p[2], yaw, 3.6, 0.7);   // signInTransom: 上の欄間のガラスの前に帯(白樺: 写真では入口のガラスの上に暗い帯の看板)。11/20 銀輪: 写真どおりの茶色の帯に白い丸の番号
+      else plate({ text: label, sub: d.signSub || '', bg: d.signColor || '#20262b', fg: '#ffffff', shape: 'rect' }, p[0], F.y + gh + (d.canopy ? 0.6 : 0.2), p[2], yaw, 1.8, 0.7);
     } else if (d.look === 'steel') {
-      for (const sd of [-1, 1]) { const p = at((W / 2 + 0.25) * sd, 0, 0.5); box('steel', p[0], p[2], f, r, 0.18, 0.18, F.y - 0.05, F.y + H + 0.9, 'sides'); }
-      let p = at(0, 0, 0.5); box('steel', p[0], p[2], f, r, W / 2 + 0.45, 0.2, F.y + H + 0.5, F.y + H + 0.9);
+      const sm = d.steelCol === 'red' ? 'steelRed' : 'steel';
+      if (d.truss) {   // トラスの門: 太い柱 2 本と、上に 2 本の梁の間を斜めの材でつなぐ(観覧車の丘)
+        for (const sd of [-1, 1]) { const p = at((W / 2 + 0.5) * sd, 0, 0.5); box(sm, p[0], p[2], f, r, 0.3, 0.3, F.y - 0.05, F.y + H + 1.6, 'sides'); }
+        let p = at(0, 0, 0.5); box(sm, p[0], p[2], f, r, W / 2 + 0.8, 0.22, F.y + H + 0.5, F.y + H + 0.68); box(sm, p[0], p[2], f, r, W / 2 + 0.8, 0.22, F.y + H + 1.42, F.y + H + 1.6);
+        const nD = Math.max(3, Math.round((W + 1) / 1.0));
+        for (let k = 0; k <= nD; k++) { const u = -W / 2 - 0.3 + k * (W + 0.6) / nD; p = at(u, 0, 0.5); box(sm, p[0], p[2], f, r, 0.06, 0.08, F.y + H + 0.68, F.y + H + 1.42); }
+        p = at(0, 0, 0.75);
+        plate({ text: label, sub: d.signSub || 'GATE', bg: d.signColor || '#9b1b30', fg: '#ffffff', shape: d.signShape || 'rect' }, p[0], F.y + H + 1.05, p[2], yaw, 2.4, 0.7);
+      } else {
+      for (const sd of [-1, 1]) { const p = at((W / 2 + 0.25) * sd, 0, 0.5); box(sm, p[0], p[2], f, r, 0.18, 0.18, F.y - 0.05, F.y + H + 0.9, 'sides'); }
+      let p = at(0, 0, 0.5); box(sm, p[0], p[2], f, r, W / 2 + 0.45, 0.2, F.y + H + 0.5, F.y + H + 0.9);
       p = at(0, 0, 0.75);
       plate({ text: label, sub: d.signSub || 'GATE', bg: d.signColor || '#c8102e', fg: '#ffffff', shape: d.signShape || 'rect' }, p[0], F.y + H + 0.95, p[2], yaw, 1.8, 0.75);
+      }
     } else {   // number
       if (d.shutter) { const p = at(0, 0, 0.18); box('shutter', p[0], p[2], f, r, W / 2 + 0.15, 0.18, F.y + H, F.y + H + 0.45); }
       const p = at(0, 0, d.shutter ? 0.4 : 0.08);
       const sh = d.signShape || 'rect', sw = sh === 'round' ? 1.2 : 1.8, shh = sh === 'round' ? 1.2 : 0.7;
       plate({ text: label, sub: d.signSub || '', bg: d.signColor || '#1d2b5a', fg: d.signFg || '#ffffff', shape: sh }, p[0], F.y + H + (d.shutter ? 0.5 : 0.15), p[2], yaw, sw, shh);
+    }
+    if (d.tent) {   // 入口の前の白いテントのひさし(汽笛ヶ原・森かげの写真: 入場の確かめをする所に白い長いテント)。細い柱 4 本と平らな幕
+      const tw = W / 2 + (d.tent.w ?? 2.0), td = d.tent.d ?? 3.0, th = d.tent.h ?? 2.6, near = 0.6, far = near + td;
+      for (const sd of [-1, 1]) for (const dd of [near + 0.1, far - 0.1]) { const p = at((tw - 0.1) * sd, 0, dd); box('mullion', p[0], p[2], f, r, 0.04, 0.04, F.y, F.y + th, 'sides'); }
+      const p = at(0, 0, (near + far) / 2); box('tent', p[0], p[2], f, r, tw, td / 2, F.y + th, F.y + th + 0.12);
+      const q = at(0, 0, far); box('tent', q[0], q[2], f, r, tw, 0.02, F.y + th - 0.3, F.y + th);
     }
     if (d.back) { const sN = it.segs[it.segs.length - 1]; this._sign({ pict: 'exit', big: d.back, small: '' }, sN.b.x + sN.f[0] * 0.3, sN.b.y + sN.h + 0.45, sN.b.z + sN.f[1] * 0.3, Math.atan2(sN.f[0], sN.f[1]), Math.min(sN.w + 0.8, 3.2)); }
     this._turnstiles(it, box);
@@ -675,13 +705,18 @@ export class Passages {
     g.clearRect(0, 0, W, H); g.fillStyle = o.bg;
     if (round) { g.beginPath(); g.arc(W / 2, H / 2, W / 2 - 4, 0, 7); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 8; g.beginPath(); g.arc(W / 2, H / 2, W / 2 - 14, 0, 7); g.stroke(); }
     else { g.fillRect(0, 0, W, H); }
+    if (o.shape === 'band') {   // 帯の真ん中に白い丸、その中に番号(帯の色)。横に小さく GATE
+      const r0 = H * 0.42; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(W / 2, H / 2, r0, 0, 7); g.fill();
+      g.fillStyle = o.bg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `bold ${Math.round(r0 * 1.3)}px sans-serif`; g.fillText(String(o.text ?? ''), W / 2, H / 2 + 2);
+      if (o.sub) { g.fillStyle = '#ffffff'; g.font = `bold ${Math.round(H * 0.32)}px sans-serif`; g.fillText(o.sub, W / 2 + r0 + H * 0.7, H / 2 + 2); g.fillText(o.sub, W / 2 - r0 - H * 0.7, H / 2 + 2); }
+    }
     g.fillStyle = o.fg; g.textAlign = 'center'; g.textBaseline = 'middle';
     const text = String(o.text ?? ''), sub = o.sub || '';
     if (round) {
       if (sub) { g.font = 'bold 40px sans-serif'; g.fillText(sub, W / 2, H * 0.3); }
       let fs = 120; g.font = `bold ${fs}px sans-serif`; while (g.measureText(text).width > W * 0.7 && fs > 40) { fs -= 6; g.font = `bold ${fs}px sans-serif`; }
       g.fillText(text, W / 2, sub ? H * 0.62 : H / 2);
-    } else {
+    } else if (o.shape !== 'band') {
       const measure = (s) => { g.font = `bold ${s}px sans-serif`; const a = g.measureText(text).width; if (!sub) return a; g.font = `bold ${Math.round(s * 0.55)}px sans-serif`; return a + 14 + g.measureText(sub).width; };
       let fs = Math.round(H * 0.72); while (measure(fs) > W * 0.86 && fs > 20) fs -= 4;
       g.font = `bold ${fs}px sans-serif`;

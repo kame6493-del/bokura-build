@@ -1,0 +1,38 @@
+{
+ "pc": {
+  "roof": 796,
+  "outside": 52140,
+  "main": 152060,
+  "net": 2618,
+  "seats": 408492,
+  "interior": 122282,
+  "collision": 146723,
+  "source": "Park2026_R22_PC.blend",
+  "files_mb": {
+   "jingu_r22_collision.glb": 0.15,
+   "jingu_r22_field.json": 0.01,
+   "jingu_r22_interior.glb": 1.58,
+   "jingu_r22_ivy_hi.glb": 0.0,
+   "jingu_r22_ivy_lo.glb": 0.0,
+   "jingu_r22_places.json": 0.03,
+   "jingu_r22_seats.bin": 0.23,
+   "jingu_r22_seats.glb": 1.43,
+   "jingu_r22_stadium.glb": 1.37,
+   "jingu_r22_stats.json": 0.0
+  }
+ },
+ "lite": {
+  "roof": 508,
+  "outside": 32666,
+  "main": 98582,
+  "net": 1742,
+  "seats": 25132,
+  "interior": 26120,
+  "source": "Park2026_R22_Mobile.blend",
+  "files_mb": {
+   "jingu_r22_lite_interior.glb": 1.29,
+   "jingu_r22_lite_seats.glb": 0.14,
+   "jingu_r22_lite_stadium.glb": 0.76
+  }
+ }
+}

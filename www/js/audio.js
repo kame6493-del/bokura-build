@@ -19,7 +19,7 @@ export class Sound {
     this.ambSrc = null; this.vol = 0.9;
     this.man = null; this.last = {};
     this.voiceOn = true; this.vq = []; this.vBusyUntil = 0; this.vlog = []; this.lastVoice = null;
-    this.levels = { all: 0.8, amb: 0.7, voice: 0.8 };
+    this.levels = { all: 0.8, amb: 0.7, voice: 0.8, song: 1, crowd: 1, sfx: 1 };   // 11/21 応援歌・歓声・効果音も別に変えられる
     this.loops = {};
     this.fill = 1;          // 観客の入り(満員 1 / ふつう 0.7 / 空いている 0.4)
     this.timeK = 1;         // ナイターは少し静かに
@@ -28,7 +28,7 @@ export class Sound {
     this.taikoT = 0; this.taikoI = 0;
   }
   async init() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') try { await this.ctx.resume(); } catch (e) { } return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended' && !this.bgHidden) try { await this.ctx.resume(); } catch (e) { } return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     const c = this.ctx = new AC();
@@ -38,14 +38,15 @@ export class Sound {
     this.limiter.threshold.value = -16; this.limiter.knee.value = 6; this.limiter.ratio.value = 12; this.limiter.attack.value = 0.003; this.limiter.release.value = 0.25;
     this.trim = c.createGain(); this.trim.gain.value = 0.62;
     this.master.connect(this.trim); this.trim.connect(this.limiter); this.limiter.connect(c.destination);
-    this.sfxBus = c.createGain(); this.sfxBus.connect(this.master);
+    this.sfxBus = c.createGain(); this.sfxBus.gain.value = this.levels.sfx; this.sfxBus.connect(this.master);
     this.ambBus = c.createGain(); this.ambBus.gain.value = this.levels.amb; this.ambBus.connect(this.master);
     this.voiceBus = c.createGain(); this.voiceBus.gain.value = this.levels.voice; this.voiceBus.connect(this.master);
     // 応援(攻める側): 左右の向きを付ける。観客の層: ざわめき(小)・応援(中)・歓声(大)を重ねる
     this.supBus = c.createGain(); this.supBus.gain.value = 0.0;
     this.supPan = c.createStereoPanner ? c.createStereoPanner() : null;
     if (this.supPan) { this.supPan.pan.value = this.attackSide * 0.6; this.supBus.connect(this.supPan); this.supPan.connect(this.ambBus); } else this.supBus.connect(this.ambBus);
-    this.bedBus = c.createGain(); this.bedBus.gain.value = 1; this.bedBus.connect(this.ambBus);
+    this.bedBus = c.createGain(); this.bedBus.gain.value = 1; this.crowdVol = c.createGain(); this.crowdVol.gain.value = this.levels.crowd; this.bedBus.connect(this.crowdVol); this.crowdVol.connect(this.ambBus);
+    this.songBus = c.createGain(); this.songBus.gain.value = this.levels.song; this.songBus.connect(this.supBus);   // 応援歌の音量(設定)
     // 球場の広さの響き(審判の声などに少しだけ)
     this.verb = c.createConvolver(); this.verb.buffer = this.impulse(1.6); this.verbGain = c.createGain(); this.verbGain.gain.value = 0.35;
     this.verb.connect(this.verbGain); this.verbGain.connect(this.sfxBus);
@@ -60,7 +61,7 @@ export class Sound {
     }));
     this.ready = true;
     this.vPrime();
-    try { if (c.state === 'suspended') await c.resume(); } catch (e) { }
+    try { if (this.bgHidden) await c.suspend(); else if (c.state === 'suspended') await c.resume(); } catch (e) { }
   }
   // 短い響き(雑音を指数で減らしただけの、部屋の響きの型)
   impulse(sec) {
@@ -88,6 +89,9 @@ export class Sound {
     if (key === 'all') this.master.gain.setTargetAtTime(v, t, 0.05);
     if (key === 'amb') this.ambBus.gain.setTargetAtTime(v, t, 0.05);
     if (key === 'voice') this.voiceBus.gain.setTargetAtTime(v, t, 0.05);
+    if (key === 'song' && this.songBus) this.songBus.gain.setTargetAtTime(v, t, 0.05);
+    if (key === 'crowd' && this.crowdVol) this.crowdVol.gain.setTargetAtTime(v, t, 0.05);
+    if (key === 'sfx') this.sfxBus.gain.setTargetAtTime(v, t, 0.05);
   }
   setVoice(on) { this.voiceOn = on; if (!on) this.vq.length = 0; }
   files(grp, key) {
@@ -175,7 +179,7 @@ export class Sound {
         s.connect(g); s.start(c.currentTime, Math.random() * Math.max(0, b.duration - 1));
         this.loops[k] = { s, g, lv: lv * this.gainOf(u) };
       } else if (!on && L) { try { L.s.stop(); } catch (e) { } delete this.loops[k]; }
-      else if (on && L) { L.lv = lv * this.gainOf(u); L.g.gain.setTargetAtTime(L.lv, c.currentTime, 0.4); }
+      else if (on && L) { L.lv = lv * this.gainOf(u); L.g.gain.setTargetAtTime(this._songOn && bus === 'sup' ? 0.0001 : L.lv, c.currentTime, 0.4); }   // 応援の曲が鳴っている間は太鼓の列・手拍子のループは下げたまま
     }
     this.placeLoops(on, level);
     this.ambSrc = this.loops.crowd ? this.loops.crowd.s : null;
@@ -276,12 +280,15 @@ export class Sound {
     if (!this.ready || !this.enabled) return;
     // 早送りが始まった・終わった時に応援の大きさを合わせ直す。早送り中は拍子を鳴らさない
     const skip = this.isSkipping(); if (skip !== this._wasSkip) { this._wasSkip = skip; this._applyCrowdLevel(); }
+    this._flyTick(dt, skip);   // 11/21 大飛球の「おおーっ」(打球が飛んでいる間、フェンスに近づくほど上がる)
+    this._songTick(dt, skip);  // 11/21 応援の曲(プロ風 3・高校野球 3)を攻める側のスタンドから
     if (skip) return;
     this._vendorTick(dt);
     this._paT2 = (this._paT2 || 0) - dt; if (this._paT2 <= 0) { this._paT2 = 0.25; this._paBatter(); }
     this.taikoT -= dt;
     if (this.ctx.currentTime < (this._cheerQuietUntil || 0)) { this.taikoT = Math.max(this.taikoT, this._cheerQuietUntil - this.ctx.currentTime); return; }   // 打った直後は応援の拍子を止める(本物も打った瞬間に演奏が止まる)
     if ((this.pressure < 0.45 && !this.watchMode) || this.taikoT > 0) return;   // 観戦は走者がいなくても攻撃中ずっと拍子(本物の応援と同じ)。大きさは pressure で上下
+    if (this._songOn) { this.taikoI++; this.taikoT = 2.0; return; }   // 応援の曲が鳴っている間は、拍子の太鼓・ラッパ・メガホン・掛け声を重ねない(拍の合図だけ進める。crowd.js の手拍子の絵が使う)
     const pat = [0, 0.5, 1.0, 1.25];
     const now = this.ctx.currentTime;
     // 応援の型(crowd.js が cheerStyle を入れる): hs = 高校野球(太鼓・吹奏楽の短い音・生徒の掛け声)、pro = プロ風(行進の太鼓・トランペットの短い音・メガホン)
@@ -309,6 +316,105 @@ export class Sound {
     if (horn) { const tr = this.pick('amb', 'trumpet'); if (tr) this.play(tr, { gain: 0.12 * this.fill, at: 0.1, bus: this.supBus }); this._hornQuietUntil = now + 20; }
     else if (!pro) { const cl = this.pick('amb', 'clap_rhythm'); if (cl && i % 2) this.play(cl, { gain: 0.45 * this.fill, at: 0.0, dur: 2.0, bus: this.supBus }); }
     this.taikoT = 2.0;
+  }
+  // ------------------------------------------------ 応援の曲(11/21)
+  // manifest の cheer_songs: { pro: { normal, chance, score }, hs: {...} }。各 { file, loopStart, loopEnd }(前後 0.5 秒は継ぎ目用の続きの音)。
+  // 球場の型(cheerStyle: pro / hs)の 3 曲だけを使う時に読む(22.05kHz にして持つ。スマホのメモリを食わないように)。
+  // 鳴らし方: 攻める側のスタンド(supBus = 攻める側の向き・pressure と観客の入りで大きさが変わる)から 1 曲ずつ。
+  //   ふだん normal / 得点圏に走者 chance(pressure 0.5 以上) / 点が入った後 24 秒 score。切り替えは 1.5 秒で重ねて入れ替える。
+  //   打った瞬間(_cheerQuietUntil)は止まり、少しして戻る(本物の応援と同じ)。攻守が替わったら頭から。早送り中は鳴らさない。
+  //   曲が鳴っている間は band_loop・cheer_rhythm_loop と拍子の短い音(tick)を止め、重ねすぎない。
+  _songLoad(style) {
+    const S = this.man && this.man.cheer_songs && this.man.cheer_songs[style];
+    if (!S || !this.ctx) return null;
+    this._songBuf = this._songBuf || {};
+    if (this._songBuf[style]) return this._songBuf[style];
+    const box = this._songBuf[style] = { ready: false, buf: {} };
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    Promise.all(Object.entries(S).map(async ([k, v]) => {
+      try {
+        const ab = await (await fetch(v.file)).arrayBuffer();
+        const dc = OAC ? new OAC(1, 1, 22050) : this.ctx;
+        box.buf[k] = await new Promise((res, rej) => dc.decodeAudioData(ab, res, rej));
+      } catch (e) { /* 無くても遊べる(今までの拍子の音で鳴る) */ }
+    })).then(() => { box.ready = true; });
+    return box;
+  }
+  _songTick(dt, skip) {
+    if (!this.ctx) return;
+    const c = this.ctx, now = c.currentTime;
+    this._songT = (this._songT || 0) - dt;
+    if (this._songT > 0) return;
+    this._songT = 0.25;
+    const style = this.cheerStyle === 'pro' ? 'pro' : this.cheerStyle === 'hs' ? 'hs' : null;
+    const on = !!(style && this.enabled && this.loops && this.loops.crowd && !skip);
+    const box = on ? this._songLoad(style) : null;
+    if (!on || !box || !box.ready) { this._songCutPrev(); if (this._song) this._songStop(skip ? 0.25 : 1.0, skip ? 'skip' : 'off'); this._songOn = false; this._songLoops(false); return; }
+    let want = now < (this._songScoreUntil || 0) ? 'score' : this.pressure >= 0.5 ? 'chance' : 'normal';
+    if (!box.buf[want]) want = box.buf.normal ? 'normal' : Object.keys(box.buf)[0];
+    if (!want) return;
+    const cur = this._song, side = this.attackSide;
+    if (cur && cur.side !== side) { this._songCutPrev(); this._songStop(0.6, 'side'); this._songAt = 0; }   // 攻守の交代: 今の曲を止めて、反対側で頭から
+    else if (cur && cur.key !== want) {
+      // ふだん⇔チャンスは 8 秒は続けてから替える(走者が出たり消えたりで行ったり来たりしない)。得点の後は待たずに替える
+      // 替える所は今の曲の次の小節の頭(ループの頭が小節の頭。manifest の bar)。そこで 0.3 秒だけ重ねて、次の曲を小節の頭から入れる
+      if (cur.t0 > now) { try { cur.s.stop(); } catch (e) { } this._song = null; this._songAt = cur.t0; }   // まだ鳴り始めていない(小節の頭を待っている)曲は、同じ時刻で入れ替える
+      else if (want === 'score' || cur.key === 'score' || now - cur.t0 > 8) { const at = this._songNextBar(cur, now); this._songStop(0.3, 'switch', at - 0.15); this._songAt = at - 0.15; }
+    }
+    if (!this._song) { const at = Math.max(now, this._songAt || 0); this._songAt = 0; this._songStart(style, want, box.buf[want], side, this._songLast === want && this._songLastSide === side ? 'resume' : 'start', at); }
+    // 打った瞬間から少しの間は演奏を止める(_contactQuiet と同じ窓)。そのあと 1 秒かけて戻す
+    const S2 = this._song;
+    if (S2) {
+      const quiet = now < (this._cheerQuietUntil || 0) + 0.3;
+      if (quiet !== S2.quiet) { S2.quiet = quiet; S2.g.gain.setTargetAtTime(quiet ? 0.0001 : S2.lv, now, quiet ? 0.08 : 0.5); if (this.log) this.log.push({ name: 'song:' + (quiet ? 'quiet' : 'back') }); }
+    }
+    this._songOn = true;
+    this._songLoops(true);
+  }
+  // 今の曲の次の小節の頭の時刻(0.2 秒より近ければその次)
+  _songNextBar(S, now) {
+    const bar = S.bar || 2, len = S.len || 60;
+    const pos = ((now - S.t0) % len + len) % len;
+    let dt = bar - (pos % bar); if (dt < 0.2) dt += bar;
+    return now + dt;
+  }
+  _songStart(style, key, b, side, how, at) {
+    const c = this.ctx, v = this.man.cheer_songs[style][key], now = Math.max(c.currentTime, at || 0);
+    const s = c.createBufferSource(); s.buffer = b; s.loop = true;
+    s.loopStart = v.loopStart || 0; s.loopEnd = Math.min(b.duration, v.loopEnd || b.duration);
+    // 頭から入る時(攻守の交代・はじめ)は 0.5 秒で上げる。曲の切り替え(at あり)は小節の頭へ 0.3 秒で重ねる
+    const g = c.createGain(), lv = 0.57; g.gain.value = 0.0001;   // 11/21 持ち主「応援歌の音量上げて」0.38→0.57(1.5倍)
+    if (at) { g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(lv, now + 0.3); } else g.gain.setTargetAtTime(lv, now, 0.5);
+    s.connect(g); g.connect(this.songBus || this.supBus);
+    // 早送り・打った後などで止まった同じ曲に戻る時は、止まった所の小節の頭から続ける(毎回頭からにしない)
+    const len = s.loopEnd - s.loopStart, bar = v.bar || 2;
+    const back = how === 'resume' && this._songPos != null ? Math.floor(this._songPos / bar) * bar % len : 0;
+    s.start(now, s.loopStart + back);
+    this._songPos = null;
+    this._song = { s, g, key, style, side, t0: now - back, lv, quiet: false, bar: v.bar, len };
+    this._songLast = key; this._songLastSide = side;
+    if (this.log) this.log.push({ name: 'song:' + style + '_' + key });
+    (this.songLog || (this.songLog = [])).push({ t: +now.toFixed(2), ev: how, song: style + '_' + key, side, p: +this.pressure.toFixed(2) });
+  }
+  _songStop(sec, why, at) {
+    const S = this._song; if (!S) return;
+    this._songPos = this.ctx.currentTime > S.t0 ? (this.ctx.currentTime - S.t0) % (S.len || 60) : 0;   // 戻る時に続きから鳴らすため
+    const now = Math.max(this.ctx.currentTime, at || 0);
+    try { S.g.gain.cancelScheduledValues(now); S.g.gain.setValueAtTime(S.g.gain.value, now); S.g.gain.linearRampToValueAtTime(0.0001, now + sec); S.s.stop(now + sec + 0.05); } catch (e) { }
+    (this.songLog || (this.songLog = [])).push({ t: +now.toFixed(2), ev: 'stop:' + why, song: S.style + '_' + S.key });
+    this._song = null;
+    if (why === 'switch') this._songPrev = S;
+  }
+  // 小節の頭で替える途中(前の曲がまだ鳴っている)に早送り・止める・攻守が替わる時は、前の曲もすぐ消す
+  _songCutPrev() {
+    const P = this._songPrev; if (!P) return; this._songPrev = null;
+    const t = this.ctx.currentTime;
+    try { P.g.gain.cancelScheduledValues(t); P.g.gain.setValueAtTime(P.g.gain.value, t); P.g.gain.linearRampToValueAtTime(0.0001, t + 0.2); P.s.stop(t + 0.25); } catch (e) { }
+  }
+  // 曲が鳴っている間は、前からの応援のループ(太鼓の列・手拍子)を下げる
+  _songLoops(song) {
+    const t = this.ctx.currentTime;
+    for (const k of ['band', 'rhythm']) { const L = this.loops[k]; if (L) L.g.gain.setTargetAtTime(song ? 0.0001 : L.lv, t, 0.6); }
   }
   // 点が入ったか: 早送りの時はその行の「N 点」、ふつうの時は試合の点の合計の増え方で見る(defense.js の g / dg を読むだけ)
   _scoreCheck(fromPressure) {
@@ -341,6 +447,7 @@ export class Sound {
     (this.elog || (this.elog = [])).push('score');
     const again = t - (this._celebT ?? -99) < 2.5;   // 早送りで点が続いた時は、歓声だけ足す
     this._celebT = t; this._hornQuietUntil = Math.max(this._hornQuietUntil || 0, t + 14);
+    this._songScoreUntil = t + 24;   // 応援の曲: 点が入ったら「得点の後」の曲へ(24 秒)
     this.taikoT = Math.max(this.taikoT, 5.5);           // 得点圏の太鼓の拍子は少し休む(連打と重ねない)
     if (!this.sidePan) {
       this.sidePan = c.createStereoPanner ? c.createStereoPanner() : null;
@@ -392,6 +499,8 @@ export class Sound {
     const bed = this.bedBus.gain, base = f;
     const swell = (to, back = 2.2) => { bed.cancelScheduledValues(t); bed.setTargetAtTime(base * to, t, 0.08); bed.setTargetAtTime(base, t + back, 0.8); };
     const P = (key, o = {}) => { const u = this.pick('amb', key); return u ? this.play(u, { bus: this.ambBus, ...o, gain: (o.gain ?? 1) * f }) : null; };
+    // 11/21 飛球の結果(捕った・ファウル・落ちた・本塁打)は、飛んでいる間の大きさ(peak)で客席の反応を替える(_flyResult)
+    if (this._flyResult(name, k, { t, f, P, swell })) return;
     if (name === 'prepitch') { bed.cancelScheduledValues(t); bed.setTargetAtTime(base * 0.55, t, 0.25); return; }   // 投球の前は静まる
     if (name === 'foul' && t - (this._paFoulT ?? -99) > 60 && Math.random() < 0.35) { this._paFoulT = t; this.paSay(Math.random() < 0.5 ? 'audio/pa/foul_caution.mp3' : 'audio/pa/foul_caution_2.mp3', 2.4); }   // 投球の前は静まる
     // 11/18 0:2x 持ち主「バット当たった後、金属音以外の変な効果音やっぱ鳴ってます。ならないようにして」: 打った時と打球が上がった時は、別の効果音(stir・oo の声、音の高さを上げる「おー」)を鳴らさない。球場のざわめきを少し大きくするだけ
@@ -400,7 +509,7 @@ export class Sound {
     // 打った直後の客席の反応は、ざわめきの層がふくらむだけ。打球が上がった時は 0.6 秒後から大勢の歓声をゆっくり(0.9 秒かけて)立ち上げる(頭の立った短い声は鳴らさない)
     if (this.watchMode) {
       if (name === 'contact') { swell(1.1 + 0.6 * k, 2.5); return; }
-      if (name === 'flyup') { swell(1.5, 3.5); this.rise('cheer', 0.3, 0.6, 0.9, 3.0); return; }
+      if (name === 'flyup') { swell(1.3, 3.5); return; }   // 11/21 歓声の立ち上げは _flyTick(打球の飛び方で大きさが変わる)へ移した
       if (name === 'foul') { swell(1.25, 1.6); this.rise('cheer', 0.15 + 0.08 * k, 0.5, 0.6, 1.8); return; }
       if (name === 'out') { swell(1.15, 2.5); P('sigh', { gain: 0.32 + 0.15 * k, at: 0.1 }); P('applause', { gain: 0.3, at: 0.5, dur: 2.5 }); return; }
       if (name === 'strikeout') { swell(1.35, 3); P('sigh', { gain: 0.42, at: 0.05 }); P('cheer', { gain: 0.35, at: 0.15 }); P('applause', { gain: 0.45, at: 0.5, dur: 3 }); return; }
@@ -443,6 +552,197 @@ export class Sound {
     if (name === 'change') { P('applause', { gain: 0.45, dur: 3 }); return; }
     if (name === 'foul') { swell(0.9, 1.5); P('sigh', { gain: 0.3 + 0.2 * k, rate: 1.05 }); return; }   // 「あー」
     if (name === 'miss') { swell(0.8, 2); P('sigh', { gain: 0.5 + 0.3 * k }); return; }
+  }
+  // ------------------------------------------------ 大飛球の客席(11/21 持ち主「大飛球になったら歓声があがるとか球場っぽい雰囲気にしてください」)
+  // 打った球の道筋は打った瞬間に全部わかっている(ballsim.js の predict)。そこから 着く所・一番高い所・フェンスを越えるか を読み(_flyPredict)、
+  // 球が飛んでいる間、フェンスに近づくほど客席の「おおーっ」を上げていく(_flyTick。0.08 秒ごとに大きさを決め直す。飛んでいる間は下げない)。
+  // 結果で替える(_flyResult): 本塁打 = 大歓声が爆発して攻める側の太鼓・メガホン・掛け声(前からの celebrate)/フェンス直撃・長打 = 歓声と攻める側の拍手/
+  //   外野の大飛球を捕った = 攻める側の「あぁ〜」と守る側の拍手/平凡なフライ = 小さく/ファウルの大飛球 = どよめいて、ため息。
+  // 音: 「おおーっ」の地は cheer.mp3(MLB の観客の続く歓声 12 秒)を大きさだけ上げ下げ、大きくなったら ooh.mp3(Crowd Ooohs and Ahhhs)の頭の 2 秒を重ねる。
+  //   どちらも前から入っている CC0 の音(CREDITS.md)。ため息・拍手・歓声は manifest の sigh・applause・cheer_big・stir のまま。
+  // 攻める側・守る側の向きは attackSide(setPressure が表裏から入れる)。左右の振り分けは celebrate の sidePan と同じ 0.5。
+  // 打球は defense.js(守備の試合・観戦・カーソルの打席・ボールパーク)、cursorplay.js のはっきりしたファウル(foulFly)、play.js(前の打席)から読むだけ。早送り中は鳴らさない
+  _flySrc() {
+    const A = globalThis.__app; if (!A) return null;
+    const d = A.defense, pl = d && d.play;
+    if (d && d.active && !d.dg && d.kind === 'game' && pl && pl.batted && pl.batted.path && !pl.watchPitch && pl.phase !== 'pre') {
+      const on = !!(d.ball && d.ball.path === pl.batted.path);
+      return { key: pl.batted, path: pl.batted.path, tb: on ? pl.t - d.ball.t0 : null, live: on && !pl.hr && pl.endT == null && !pl.holder, fd: (d.ctx && d.ctx.fenceDist) || A.fenceDist, type: pl.batted.type, who: 'def' };
+    }
+    const cu = A.cursor, ff = cu && cu.foulFly;
+    if (ff && ff.path) return { key: ff, path: ff.path, tb: ff.t, live: ff.t < ff.dur, fd: A.fenceDist, type: 'foul', who: 'cursor' };
+    const p = A.play, b = p && p.batted;
+    if (b && b.path && (p.state === 'batted' || b.t === 0)) return { key: b, path: b.path, tb: b.t, live: p.state === 'batted', fd: A.fenceDist, type: 'bat', label: b.label, who: 'bat' };
+    return null;
+  }
+  // 打球の予測: 一番高い所(apex)・最初に着く所までの距離(dist)・その向きのフェンスまでの割合(ratio)・越えるか(over)・フェンス直撃か(wall)・フェアか。
+  // k(0..1) = どれだけ「大きい」当たりか。越える 1、直撃 0.9、ほかはフェンスの 60% から 95% の所までで 0 → 0.85(外野の定位置あたりの平凡なフライは小さい)。ファウルは 0.8 倍、低い当たり(4 m 未満)は半分
+  _flyPredict(path, fd0) {
+    const fd = (a) => fd0(Math.max(-45, Math.min(45, a)));
+    const P = path.pts, n = path.n, dt = path.dt, fh = path.firstHit;
+    const tEnd = fh ? fh.t : n * dt;
+    let apex = 0, over = false, tOver = null;
+    for (let i = 0; i < n && i * dt <= tEnd + 1e-6; i++) {
+      const x = P[i * 4], y = P[i * 4 + 1], z = P[i * 4 + 2]; if (y > apex) apex = y;
+      const a = Math.atan2(x, -z) * 57.29578;
+      if (!over && Math.abs(a) <= 45 && Math.hypot(x, z) > fd(a) + 0.6 && y > 0.2) { over = true; tOver = i * dt; }   // defense.js の本塁打の見方と同じ
+    }
+    const q = fh ? fh.p : path.end, ang = Math.atan2(q.x, -q.z) * 57.29578, dist = Math.hypot(q.x, q.z);
+    const fair = Math.abs(ang) <= 45 && q.z < 0.3, fdl = fd(ang), ratio = dist / fdl;
+    const wall = !over && fair && !!(fh && fh.wall) && Math.abs(dist - fdl) < 3;
+    let k = over ? 1 : wall ? 0.9 : Math.max(0, Math.min(0.85, (ratio - 0.6) / 0.35 * 0.85));
+    if (!fair) k *= 0.8;
+    if (apex < 4) k *= 0.5;
+    return { apex, dist, ang, ratio, fair, over, wall, k, tLand: over ? tOver : tEnd };
+  }
+  _flyStart(s) {
+    if (this.fly && !this.fly.done) this._flyEnd('cut');
+    if (!s.fd) return;
+    const pred = this._flyPredict(s.path, s.fd);
+    const t = this.ctx.currentTime;
+    const F = this.fly = { key: s.key, path: s.path, who: s.who, label: s.label, pred, I: 0, peak: 0, upd: 0, done: false, used: false, src: null, t0: t };
+    const rec = { name: 'fly:start', t: +t.toFixed(3), k: +pred.k.toFixed(2), dist: Math.round(pred.dist), ratio: +pred.ratio.toFixed(2), apex: +pred.apex.toFixed(1), over: pred.over, wall: pred.wall, fair: pred.fair, tLand: +pred.tLand.toFixed(2) };
+    if (this.log) this.log.push(rec);
+    (this.flyLog || (this.flyLog = [])).push(rec);
+    if (pred.k < 0.05 && pred.apex < 12) return;   // 低いライナー・小さいフライ: 打った時のざわめきだけ
+    const u = this.buf['audio/cheer.mp3'] ? 'audio/cheer.mp3' : this.buf.cheer ? 'cheer' : this.pick('amb', 'cheer');
+    if (u) F.src = this.play(u, { gain: 0.0001, offset: 0.4 + Math.random() * 3, bus: this.ambBus });
+  }
+  _flyTick(dt, skip) {
+    if (!this.ctx) return;
+    if (skip) { if (this.fly && !this.fly.done) this._flyEnd('cut'); return; }
+    const s = this._flySrc();
+    if (s && s.tb != null && s.tb < 0.7 && (!this.fly || this.fly.key !== s.key) && s.type !== 'grounder' && s.type !== 'bunt') this._flyStart(s);
+    const F = this.fly; if (!F || F.done) return;
+    const t = this.ctx.currentTime;
+    if (!s || s.key !== F.key || s.tb == null || !s.live) {   // 球を追えなくなった(捕った・投げた・本塁打・次の打球)。結果の音(crowdEvent)が来なければ 0.6 秒で静かに下げる
+      if (F.lost == null) F.lost = t;
+      if (F.who === 'bat' && !F.used) this._flyBatResult(F);
+      else if (t - F.lost > 0.6) this._flyEnd('fade');
+      return;
+    }
+    F.upd -= dt; if (F.upd > 0) return; F.upd = 0.08;
+    const P = F.path.pts, i = Math.max(0, Math.min(F.path.n - 1, Math.floor(s.tb / F.path.dt)));
+    const x = P[i * 4], y = P[i * 4 + 1], z = P[i * 4 + 2], a = Math.atan2(x, -z) * 57.29578;
+    const r = Math.hypot(x, z) / s.fd(Math.max(-45, Math.min(45, a)));
+    const air = s.tb < F.pred.tLand;
+    if (F.pred.wall && !F.wallT && !air) { this._flyWall(F); return; }   // フェンスに当たった
+    if (F.who === 'bat' && !air && !F.used) { this._flyBatResult(F); return; }
+    if (air) {
+      // 予測の大きさ(k)を、今の球がフェンスへどれだけ近いか(r)で上げていく。打った瞬間に k の 3 割、フェンスの所で k
+      const cl = Math.max(0, Math.min(1, (r - 0.3) / 0.65));
+      const I = Math.min(1, F.pred.k * (0.3 + 0.7 * Math.pow(cl, 1.3)) + (F.pred.apex > 12 ? 0.05 : 0));
+      F.I = Math.max(F.I, I); F.peak = Math.max(F.peak, F.I);
+    }
+    const f = this.fill * this.timeK;
+    const g = F.I < 0.07 ? 0.0001 : (0.03 + 0.6 * F.I) * f;
+    if (F.src) F.src.gain.gain.setTargetAtTime(g, t, air ? 0.18 : 0.6);
+    if (!F.oohDone && F.I >= 0.5) {   // 大きくなったら「おおーっ」の声を重ねる(頭を立てず 0.35 秒で上げる)
+      F.oohDone = true;
+      const h = this.buf.ooh ? this.play('ooh', { gain: 0.0001, dur: 2.1, bus: this.ambBus }) : null;
+      if (h) { const G = h.gain.gain, top = (0.22 + 0.3 * F.I) * f; G.setValueAtTime(0.0001, t); G.linearRampToValueAtTime(top, t + 0.35); G.setTargetAtTime(0, t + 1.6, 0.25); }
+      if (this.log) this.log.push({ name: 'fly:ooh', t: +t.toFixed(3), gain: +((0.22 + 0.3 * F.I) * f).toFixed(3) });
+    }
+    const L = this.flyLog || (this.flyLog = []);
+    L.push({ t: +t.toFixed(3), tb: +s.tb.toFixed(2), r: +r.toFixed(3), h: +y.toFixed(1), I: +F.I.toFixed(3), g: +g.toFixed(3) });
+    if (L.length > 1200) L.splice(0, 300);
+    if (!air && s.tb > F.pred.tLand + 2.5) this._flyEnd('fade');   // 着いたのに結果が来ない: 下げる
+  }
+  // 地の「おおーっ」を下げる: burst = 1.2 秒そのまま残してから(歓声へつなぐ)/ sigh = すぐ下げる(ため息へ)/ fade = ゆっくり / cut = 早送りなど
+  _flyEnd(how) {
+    const F = this.fly; if (!F || F.done) return;
+    const t = this.ctx.currentTime; F.done = true; F.endT = t; F.how = how;
+    if (F.src) {
+      const [hold, tau] = { burst: [1.2, 0.9], sigh: [0, 0.15], fade: [0, 0.5], cut: [0, 0.06] }[how] || [0, 0.5];
+      const G = F.src.gain.gain; G.setTargetAtTime(0.0001, t + hold, tau);
+      try { F.src.src.stop(t + hold + tau * 6 + 0.1); } catch (e) { }
+    }
+    const rec = { name: 'fly:end:' + how, t: +t.toFixed(3), peak: +F.peak.toFixed(3) };
+    if (this.log) this.log.push(rec);
+    (this.flyLog || (this.flyLog = [])).push(rec);
+  }
+  // 攻める側(att = true)・守る側のスタンドの向き
+  _sideBus(att) {
+    const c = this.ctx, key = att ? '_attPan' : '_defPan';
+    if (!this[key]) { this[key] = c.createStereoPanner ? c.createStereoPanner() : null; if (this[key]) this[key].connect(this.ambBus); }
+    if (this[key]) this[key].pan.setValueAtTime((att ? 1 : -1) * this.attackSide * 0.5, c.currentTime);
+    return this[key] || this.ambBus;
+  }
+  _flyQ(key, o = {}, bus) {
+    const u = this.pick('amb', key), f = this.fill * this.timeK;
+    const r = u ? this.play(u, { ...o, bus: bus || this.ambBus, gain: (o.gain ?? 1) * f }) : null;
+    (this.flyLog || (this.flyLog = [])).push({ name: 'snd:' + key, t: +this.ctx.currentTime.toFixed(3), at: o.at || 0, gain: +((o.gain ?? 1) * f).toFixed(3), side: bus === this._attPan ? 'att' : bus === this._defPan ? 'def' : 'mid' });
+    return r;
+  }
+  _swellBed(to, back) { const t = this.ctx.currentTime, f = this.fill * this.timeK, bed = this.bedBus.gain; bed.cancelScheduledValues(t); bed.setTargetAtTime(f * to, t, 0.08); bed.setTargetAtTime(f, t + back, 0.8); }
+  // フェンス直撃: どよめき → 歓声 → 攻める側の拍手(この後の「長打」の音は重ねない)
+  _flyWall(F) {
+    const t = this.ctx.currentTime;
+    F.wallT = t; F.used = true;
+    this._flyEnd('burst');
+    this._hornQuietUntil = Math.max(this._hornQuietUntil || 0, t + 14);
+    this._swellBed(1.9, 3.5);
+    this._flyQ('stir', { gain: 0.5 });
+    this._flyQ('cheer_big', { gain: 0.62, at: 0.12 });
+    this._flyQ('applause', { gain: 0.5, at: 0.9, dur: 4 }, this._sideBus(true));
+  }
+  // 前の打席(play.js): 球が着いた時に、打球の名前(ホームラン・フェンス直撃・…)で反応する
+  _flyBatResult(F) {
+    F.used = true;
+    const L = F.label, pk = Math.max(F.peak, F.I);
+    if (L === 'ホームラン') { this._flyEnd('burst'); this._flyDirect = true; try { this.crowd('hr', 1); } finally { this._flyDirect = false; } this._flyQ('cheer_big', { gain: 0.55, at: 0.4 }); return; }
+    if (L === 'フェンス直撃' && !F.wallT) { this._flyWall(F); return; }
+    if (!F.pred.fair && pk >= 0.2) { this._flyEnd('sigh'); this._flyQ('stir', { gain: 0.25 + 0.4 * pk }); this._flyQ('sigh', { gain: 0.25 + 0.4 * pk, at: 0.55 }); return; }
+    if (F.pred.fair && pk >= 0.3) { this._flyEnd('burst'); this._flyQ('cheer', { gain: 0.3 + 0.3 * pk, at: 0.05 }); this._flyQ('applause', { gain: 0.35 + 0.2 * pk, at: 0.6, dur: 3 }); return; }
+    this._flyEnd('fade');
+  }
+  // crowdEvent から: 今の飛球の結果なら、飛んでいる間の大きさ(peak)で反応を替える。true = ここで鳴らし終えた(前からの反応は鳴らさない)
+  _flyResult(name, k, { t, swell }) {
+    const F = this.fly;
+    if (!F || F.who === 'bat') return false;
+    if (F.done && t - F.endT > 1.0) return false;
+    // フェンス直撃のあと(落ちた・長打): 歓声はもう鳴らした。点が入っていれば得点の音だけ
+    if (F.wallT && t - F.wallT < 6 && (name === 'hit' || name === 'longhit')) { const runs = this._scoreCheck(false); if (runs > 0) this.celebrate(Math.min(1, 0.6 + 0.2 * runs), false); return true; }
+    if (F.used || !['hr', 'sayonara', 'out', 'fine', 'foul', 'hit', 'longhit'].includes(name)) return false;
+    const pk = Math.max(F.peak, F.I), att = this._sideBus(true), def = this._sideBus(false);
+    F.used = true; F.res = name;
+    const rec = { name: 'fly:res:' + name, t: +t.toFixed(3), peak: +pk.toFixed(3) };
+    if (this.log) this.log.push(rec);
+    (this.flyLog || (this.flyLog = [])).push(rec);
+    if (name === 'hr' || name === 'sayonara') {   // 本塁打: 地の歓声を残したまま、前からの大歓声・拍手・攻める側の太鼓とメガホン(celebrate)へ。攻める側の歓声を 1 つ足す
+      this._flyEnd('burst');
+      this._flyQ('cheer', { gain: 0.45, at: 0.35 }, att);
+      return false;
+    }
+    if (name === 'out' || name === 'fine') {
+      if (pk >= 0.25) {   // 外野の大飛球を捕った: 攻める側の「あぁ〜」と、守る側の拍手
+        this._flyEnd('sigh');
+        this._flyQ('sigh', { gain: 0.3 + 0.45 * pk, at: 0.05 }, att);
+        this._flyQ('applause', { gain: 0.3 + 0.35 * pk, at: 0.45, dur: 3.5 }, def);
+        if (name === 'fine') return false;   // 自分のファインプレーは前からの大歓声も
+        swell(1.2 + 0.3 * pk, 2.5); this.taikoT = Math.max(this.taikoT, 3);
+        return true;
+      }
+      this._flyEnd('fade');   // 平凡なフライ: 小さく(守る側の軽い拍手だけ)
+      if (name === 'fine') return false;
+      swell(1.1, 2); this._flyQ('applause', { gain: 0.28, at: 0.3, dur: 2.5 }, def);
+      return true;
+    }
+    if (name === 'foul') {
+      const m = Math.max(pk, F.pred.k);
+      if (m >= 0.25) {   // ファウルの大飛球: どよめいて、ため息
+        this._flyEnd('sigh');
+        swell(1.4 + 0.4 * m, 2.5);
+        this._flyQ('stir', { gain: 0.25 + 0.4 * m });
+        this._flyQ('sigh', { gain: 0.25 + 0.4 * m, at: 0.55 });
+        return true;
+      }
+      this._flyEnd('fade'); return false;
+    }
+    // 外野に落ちた(長打・ヒット): 前からの歓声に、攻める側の拍手を足す
+    if (pk >= 0.35) { this._flyEnd('burst'); this._flyQ('applause', { gain: 0.35 + 0.3 * pk, at: 0.9, dur: 4 }, att); }
+    else this._flyEnd('fade');
+    return false;
   }
   // コンコース・席の下にいる時のこもった音(0 = ふつう、1 = こもる)。球場の音(ざわめき・応援・歓声)と打球音に低い方だけ通す
   setMuffle(k) {
@@ -526,6 +826,7 @@ export class Sound {
     G.setValueAtTime(0.0001, t); G.linearRampToValueAtTime(top, t + attack); G.setTargetAtTime(0, t + Math.max(attack, len - 0.8), 0.4);
   }
   mitt(pos) { this.sfx('glove', { gain: 0.9, rate: 0.96 + Math.random() * 0.08, pos }); }
+  mittMine() { this.sfx('glove', { gain: 1.4, rate: 0.93 + Math.random() * 0.04 }); }   // 11/22 夜 自分が捕った時の「パシッ」は大きく・少し低めに(グローブを出さずに捕った感じを強める)
   // 強い当たりの瞬間に周りのざわめきを少しだけ下げて、元に戻す(前は 12% まで落として 135% へ跳ね上げていて、「ドッ」と沸く爆発のように聞こえた)
   duck(depth = 0.6, back = 0.6) {
     if (!this.ambGain || !this.ctx) return;
@@ -534,6 +835,8 @@ export class Sound {
   }
   crowd(kind, strength = 1) {
     if (this.log) this.log.push({ name: 'crowd:' + kind });
+    // 11/21 前の打席(play.js)は打った瞬間に crowd('hr' / 'ooh') を呼ぶ。打球が飛ぶ間の「おおーっ」と着いた時の反応は _flyTick がするので、ここでは鳴らさない
+    if ((kind === 'hr' || kind === 'ooh') && !this._flyDirect) { const p = globalThis.__app && globalThis.__app.play; if (p && p.batted && p.batted.t === 0 && p.batted.label) return; }
     if (kind === 'ooh' || kind === 'sigh') { const u = this.pick('amb', 'sigh'); if (u) this.play(u, { gain: 0.5 + 0.4 * strength, dur: Math.min(3.2, this.buf[u].duration), bus: this.ambBus }); }
     else if (kind === 'cheer') { const u = this.pick('amb', 'cheer'); if (u) this.play(u, { gain: 0.45 + 0.45 * strength, bus: this.ambBus }); }
     else if (kind === 'big') { const u = this.pick('amb', 'cheer_big'); if (u) this.play(u, { gain: 0.6 + 0.4 * strength, bus: this.ambBus }); }
@@ -609,6 +912,7 @@ export class Sound {
   }
   vDone(key, u) {   // 言い終わったら(鳴らし始めたら)次の言い回しを用意し、言った物は手放す
     const P = this.vPool[key]; if (!P) return;
+    if (P.recent[P.recent.length - 1] !== u) { P.recent.push(u); if (P.recent.length > 8) P.recent.shift(); }   // 言い回しを指定して言った物も「直前に使った」に数える
     if (P.ready === u) P.ready = null;
     this.vFill(key, u);
     if (this.vFiles(key).length > 1) setTimeout(() => { if (!this.vPool[key] || this.vPool[key].ready !== u) delete this.buf[u]; }, 8000);
@@ -620,7 +924,8 @@ export class Sound {
     if (opt.cut) this.vq.length = 0;
     for (const k0 of keys) {
       // 「pre_first#2」は、そのキーの 3 つ目の言い回しを言う(commentary.js が時間に収まる長さの物を選んだ時)
-      const hi = k0.indexOf('#'), k = hi < 0 ? k0 : k0.slice(0, hi), u = hi < 0 ? null : this.vFiles(k)[+k0.slice(hi + 1)] || null;
+      // 「g_hard_SS#0,2,3」は、この中のどれか(打球の中身に合う言い回しだけ。11/21)。用意してある物が中にあればそれ、無ければ直前に使っていない物
+      const hi = k0.indexOf('#'), k = hi < 0 ? k0 : k0.slice(0, hi), u = hi < 0 ? null : this.vPickOf(k, k0.slice(hi + 1).split(',').map(Number));
       if (k === this.lastVoice && !opt.allowRepeat) continue;
       this.vlog.push(k);
       this.lastVoice = k;
@@ -632,6 +937,18 @@ export class Sound {
       this.vBusyUntil = this.ctx.currentTime + 0.06; this.vCur = null;
     }
     this.pumpVoice();
+  }
+  vPickOf(k, ix) {
+    const l = this.vFiles(k), ok = ix.map((i) => l[i]).filter(Boolean);
+    if (ok.length <= 1) return ok[0] || null;
+    const P = this.vPool && this.vPool[k];
+    const recent = (P && P.recent) || [];
+    const fresh = ok.filter((x) => !recent.slice(-Math.min(4, ok.length - 1)).includes(x));
+    if (P && P.ready && fresh.includes(P.ready) && this.buf[P.ready]) return P.ready;
+    const loaded = fresh.filter((x) => this.buf[x]);
+    if (loaded.length) return loaded[Math.floor(Math.random() * loaded.length)];
+    const pool = fresh.length ? fresh : ok;
+    return pool[Math.floor(Math.random() * pool.length)];
   }
   hasVoice(k) { return this.vFiles(k).length > 0; }
   // この時刻(ctx の秒)に、鳴っている実況を止め、待っている実況を捨てる(次の打球の打つ瞬間に声を残さない)

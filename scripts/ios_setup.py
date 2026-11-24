@@ -1,4 +1,4 @@
-# ぼくらのボールパークの iOS 側だけの設定(何度流してもよい): アイコン 1024・起動画面・Info.plist(向き・暗号化申告・表示名)・iPhone だけ・版 1.0
+# ぼくらのボールパークの iOS 側だけの設定(何度流してもよい): アイコン 1024・起動画面・Info.plist(向き・暗号化申告・表示名)・iPhone だけ・版 1.1.0(11/25 課金の球場)
 # アイコンは Play と同じ絵(bokura_app_2026-11-18/art/final/icon_1024.png、ChatGPT の絵)。python -I scripts/ios_setup.py
 from PIL import Image, ImageDraw
 import os, glob, re, plistlib
@@ -29,6 +29,6 @@ plistlib.dump(d, open(pl, 'wb'))
 pb = os.path.join(IOS, 'App.xcodeproj', 'project.pbxproj')
 s = open(pb, encoding='utf-8').read()
 s = s.replace('TARGETED_DEVICE_FAMILY = "1,2";', 'TARGETED_DEVICE_FAMILY = 1;')
-s = re.sub(r'MARKETING_VERSION = [^;]+;', 'MARKETING_VERSION = 1.0;', s)
+s = re.sub(r'MARKETING_VERSION = [^;]+;', 'MARKETING_VERSION = 1.1.0;', s)
 open(pb, 'w', encoding='utf-8', newline='\n').write(s)
 print('ios setup ok')

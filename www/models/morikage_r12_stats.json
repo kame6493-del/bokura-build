@@ -1,0 +1,37 @@
+{
+ "pc": {
+  "roof": 47120,
+  "outside": 39056,
+  "main": 221435,
+  "net": 1606,
+  "seats": 474800,
+  "interior": 130212,
+  "collision": 167319,
+  "source": "Mori2027K_R12_PC.blend",
+  "files_mb": {
+   "morikage_r12_collision.glb": 0.15,
+   "morikage_r12_interior.glb": 1.45,
+   "morikage_r12_ivy_hi.glb": 0.0,
+   "morikage_r12_ivy_lo.glb": 0.0,
+   "morikage_r12_places.json": 0.04,
+   "morikage_r12_seats.bin": 0.24,
+   "morikage_r12_seats.glb": 1.75,
+   "morikage_r12_stadium.glb": 2.08,
+   "morikage_r12_stats.json": 0.0
+  }
+ },
+ "lite": {
+  "roof": 29378,
+  "outside": 27060,
+  "main": 102488,
+  "net": 776,
+  "seats": 32092,
+  "interior": 0,
+  "source": "Mori2027K_R12_Mobile.blend",
+  "files_mb": {
+   "morikage_r12_lite_interior.glb": 1.25,
+   "morikage_r12_lite_seats.glb": 0.19,
+   "morikage_r12_lite_stadium.glb": 1.15
+  }
+ }
+}

@@ -9,9 +9,15 @@
 // 声の長さ(秒): キーごとの一覧。間の見積もりと、打つ前に言い終わるかの見積もりに使う
 let DUR = null;
 try { fetch('audio/voice_v3/aida_dur.json').then((r) => r.json()).then((j) => { DUR = j; }).catch(() => { }); } catch (e) { /* 無くても動く */ }
-// キーは「pre_first」(どれか 1 つ)か「pre_first#2」(その言い回し。0 から数える)。投げる前は時間に収まる長さの言い回しを選ぶ
-const split = (k) => { const i = k.indexOf('#'); return i < 0 ? [k, -1] : [k.slice(0, i), +k.slice(i + 1)]; };
-const durs = (k) => { const [b, i] = split(k); const a = DUR && DUR[b]; if (!a || !a.length) return null; return i >= 0 ? (a[i] != null ? [a[i]] : null) : a; };
+// 11/21 言い回しごとの中身の印(aida_tags.json。manifest の voice と同じ並び)。打球の中身に合わない言い回しを選ばないために使う。
+//   S 強い当たりの言葉 / W 弱い当たり / G ゴロ・転がる / A 飛球・ライナーの言葉 / L ライナー / F フライ・上がった / B バント / C 送りバント
+//   P ピッチャー・マウンド / H 抜けた・ヒット(打った瞬間には言わない) / D 深い / R 正面
+let TAGS = null;
+try { fetch('audio/voice_v3/aida_tags.json').then((r) => r.json()).then((j) => { TAGS = j; }).catch(() => { }); } catch (e) { /* 無くても動く */ }
+// キーは「pre_first」(どれか 1 つ)か「pre_first#2」(その言い回し。0 から数える)か「g_hard_SS#0,2,3」(この中のどれか)。投げる前は時間に収まる長さの言い回しを選ぶ
+const split = (k) => { const i = k.indexOf('#'); return i < 0 ? [k, -1] : [k.slice(0, i), +k.slice(i + 1).split(',')[0]]; };
+const idxOf = (k) => { const i = k.indexOf('#'); return i < 0 ? null : k.slice(i + 1).split(',').map(Number); };
+const durs = (k) => { const [b] = split(k), ix = idxOf(k); const a = DUR && DUR[b]; if (!a || !a.length) return null; if (!ix) return a; const d = ix.map((i) => a[i]).filter((x) => x != null); return d.length ? d : null; };
 const durMean = (k) => { const a = durs(k); return a ? a.reduce((s, x) => s + x, 0) / a.length : 1.2; };
 const durMax = (k) => { const a = durs(k); return a ? Math.max(...a) : 1.6; };
 const durMin = (k) => { const a = durs(k); return a ? Math.min(...a) : 1.2; };
@@ -31,6 +37,16 @@ function variant(k, maxDur) {
 }
 const rnd = Math.random;
 const pickOne = (a) => a[Math.floor(rnd() * a.length)];
+// 言い回しの印で絞る: ok(印の集合) が true の言い回しだけ。全部なら キー のまま、一部なら「キー#0,2」、無ければ null
+const tagsOf = (k, i) => new Set(((TAGS && TAGS[k] && TAGS[k][i]) || '').split('').filter(Boolean));
+function fitVar(k, ok) {
+  if (!k || !has(k)) return null;
+  const a = (DUR && DUR[k]) || (TAGS && TAGS[k]);
+  if (!a || !TAGS || !TAGS[k]) return k;
+  const ix = a.map((x, i) => i).filter((i) => ok(tagsOf(k, i)));
+  if (!ix.length) return null;
+  return ix.length === a.length ? k : `${k}#${ix.join(',')}`;
+}
 
 // 今のプレーで本塁に還った走者の数(点はプレーの終わりに足されるので、それまではここで数える)
 function runsSoFar(def) {
@@ -87,6 +103,9 @@ export function direction(def, pl, k) {
     const a = spray(p);
     const aSS = def.homeOf ? spray(def.homeOf('SS')) : -12, a2B = def.homeOf ? spray(def.homeOf('2B')) : 12;
     key = a < aSS ? 'through_left' : a > a2B ? 'through_right' : 'through_center';
+    // 「ピッチャーの足もとを抜けた!」はマウンドのそばを通ったゴロだけ(11/21)
+    const a0 = pl.batted && pl.batted.v ? Math.atan2(pl.batted.v.x, -pl.batted.v.z) * 180 / Math.PI : a;
+    key = fitVar(key, (T) => !T.has('P') || Math.abs(a0) < 6) || key;
   } else if (pl.fly && of && ['through', 'gap_left', 'gap_right', 'safe'].includes(k)) {
     kind = 'fly';
     const ev = landing(pl);
@@ -114,24 +133,83 @@ function flight(pl) {
   const foul = !!pl.foul || (p ? Math.abs(a) > 45.5 : false);
   return (pl._cmF = { la, a, d, hang, liner, foul });
 }
+// 11/21 打球の中身(ballFacts): 打ち方の名前(自分の打球は pl.opt.kb、ほかの野手の打球は batted.sub)・速さ・形・捕る人から決める。
+// 持ち主「強い打球がピッチャーへの声がおかしい」: 前は、投手への弱いゴロ・バント・高く跳ねるゴロにも「強い打球がピッチャーへ!」「ピッチャー返し!」、
+// 二遊間を抜けてショートが捕るゴロにも、センター方向(3.5 度以内)というだけで「ピッチャーへ!」を言い、強い当たりの一声「強い打球!」の後に
+// 「強い打球がピッチャーへ!」が続くこともあった。詰まったゴロ(型は bunt)に「送りバント」、外野へのゴロに「ショートゴロ」も出ていた。
+export function ballFacts(def, pl) {
+  const b = pl.batted, F = flight(pl), v = b.v;
+  const spd = Math.hypot(v.x, v.y, v.z), a = Math.atan2(v.x, -v.z) * 180 / Math.PI;
+  const label = String(pl.opt.kb || b.sub || '');
+  const f = pl.opt.fielder, of = OFS.includes(f);
+  let ty = b.type;
+  const air = ty === 'liner' || ty === 'fly' || ty === 'pop' || ty === 'fence';
+  if (air && F.foul) ty = 'foul_fly';
+  else if (ty === 'liner' && !F.liner) ty = F.la > 50 ? 'pop' : 'fly';
+  else if (ty === 'fly' && F.liner && F.la >= 10) ty = 'liner';
+  const bunt = b.type === 'bunt' && (!label || /バント/.test(label));
+  if (b.type === 'bunt' && !bunt) ty = 'grounder';   // 詰まったゴロ・ボテボテ(作り方がバントと同じ転がり)
+  const strongL = /強い|強烈|痛烈|強め|ピッチャー返し/.test(label) && !/弱い/.test(label);
+  const weakL = /弱い|ボテボテ|詰まった|ゆるい|ポテン|テキサス|前に落ち/.test(label);
+  const strong = !weakL && (strongL || pl.kind === 'hard' || spd >= 40);
+  const weak = !strong && (weakL || bunt || spd < 24);
+  const ground = ty === 'grounder' || ty === 'bunt';
+  const chop = ground && /跳ねる|チョッパー/.test(label) && !/切れ目|一度跳ねて/.test(label);
+  const dribbler = ground && !bunt && (b.type === 'bunt' || /ボテボテ|詰まった|弱いゴロ/.test(label));
+  const near = (k) => def.homeOf && Math.abs(a - spray(def.homeOf(k))) < 4;
+  const runners = !!(def.g && def.g.bases && def.g.bases.some(Boolean)), outs = def.g ? def.g.outs || 0 : 0;
+  // ゴロの向きの言葉が言えるか(守備位置の角度と打球の向き): 三塁線・一塁線・三遊間・一二塁間・二遊間
+  const ag = (k) => (def.homeOf ? spray(def.homeOf(k)) : { '3B': -30, SS: -12, '2B': 12, '1B': 30 }[k]);
+  const a3 = ag('3B'), aS = ag('SS'), a2 = ag('2B'), a1 = ag('1B');
+  const dir = { Y: a < a3 - 2, Z: a > a1 + 2, M: a > a3 - 3 && a < aS + 3, N: a > a2 - 3 && a < a1 + 3, Q: a > aS - 2 && a < a2 + 2 };
+  return {
+    ty, bunt, f, of, spd, a, la: F.la, land: F.a, label, strong, weak, ground, chop, dribbler, runners, outs, dir,
+    front: ground ? f === 'P' || !!(f && near(f)) : /正面/.test(label) || ['easy', 'hard'].includes(pl.kind),
+    sink: /沈む/.test(label), carry: /伸びる/.test(label), slice: /切れ/.test(label), back: /背走|後ろ|内野と外野の間|頭を越/.test(label),
+    high: /高く上がった|真上|天ぷら|高い内野|高い/.test(label) && (ty === 'pop' || ty === 'fly'),
+  };
+}
+const POSNUM = { P: '1', C: '2', '1B': '3', '2B': '4', '3B': '5', SS: '6', LF: '7', CF: '8', RF: '9' };
+// 打球の中身に合う言い回しだけを通す(言い回しの印で)。preTag: 前に付ける一声の印(同じ強さの言葉を重ねない)
+function fitsBall(X, preTag) {
+  return (T) => {
+    if (T.has('H')) return false;                                   // 打った瞬間に「抜けた」「ヒット」は言わない
+    if (X.weak && T.has('S')) return false;
+    if (X.strong && T.has('W')) return false;
+    if (preTag && T.has(preTag)) return false;                       // 「強い打球!」の後に「強いゴロ」と重ねない
+    if (X.ground && (T.has('A') || T.has('L') || T.has('F'))) return false;
+    if (X.ty === 'liner' && (T.has('G') || T.has('F'))) return false;
+    if ((X.ty === 'fly' || X.ty === 'pop' || X.ty === 'foul_fly') && (T.has('G') || T.has('L'))) return false;
+    if (T.has('B') && !X.bunt) return false;
+    if (T.has('C') && !(X.bunt && X.runners && X.outs < 2)) return false;   // 送りバントは走者がいて 2 アウト前だけ
+    if (T.has('P') && !(X.f === 'P' || ((X.ground || X.ty === 'liner') && Math.abs(X.a) < 6))) return false;
+    if (T.has('R') && !X.front) return false;
+    if (T.has('D') && (X.weak || X.dribbler)) return false;
+    if (X.ground) for (const c of 'YZMNQ') if (T.has(c) && !X.dir[c]) return false;   // 三塁線・三遊間などは、打球がその向きの時だけ
+    // 守備位置の名前(印 2〜9)は捕る人の名前だけ(「セカンドの右!」を一塁手が捕る打球に言わない)。外野へ抜けるゴロは内野の名前を言ってよい
+    const names = [...T].filter((c) => c >= '2' && c <= '9');
+    if (names.length && !names.includes(POSNUM[X.f]) && !(X.of && ((X.ground && !X.bunt) || names.every((c) => c >= '7')))) return false;   // 外野の飛球は落ちる所の向きで外野の名前を言う(11/19)
+    return true;
+  };
+}
 function contactWord(def, pl, given) {
   const b = pl.batted; if (!b || !b.v) return { key: given, pre: null };
-  const F = flight(pl);
-  let ty = b.type;
-  const air = ty === 'liner' || ty === 'fly' || ty === 'pop';
-  if (air && F.foul && has('foul_fly')) ty = 'foul_fly';
-  else if (ty === 'liner' && !F.liner) ty = F.la > 50 ? 'pop' : 'fly';   // 山なりの「ライナー」はフライとして言う
-  else if (ty === 'fly' && F.liner && F.la >= 10) ty = 'liner';          // 低く速い「フライ」はライナー
-  const f = pl.opt.fielder, of = OFS.includes(f);
-  const v = b.v, spd = Math.hypot(v.x, v.y, v.z), a = Math.atan2(v.x, -v.z) * 180 / Math.PI;
+  const X = ballFacts(def, pl), F = flight(pl);
+  const { f, of, a } = X, ty = X.ty;
   const ang = (k) => (def.homeOf ? spray(def.homeOf(k)) : 0);
-  let key = given, pre = null;
-  if (ty === 'grounder') {
+  let key = null, pre = null, strongKey = false;
+  if (ty === 'foul_fly') key = 'foul_fly';
+  else if (X.bunt) key = f === 'C' ? 'bunt' : f === 'P' ? 'bunt_pitcher' : /セーフティ/.test(X.label) ? 'bunt_safety' : f === '3B' ? 'bunt_third' : f === '1B' ? 'bunt_first' : Math.abs(a) < 6 ? 'bunt' : a < 0 ? 'bunt_third' : 'bunt_first';
+  else if (ty === 'grounder') {
     const a3 = ang('3B'), aS = ang('SS'), a2 = ang('2B'), a1 = ang('1B');
     const near = (x) => Math.abs(a - x) < 4;
-    if (a < a3 - 6) key = 'down_line_left';
+    if (of) { key = 'through_' + (F.a < -12 ? 'left' : F.a > 12 ? 'right' : 'center'); (pl.said || (pl.said = {})).dir = true; }   // 外野へのゴロは内野を抜けた当たり
+    else if (f === 'P') { key = X.chop ? 'g_chopper_pitcher' : X.weak || X.dribbler ? 'g_pitcher_soft' : X.strong ? (rnd() < 0.7 ? 'g_comebacker' : 'grounder_pitcher') : 'grounder_pitcher'; strongKey = X.strong; }
+    else if (X.chop) key = 'g_chopper';
+    else if (X.dribbler && has('g_dribbler_' + f)) key = 'g_dribbler_' + f;
+    else if (a < a3 - 6) key = 'down_line_left';
     else if (a > a1 + 6) key = 'down_line_right';
-    else if (f === 'P' || Math.abs(a) < 3.5) key = rnd() < 0.5 ? 'grounder_pitcher' : 'grounder_middle';
+    else if (X.strong && has('g_hard_' + f) && near(ang(f)) && rnd() < 0.6) { key = 'g_hard_' + f; strongKey = true; }
     else if (near(a3)) key = 'grounder_third';
     else if (near(aS)) key = 'grounder_short';
     else if (near(a2)) key = 'grounder_second';
@@ -139,37 +217,62 @@ function contactWord(def, pl, given) {
     else if (a < aS) key = 'grounder_left';
     else if (a > a2) key = 'grounder_right';
     else key = 'grounder_middle';
-    if (spd > 40 && rnd() < 0.45) pre = 'good_contact';
-    else if (spd < 24 && rnd() < 0.5) pre = 'weak_contact';
+    if (!strongKey && !X.dribbler && !X.chop && !of) {
+      if (X.strong && (pl.kind === 'hard' || rnd() < 0.45)) pre = 'good_contact';
+      else if (X.weak && rnd() < 0.5) pre = 'weak_contact';
+    }
   } else if (ty === 'liner') {
-    // 外野へ行くライナーの向きは、捕る人でなく落ちる所の角度で(レフト -15 度より左・ライト +15 度より右・その間がセンター)
-    const toOF = of;   // 内野手が捕りに行くライナーは「ライナー!」(落ちる所が外野でも、外野の名前は抜けてから言う)
-    key = toOF ? 'liner_' + (F.a < -15 ? 'left' : F.a > 15 ? 'right' : 'center') : rnd() < 0.5 ? 'liner_infield' : 'liner';
-    if (spd > 42 && rnd() < 0.3) pre = 'good_contact';
+    if (f === 'P') { key = 'liner_pitcher'; strongKey = true; }
+    else if (of) key = X.sink && rnd() < 0.5 ? 'liner_sink' : X.carry && rnd() < 0.5 ? 'liner_carry' : 'liner_' + (F.a < -15 ? 'left' : F.a > 15 ? 'right' : 'center');
+    else key = X.sink && rnd() < 0.4 ? 'liner_sink' : rnd() < 0.5 ? 'liner_infield' : 'liner';
+    if (!strongKey && X.spd > 42 && (pl.kind === 'hard' || rnd() < 0.3)) pre = 'good_contact';
   } else if (ty === 'fly' || ty === 'fence') {
     const ev = landing(pl), p = ev && ev.p;
     if (of && p) {
       const la = spray(p), ld = Math.hypot(p.x, p.z), h = def.homeOf(f), hd = Math.hypot(h.x, h.z);
-      const F = OFS.map((k) => spray(def.homeOf(k)));
+      const FA = OFS.map((k) => spray(def.homeOf(k)));
+      const deep = ty === 'fence' || ld > hd + 9;
       if (la < -36) key = 'fly_line_left';
       else if (la > 36) key = 'fly_line_right';
-      else if (la > F[0] + 8 && la < F[1] - 8) key = 'fly_gap_left';
-      else if (la > F[1] + 8 && la < F[2] - 8) key = 'fly_gap_right';
-      else if (ty === 'fence' || ld > hd + 9) key = 'fly_deep';
+      else if (X.slice && rnd() < 0.5) key = 'fly_slice';
+      else if (la > FA[0] + 8 && la < FA[1] - 8) key = 'fly_gap_left';
+      else if (la > FA[1] + 8 && la < FA[2] - 8) key = 'fly_gap_right';
+      else if (deep) key = 'fly_deep';
       else if (ld < hd - 14) key = 'fly_shallow';
+      else if (X.high && rnd() < 0.5) key = 'fly_high';
       else key = 'fly_' + NAME[f];
-      if ((ty === 'fence' || ld > hd + 9) && key !== 'fly_deep' && rnd() < 0.4) pre = 'good_contact';
-    } else if (!of) key = 'pop';
-  } else if (ty === 'pop') key = rnd() < 0.3 ? 'fly_shallow' : 'pop';
-  else if (ty === 'bunt') key = Math.abs(a) < 6 ? 'bunt' : a < 0 ? 'bunt_third' : 'bunt_first';
-  else if (ty === 'foul_fly' || ty === 'foulfly') key = 'foul_fly';
-  if (!key || !has(key)) key = given;
-  if (pre && (!has(pre) || def._cmLastPre === pre)) pre = null;   // 「いい当たり!」「詰まった」を 2 打球続けて言わない
-  def._cmLastPre = pre;
-  (def._cmContactW = def._cmContactW || []).push({ ty, ty0: b.type, la: +F.la.toFixed(1), hang: F.hang, a: +a.toFixed(1), spd: +spd.toFixed(1), key, pre, fielder: f });
+      if (deep && key !== 'fly_deep' && rnd() < 0.4) pre = 'good_contact';
+    } else if (!of) key = f === 'P' ? 'pop_pitcher' : X.back && rnd() < 0.6 ? 'pop_back' : 'pop';
+  } else if (ty === 'pop') {
+    if (f === 'P') key = 'pop_pitcher';
+    else if (X.back && rnd() < 0.6) key = 'pop_back';
+    else if (X.high && rnd() < 0.4) key = 'fly_high';
+    else if (!X.high && rnd() < 0.3) key = 'fly_shallow';
+    else key = 'pop';
+  }
+  // 11/20 打球の種類(pl.kind)で最初の一声: 強い当たりは「痛烈!」の類。前へ突っ込む・簡単な打球には付けない
+  if (pl.kind === 'hard' && !strongKey && ty !== 'fly' && !of) pre = 'good_contact';
+  else if (pl.kind === 'charge' || pl.kind === 'easy') pre = null;
+  if (X.dribbler || X.chop || X.bunt || strongKey) pre = null;
+  if (pre && def._cmLastPre === pre) pre = null;   // 「いい当たり!」「詰まった」を 2 打球続けて言わない
+  const preTag = pre === 'good_contact' ? 'S' : pre === 'weak_contact' ? 'W' : null;
+  let k2 = key ? fitVar(key, fitsBall(X, preTag)) : null;
+  if (!k2 && key && preTag) { pre = null; k2 = fitVar(key, fitsBall(X, null)); }   // 一声を付けると言える言い回しが無くなる時は一声をやめる
+  if (!k2 && given && !key) k2 = fitVar(given, fitsBall(X, null));
+  // 合う言い回しが無い時は、捕る人の名前のゴロ・フライの言葉にする(「サードゴロ」「ショートフライ」の類)
+  if (!k2 && key) {
+    const PN = { P: 'pitcher', '1B': 'first', '2B': 'second', SS: 'short', '3B': 'third' };
+    const alt = X.ground ? (PN[f] && 'grounder_' + PN[f]) : of ? 'fly_' + NAME[f] : 'pop';
+    if (alt && alt !== key) { k2 = fitVar(alt, fitsBall(X, preTag)) || fitVar(alt, fitsBall(X, null)); if (k2) key = alt; }
+  }
+  const preK = pre ? fitVar(pre, fitsBall(X, null)) : null;
+  def._cmLastPre = preK ? pre : null;
+  (def._cmContactW = def._cmContactW || []).push({ ty, ty0: b.type, la: +F.la.toFixed(1), hang: F.hang, a: +a.toFixed(1), spd: +X.spd.toFixed(1), key: k2, base: key, pre: preK, fielder: f, label: X.label, kind: pl.kind || null, X: { ty, strong: X.strong, weak: X.weak, bunt: X.bunt, front: X.front, land: X.land } });
   if (def._cmContactW.length > 300) def._cmContactW.shift();
-  return { key, pre };
+  return { key: k2, pre: preK };
 }
+// 試験用(tools/cmtable_1121.py): 打球 1 つに対して、打った後の最初の言葉(と印で通る言い回し)を返す。声は鳴らさない
+export function previewContact(def, pl) { pl._cmF = null; const X = ballFacts(def, pl); const w = contactWord(def, pl, null); return { ...w, X: { ...X } }; }
 
 // 本塁打: 「入った!」→ 方向(レフトスタンドへ・バックスクリーンへ・ライトスタンドへ)→ 点数(ソロ・ツーラン・スリーラン・満塁)、サヨナラならサヨナラホームラン
 function homeRunWords(def, pl) {
@@ -446,6 +549,12 @@ try {
     const def = globalThis.__app && globalThis.__app.defense;
     if (!def || def.kind !== 'game' || !ownScene(def)) return;
     if (e.detail && e.detail.text === 'ミス(悪送球)') send(def, ['bad_throw'], { maxWait: 1 });
+    // 11/21 ふつうにアウトを取った後、間があいていれば時々「落ち着いた守備でした」(試合の終わり・チェンジの言葉を言った後は言わない)
+    else if (e.detail && e.detail.kind === 'ok' && (e.detail.outs || 0) > 0 && !def._cmWon && rnd() < 0.3) {
+      const V = vstate(def), last = V.log[V.log.length - 1], now = def.t || 0;
+      const lk = last ? split(last.k)[0] : '';
+      if (!/change|escape|zero_inning|game_|now_two_out/.test(lk) && idle(def, 0.2) && (!last || now - last.end > 0.3)) send(def, ['after_out'], { maxWait: 0.8, low: true });
+    }
   });
 } catch (e) { /* 無くても動く */ }
 
@@ -484,6 +593,9 @@ function preTalk(def, pl) {
   else if (bc >= 2 && sc < 2) C.push(['count', ['pre_ahead'], 15]);
   else if (sc > bc) C.push(['count', ['pre_ahead_p'], 12]);
   else C.push(['count', [has(`count_${bc}${sc}`) ? `count_${bc}${sc}` : 'pre_even'], 10]);
+  // 11/21 「さあ、三球目」: 何球目かは、ツーストライクより前ならボールとストライクの数で決まる(ファウルもストライクに数える)
+  const pno = bc + sc + 1;
+  if (sc < 2 && pno >= 2 && pno <= 7 && has(`pre_pitchno_${pno}`)) C.push(['pitchno', [`pre_pitchno_${pno}`], 12]);
   const tags = (def.align && def.align.tags) || [];
   if (tags.includes('前進守備')) C.push(['align', ['pre_in'], 25]);
   else if (tags.includes('ゲッツー態勢')) C.push(['align', ['pre_dp'], 20]);
@@ -522,9 +634,51 @@ function preTalk(def, pl) {
   send(def, keys, { maxWait: 0.3, gap: 0.12 });
 }
 
+// 言い回しを番号の中から 1 つ選ぶ(そのキーで直前に使った物は避ける)。'drop_q#5' の形で返す
+function pickVar(k, idxs) {
+  if (!has(k)) return null;
+  const a = DUR && DUR[k], R = recentVar[k] || (recentVar[k] = []);
+  let ix = a ? idxs.filter((i) => a[i] != null) : idxs;
+  if (!ix.length) return null;
+  const fresh = ix.filter((i) => !R.includes(i)); if (fresh.length) ix = fresh;
+  const i = ix[Math.floor(rnd() * ix.length)];
+  R.push(i); if (a && R.length > Math.min(4, a.length - 1)) R.shift();
+  return `${k}#${i}`;
+}
+// 11/20 打球の種類(defense.js の varietyBall が決める pl.kind)ごとの一言。声は新しく作らず、今ある言い回しから合う物だけを番号で選ぶ。
+//   全力で走る → 「追いつくか!」「懸命に追う!」 / 前へ突っ込む → 「前へ突っ込んでくる!」「突っ込んだ!」(飛球は「前か、捕れるか!」「落ちるか!」)
+//   背走 → 「背走!」「下がって、下がって…」 / 飛び込む: ゴロ → 「飛びつけるか」「抜けるか、追いつくか」、外野の前 → 「前へ飛び込むか!」「ダイレクトで捕れるか!」、内野のライナー → 「届くか!」
+//   跳ぶ: フェンス際 → 「フェンス際!」「フェンスいっぱい!」、内野の頭の上 → 「届くか!」 / 抜ける → 「抜けるか!」「どうだ、抜けるか」(外野は「間に合うか!」)
+//   捕れずに抜けた(ノックだけ。試合は「抜けた!レフト前!」を defense.js が言う) → 「届かない!」「抜けていく!」「グラブの先を抜けた!」
+//   バウンドが変わる・正面・少し動く・ファウルフライは、合う声が無い/打球の行方の言葉で足りるので足さない
+function kindTalk(def, pl, S, t) {
+  const K = pl.kind, b = pl.batted;
+  if (!K || !b || pl.opt.fielder !== def.my) return;
+  const ground = b.type === 'grounder' || b.type === 'bunt', of = OFS.includes(def.my);
+  const ball = def.ballPos;
+  const say1 = (k) => { if (!k) return false; send(def, [k], { maxWait: 0.25, low: true }); pl._cmFill = (pl._cmFill || 0) + 1; (def._cmKind = def._cmKind || []).push({ kind: K, key: k, t: +t.toFixed(2) }); if (def._cmKind.length > 300) def._cmKind.shift(); return true; };
+  if (!S.kind && !pl.fieldedBy && !pl.holder && !pl.thrown && t >= 0.3 && idle(def, 0.05)) {
+    let k = null;
+    if (K === 'run') k = pickVar('chase_q', [0, 1, 2, 3, 4, 5]);
+    else if (K === 'charge') k = ground ? pickVar('drop_q', [0, 2, 3]) : pickVar('drop_q', [1, 3, 4]);
+    else if (K === 'back' && !S.back) k = rnd() < 0.5 ? pickVar('back_back', [3, 6]) : pickVar('going_back', [0, 2]);
+    else if (K === 'dive') k = ground ? pickVar('through_q', [6, 3, 4]) : of ? pickVar('drop_q', [5, 6]) : pickVar('chase_q', [6]);
+    else if (K === 'jump') k = of ? (S.fence ? null : pickVar('fence_q', [1, 5, 3])) : pickVar('chase_q', [6]);
+    else if (K === 'through') k = of && !ground ? pickVar('chase_q', [2, 0]) : pickVar('through_q', [0, 2, 7]);
+    if (k) { S.kind = true; if (K === 'back') S.back = true; if (K === 'jump' && of) S.fence = true; say1(k); return; }
+    if (t > 1.2) S.kind = true;   // 間があかないまま 1.2 秒たったら言わない(打球の行方の言葉で足りている)
+  }
+  if (def.kind === 'knock' && !S.miss && ['dive', 'jump', 'through', 'run'].includes(K) && !pl.fieldedBy && !pl.holder && ball) {
+    const h = def.homeOf(def.my), rF = Math.hypot(h.x, h.z), r = Math.hypot(ball.x, ball.z);
+    const ev = landing(pl), landed = ev && t > ev.t + 0.1;
+    if ((ground && r > rF + 6) || (!ground && landed && (of || r > rF + 3))) { S.miss = true; say1(pickVar('missed', K === 'through' ? [1, 2] : [1, 3])); }
+  }
+}
+
 function liveTalk(def, pl) {
   const S = pl._cmSaid || (pl._cmSaid = {});
   const t = pl.t - pl.contactT;
+  kindTalk(def, pl, S, t);
   if (t < 0.6) return;
   const b = pl.batted, f = pl.opt.fielder, of = OFS.includes(f);
   const ball = def.ballPos;
@@ -576,6 +730,8 @@ function liveTalk(def, pl) {
 }
 
 export function cmTick(def, pl) {
+  // ノック: 投げる前のつなぎは無し。打球の種類ごとの一言だけ
+  if (pl && def.kind === 'knock' && !def.ffw && !def.dg && ownScene(def) && pl.phase !== 'pre' && pl.contactT != null && pl.endT == null) { const S = pl._cmSaid || (pl._cmSaid = {}); kindTalk(def, pl, S, pl.t - pl.contactT); return; }
   if (!pl || def.kind !== 'game' || def.ffw || def.dg || !ownScene(def)) return;
   if (def._cmG !== def.g) { def._cmG = def.g; def._cmGameStarted = false; def._cmHalf = null; def._cmEnd = false; def._cmWon = false; }   // 新しい試合
   if (!pl._cmStart && def.g) pl._cmStart = { bases: (def.g.bases || []).slice(), outs: def.g.outs };

@@ -1,0 +1,38 @@
+{
+ "pc": {
+  "roof": 6080,
+  "outside": 30013,
+  "main": 113769,
+  "net": 1626,
+  "seats": 379960,
+  "interior": 86029,
+  "lite_interior": 14186,
+  "collision": 164987,
+  "source": "Seaside2026_R17_PC.blend",
+  "files_mb": {
+   "uminari_r17_collision.glb": 0.18,
+   "uminari_r17_interior.glb": 1.32,
+   "uminari_r17_ivy_hi.glb": 0.0,
+   "uminari_r17_ivy_lo.glb": 0.0,
+   "uminari_r17_places.json": 0.03,
+   "uminari_r17_seats.bin": 0.22,
+   "uminari_r17_seats.glb": 1.51,
+   "uminari_r17_stadium.glb": 1.37,
+   "uminari_r17_stats.json": 0.0
+  }
+ },
+ "lite": {
+  "roof": 2740,
+  "outside": 30037,
+  "main": 48436,
+  "net": 946,
+  "seats": 20740,
+  "interior": 28,
+  "source": "Seaside2026_R17_Mobile.blend",
+  "files_mb": {
+   "uminari_r17_lite_interior.glb": 0.4,
+   "uminari_r17_lite_seats.glb": 0.13,
+   "uminari_r17_lite_stadium.glb": 0.72
+  }
+ }
+}

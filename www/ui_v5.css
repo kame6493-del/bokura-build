@@ -281,3 +281,6 @@ body.debug #fps{display:inline !important}
   #title .modes[data-n="4"]{gap:18px}
   #title .modes[data-n="4"] .mode,#title .modes[data-n="4"] .mode.big{width:250px;font-size:25px;white-space:nowrap}
 }
+/* 11/21 テスターの声「ショートやファーストを押すと下の説明が二行になりレイアウトがずれる」: 説明の欄を 2 行分の高さに固定し、どの位置を押しても「次へ」と図が動かないように */
+#posScreen .posdesc{box-sizing:border-box;height:calc(2.9em + 16px);line-height:1.45;display:flex;align-items:center;justify-content:center;overflow:hidden}
+@media (max-height:460px){ #posScreen .posdesc{height:calc(4.35em + 16px);justify-content:flex-start;text-align:left} }

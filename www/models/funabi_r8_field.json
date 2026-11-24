@@ -1,0 +1,678 @@
+{
+ "name": "川ぞいの丸いドーム(研究モデル Canal2026 R4)。ゲームの中の名前は「舟灯ドーム」(架空。docs/舟灯の組み込み手順.md)",
+ "note": "球場の決まりの表。座標はゲームと同じ(three: x = 一塁側、y = 上、z = 本塁の後ろが +、センターは -z。本塁の後ろの頂点が原点)。数は funabi_r4_collision.glb などをゲームの読み方(main.js の buildFence・surfaceAt、defense.js のフェンスの高さの取り方)で測った値。公式の値は百科事典の施設の項目から(根拠は KyoceraDome2026/Documentation/EVIDENCE.md)。モデルに実在の名前・ロゴは入っていない。",
+ "files": {
+  "pc": [
+   "funabi_r4_stadium.glb",
+   "funabi_r4_seats.glb",
+   "funabi_r4_seats.bin",
+   "funabi_r4_collision.glb",
+   "funabi_r4_places.json"
+  ],
+  "lite": [
+   "funabi_r4_lite_stadium.glb",
+   "funabi_r4_lite_seats.glb",
+   "(席の位置・当たり・places は pc と同じ物)"
+  ],
+  "empty_placeholders": [
+   "funabi_r4_ivy_hi.glb",
+   "funabi_r4_ivy_lo.glb(ツタは無い。読み込みの並びをそろえるための空の GLB)"
+  ]
+ },
+ "home": {
+  "position": [
+   0,
+   0,
+   -0.216
+  ],
+  "facing": "センター = -z(甲子園・ドームと同じ)",
+  "back_tip": [
+   0,
+   0,
+   0
+  ]
+ },
+ "bases": {
+  "first": [
+   19.074,
+   0.055,
+   -19.397
+  ],
+  "second": [
+   0,
+   0.055,
+   -38.795
+  ],
+  "third": [
+   -19.074,
+   0.055,
+   -19.397
+  ],
+  "note": "ゲームの位置(rules.js の BASE_XZ)に 38.1 cm 四方の白い板を置き直した"
+ },
+ "mound": {
+  "rubber_front_center": [
+   0,
+   0.248,
+   -18.44
+  ],
+  "rubber_top_y": 0.273,
+  "mound_top_y": 0.248
+ },
+ "fence": {
+  "official_m": {
+   "left": 100,
+   "left_center": 116,
+   "center": 122,
+   "right_center": 116,
+   "right": 100,
+   "height": 4.2,
+   "height_note": "外野フェンス 4.2 m(2012 からソフトラバー、紺)。すぐ後ろに外野の下段の前の帯(横通路 5.6 m)"
+  },
+  "model_m": {
+   "left_45": 100.16,
+   "left_center_23": 115.74,
+   "center_0": 121.99,
+   "right_center_23": 115.74,
+   "right_45": 100.16
+  },
+  "distance_by_angle": {
+   "angle_deg_from": -50,
+   "step_deg": 1,
+   "note": "本塁から高さ 1 m で水平に測ったフェンス(ファウル側はスタンドの前の壁)までの距離。負が三塁側",
+   "values": [
+    101.27,
+    101.48,
+    101.72,
+    102,
+    102.31,
+    100.16,
+    100.85,
+    101.71,
+    102.54,
+    103.36,
+    104.17,
+    104.97,
+    105.77,
+    106.53,
+    107.31,
+    108.05,
+    108.78,
+    109.5,
+    110.21,
+    110.89,
+    111.56,
+    112.21,
+    112.85,
+    113.47,
+    114.07,
+    114.65,
+    115.19,
+    115.74,
+    116.25,
+    116.76,
+    117.24,
+    117.68,
+    118.13,
+    118.54,
+    118.93,
+    119.29,
+    119.65,
+    119.97,
+    120.26,
+    120.53,
+    120.79,
+    121.02,
+    121.22,
+    121.4,
+    121.55,
+    121.7,
+    121.8,
+    121.88,
+    121.95,
+    121.99,
+    121.99,
+    121.99,
+    121.95,
+    121.88,
+    121.8,
+    121.7,
+    121.55,
+    121.4,
+    121.22,
+    121.02,
+    120.79,
+    120.53,
+    120.26,
+    119.97,
+    119.65,
+    119.29,
+    118.93,
+    118.54,
+    118.13,
+    117.68,
+    117.24,
+    116.76,
+    116.25,
+    115.74,
+    115.19,
+    114.65,
+    114.07,
+    113.47,
+    112.85,
+    112.21,
+    111.56,
+    110.89,
+    110.21,
+    109.5,
+    108.78,
+    108.05,
+    107.31,
+    106.53,
+    105.77,
+    104.97,
+    104.17,
+    103.36,
+    102.54,
+    101.71,
+    100.85,
+    100.16,
+    102.3,
+    101.99,
+    101.72,
+    101.48,
+    101.26
+   ]
+  },
+  "height_m": {
+   "padding": 4.2,
+   "net_top": 4.2,
+   "measured_at_fence": [
+    4.2,
+    6.65
+   ],
+   "measured_like_defense_js": [
+    6.65,
+    6.9
+   ],
+   "note": "フェンスは全部ラバー 4.2 m。本塁打はフェンスの上 4.2 m を越えた打球。defense.js の取り方(3 m 先まで見る)では、すぐ後ろの下段の前の帯(5.6〜6.6 m)に当たって高く出ることがある"
+  }
+ },
+ "foul_lines_and_poles": {
+  "left_pole": [
+   -70.7,
+   0,
+   -70.7
+  ],
+  "right_pole": [
+   70.7,
+   0,
+   -70.7
+  ],
+  "pole_height": 26.0,
+  "line_length_m": 100.0
+ },
+ "foul_ground_m": {
+  "backstop_from_home_tip": 18.31,
+  "first_side_from_1B_perp": 13.53,
+  "third_side_from_3B_perp": 13.53,
+  "behind_1B_line_at_60m": 10.29,
+  "behind_3B_line_at_60m": 10.29,
+  "note": "高さ 2 m で測った壁・ネットまでの距離。グラウンド面積 13,200 m2(公表)に合わせた壁の位置。一・三塁の線ぞい本塁から 30〜62 m はフィールドシートの前の壁(1.0 m)とネット"
+ },
+ "dugouts": {
+  "note": "1 塁側・3 塁側。線に沿って本塁から [8.0, 26.0] m、床 -0.9 m、屋根 2.4 m"
+ },
+ "surface": {
+  "grid": "funabi_r4_places.json の surface(1 m 格子)。s = 土、a = 人工芝、. = その他",
+  "cells": {
+   "s": 1020,
+   "a": 12127,
+   ".": 15089
+  },
+  "codes_vs_koshien": "人工芝。土(れんが色)は内野の弧・本塁のまわりの円・塁間の走路・マウンド。外野の警告帯の土は無い",
+  "ballsim_SURF_proposal": {
+   "a": {
+    "e": 0.36,
+    "keep": 0.76,
+    "roll": 3.0,
+    "name": "人工芝"
+   },
+   "s": {
+    "e": 0.4,
+    "keep": 0.8,
+    "roll": 2.6,
+    "name": "土"
+   }
+  }
+ },
+ "roof": {
+  "dome": true,
+  "center_three": [
+   0.0,
+   0,
+   -43.9
+  ],
+  "lattice_edge_radius": 70.0,
+  "lattice_edge_y": 50.0,
+  "top_y": 60.0,
+  "note": "動かない丸い屋根。天井の真ん中 60 m(公表の屋根の高さ)、格子の帯の内の縁 50 m(半径 70 m)、外の縁 37 m(半径 104.5 m)。打球は屋根に当たらない高さ。当たり判定には白い天井・真ん中の円盤・格子の裏の板が入っている(格子の材・灯具は見た目だけ)"
+ },
+ "wind": {
+  "outdoor": false,
+  "note": "屋根を閉じた室内。風は 0 がよい"
+ },
+ "lights": {
+  "type": "天井の全周の照明 596 灯(格子の外の縁と内の縁の 2 つの輪)",
+  "positions": [
+   {
+    "name": "RoofLight_ring_outer_0",
+    "head": [
+     0.0,
+     38.0,
+     -143.9
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_1",
+    "head": [
+     24.9,
+     38.0,
+     -140.8
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_2",
+    "head": [
+     48.2,
+     38.0,
+     -131.5
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_3",
+    "head": [
+     68.5,
+     38.0,
+     -116.8
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_4",
+    "head": [
+     84.4,
+     38.0,
+     -97.5
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_5",
+    "head": [
+     95.1,
+     38.0,
+     -74.8
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_6",
+    "head": [
+     99.8,
+     38.0,
+     -50.2
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_7",
+    "head": [
+     98.2,
+     38.0,
+     -25.2
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_8",
+    "head": [
+     90.5,
+     38.0,
+     -1.3
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_9",
+    "head": [
+     77.1,
+     38.0,
+     19.8
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_10",
+    "head": [
+     58.8,
+     38.0,
+     37.0
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_11",
+    "head": [
+     36.8,
+     38.0,
+     49.1
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_12",
+    "head": [
+     12.5,
+     38.0,
+     55.3
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_13",
+    "head": [
+     -12.5,
+     38.0,
+     55.3
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_14",
+    "head": [
+     -36.8,
+     38.0,
+     49.1
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_15",
+    "head": [
+     -58.8,
+     38.0,
+     37.0
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_16",
+    "head": [
+     -77.1,
+     38.0,
+     19.8
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_17",
+    "head": [
+     -90.5,
+     38.0,
+     -1.3
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_18",
+    "head": [
+     -98.2,
+     38.0,
+     -25.2
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_19",
+    "head": [
+     -99.8,
+     38.0,
+     -50.2
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_20",
+    "head": [
+     -95.1,
+     38.0,
+     -74.8
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_21",
+    "head": [
+     -84.4,
+     38.0,
+     -97.5
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_22",
+    "head": [
+     -68.5,
+     38.0,
+     -116.8
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_23",
+    "head": [
+     -48.2,
+     38.0,
+     -131.5
+    ]
+   },
+   {
+    "name": "RoofLight_ring_outer_24",
+    "head": [
+     -24.9,
+     38.0,
+     -140.8
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_0",
+    "head": [
+     0.0,
+     49.4,
+     -114.9
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_1",
+    "head": [
+     17.9,
+     49.4,
+     -112.6
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_2",
+    "head": [
+     34.6,
+     49.4,
+     -105.9
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_3",
+    "head": [
+     49.1,
+     49.4,
+     -95.2
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_4",
+    "head": [
+     60.5,
+     49.4,
+     -81.1
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_5",
+    "head": [
+     67.9,
+     49.4,
+     -64.7
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_6",
+    "head": [
+     70.9,
+     49.4,
+     -46.9
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_7",
+    "head": [
+     69.4,
+     49.4,
+     -28.9
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_8",
+    "head": [
+     63.4,
+     49.4,
+     -11.9
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_9",
+    "head": [
+     53.3,
+     49.4,
+     3.0
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_10",
+    "head": [
+     39.8,
+     49.4,
+     14.9
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_11",
+    "head": [
+     23.7,
+     49.4,
+     23.0
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_12",
+    "head": [
+     6.0,
+     49.4,
+     26.8
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_13",
+    "head": [
+     -12.0,
+     49.4,
+     26.1
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_14",
+    "head": [
+     -29.2,
+     49.4,
+     20.8
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_15",
+    "head": [
+     -44.6,
+     49.4,
+     11.3
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_16",
+    "head": [
+     -57.1,
+     49.4,
+     -1.7
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_17",
+    "head": [
+     -65.9,
+     49.4,
+     -17.4
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_18",
+    "head": [
+     -70.4,
+     49.4,
+     -34.9
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_19",
+    "head": [
+     -70.4,
+     49.4,
+     -52.9
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_20",
+    "head": [
+     -65.9,
+     49.4,
+     -70.4
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_21",
+    "head": [
+     -57.1,
+     49.4,
+     -86.1
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_22",
+    "head": [
+     -44.6,
+     49.4,
+     -99.1
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_23",
+    "head": [
+     -29.2,
+     49.4,
+     -108.6
+    ]
+   },
+   {
+    "name": "RoofLight_ring_inner_24",
+    "head": [
+     -12.0,
+     49.4,
+     -113.9
+    ]
+   }
+  ],
+  "rule": "光源(SpotLight・PointLight)は作らない。灯具は材質 floodlight を光らせる(emissive)。明るさは半球の光+上からの光 1 本+環境の明るさで出す(シェーダーの上限の事故の対策)"
+ },
+ "crowd_sound": {
+  "reverb": "屋根付き(ドームと同じ長い響きでよい)"
+ },
+ "capacity": {
+  "official": 36220,
+  "seats_in_model": 35410
+ }
+}

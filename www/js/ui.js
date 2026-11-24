@@ -6,10 +6,10 @@ import { StadiumPicker } from './stadium_picker.js';   // 11/18 球場を選ぶ�
 // ゲームの題。題を替える時はここだけ直す(docs/タイトル案.md)。
 // logo は題字の絵(ChatGPT で作った物)。題を替えて絵が合わなくなったら logo: '' にすると字のロゴになる
 // 11/18 持ち主の決定で「一歩目の夏」から改名。題字の絵(ChatGPT)はアプリ化の作業者が作る。届くまでは文字の題(logo: null)。前の img/ui4_logo.png は旧題の字入りなので使わない
-export const GAME_TITLE = { name: 'ぼくらのボールパーク', sub: '守って、歩いて、球場まるごと', logo: 'img/ui5_logo.webp?v=1118c' };   // 題字の絵(副題の帯入り。ChatGPT、docs\アプリ化の引き継ぎ.md)
+export const GAME_TITLE = { name: 'ぼくらのボールパーク', sub: '守って、歩いて、球場まるごと', logo: 'img/hade_logo.webp?v=1121h' };   // 11/21 持ち主「タイトルとか雰囲気もっとド派手に」: 金と炎のロゴ(ChatGPT、_chatgpt_hade_1121)。前は img/ui5_logo.webp?v=1118c   // 題字の絵(副題の帯入り。ChatGPT、docs\アプリ化の引き継ぎ.md)
 // タイトルに出すモード(11/17 持ち主「打撃、マウンドはいったん今要りません」)。打席・マウンドのコードは残してある。
 // 戻す時は 'bat', 'mound' をこの並びに足す
-export const MENU_MODES = ['game', 'knock', 'watch', 'walk'];   // 11/18 夜 観戦(試合を見ながら歩く。js/watch.js)を足した
+export const MENU_MODES = ['game', 'knock', 'watch'];   // 11/22 持ち主「球場を歩くのモードいらない、3つでいい」(walk のコードは残す。戻す時は 'walk' を足す)   // 11/18 夜 観戦(試合を見ながら歩く。js/watch.js)を足した
 
 const $ = (id) => document.getElementById(id);
 // 文字の題: 狭い画面で折り返す時は「ぼくらの / ボールパーク」の切れ目で(語の途中で切れないように)
@@ -47,7 +47,7 @@ const POS_HINT = {
 };
 // 守る所の図の丸いボタンは 1 文字(見本どおり)。読み上げと説明は POS_LABEL の名前で
 const POS_SHORT = { '1B': '一', '2B': '二', '3B': '三', SS: '遊', LF: '左', CF: '中', RF: '右' };
-const MODE_TITLE = { game: '守備の試合', knock: 'ノック', bat: '打席', mound: 'マウンド', walk: '球場を歩く', watch: '観戦して歩く' };
+const MODE_TITLE = { game: '守備の試合', knock: 'ノック', bat: '打席', mound: 'マウンド', walk: '球場を歩く', watch: 'ボールパークで過ごす' };
 const MODE_GO = { game: 'プレイボール', knock: 'ノック開始', bat: '打席に立つ', mound: 'マウンドへ', walk: '歩きはじめる', watch: '試合を観に行く' };
 
 // 守備位置の図の上のボタンの位置(svg 400x330 の座標)。本物の比率だと内野のボタンが重なるので、少し広げてある
@@ -211,7 +211,7 @@ export class UI {
     document.querySelectorAll('#marks button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); this.sel.mark = b.dataset.v; this.app.store('r4walk.sel', this.sel); if (this.app.defense && this.app.defense.sel) this.app.defense.sel.mark = b.dataset.v; this.refresh(); }));
     $('credBtn').addEventListener('click', (e) => { e.stopPropagation(); this.credits(); });
     $('credBack').addEventListener('click', (e) => { e.stopPropagation(); $('credits').classList.add('hide'); });
-    for (const [id, key] of [['volAll', 'all'], ['volAmb', 'amb'], ['volVoice', 'voice']]) {
+    for (const [id, key] of [['volAll', 'all'], ['volAmb', 'amb'], ['volVoice', 'voice'], ['volSong', 'song'], ['volCrowd', 'crowd'], ['volSfx', 'sfx']]) {
       const v = app.load('r4walk.vol.' + key, null);
       if (v != null) $(id).value = v;
       $(id).addEventListener('input', () => { app.setVolume(key, $(id).value / 100); app.store('r4walk.vol.' + key, +$(id).value); });
@@ -459,10 +459,15 @@ body.photo #callBanner{display:none}@media (max-height:460px){ #callBanner{top:2
     this._skipOn = !!show;
     // スマホは「次の場面へ」のボタンを出さない(自動で進む。飛ばしたい時は画面を 2 回たたく)
     if (this.touch && !this._dblSkip) {
-      this._dblSkip = true; let last = 0;
+      this._dblSkip = true; let last = 0; const down = new Map();
+      // 11/21 なぞって視点を回した指は「たたく」に数えない(素早く 2 回なぞると場面が飛んで視点が戻っていた)。動きが 14px 未満・0.35 秒未満の指だけ数える
+      document.addEventListener('touchstart', (e) => { for (const t of e.changedTouches) down.set(t.identifier, { x: t.clientX, y: t.clientY, t: performance.now() }); }, { passive: true, capture: true });
       document.addEventListener('touchend', (e) => {
+        const t = e.changedTouches[0], d = t && down.get(t.identifier); for (const u of e.changedTouches) down.delete(u.identifier);
         if (!this._skipOn || e.target.closest('button,#stick,#pad,#acts')) return;
-        const now = performance.now(); if (now - last < 320) { last = 0; this.app.skip(); } else last = now;
+        const now = performance.now();
+        if (!d || Math.hypot(t.clientX - d.x, t.clientY - d.y) >= 14 || now - d.t > 350) { last = 0; return; }
+        if (now - last < 320) { last = 0; this.app.skip(); } else last = now;
       }, { passive: true });
     }
     b.classList.toggle('hide', !show || this.touch);

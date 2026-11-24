@@ -1,0 +1,515 @@
+{
+ "name": "海辺の開閉式ドーム(福岡の研究モデル R26)。ゲームの中の名前は架空の物にする(docs/フクオカの組み込み手順.md の案)",
+ "note": "球場の決まりの表。座標はゲームと同じ(three: x = 一塁側、y = 上、z = 本塁の後ろが +、センターは -z。本塁の後ろの頂点が原点)。数は fukuoka_r27_collision.glb などをゲームの読み方(main.js の buildFence・surfaceAt、defense.js のフェンスの高さの取り方)で測った値。公式の値は百科事典の施設の項目から(根拠は FukuokaDome2026/Documentation/EVIDENCE.md)。モデルに実在の名前・ロゴは入っていない。",
+ "files": {
+  "pc": [
+   "fukuoka_r27_stadium.glb",
+   "fukuoka_r27_seats.glb",
+   "fukuoka_r27_seats.bin",
+   "fukuoka_r27_collision.glb",
+   "fukuoka_r27_places.json"
+  ],
+  "lite": [
+   "fukuoka_r27_lite_stadium.glb",
+   "fukuoka_r27_lite_seats.glb",
+   "(席の位置・当たり・places は pc と同じ物)"
+  ],
+  "empty_placeholders": [
+   "fukuoka_r27_ivy_hi.glb",
+   "fukuoka_r27_ivy_lo.glb(ツタは無い。読み込みの並びをそろえるための空の GLB)"
+  ]
+ },
+ "home": {
+  "position": [
+   0,
+   0,
+   -0.216
+  ],
+  "facing": "センター = -z(甲子園・ドームと同じ)",
+  "back_tip": [
+   0,
+   0,
+   0
+  ]
+ },
+ "bases": {
+  "first": [
+   19.074,
+   0.055,
+   -19.397
+  ],
+  "second": [
+   0,
+   0.055,
+   -38.795
+  ],
+  "third": [
+   -19.074,
+   0.055,
+   -19.397
+  ],
+  "note": "ゲームの位置(rules.js の BASE_XZ)に 38.1 cm 四方の白い板を置き直した"
+ },
+ "mound": {
+  "rubber_front_center": [
+   0,
+   0.252,
+   -18.44
+  ],
+  "rubber_top_y": 0.273,
+  "mound_top_y": 0.252
+ },
+ "fence": {
+  "official_m": {
+   "left": 100,
+   "left_center": 110,
+   "center": 122,
+   "right_center": 110,
+   "right": 100,
+   "height": 4.2,
+   "height_note": "2015 からの外野フェンス 4.2 m(ラバー 2.7 m+ネット 1.5 m)。その後ろにテラスの席(2014 までのフェンス 5.84 m の壁が後ろに残る)"
+  },
+  "model_m": {
+   "left_45": 100.16,
+   "left_center_23": 109.57,
+   "center_0": 122,
+   "right_center_23": 109.57,
+   "right_45": 100.16
+  },
+  "distance_by_angle": {
+   "angle_deg_from": -50,
+   "step_deg": 1,
+   "note": "本塁から高さ 1 m で水平に測ったフェンス(ファウル側はスタンドの前の壁)までの距離。負が三塁側",
+   "values": [
+    101.48,
+    101.68,
+    101.91,
+    102.17,
+    102.47,
+    100.16,
+    99.51,
+    99.17,
+    98.94,
+    98.85,
+    98.87,
+    98.99,
+    99.22,
+    99.54,
+    99.94,
+    100.4,
+    100.95,
+    101.56,
+    102.21,
+    102.92,
+    103.67,
+    104.45,
+    105.25,
+    106.09,
+    106.94,
+    107.82,
+    108.69,
+    109.57,
+    110.43,
+    111.3,
+    112.16,
+    113,
+    113.83,
+    114.62,
+    115.39,
+    116.13,
+    116.84,
+    117.52,
+    118.15,
+    118.73,
+    119.28,
+    119.79,
+    120.25,
+    120.65,
+    121,
+    121.31,
+    121.56,
+    121.75,
+    121.89,
+    121.98,
+    122,
+    121.98,
+    121.89,
+    121.75,
+    121.56,
+    121.31,
+    121,
+    120.65,
+    120.24,
+    119.79,
+    119.28,
+    118.73,
+    118.15,
+    117.51,
+    116.84,
+    116.13,
+    115.39,
+    114.62,
+    113.83,
+    113.01,
+    112.16,
+    111.3,
+    110.44,
+    109.57,
+    108.69,
+    107.82,
+    106.95,
+    106.09,
+    105.25,
+    104.45,
+    103.66,
+    102.92,
+    102.21,
+    101.56,
+    100.95,
+    100.4,
+    99.94,
+    99.54,
+    99.22,
+    98.99,
+    98.87,
+    98.84,
+    98.94,
+    99.17,
+    99.51,
+    100.16,
+    102.47,
+    102.18,
+    101.91,
+    101.68,
+    101.49
+   ]
+  },
+  "height_m": {
+   "padding": 2.7,
+   "net_top": 4.2,
+   "measured_at_fence": [
+    4.3,
+    5.85,
+    5.9
+   ],
+   "measured_like_defense_js": [
+    4.3,
+    5.45,
+    6.5,
+    6.7,
+    7.15
+   ],
+   "note": "ラバー 2.7 m の上はネット 1.5 m(打球はネットに当たっても跳ね返る、ボールインプレイ)。本塁打はフェンスの上 4.2 m を越えた打球。defense.js の取り方(3 m 先まで見る)では、左右中間はテラスの段に当たって高く出ることがある"
+  }
+ },
+ "foul_lines_and_poles": {
+  "left_pole": [
+   -70.7,
+   0,
+   -70.7
+  ],
+  "right_pole": [
+   70.7,
+   0,
+   -70.7
+  ],
+  "pole_height": 24.0,
+  "line_length_m": 100.0
+ },
+ "foul_ground_m": {
+  "backstop_from_home_tip": 18.3,
+  "first_side_from_1B_perp": 14.83,
+  "third_side_from_3B_perp": 14.83,
+  "behind_1B_line_at_60m": 14.6,
+  "behind_3B_line_at_60m": 14.6,
+  "note": "高さ 2 m で測った壁・ネットまでの距離。グラウンド面積 13,500 m2(テラスの前、公表)に合わせた壁の位置"
+ },
+ "dugouts": {
+  "note": "1 塁側・3 塁側。線に沿って本塁から [8.0, 26.0] m、床 -0.9 m、屋根 2.4 m"
+ },
+ "surface": {
+  "grid": "fukuoka_r27_places.json の surface(1 m 格子)。s = 土、a = 人工芝、. = その他",
+  "cells": {
+   "s": 133,
+   "a": 12569,
+   ".": 15534
+  },
+  "codes_vs_koshien": "内野も人工芝。土は本塁のまわりの円・塁のまわり・マウンドの切り抜きだけ。外野の警告帯の土は無い",
+  "ballsim_SURF_proposal": {
+   "a": {
+    "e": 0.36,
+    "keep": 0.76,
+    "roll": 3.0,
+    "name": "人工芝"
+   },
+   "s": {
+    "e": 0.4,
+    "keep": 0.8,
+    "roll": 2.6,
+    "name": "土"
+   }
+  }
+ },
+ "roof": {
+  "closed_default": true,
+  "inner_top_m": 67.96,
+  "note": "開閉式の丸い屋根(パネル 3 枚)。閉じた時の一番低いパネルの裏の頂点が場面から約 68 m。打球は屋根に当たらない高さ(ゲームの打球の最高点より上)。開けた時はパネル 2 枚が固定の 1 枚の上に重なる(見た目だけ)"
+ },
+ "wind": {
+  "outdoor": false,
+  "note": "屋根を閉じた室内。風は 0 がよい"
+ },
+ "lights": {
+  "type": "屋根の裏の照明(パネルの裏の輪、LED 2015)",
+  "positions": [
+   {
+    "name": "RoofLight_Top_0",
+    "head": [
+     2.5,
+     45.0,
+     -143.0
+    ]
+   },
+   {
+    "name": "RoofLight_Top_1",
+    "head": [
+     32.4,
+     45.0,
+     -137.4
+    ]
+   },
+   {
+    "name": "RoofLight_Top_2",
+    "head": [
+     59.0,
+     45.0,
+     -123.0
+    ]
+   },
+   {
+    "name": "RoofLight_Top_3",
+    "head": [
+     79.9,
+     45.0,
+     -100.9
+    ]
+   },
+   {
+    "name": "RoofLight_Top_4",
+    "head": [
+     93.0,
+     45.0,
+     -73.6
+    ]
+   },
+   {
+    "name": "RoofLight_Top_5",
+    "head": [
+     97.0,
+     45.0,
+     -43.5
+    ]
+   },
+   {
+    "name": "RoofLight_Top_6",
+    "head": [
+     91.4,
+     45.0,
+     -13.6
+    ]
+   },
+   {
+    "name": "RoofLight_Top_7",
+    "head": [
+     22.5,
+     62.0,
+     -112.3
+    ]
+   },
+   {
+    "name": "RoofLight_Top_8",
+    "head": [
+     62.8,
+     62.0,
+     -77.0
+    ]
+   },
+   {
+    "name": "RoofLight_Top_9",
+    "head": [
+     66.3,
+     62.0,
+     -23.5
+    ]
+   },
+   {
+    "name": "RoofLight_Mid_0",
+    "head": [
+     -85.2,
+     39.0,
+     0.3
+    ]
+   },
+   {
+    "name": "RoofLight_Mid_1",
+    "head": [
+     -95.4,
+     39.0,
+     -28.3
+    ]
+   },
+   {
+    "name": "RoofLight_Mid_2",
+    "head": [
+     -96.2,
+     39.0,
+     -58.7
+    ]
+   },
+   {
+    "name": "RoofLight_Mid_3",
+    "head": [
+     -87.6,
+     39.0,
+     -87.8
+    ]
+   },
+   {
+    "name": "RoofLight_Mid_4",
+    "head": [
+     -70.4,
+     39.0,
+     -112.8
+    ]
+   },
+   {
+    "name": "RoofLight_Mid_5",
+    "head": [
+     -46.3,
+     39.0,
+     -131.3
+    ]
+   },
+   {
+    "name": "RoofLight_Mid_6",
+    "head": [
+     -17.7,
+     39.0,
+     -141.4
+    ]
+   },
+   {
+    "name": "RoofLight_Mid_7",
+    "head": [
+     -68.7,
+     56.0,
+     -32.4
+    ]
+   },
+   {
+    "name": "RoofLight_Mid_8",
+    "head": [
+     -58.2,
+     56.0,
+     -84.9
+    ]
+   },
+   {
+    "name": "RoofLight_Mid_9",
+    "head": [
+     -13.7,
+     56.0,
+     -114.7
+    ]
+   },
+   {
+    "name": "RoofLight_Fixed_0",
+    "head": [
+     82.7,
+     33.0,
+     4.7
+    ]
+   },
+   {
+    "name": "RoofLight_Fixed_1",
+    "head": [
+     63.0,
+     33.0,
+     27.8
+    ]
+   },
+   {
+    "name": "RoofLight_Fixed_2",
+    "head": [
+     37.1,
+     33.0,
+     43.6
+    ]
+   },
+   {
+    "name": "RoofLight_Fixed_3",
+    "head": [
+     7.6,
+     33.0,
+     50.7
+    ]
+   },
+   {
+    "name": "RoofLight_Fixed_4",
+    "head": [
+     -22.6,
+     33.0,
+     48.3
+    ]
+   },
+   {
+    "name": "RoofLight_Fixed_5",
+    "head": [
+     -50.7,
+     33.0,
+     36.7
+    ]
+   },
+   {
+    "name": "RoofLight_Fixed_6",
+    "head": [
+     -73.8,
+     33.0,
+     17.0
+    ]
+   },
+   {
+    "name": "RoofLight_Fixed_7",
+    "head": [
+     46.2,
+     50.0,
+     6.6
+    ]
+   },
+   {
+    "name": "RoofLight_Fixed_8",
+    "head": [
+     -4.6,
+     50.0,
+     23.8
+    ]
+   },
+   {
+    "name": "RoofLight_Fixed_9",
+    "head": [
+     -52.6,
+     50.0,
+     0.1
+    ]
+   }
+  ],
+  "rule": "光源(SpotLight・PointLight)は作らない。灯具は材質 floodlight を光らせる(emissive)。明るさは半球の光+上からの光 1 本+環境の明るさで出す(シェーダーの上限の事故の対策)"
+ },
+ "crowd_sound": {
+  "reverb": "屋根付き(ドームと同じ長い響きでよい)"
+ },
+ "capacity": {
+  "official": 40029,
+  "seats_in_model": 29627
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "pc": {
+  "roof_movable": 0,
+  "roof_open": 0,
+  "roof": 67381,
+  "outside": 225215,
+  "main": 166723,
+  "net": 704,
+  "seats": 495740,
+  "interior": 296510,
+  "collision": 173693,
+  "source": "Canal2026_R8_PC.blend",
+  "files_mb": {
+   "funabi_r8_collision.glb": 0.15,
+   "funabi_r8_interior.glb": 3.16,
+   "funabi_r8_ivy_hi.glb": 0.0,
+   "funabi_r8_ivy_lo.glb": 0.0,
+   "funabi_r8_places.json": 0.04,
+   "funabi_r8_seats.bin": 0.28,
+   "funabi_r8_seats.glb": 1.71,
+   "funabi_r8_stadium.glb": 1.6
+  }
+ },
+ "lite": {
+  "roof_movable": 0,
+  "roof_open": 0,
+  "roof": 27390,
+  "outside": 214787,
+  "main": 60885,
+  "net": 278,
+  "seats": 35608,
+  "interior": 49288,
+  "source": "Canal2026_R8_Mobile.blend",
+  "files_mb": {
+   "funabi_r8_lite_interior.glb": 2.35,
+   "funabi_r8_lite_seats.glb": 0.19,
+   "funabi_r8_lite_stadium.glb": 1.12
+  }
+ }
+}

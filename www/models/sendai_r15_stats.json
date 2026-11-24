@@ -1,0 +1,37 @@
+{
+ "pc": {
+  "roof": 702,
+  "outside": 72948,
+  "main": 186103,
+  "net": 922,
+  "seats": 401002,
+  "interior": 129872,
+  "collision": 182253,
+  "source": "NorthPark2026_R15_PC.blend",
+  "files_mb": {
+   "sendai_r15_collision.glb": 0.19,
+   "sendai_r15_field.json": 0.01,
+   "sendai_r15_interior.glb": 1.95,
+   "sendai_r15_ivy_hi.glb": 0.0,
+   "sendai_r15_ivy_lo.glb": 0.0,
+   "sendai_r15_places.json": 0.03,
+   "sendai_r15_seats.bin": 0.23,
+   "sendai_r15_seats.glb": 1.41,
+   "sendai_r15_stadium.glb": 2.14,
+   "sendai_r15_stats.json": 0.0
+  }
+ },
+ "lite": {
+  "roof": 384,
+  "outside": 28564,
+  "main": 125879,
+  "net": 642,
+  "seats": 23808,
+  "interior": 24942,
+  "source": "NorthPark2026_R15_Mobile.blend",
+  "files_mb": {
+   "sendai_r15_lite_seats.glb": 0.13,
+   "sendai_r15_lite_stadium.glb": 1.07
+  }
+ }
+}
