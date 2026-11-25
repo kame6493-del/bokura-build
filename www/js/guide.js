@@ -185,7 +185,7 @@ export class Guide {
   // ------------------------------------------------ 練習(チュートリアル)
   // defense.begin の初めに呼ぶ。練習をするなら sel を練習用(ノック)に書き換え、終わった後に始める設定を返す
   tutGate(sel) {
-    const want = (sel.mode === 'game' || sel.mode === 'knock') && !sel.noTut && !sel.keepDiff && sel.pos !== 'C'   // 観戦(watch.js)が裏で使う守備では出さない
+    const want = (sel.mode === 'game' || sel.mode === 'knock') && !sel.noTut && !sel.keepDiff && sel.pos !== 'C' && sel.pos !== 'P'   // 観戦(watch.js)が裏で使う守備では出さない
       && (this.forceTut || (!this.ctx.load('r4walk.defTut', false) && !this.ctx.params.has('shot')) || this.ctx.params.has('tut'));
     this.forceTut = false;
     this.tut = null;

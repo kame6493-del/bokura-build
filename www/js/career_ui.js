@@ -14,8 +14,8 @@ const DOT = { '1B': [42, 26], '2B': [36, 15], SS: [24, 15], '3B': [18, 26], LF: 
 export const GRADE = (v) => (v >= 90 ? 'S' : v >= 80 ? 'A' : v >= 70 ? 'B' : v >= 60 ? 'C' : v >= 50 ? 'D' : v >= 40 ? 'E' : v >= 20 ? 'F' : 'G');
 // 試合の中の小さな札を出すか(一時停止の「画面に出すもの」の「プレーの札」。初めは出さない。js/hudprefs.js と同じ r4walk.hud)
 const popsOn = () => { try { const v = JSON.parse(localStorage.getItem('r4walk.hud') || '{}'); return !!(v && v.carPop); } catch (e) { return false; } };
-const POS7 = ['1B', '2B', 'SS', '3B', 'LF', 'CF', 'RF'];
-const POS_SHORT = { '1B': '一', '2B': '二', '3B': '三', SS: '遊', LF: '左', CF: '中', RF: '右' };
+const POS7 = ['P', 'C', '1B', '2B', 'SS', '3B', 'LF', 'CF', 'RF'];   // 11/25 投手・捕手を足した(名前は前のまま)
+const POS_SHORT = { '1B': '一', '2B': '二', '3B': '三', SS: '遊', LF: '左', CF: '中', RF: '右', P: '投', C: '捕' };
 
 export class CareerUI {
   constructor(C) { this.C = C; this.built = false; }

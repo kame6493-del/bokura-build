@@ -50,6 +50,7 @@ const HELP_K = [0.9, 0.9, 0.9, 0.9, 0.9, 0.7, 0.5, 0.3];
 //   向き: 捕れる所(打球の道筋で、体が飛んでグラブの先が届く所)へ。後ろへは飛ばない。動き: 踏み切り → 宙で体が伸びる → グラブの先で捕る → 腹から着地して滑る → 起き上がる。
 //   届く所: 前は「体の 0.95 m 前を中心に半径 R+0.55 m の輪」で横にも広く届いた。今は「体からグラブの先(最大 1.8 m)までの細い帯(半径 0.6 m)」だけ。
 //   走り続けた時より約 1 m 先まで届く(球の 0.14〜0.2 秒前に飛べば +0.9〜1.0 m)。守備の能力(career.js の diveK)で体の伸び・グラブの先が少し伸びる
+const LOOSE_OFF = typeof location !== 'undefined' && /[?&]noloose=1/.test(location.search);   // 11/25 抜けた球を拾う速さの直し(looseSteer・視点の振り向き・自動の外野手)を使わない
 const NEWDIVE = !(typeof location !== 'undefined' && /[?&]olddive=1/.test(location.search));
 const DV = { v0: 9.5, stop: 0.62, tipMax: 1.8, tipT: 0.14, rr: 0.6, win0: 0.05, win1: 0.5, yawOff: -1.83 };   // yawOff: 飛び込みの動き(Mixamo)は体の左へ倒れるので、頭が飛ぶ向きを向くよう体を回す(実測で 105 度)
 const diveTip = (t) => 0.3 + (DV.tipMax - 0.3) * Math.min(1, t / DV.tipT) - (t > 0.55 ? Math.min(0.3, t - 0.55) : 0);   // グラブの先(体の中心から前へ m)
@@ -142,6 +143,7 @@ export class Defense {
   // 初めの数球の手助け(HELP_K): main.js の physicsStep から毎こま。返す [mx, mz] か null(そのまま)。
   // 止まっている時は変えない(自分から勝手には動かない)。弱く助ける本数(0.7 未満)は、押した向きが捕れる所から 110 度より離れていたら変えない
   steerMove(mx, mz) {
+    const ls = this.looseSteer(mx, mz); if (ls) return ls;
     const pl = this.play, b = this.ball, ml = Math.hypot(mx, mz);
     if (!pl || !pl.helpK || ml < 0.05 || !b || !pl.batted || b.path !== pl.batted.path || pl.thrown || pl.holder || pl.endT || this.meAct || this.dg) return null;
     const P = this.ctx.player.pos, k = pl.helpK;
@@ -155,6 +157,32 @@ export class Defense {
     if (ux * tx + uz * tz < -0.35) return k >= 0.7 ? [tx * ml, tz * ml] : null;
     let nx = ux * (1 - k) + tx * k, nz = uz * (1 - k) + tz * k; const nl = Math.hypot(nx, nz) || 1;
     return [nx / nl * ml, nz / nl * ml];
+  }
+  // 11/25 テスター「外野で後ろに抜けた球を拾うのに時間がかかる」: 外野で地面に落ちた球(跳ねた・転がる球)を自分が追う時は、
+  // 倒した向きが追いつく所から左右 75 度以内なら、追いつく所へまっすぐ向ける(球の今の所を追って弧を描かない)。速さ(倒した強さ)は変えない。
+  // 止まっている時・逆へ倒した時は触らない。?noloose=1 で前の形
+  // 外野で地面に落ちた球を自分が追っているか(looseSteer と、main.js の「半分倒せば全力」)
+  looseChase() {
+    const pl = this.play, b = this.ball, p = this.ballPos;
+    if (LOOSE_OFF || !pl || !b || !p || !POS[this.my] || !POS[this.my].of || pl.thrown || pl.holder || pl.endT || this.meAct || this.dg || this.watching) return false;
+    if (!pl.batted || b.path !== pl.batted.path) return false;
+    const tb = pl.t - b.t0;
+    if (!b.path.events.some((e) => (e.type === 'bounce' || e.type === 'roll' || e.type === 'stop') && e.t <= tb)) return false;   // まだ宙にある球は今までどおり
+    if (this.inInfield(p)) return false;
+    const P = this.ctx.player.pos;
+    if (pl.looseK && this.fig[pl.looseK] && POS[pl.looseK].of) { const F = this.fig[pl.looseK].root.position; if (Math.hypot(F.x - p.x, F.z - p.z) + 2 < Math.hypot(P.x - p.x, P.z - p.z)) return false; }   // 自動の外野手の方がずっと近い
+    return true;
+  }
+  looseSteer(mx, mz) {
+    const pl = this.play, b = this.ball, ml = Math.hypot(mx, mz);
+    if (ml < 0.05 || !this.looseChase()) return null;
+    const P = this.ctx.player.pos;
+    if (!pl.lsTg || pl.t - pl.lsT > 0.15) { pl.lsTg = this.interceptFor(P, b, pl.t, this.fullSpeed(), 0, this.D.reach * 0.6, 0); pl.lsT = pl.t; }
+    const dx = pl.lsTg.x - P.x, dz = pl.lsTg.z - P.z, dist = Math.hypot(dx, dz);
+    if (dist < 0.4) return null;
+    const ux = mx / ml, uz = mz / ml, tx = dx / dist, tz = dz / dist;
+    if (ux * tx + uz * tz < 0.26) return null;   // 75 度より外へ倒した: その人の向きのまま
+    return [tx * ml, tz * ml];
   }
   canAct() { const pl = this.play; return !!(this.active && !this.dg && pl && pl.phase !== 'pre' && pl.holder !== 'me' && !pl.endT && !this.meAct); }
   jump() {
@@ -210,7 +238,10 @@ export class Defense {
   myReachHit(p) {
     const me = this.ctx.player.pos, R = this.D.reach, a = this.meAct;
     const dh = Math.hypot(p.x - me.x, p.z - me.z), hb = p.y - me.y;
-    if (dh < R && hb > -0.1 && hb < 2.4) return { how: null, dh };
+    // 11/25 テスター「センターフライを捕り損ねたのにアウト」: 飛び込んでいる間(踏み切った後)は、立って構えた時の届く輪(体のまわり 1.4 m・どの向きも)では捕らない。
+    // 前は宙を飛ぶ間・腹ばいで滑る間・逆の向きへ飛んだ時も、体の横や後ろに落ちた球を捕ってアウトにしていた。捕れるのはグラブの帯(下の NEWDIVE)だけ
+    const diving = NEWDIVE && a && a.kind === 'dive' && a.t >= DV.win0;
+    if (!diving && dh < R && hb > -0.1 && hb < 2.4) return { how: null, dh };
     const easy = this.sel.diff === 'easy' ? 1 : this.sel.diff === 'std' ? 0.92 : this.sel.diff === 'normal' ? 0.85 : 0.72;
     // フェンス際(1.4 m 以内)では、フェンスに手をかけて体を引き上げ、フェンスの上へグラブを伸ばせる
     const up = this.nearFence() < 1.4 ? 1.55 : 0.45;   // フェンス際は最高で地面から約 3.95 m(浜風の球場 3.0 m のフェンスなら上 0.4〜0.9 m をもぎ取れる。屋根の球場 4.35 m では届かない)
@@ -411,6 +442,7 @@ export class Defense {
   allHome() { return Object.keys(POS).every((k) => { const f = this.fig[k]; if (!f.root.visible) return true; const h = f.home || this.homeOf(k); return Math.hypot(f.root.position.x - h.x, f.root.position.z - h.z) < 0.8; }); }
   placeMe() {
     const a = this.homeOf(this.my);
+    if (this.my === 'C' && !this.watching) { this.ctx.placeAt(a.x, a.z, 0, -18.4, 1.3, 5); return; }   // 11/25 捕手は投手の方を向く(本塁を向くと真下を見ていた)
     this.ctx.placeAt(a.x, a.z, 0, 0, 1.0, 5);
   }
   // 守備位置を打者・走者・点差で少し変える
@@ -583,6 +615,12 @@ export class Defense {
     if (!type) { const r = rng(); type = of ? (r < 0.55 ? 'fly' : r < 0.85 ? 'liner' : 'grounder') : (r < 0.62 ? 'grounder' : r < 0.82 ? 'liner' : 'pop'); }
     // 11/21 持ち主「打球の種類バリエーションをもっと大量に各ポジション」: ほかの野手(観戦・中継の場面、投手・捕手も)の打球も、
     // 本物によくある打ち方を混ぜる(4 割ほど。残りは前と同じ作り)。どれも決まっていた野手が捕れる所へ
+    // 11/25 捕手の打球はバント・本塁まわりのフライだけ(前の作りのゴロ・バントは本塁の後ろへ飛んでいた。捕手を選べるようにしたので必ずこちら)
+    if (pos === 'C' && !this.watching) {
+      // バントは打ってすぐ地面に落ちる(下向き 8〜12 度)。前の 2〜6 度だと捕手が宙で捕ってアウトになっていた
+      if (type === 'bunt' || type === 'grounder') { const b = this.makeBall('bunt', V((rng() - 0.5) * 3, 0, -2.5 - rng() * 2.5), L, p0, { ev: 5.5 + rng() * 2.5, la: -12 + rng() * 4 }); b.sub = '捕手前のバント'; return b; }
+      return this.subBall('C', 'pop', L, p0);
+    }
     const sub = rng() < 0.42 ? this.subBall(pos, type, L, p0) : null;
     if (sub) return sub;
     if (type === 'bunt') {
@@ -986,6 +1024,7 @@ export class Defense {
       const tr = pl.contactT - 0.45;
       // セットポジションの投球: 動きの「放す」(1.17 秒)が球の出る時刻に合うように
       P.setYawToward(0, 0); P.set('pitch', { t: (motionEvent('pitch_set', 'release') ?? 1.17) + (pl.t - tr) });
+      if (this.my === 'P' && !this.watching && pl.t > tr - 0.2 && !pl.pThrow) { pl.pThrow = true; this.meAnim = { kind: 'throw', t: 0.35, dur: 0.35 }; }   // 11/25 自分が投手: 投げる動きは自動(一人称の腕が振れる)
       if (pl.t > tr) {
         const k = Math.min(1, (pl.t - tr) / 0.45);
         this.ballView.show(true);
@@ -1079,6 +1118,11 @@ export class Defense {
     }
     // 塁の近く(1.2 m 以内)で捕れるなら塁で待つ。そうでなければ球へ
     const base = pl.thrown && pl.thrown.base != null ? BASEP[pl.thrown.base] : null;
+    // 11/25 盗塁の二塁: 送球が塁の近く(1.6 m)を通るなら、前へ出ずに塁で待ってタッチ(前は送球に向かって前へ出て、塁から離れて捕り、挟殺になっていた)
+    if (pl.steal && base) {
+      let m = 1e9; for (let i = 0; i < path.n; i++) { if (path.pts[i * 4 + 1] > 2.3) continue; m = Math.min(m, Math.hypot(path.pts[i * 4] - base.x, path.pts[i * 4 + 2] - base.z)); }
+      if (m < 1.6) { F.target = base.clone().add(V(0, 0, 0.5)); F.chase = null; return; }
+    }
     if (!base || Math.hypot(pt.x - base.x, pt.z - base.z) > 1.9) { F.target = pt; F.chase = { pt, at: pl.t, path }; }
     else if (Math.hypot(fp.x - base.x, fp.z - base.z) > 1.5) { F.target = pt; F.chase = { pt, at: pl.t, path }; }   // まだ塁に着いていない: 間に合う所で受ける   // 塁から 1.9 m 以内に来る送球は、塁に足を残して伸びて捕る
   }
@@ -1139,7 +1183,11 @@ export class Defense {
         this.ballPos = p;
         if (!pl.thrown && !pl.holder && pl.batted && b.path === pl.batted.path) {
           const me = c.player.pos, dh = Math.hypot(p.x - me.x, p.z - me.z), hb = p.y - me.y;
-          if (hb > -0.2 && hb < 2.2) pl.myMin = Math.min(pl.myMin ?? 99, dh);
+          const ma = this.meAct, prone = NEWDIVE && ma && ma.kind === 'dive' && ma.t > DV.win1;
+          if (prone) {
+            // 11/25 飛び込んで倒れている間に、体の近くを球が過ぎた(飛ぶのが早すぎた): 捕球のミスには数えず、札で知らせる
+            if (hb > -0.2 && hb < 2.2 && dh < this.D.reach && !ma.early && !pl.dropped) { ma.early = true; if (c.ui && c.ui.evalPop && !this.dg) c.ui.evalPop('飛び込みが早かった', 'miss'); }
+          } else if (hb > -0.2 && hb < 2.2) pl.myMin = Math.min(pl.myMin ?? 99, dh);
         }
         // フェアの打球がフェンスを越えてスタンドに入った: その場で本塁打(後ろの席に当たって跳ね返った球は捕っても無効)
         if (pl.batted && b.path === pl.batted.path && !pl.thrown && !pl.holder && !pl.endT && !pl.foulCalled) {
@@ -1204,7 +1252,7 @@ export class Defense {
     if (pl.looseK && this.ball && !pl.holder && pl.t >= (pl.looseNext || 0)) {
       pl.looseNext = pl.t + 0.2;
       const F = this.fig[pl.looseK];
-      if (F) { const tg = this.interceptFor(F.root.position, this.ball, pl.t, VMAX[pl.looseK] || AI_SPEED); F.target = tg; F.chase = { pt: tg, at: pl.t, path: this.ball.path }; F.role = 'field'; }
+      if (F) { const tg = this.interceptFor(F.root.position, this.ball, pl.t, VMAX[pl.looseK] || AI_SPEED, 0, 0, !LOOSE_OFF && (F.spd || 0) > 2 ? 0.05 : REACT); F.target = tg; F.chase = { pt: tg, at: pl.t, path: this.ball.path }; F.role = 'field'; }   // 11/25 もう走っている人は反応の間(0.25 秒)を足さない
     }
     if (pl.selfTagK && pl.holder === pl.selfTagK && !pl.endT) {
       const F = this.fig[pl.selfTagK];
@@ -1407,6 +1455,8 @@ export class Defense {
     pl._bb = st.ball;
     let res;
     try { res = BR.runnersTick(st, BLV); } catch (e) { return; }
+    // 11/25 捕手の本塁の場面(coverScene の sendHome): 二塁・三塁の走者は本塁へ突っ込む(三塁コーチが回す)
+    if (pl.sendHome) for (const r of all) if (!r.isBatter && r.from >= 2 && !r.out && !(pl.fly && !pl.fieldedBy && !pl.flyDropped)) res[this.runners.indexOf(r)] = { act: 'go', to: 4, why: '本塁へ突っ込む(捕手の場面)' };
     // 一度決めた判断は、球の状況(持つ人・送球の行き先)が変わるまで 0.8 秒は変えない(行ったり来たりを防ぐ)
     const bkey = pl.holder ? 'h:' + pl.holder : pl.thrown ? 't:' + (pl.thrown.to || '') + (pl.thrown.base ?? '') : 'loose';
     for (const r of all) {
@@ -2062,7 +2112,14 @@ export class Defense {
     const c = this.ctx;
     const me = c.player.pos;
     const reach = this.D.reach;
-    if (!pl.myLock) {
+    // 11/25 落球(dropBall)した球は、地面に落ちるまで誰も捕らない(落とした球を宙で拾い直してアウトにしない)
+    const dropAir = pl.dropped && this.ball && pl.batted && this.ball.path === pl.batted.path && !this.ball.path.events.some((e) => e.type !== 'stop' && e.t <= tt);
+    if (dropAir) return false;
+    // 11/25 自分が捕手: 打った直後(0.3 秒)の球は捕らない(打つ所が体から 1.35 m で、バントや当たり損ねをバットの所で捕ってアウトにしていた)
+    // バントは地面すれすれ(0.6 m 未満)を宙で捕らない(跳ねる前に低い所で捕って「捕手フライ」のアウトになっていた)
+    const cJust = this.my === 'C' && !this.watching && !pl.thrown && pl.batted && this.ball && this.ball.path === pl.batted.path
+      && (tt < 0.3 || (pl.batted.type === 'bunt' && p.y < 0.6 && !this.ball.path.events.some((e) => e.type !== 'stop' && e.t <= tt)));
+    if (!pl.myLock && !cJust) {
       const h = this.myReachHit(p);
       if (h) {
         const intended = !pl.thrown || pl.thrown.to === 'me';
@@ -2088,7 +2145,7 @@ export class Defense {
   onCatch(pl, who, p, tt) {
     const c = this.ctx;
     const firstTouch = !pl.thrown;
-    const onFly = firstTouch && this.ball && !this.ball.path.events.some((e) => (e.type === 'bounce' || e.type === 'roll' || e.type === 'wall') && e.t <= tt);
+    const onFly = firstTouch && !pl.dropped && this.ball && !this.ball.path.events.some((e) => (e.type === 'bounce' || e.type === 'roll' || e.type === 'wall') && e.t <= tt);   // 11/25 落とした球を拾い直したのはアウトでない
     this.ball = null;
     pl.holder = who;
     this.holderFig = who === 'me' ? 'me' : this.fig[who];
@@ -2097,6 +2154,7 @@ export class Defense {
     if (who === 'me') this.catchFx = { t: 0, p: p.clone() };   // 11/22 夜 捕った手ごたえ(main.js の updateCatchFx: 画面が少し揺れる・一人称は球が手前で一瞬止まって見える)
     if (who === 'me' && this.prep) this.prep.until = Math.min(this.prep.until, pl.t + 0.45);
     if (who !== 'me' && this.fig[who].prep) { const pr = this.fig[who].prep; pr.until = Math.min(pr.until, pl.t + (pr.rel ? pr.rel - pr.ct + 0.4 : 0.45)); pr.catchAt = pl.t; }
+    if (who !== 'me') this.fig[who]._grPick = firstTouch && !onFly && POS[who].of ? pl.t : null;   // 11/25 外野手が地面の球を拾った(aiDecide の送球までの間)
     if (who !== 'me' && !this.fig[who].prep) { const F = this.fig[who]; F.catchT = 0.4; F.catchH = Math.max(-1, Math.min(1, (p.y - F.root.position.y - 1.1) / 0.9)); }
     pl.caughtT = pl.t;
     if (pl.thrown) pl.thrown.caughtT = pl.t;
@@ -2104,8 +2162,8 @@ export class Defense {
     // 一・三塁の手前で、跳ねた球をファウルの所で触った → ファウル(フライを直接捕ったのはアウト)
     if (firstTouch && !onFly && !pl.fairKnown && pl.batted && !isFair(p.x, p.z)) { pl.fairKnown = true; pl.fieldedBy = null; this.foulCall(pl); return; }
     if (firstTouch) pl.fairKnown = true;
-    if (firstTouch && who === 'me' && !this.watching && !this.tut) mkEv('def_catch');   // 11/22 目標(js/mokuhyo_data.js)
-    if (firstTouch && who === 'me') { this.stats.caught++; this.stats.streak++; this.stats.bestStreak = Math.max(this.stats.bestStreak, this.stats.streak); }
+    if (firstTouch && who === 'me' && !this.watching && !this.tut && !pl.dropped) mkEv('def_catch');   // 11/22 目標(js/mokuhyo_data.js)
+    if (firstTouch && who === 'me' && !pl.dropped) { this.stats.caught++; this.stats.streak++; this.stats.bestStreak = Math.max(this.stats.bestStreak, this.stats.streak); }
     if (firstTouch) pl.fieldedBy = who;
     if (firstTouch && who === 'me') { const h = this.homeOf(this.my), P = c.player.pos, l = Math.hypot(h.x, h.z) || 1; pl.runDist = Math.hypot(P.x - h.x, P.z - h.z); pl.runLat = Math.abs(((P.x - h.x) * -h.z + (P.z - h.z) * h.x) / l); }
     const g = this.g;
@@ -2135,7 +2193,8 @@ export class Defense {
         const Fk = who === 'me' ? null : this.fig[who];
         const vel = who === 'me' ? (c.player.vel ? [c.player.vel.x, c.player.vel.z] : [0, 0]) : Fk ? [-Math.sin(Fk.root.rotation.y) * (Fk.spd || 0), -Math.cos(Fk.root.rotation.y) * (Fk.spd || 0)] : [0, 0];
         const late = g.inning >= 7 && Math.abs(g.score.us - g.score.them) <= 1;
-        const d = BR.tagupDecision({ base: r.base, catchPos: [p.x, p.z], catchVel: vel, arm: BLV.arm[pl.opt.fielder], outs: g.outs + pl.outs - (pl.iff ? 0 : 1), late }, BLV);
+        let d = BR.tagupDecision({ base: r.base, catchPos: [p.x, p.z], catchVel: vel, arm: BLV.arm[pl.opt.fielder], outs: g.outs + pl.outs - (pl.iff ? 0 : 1), late }, BLV);
+        if (pl.sendHome && r.base === 3) d = { ...d, go: true, to: 4, why: '本塁へタッチアップ(捕手の場面)' };   // 11/25 捕手の本塁の場面
         this.logRun(pl, r, d.go ? `${d.to === 4 ? '本' : d.to}塁へ` : '止まる', d.why);
         if (d.go) {
           if (r.returning) { r.tagupNext = true; r.tagupTo = d.to; }
@@ -2144,7 +2203,11 @@ export class Defense {
         }
       }
     }
-    if (firstTouch && who === 'me' && pl.special) {
+    if (firstTouch && who === 'me' && pl.special && !onFly && pl.batted && ['fly', 'pop', 'liner', 'fence'].includes(pl.batted.type)) {
+      // 11/25 飛び込んだ・跳んだが、フライ・ライナーは先に地面に着いていた(ワンバウンドで捕った): アウトでないので「ダイビングキャッチ」とは言わない
+      if (c.ui && c.ui.evalPop && !this.dg) c.ui.evalPop('ワンバウンドで捕球', 'miss');
+      pl.special = null;
+    } else if (firstTouch && who === 'me' && pl.special) {
       if (this.kind === 'game') this.hush(pl.special === 'dive' ? 'ダイビングキャッチ!' : 'ジャンピングキャッチ!', '', { big: true, ms: 1300 });
       if (NEWDIVE && pl.special === 'dive' && c.ui && c.ui.evalPop) c.ui.evalPop('ナイスキャッチ!', 'fine');   // 11/25 飛び込んで(走っても届かない球を)捕ったら「ナイスキャッチ!」の札
       if (this.kind === 'knock' || !onFly) this.say([pl.special === 'dive' ? 'diving_catch' : 'jumping_catch', NEWDIVE && pl.special === 'dive' ? 'nice_catch' : null].filter(Boolean), { maxWait: 1, cut: true });
@@ -2182,6 +2245,25 @@ export class Defense {
   }
 
   offerChoice(pl) { pl.choiceOpen = true; this.updatePad(); }
+  // 11/25 落球: フライ・ライナーをグラブに入れかけてこぼした(守備のキャリアのお手玉など)。アウトにしない。
+  // 球はグラブの所から足もとへ落ちて少し転がり、地面に着くまでは誰も捕らない(tryCatch の dropAir)。着いたら走者は次の塁へ(live の flyDropped)。
+  // 落とした人が拾い直して投げられる。成績は捕球のミス(失策)
+  dropBall(pl, p, why = '落球') {
+    const c = this.ctx, rng = this.rng;
+    const a = rng() * Math.PI * 2, sp = 1.0 + rng() * 1.4;
+    const from = p.clone(); from.y = Math.max(0.5, Math.min(from.y, 2.2));
+    const v = V(Math.sin(a) * sp, 0.6 + rng() * 0.9, Math.cos(a) * sp);
+    const path = predict(this.world, from, v, V(0, 0, 0), 4, { Cd: 0.35, clScale: 0, dt: DT });
+    pl.dropped = true; pl.dropT = pl.t; pl.missed = true; pl.myMin = Math.min(pl.myMin ?? 99, 0.3); if (this.stats) this.stats.streak = 0;
+    pl.batted = { ...pl.batted, path };   // 打球の続き(フェア・ファウルの判定と、走者の「落ちたら進む」はこの球で)
+    this.launch(path, pl.t);
+    this.ballPos = from.clone();
+    if (this.meAnim == null || this.meAnim.kind !== 'catch') this.meAnim = { kind: 'catch', t: 0.3, dur: 0.3, h: 0 };
+    c.sound.sfx('throw_catch', { gain: 0.5, pos: from });
+    if (c.ui && c.ui.evalPop && !this.dg) c.ui.evalPop(why + '!', 'miss');
+    if (this.kind === 'game') c.sound.crowdEvent('miss', 0.8);
+    this.updatePad();
+  }
   updatePad() {
     const ui = this.ctx.ui; if (!ui) return;
     if (!this.active || this.dg) { ui.pad('hide'); ui.acts && ui.acts(false); this._padKey = 'hide'; return; }
@@ -2323,7 +2405,7 @@ export class Defense {
         t = pl.assistT = V(P0.x - Math.sin(mid) * 30, 0.8, P0.z - Math.cos(mid) * 30);
       } else t = pl.assistT = V(0, 0.8, -19.4);
     } else if (pl && this.ball && this.ballPos) t = this.ballPos;
-    else if (pl && pl.phase === 'pre') t = V(0, 1.0, 0);
+    else if (pl && pl.phase === 'pre') t = this.my === 'C' && !this.watching ? V(0, 1.3, -18.4) : V(0, 1.0, 0);   // 11/25 捕手は投手を見て構える
     else if (pl && pl.coverSpot && !pl.coverDone && !pl.holder) t = pl.coverSpot.p.clone().setY(0.5);
     if (!t) return;
     const P = c.player, eyeY = P.pos.y + 1.6;
@@ -2331,8 +2413,10 @@ export class Defense {
     if (Math.hypot(dx, dz) < 1.5) return;
     // 球が画面の真ん中より少し上に入るように(少し下を向く)
     const yaw = Math.atan2(-dx, -dz), pitch = THREE.MathUtils.clamp(Math.atan2(t.y - eyeY, Math.hypot(dx, dz)) - 0.07, -0.6, 0.85);
-    const k = 1 - Math.exp((c.IS_TOUCH ? -2.2 : -2.6) * dt);
     let d = yaw - P.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    // 11/25 球を追う間で、球が横から後ろ(35 度より外)にある時は速く振り向く(真後ろで約 2.6 倍。180 度を 0.3 秒ほどで 30 度以内へ)。球を持った後・投げる前は今までどおり
+    const boost = !LOOSE_OFF && pl && !pl.holder && this.ball && t === this.ballPos ? 1 + 1.6 * THREE.MathUtils.clamp((Math.abs(d) - 0.6) / 1.4, 0, 1) : 1;
+    const k = 1 - Math.exp((c.IS_TOUCH ? -2.2 : -2.6) * boost * dt);
     P.yaw += d * k;
     P.pitch += (pitch - P.pitch) * k * 0.7;
   }
@@ -2587,6 +2671,7 @@ export class Defense {
       let t = null;
       try { t = BR.outfieldThrow({ from: k, pos: [fp.x, fp.z], vel: [-Math.sin(F.root.rotation.y) * (F.spd || 0), -Math.cos(F.root.rotation.y) * (F.spd || 0)], arm: BLV.arm[k], outs: outsNow,
         runners: all.map((r) => ({ id: r.isBatter ? 'B' : this.runners.indexOf(r), from: r.from, dist: r.dist, to: r.to, running: !!(r.run && !r.done), returning: !!r.returning, isBatter: !!r.isBatter })) }, BLV); } catch (e) { t = null; }
+      if (pl.sendHome && this.baseLive(0)) t = { target: 0, via: null, call: '本塁へ' };   // 11/25 捕手の本塁の場面: 還ってくる走者がいれば本塁へ
       if (!t) target = 'cut';
       else if (t.via === 'cut' || !this.canCover(t.target, k, 99)) { target = 'cut'; pl.forceRelay = true; pl.relayTarget = t.target; if (t.cutBy && (t.cutBy === this.my || (this.fig[t.cutBy] && this.fig[t.cutBy].root.visible)) && t.cutBy !== k) pl.returnTo = t.cutBy; }
       else target = t.target;
@@ -2620,7 +2705,7 @@ export class Defense {
       }
     }
     // 外野から遠い塁(42 m 超)へは、線の上の中継を通す(中継が受けて回って投げる)
-    if (typeof target === 'number' && farOut && this.cutoffK && this.cutoffK !== k && this.fig[this.cutoffK] && this.fig[this.cutoffK].root.visible && Math.hypot(BASEP[target].x - F.root.position.x, BASEP[target].z - F.root.position.z) > 42) { pl.relayTarget = target; target = 'cut'; pl.forceRelay = target; }
+    if (typeof target === 'number' && farOut && !(pl.sendHome && target === 0) && this.cutoffK && this.cutoffK !== k && this.fig[this.cutoffK] && this.fig[this.cutoffK].root.visible && Math.hypot(BASEP[target].x - F.root.position.x, BASEP[target].z - F.root.position.z) > 42) { pl.relayTarget = target; target = 'cut'; pl.forceRelay = target; }
     if (target === 'return') {
       // 内野へ返す: 中継の人か、二塁に入った人へ
       const rk0 = (this.cutoffK && this.cutoffK !== k && this.fig[this.cutoffK].root.visible) ? this.cutoffK : this.nearestTo(BASEP[2], [k, 'C', 'P']);
@@ -2670,7 +2755,9 @@ export class Defense {
     const dpTurn = target === 1 && (pl.outs || 0) >= 1 && pl.thrown && pl.thrown.base === 2;
     const relay = pl.thrown && pl.thrown.relayTo != null;
     const clipThrow = F.prep && F.prep.rel && pl.thrown;   // 中継・併殺の動きの中で投げる
-    let turn = dpTurn ? 0.55 : relay ? 0.7 : POS[k].of ? 1.25 + this.rng() * 0.25 : k === 'C' ? 0.7 : 0.6 + this.rng() * 0.25;
+    // 11/25 外野手が地面の球(抜けた・落ちた球)を拾った時は、拾いながら投げる形に入る(1.25〜1.5 秒 → 0.95〜1.15 秒。高校生の外野手の返球の速さ)。フライを捕った時は今までどおり
+    const grPick = POS[k].of && !LOOSE_OFF && F._grPick != null && F._grPick === pl.caughtT;
+    let turn = dpTurn ? 0.55 : relay ? 0.7 : POS[k].of ? (grPick ? 0.95 + this.rng() * 0.2 : 1.25 + this.rng() * 0.25) : k === 'C' ? 0.7 : 0.6 + this.rng() * 0.25;
     if (clipThrow) turn = Math.max(0.05, F.prep.rel - F.prep.ct - Math.max(0, pl.t - F.prep.catchAt));
     if (!clipThrow) {
       F.pointAt = to.clone(); F.pointT = Math.min(Math.max(0, turn - 0.22), 0.45); F.setYawToward(to.x, to.z);
@@ -3241,7 +3328,39 @@ export class Defense {
       ...(indoor ? [] : [['step', 'air', '風に流される内野フライ', 2, () => this.windBall('pop', T(sgn() * (2 + rng() * 3), -(1 + rng() * 3)), 0.5)]]),
       ['charge', 'air', '前に落ちそうな小フライ(前へ)', 2, () => mkO('pop', T(sgn() * rng() * 2, 5 + rng() * 3), 0.3, () => ({ la: r2(55, 65) }))],
     ];
-    const K = of ? [
+    // 11/25 テスター「投手・捕手も選べるように」: 投手・捕手の所へ来る打球(本物でよくある物)。種類ごとの割合は KIND_W のまま
+    const bunt = (s2, a0, a1, d0, d1, e0, e1, la) => (p0) => { const a = r2(a0, a1) * D2R, d = r2(d0, d1); return this.makeBall('bunt', V(s2 * d * Math.sin(a), 0, -d * Math.cos(a)), 0.1, p0, { ev: r2(e0, e1), ...(la ? { la: r2(la[0], la[1]) } : {}) }); };
+    const popAt = (s2, a0, a1, d0, d1, l0, l1) => (p0) => { const a = r2(a0, a1) * D2R, d = r2(d0, d1); return this.makeBall('pop', V(s2 * d * Math.sin(a), 0, -d * Math.cos(a)), 0.4, p0, { la: r2(l0, l1) }); };
+    const EX_P = [
+      ['easy', 'ground', 'ピッチャー返しのゴロ(正面)', 1, () => mkO('grounder', T(sgn() * rng() * 0.5, -6), 0.2, () => ({ ev: r2(24, 30) }))],
+      ['easy', 'ground', '投手前のゆるいゴロ', 1, () => mkO('bunt', T(sgn() * rng() * 1.2, 5 + rng() * 2), 0.1, () => ({ ev: r2(13, 16) }))],
+      ['easy', 'air', 'マウンドへの小フライ', 1, () => mkO('pop', T(sgn() * rng() * 1.5, sgn() * rng() * 1.5), 0.3, () => ({ la: r2(72, 82) }))],
+      ['step', 'ground', '投手の横へのゴロ', 2, () => mkO('grounder', T(sgn() * (1.3 + rng() * 1.0), -6), 0.4, () => ({ ev: r2(24, 30) }))],
+      ['step', 'air', '一塁側への小フライ', 2, () => mkO('pop', T(3 + rng() * 3, 3 + rng() * 3), 0.3, () => ({ la: r2(66, 76) }))],
+      ['step', 'air', '三塁側への小フライ', 2, () => mkO('pop', T(-(3 + rng() * 3), 3 + rng() * 3), 0.3, () => ({ la: r2(66, 76) }))],
+      ['charge', 'ground', '投手前のバント(前へ)', 2, () => (p0) => this.makeBall('bunt', V(pull * -(0.5 + rng() * 2.5), 0, -7 - rng() * 4), 0.1, p0, { ev: r2(9, 12) })],
+      ['charge', 'ground', '一塁線へのバント(前へ)', 2, () => bunt(1, 30, 40, 9, 13, 9.5, 12)],
+      ['charge', 'ground', '三塁線へのバント(前へ)', 2, () => bunt(-1, 30, 40, 9, 13, 9.5, 12)],
+      ['charge', 'ground', '投手の前で高く跳ねるゴロ(前へ)', 2, () => chop(V((rng() - 0.5) * 2, 0, -20), 21, 26, 30, 38)],
+      ['hop', 'ground', 'マウンドで跳ねるゴロ', 2, () => chop(T(sgn() * rng() * 0.8, -4), 26, 32, 18, 26)],
+      ['hard', 'air', 'ピッチャー返しのライナー', 2, () => mkO('liner', V((rng() - 0.5) * 1.4, 1.1 + rng() * 0.8, -18), 1.0, () => ({ ev: r2(33, 39) }))],
+      ['hard', 'ground', '足もとへの強いゴロ', 2, () => mkO('grounder', V((rng() - 0.5) * 1.0, 0, -22), 1.0, () => ({ ev: r2(30, 35), la: r2(-3, 0) }))],
+      ['dive', 'air', '横のライナー(飛び込む)', 3, (x = 3) => mk('liner', T(SG * x, -5, 0.6), 0.95), [0.5, 12]],
+      ['jump', 'air', '頭の上のライナー(跳ぶ)', 3, () => { const t = T(sgn() * rng() * 0.6, 0), hh = 2.95 + rng() * 0.25; return (p0) => this.lineDrive(t, hh, 46, p0); }],
+    ];
+    const EX_C = [
+      ['easy', 'ground', '捕手前のバント', 1, () => mkO('bunt', V((rng() - 0.5) * 3, 0, -2.5 - rng() * 2.5), 0.1, () => ({ ev: r2(5.5, 8), la: r2(-12, -8) }))],
+      ['easy', 'air', '本塁の上の高いフライ', 1, () => popAt(sgn(), 0, 40, 1, 4, 80, 87)],
+      ['charge', 'ground', '捕手前のボテボテ(前へ)', 2, () => mkO('bunt', V((rng() - 0.5) * 4, 0, -4 - rng() * 3), 0.1, () => ({ ev: r2(7, 9.5), la: r2(-12, -8) }))],
+      ['charge', 'ground', '三塁線へのバント(前へ)', 2, () => bunt(-1, 38, 44, 5, 8, 7, 9, [-12, -8])],
+      ['charge', 'ground', '一塁線へのバント(前へ)', 2, () => bunt(1, 38, 44, 5, 8, 7, 9, [-12, -8])],
+      ['step', 'air', '捕手前の小フライ', 2, () => popAt(sgn(), 0, 35, 4, 8, 70, 80)],
+      ['foul', 'air', 'バックネット前のファウルフライ(背走)', 2, () => popAt(sgn(), 100, 150, 5, 11, 76, 84)],
+      ['foul', 'air', '三塁側のファウルフライ', 2, () => popAt(-1, 60, 90, 8, 15, 72, 82)],
+      ['foul', 'air', '一塁側のファウルフライ', 2, () => popAt(1, 60, 90, 8, 15, 72, 82)],
+      ['run', 'air', 'ベンチ前へ流れるファウルフライ(走る)', 2, () => popAt(sgn(), 68, 88, 14, 19, 70, 78)],
+    ];
+    const K = my === 'P' ? EX_P : my === 'C' ? EX_C : of ? [
       ['easy', 'air', 'イージーフライ', 1, () => mk('fly', T(sgn() * rng() * 3, sgn() * rng() * 3), 0.2)],
       ['easy', 'air', '正面のライナー', 1, () => mk('liner', T(sgn() * rng() * 1.2, rng() * 1.0, 1.3), 1.0)],   // 11/20 遅いと外野まで届かず前に落ちていた
       ['charge', 'ground', '外野の前のゴロ(前へ出る)', 1, () => mk('grounder', T(sgn() * rng() * 3, 4), 0.6)],   // 外野へのゴロは芝で止まるので前へ出て捕る(11/20 easy → charge)
@@ -3444,7 +3563,9 @@ export class Defense {
       }
       const cont = this.contPA; this.contPA = false;
       if (!cont) g.pa++;
-      const fp = { '1B': 0.2, '3B': 0.2, LF: 0.13, RF: 0.13 }[my] || 0;   // ファウルの場面は、触れる機会のある守備位置だけ
+      const fp = { '1B': 0.2, '3B': 0.2, LF: 0.13, RF: 0.13, C: 0.22 }[my] || 0;   // ファウルの場面は、触れる機会のある守備位置だけ(11/25 捕手は本塁まわりのファウルフライ)
+      // 11/25 自分が捕手: 一塁に走者がいる時は、打席の初めに盗塁の場面も(規則の側の盗塁 3.5% だけでは 1 試合にほとんど来ないので)
+      if (my === 'C' && !this.watching && !cont && R.stealChance(g) && rng() < 0.12) { scene = { kind: 'steal' }; this.contPA = true; break; }
       const res = R.simulatePA(g, rng, { steal: () => !!this.stealRole() && rng() < 0.85, cont, foul: () => rng() < fp });
       if (res.kind === 'done') { push(res.text); continue; }
       for (const n of res.notes || []) push(n);
@@ -3452,7 +3573,7 @@ export class Defense {
       if (res.kind === 'foul') {
         const r = rng();
         // 自分がボールに触れる機会のあるファウルだけ場面にする(バックネットへ・スタンドへは自動で飛ばす)
-        const ty = my === '1B' || my === '3B' ? (r < 0.55 ? 'foul_fly' : 'foul_grounder')
+        const ty = my === 'C' ? 'foul_fly' : my === '1B' || my === '3B' ? (r < 0.55 ? 'foul_fly' : 'foul_grounder')
           : POS[my].of && my !== 'CF' ? (r < 0.6 ? 'foul_fly' : 'foul_line') : null;
         if (ty) { scene = { kind: 'field', bip: { type: ty, zone: my, hit: false, hand: g.hand } }; break; }
         if (g.strikes < 2) g.strikes++; continue;
@@ -3460,7 +3581,7 @@ export class Defense {
       let bip = res.bip;
       const want = 0.28 + (POS[my].of ? 0.08 : 0) + (g.scenes < g.pa * 0.4 ? 0.14 : 0);
       if (bip.zone !== my && bip.type !== 'hr' && rng() < want) bip = this.bipForMe(bip);
-      if (bip.zone === my && bip.type !== 'hr' && (bip.type !== 'foulfly' || my === '1B' || my === '3B')) { scene = { kind: 'field', bip }; break; }
+      if (bip.zone === my && bip.type !== 'hr' && (bip.type !== 'foulfly' || my === '1B' || my === '3B' || my === 'C')) { scene = { kind: 'field', bip }; break; }
       if (bip.type !== 'hr' && bip.type !== 'foulfly' && bip.zone !== 'C') {
         const plan = R.coverPlan({ ...bip, bases: g.bases, outs: g.outs, hand: g.hand });
         const role = plan[my];
@@ -3472,6 +3593,10 @@ export class Defense {
         if (lastOut && bip.type !== 'foulfly' && bip.zone !== my && bip.zone !== 'C') { scene = { kind: 'watch', bip }; break; }
         // 操作の場面にするのは中継(受けて投げる先を選ぶ所)だけ。塁に入る・バックアップは全部自動(11/17 持ち主)
         if (role && role.role === 'cut' && rng() < 0.85) { scene = { kind: 'cover', bip, plan, role }; break; }
+        // 11/25 投手: 一塁側のゴロで一塁のベースカバーに入る(一塁手から送球を受けて一塁を踏む)
+        if (my === 'P' && role && role.role === 'base' && role.base === 1 && bip.type === 'grounder' && !bip.hit && rng() < 0.85) { scene = { kind: 'cover', bip, plan, role }; break; }
+        // 11/25 捕手: 外野の安打で二塁・三塁の走者が還ってくる・外野フライのタッチアップ → 本塁で送球を受けてタッチ
+        if (my === 'C' && ofz && (bip.hit ? (g.bases[1] || g.bases[2]) : (g.bases[2] && g.outs < 2)) && rng() < 0.85) { scene = { kind: 'cover', bip, plan, role: { role: 'base', base: 0, why: bip.hit ? '本塁で返球を待つ' : '本塁で返球を待つ(タッチアップ)' } }; break; }
         // 併殺: 二塁に入って受けて一塁へ投げる(ピボット)は操作の場面(自分がボールに触れて次の動作をする)
         const dpBall = !ofz && bip.type === 'grounder' && g.bases[0] && g.outs < 2 && !bip.hit;
         if (dpBall && role && role.role === 'base' && role.base === 2 && rng() < 0.9) { scene = { kind: 'cover', bip, plan, role, dp: true }; break; }
@@ -3488,6 +3613,8 @@ export class Defense {
     const rng = this.rng, my = this.my, g = this.g;
     let type;
     if (POS[my].of) { const r = rng(); type = r < 0.08 ? 'fence' : r < 0.55 ? 'fly' : r < 0.85 ? 'liner' : 'grounder'; }
+    else if (my === 'C') { const r = rng(); type = r < 0.5 ? 'bunt' : r < 0.8 ? 'pop' : 'foulfly'; }   // 11/25 捕手: バント・捕手前のフライ・ファウルフライ
+    else if (my === 'P') { const r = rng(); type = r < 0.5 ? 'grounder' : r < 0.68 ? 'liner' : r < 0.8 ? 'pop' : 'bunt'; }   // 11/25 投手: ピッチャー返し・バント処理
     else if ((my === '1B' || my === '3B') && rng() < 0.08) type = 'foulfly';
     else { const r = rng(); type = r < 0.6 ? 'grounder' : r < 0.8 ? 'liner' : r < 0.94 ? 'pop' : ((my === '1B' || my === '3B') && g.outs < 2 && g.bases[0] && !g.bases[2] ? 'bunt' : 'grounder'); }
     return { ...bip, type, zone: my, hit: false };
@@ -3508,6 +3635,7 @@ export class Defense {
   stealRole() {
     const plan = R.coverPlan({ type: 'steal', zone: 'C', bases: this.g.bases, outs: this.g.outs, hand: this.g.hand });
     const r = plan[this.my];
+    if (this.my === 'C' && !this.watching) return r || { role: 'field' };   // 11/25 自分が捕手: 盗塁は二塁へ投げる操作の場面(stealSceneC)
     return null;   // 盗塁で塁に入るのも自動(操作の場面にしない)
   }
   startScene(sc) {
@@ -3518,6 +3646,7 @@ export class Defense {
     if (sc.kind === 'watch') { this.watchScene(sc); return; }
     if (sc.kind === 'field') { this.applyAlignment(); const vb = this.varietyBall(sc.bip.type); this.startPlay({ fielder: this.my, L: vb.L, by: 'bat', type: vb.type, make: vb.make, star: vb.star, kb: vb.label, kind: vb.kind, sitT, randEV: true }); }
     else if (sc.kind === 'cover') this.coverScene(sc);
+    else if (this.my === 'C') this.stealSceneC();
     else this.stealScene();
   }
   // 打つ前に、今の状況(回・アウト・走者・点差)を少し大きく見せる。変わった時だけ長め
@@ -3563,6 +3692,20 @@ export class Defense {
     }
     if (role.role === 'base') this.cover[role.base] = this.my;
     if (role.role === 'cut') this.cutoffK = this.my;
+    // 11/25 自分が投手で一塁のベースカバーに入る場面: 一塁手が右(二塁の方)へ 4〜7 m 動いて捕るゴロにする(ベースの近くで捕ると一塁手が自分で踏むので)
+    if (this.my === 'P' && role.role === 'base' && role.base === 1 && !of) {
+      const h = this.homeOf('1B').setY(0), toward2 = BASEP[2].clone().sub(h).setY(0).normalize();
+      pl.batted = this.makeBall('grounder', h.clone().addScaledVector(toward2, 4 + this.rng() * 3).add(V(0, 0, -5)), 0.3, pl.p0, { ev: 24 + this.rng() * 4 });
+      pl.fly = false; pl.isBunt = false;
+    }
+    // 11/25 自分が捕手で本塁に入る場面: 外野の安打は外野手の横 6〜9 m へ(拾って本塁へ返す)。走者は本塁へ突っ込む
+    if (this.my === 'C' && role.role === 'base' && role.base === 0) {
+      pl.sendHome = true;
+      if (of && bip.hit) {
+        const h = this.homeOf(zone).setY(0), side = V(-h.z, 0, h.x).normalize().multiplyScalar((this.rng() < 0.5 ? -1 : 1) * (6 + this.rng() * 3));
+        pl.batted = this.makeBall('liner', h.clone().add(side).lerp(V(0, 0, -40), 0.12), 0.4, pl.p0);
+      }
+    }
   }
   stealScene() {
     const g = this.g, me = this.my;
@@ -3595,6 +3738,33 @@ export class Defense {
     });
   }
 
+  // 11/25 自分が捕手の盗塁: 一塁走者がスタート → 投手の球を自分が捕る → 二塁へ投げる(塁を選ぶ)。二塁に入る野手がタッチ
+  stealSceneC() {
+    const g = this.g;
+    const plan = R.coverPlan({ type: 'steal', zone: 'C', bases: g.bases, outs: g.outs, hand: g.hand });
+    this.hush('盗塁!', '捕ったら二塁へ', { ms: 1300 });
+    this.startPlay({ fielder: 'C', L: 0.2, by: 'bat', type: 'pop', plan, planType: 'steal' });
+    const pl = this.play;
+    pl.batted = null; pl.steal = true; pl.phase = 'steal'; pl.stealC = true;
+    const cov2 = Object.keys(plan).find((k) => plan[k].role === 'base' && plan[k].base === 2) || 'SS';
+    this.cover[2] = cov2;
+    if (this.fig[cov2]) { this.fig[cov2].target = BASEP[2].clone(); this.fig[cov2].role = 'base2'; }
+    const r1 = this.runners.find((r) => r.base === 1);
+    if (r1) { r1.run = true; r1.done = false; r1.to = 2; r1.startAt = 0.1; r1.forced = false; r1.dist = 3.0 + this.rng() * 1.0; }
+    this.batterRunner = null;
+    this.say('steal', { cut: true });
+    // 投手はクイックで投げる(走者が出てから約 1.0 秒で放す、約 130 km/h)。球は構えたミットの所(体の前 0.45 m・高さ 0.95 m)へ。
+    // 走者が二塁に着くのは約 3.7 秒。捕ってから 0.6 秒ほどで投げればアウト、遅いとセーフ
+    this.later(1.0, () => {
+      if (this.play !== pl) return;
+      const me = this.ctx.player.pos, from = V(-0.18, 1.81, -17.46), to = V(me.x - 0.05, me.y + 0.95, me.z - 0.45);
+      const st = solveThrow(from, to, 36, 0.4);
+      const path = predict(this.world, from, st.v, st.w, 3, { Cd: 0.35, clScale: 0, dt: DT });
+      pl.thrown = { from: 'P', fromK: 'P', base: null, to: 'me', eta: pl.t + this.arriveT(path, to), pitch: true };
+      this.fig.P.throwT = 0.35;
+      this.launch(path, pl.t);
+    });
+  }
   // ------------------------------------------------------------ 早送り(引きの画面で 2〜3 秒まで)
   startDigest(ev, then, maxDur) {
     if (!ev.length) { then(); return; }
@@ -3752,7 +3922,9 @@ export class Defense {
           // 11/20 夜 持ち主「近いフライが飛んできた外野手はボールが取られるまでは全力で」: フライが空中にある間の外野手(捕る人もカバーの人も)は、
           // すぐ最高速まで上げて(加速 14 m/s²)、着くまで速さを落とさない(手前で緩めない。着いたら止まって構える)
           const fullOF = pl && pl.fly && POS[k].of && !pl.fieldedBy && !pl.holder && !pl.thrown && pl.phase === 'live';
-          const vStop = fullOF ? vmax : Math.sqrt(2 * DEC * Math.max(0, d + viaD - 0.1));
+          // 11/25 外野で転がる球を拾いに行く外野手は、拾う所で止まりきらずに走りながら拾う(4.5 m/s までしか緩めない)
+          const scoop = !LOOSE_OFF && pl && POS[k].of && F.role === 'field' && (pl.looseK === k || pl.opt.fielder === k) && !pl.holder && !pl.thrown && this.ball && this.ballPos && this.ballPos.y < 0.6;
+          const vStop = fullOF ? vmax : Math.max(scoop ? 4.5 : 0, Math.sqrt(2 * DEC * Math.max(0, d + viaD - 0.1)));
           F.spd = Math.min(vmax, (F.spd || 0) + (fullOF ? 14 : ACC) * dt, Math.max(2.0, vStop));
           const s = Math.min(d, F.spd * dt);
           p.x += dx / d * s; p.z += dz / d * s; p.y = this.gy(p);

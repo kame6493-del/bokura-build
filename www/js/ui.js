@@ -35,7 +35,7 @@ function applyTitle() {
   const s = document.createElement('div'); s.className = 'logoSub'; s.textContent = T.sub;
   box.appendChild(s);
 }
-const PLAYABLE = ['1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF'];
+const PLAYABLE = ['1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'P', 'C'];   // 11/25 テスター「投手・捕手も選べるように」
 const POS_HINT = {
   '1B': 'ゴロを捕って一塁を踏む。内野ゴロでは一塁に入る',
   '2B': '二遊間のゴロ。併殺では二塁に入る',
@@ -44,16 +44,18 @@ const POS_HINT = {
   LF: '左のフライ。三塁へのバックアップ',
   CF: '中のフライ。二塁と両翼のバックアップ',
   RF: '右のフライ。一塁へのバックアップ',
+  P: 'ピッチャー返し・バント・一塁のベースカバー(投げるのは自動)',
+  C: 'バント・本塁まわりのフライ・本塁のタッチ・盗塁の送球',
 };
 // 守る所の図の丸いボタンは 1 文字(見本どおり)。読み上げと説明は POS_LABEL の名前で
-const POS_SHORT = { '1B': '一', '2B': '二', '3B': '三', SS: '遊', LF: '左', CF: '中', RF: '右' };
+const POS_SHORT = { '1B': '一', '2B': '二', '3B': '三', SS: '遊', LF: '左', CF: '中', RF: '右', P: '投', C: '捕' };
 const MODE_TITLE = { game: '守備の試合', knock: 'ノック', bat: '打席', mound: 'マウンド', walk: '球場を歩く', watch: 'ボールパークで過ごす' };
 const MODE_GO = { game: 'プレイボール', knock: 'ノック開始', bat: '打席に立つ', mound: 'マウンドへ', walk: '歩きはじめる', watch: '試合を観に行く' };
 
 // 守備位置の図の上のボタンの位置(svg 400x330 の座標)。本物の比率だと内野のボタンが重なるので、少し広げてある
 // v4: 球場の図は ChatGPT の絵(img/ui4_field.png 625x446)。座標はその絵の上の位置。ボタンどうしが重ならないよう少し広げてある
 const FIELD_W = 625, FIELD_H = 446;
-const FIELD_XY = { '1B': [462, 282], '2B': [386, 178], SS: [238, 178], '3B': [162, 282], LF: [118, 132], CF: [312, 62], RF: [506, 132] };
+const FIELD_XY = { '1B': [462, 282], '2B': [386, 178], SS: [238, 178], '3B': [162, 282], LF: [118, 132], CF: [312, 62], RF: [506, 132], P: [312, 290], C: [312, 408] };   // 11/25 投手はマウンド、捕手は本塁
 function fieldXY(k) { return FIELD_XY[k]; }
 
 export function diamondSVG(bases) {

@@ -3,11 +3,11 @@
 // 守備の試合(defense.js)はそのまま使い、外から包む(begin・startPlay・onCatch・tagBase・tagRunner・evalPlay・makeBall・varietyBall・reachClass)。
 // defense.js に足したのは送球の 1 行(throwMod)だけ。画面は js/career_ui.js、見た目は career.css。
 // 進み具合は localStorage の r4walk.career.v1。
-import { CareerUI } from './career_ui.js?v=1125d';
+import { CareerUI } from './career_ui.js?v=1125t';
 
 const KEY = 'r4walk.career.v1';
 const OFS = ['LF', 'CF', 'RF'];
-export const POS_NAME = { '1B': '一塁手', '2B': '二塁手', '3B': '三塁手', SS: '遊撃手', LF: '左翼手', CF: '中堅手', RF: '右翼手' };
+export const POS_NAME = { P: '投手', C: '捕手', '1B': '一塁手', '2B': '二塁手', '3B': '三塁手', SS: '遊撃手', LF: '左翼手', CF: '中堅手', RF: '右翼手' };
 export const AB_NAME = { arm: '肩', field: '守備', sure: 'エラー回避' };
 const AB_MIN = 30, AB_MAX = 99;
 // 段: evK 打球(ゴロ・ライナー)の速さの倍率、hard 難しい種類の打球を選ぶ割合、need 昇格の基準(評価がこれ以上 か UZR がこれ以上)
@@ -58,14 +58,15 @@ function fresh() {
 }
 
 // ------------------------------------------------------------ 「普通の野手なら何%でアウトにできたか」(UZR の基準)
-// 平均の野手: 打った 0.30 秒後に動き出し、8.0 m/s で走り、グローブの届く幅 1.3 m。打球の道筋の各時刻で
+// 平均の野手: 打った 0.30 秒後に動き出し、8.0 m/s で走り、グローブの届く幅 1.3 m。
+// 11/25 投手・捕手は、その位置の普通の選手と比べる: 投手は投げ終わりの体勢から 0.40 秒・7.0 m/s、捕手は構えから立ってマスクを外して 0.50 秒・6.6 m/s(VMAX と同じ)。打球の道筋の各時刻で
 // 「その時刻に球の所へ届くのに足りない距離」の最小(need)を出し、ロジスティックで確率に直す(need 0 で 5 割、-3 m で 96%、+2 m で 9%)。
 // 飛び込み・跳べば届く物はその分だけ低い確率で足す。内野のゴロ・バントは、捕った所から一塁(走者一塁で 2 アウト未満なら二塁も)へ
 // 間に合うかを掛ける(打者は打って約 4.45 秒で一塁、一塁走者は約 3.6 秒で二塁)。
 export function outProb(d, pl) {
   const path = pl.batted && pl.batted.path; if (!path) return 0.5;
   const at = d.homeOf(d.my), of = OFS.includes(d.my);
-  const V = 8.0, R = 1.3, REACT = 0.30;
+  const V = d.my === 'P' ? 7.0 : d.my === 'C' ? 6.6 : 8.0, R = 1.3, REACT = d.my === 'P' ? 0.40 : d.my === 'C' ? 0.50 : 0.30;
   const e1 = path.events.find((e) => e.type === 'bounce' || e.type === 'roll' || e.type === 'wall'), b1 = e1 ? e1.t : 1e9;
   const rF = Math.hypot(at.x, at.z), gr = !!(e1 && e1.p && Math.hypot(e1.p.x, e1.p.z) < 50);
   let need = 1e9, needDive = 1e9, needJump = 1e9, first = null;
@@ -198,6 +199,11 @@ class Career {
     d.onCatch = function (pl, who, p, tt) {
       if (!C.game) return oc.call(this, pl, who, p, tt);
       const o0 = pl.outs || 0, c0 = C.cnt, first = !pl.thrown, wild = pl._carWild;
+      // 11/25 テスター「捕り損ねたのにアウト」: フライ・ライナーを宙で捕ってお手玉したら落球(アウトにしない。球は落ちて走者は進む)。前は札だけ「お手玉!」でアウトのままだった
+      try {
+        const onFly = first && who === 'me' && !pl.dropped && pl.fly && this.ball && !this.ball.path.events.some((e) => (e.type === 'bounce' || e.type === 'roll' || e.type === 'wall') && e.t <= tt);
+        if (onFly && C.bobRoll(this, pl)) { pl._carBob = true; this.dropBall(pl, p, 'お手玉で落球'); return; }
+      } catch (e) { console.warn(e); }
       const r = oc.call(this, pl, who, p, tt);
       try {
         const extra = (pl.outs || 0) - o0 - (C.cnt - c0);
@@ -251,9 +257,12 @@ class Career {
     this.ui.intro(`${st.long} 第${n}戦`, POS_NAME[d.my]);
   }
   // お手玉: 捕った後、投げられるまで 0.6 秒遅れる(アウトにできなければ失策)
-  bobble(d, pl) {
+  bobRoll(d, pl) {
     const s = this.data.ab.sure, hard = (pl._car && pl._car.p < 0.75) || (pl.myReach || 0) > 0.75 || (pl.star || 0) >= 2;
-    if (d.rng() >= (hard ? EFFECT.bobHard(s) : EFFECT.bobEasy(s))) return;
+    return d.rng() < (hard ? EFFECT.bobHard(s) : EFFECT.bobEasy(s));
+  }
+  bobble(d, pl) {
+    if (pl.dropped || !this.bobRoll(d, pl)) return;   // 落とした球を拾い直した時はお手玉にしない
     pl._carBob = true; pl.choiceOpen = false; pl.choiceAt = pl.t + 0.6;
     this.ui.pop('お手玉!', 'bad');
     d.updatePad && d.updatePad();
@@ -269,7 +278,8 @@ class Career {
     if (pl.evalKind === 'miss' && mine && !caught && pl.label !== '悪送球' && (pl.myMin ?? 99) < d.D.reach * 0.9) err = 1;   // グラブの届く所まで来た球を捕れなかった(defense.js の「ミス(捕球)」と同じ)
     if (pl.label === '悪送球' && lt && !lt.self) err = 1;
     if (pl._carWild && pl._carWild.done && !pl._carWild.caught) err = 1;
-    if (pl._carBob && outs === 0) err = 1;
+    if (pl._carBob && (outs === 0 || pl.dropped)) err = 1;
+    if (pl.dropped && mine) err = 1;   // 11/25 落球は、拾い直してほかの走者をアウトにしても失策
     G.e += err;
     // UZR(簡易): 自分の打球は アウトにできれば +(1-p)、できなければ -p に、1 つのアウトの重み(内野 0.75 点・外野 0.85 点)を掛ける。
     // 足し引き: 併殺 +0.25、失策 -0.25、外野の補殺 +0.4、自分の打球でない中継・カバーの補殺 +0.15
@@ -282,7 +292,9 @@ class Career {
       G.chances++;
     }
     if (err) du -= 0.25;
-    if (pl._carA && of) du += 0.4; else if (pl._carA && !mine) du += 0.15;
+    // 11/25 捕手の盗塁: 普通の捕手の阻止率 3 割と比べる(1 つの盗塁の重み 0.5 点: 刺せば +0.35、許せば −0.15)
+    if (pl.stealC) { du += (pl.outs || 0) > 0 ? 0.35 : -0.15; G.chances++; }
+    else if (pl._carA && of) du += 0.4; else if (pl._carA && !mine) du += 0.15;
     G.uzr += du; G.plays++;
     // 経験値
     // 11/25 夜 そろえ直し: 前は補殺 1 つで肩 +5(外野 +10)入り、肩だけ 1 試合で 30 → 40 になった。3 つとも同じくらい入る数にし、1 試合の上限 XP_CAP を付けた

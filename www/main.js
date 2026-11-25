@@ -878,8 +878,10 @@ function physicsStep(dt, frozen) {
   if (mode === 'defense' && defense) {
     // 守備: 大きく倒すと全力(本物の野手の全力 約 7〜8 m/s、易しいは少し速く)、少しだと歩き。止まる時はすぐ止まる(慣性なし)
     const full = defense.fullSpeed();
-    const k = Math.min(1, ml);
-    speed = IS_TOUCH || stick.active ? (k < 0.4 ? 3.2 * k / 0.4 : 3.2 + (full - 3.2) * Math.min(1, (k - 0.4) / 0.45)) / Math.max(k, 1e-6)
+    let k = Math.min(1, ml);
+    // 11/25 テスター「外野で抜けた球を拾うのに時間がかかる」: 外野で転がる球を追う間は、棒を半分(0.35)より倒していれば全力で走る(全力の速さは変えない)
+    if (k > 0.35 && k < 0.85 && defense.looseChase && defense.looseChase()) k = 0.85;
+    speed = IS_TOUCH || stick.active ? (k < 0.4 ? 3.2 * k / 0.4 : 3.2 + (full - 3.2) * Math.min(1, (k - 0.4) / 0.45)) / Math.max(Math.min(1, ml), 1e-6)
       : full;
   }
   const moving = ml > 0.01;
