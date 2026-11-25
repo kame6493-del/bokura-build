@@ -1,5 +1,5 @@
 /* アプリ版だけ: 球場の鍵と買う画面(shop/shop.js)。色はゲームの v4 の深い緑にそろえる */
-@font-face{font-family:"Dela Gothic One";src:url("fonts/DelaGothicOne-Regular.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"Dela Gothic One";src:url("fonts/DelaGothicOne-Regular.woff2") format("woff2");font-display:swap}
 [data-key="stadium"] button.ippome-lock{position:relative;opacity:.78;padding-right:6px}
 [data-key="stadium"] button.ippome-lock::before{content:"";display:inline-block;width:11px;height:9px;margin-right:6px;vertical-align:-1px;
   border:2px solid currentColor;border-radius:2px;box-sizing:border-box;box-shadow:0 -5px 0 -2px transparent;

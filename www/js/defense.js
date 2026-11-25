@@ -46,7 +46,17 @@ export const KIND_LABEL = { easy: '正面・簡単', step: '少し動く', run: 
 // 11/21 攻略組の 2 人「最初は捕るのが難しい」: 初めての人は今の球の方へ走り、フライ・深いゴロで捕れる所を通り過ぎていた(tools/beginnertest.py)。
 // 自分の打球の初め 8 本だけ、倒した向きを捕れる所の方へ寄せ、着いたら足を緩める(画面には何も出さない)。1 本ごとの強さ。9 本目からは何もしない
 const HELP_K = [0.9, 0.9, 0.9, 0.9, 0.9, 0.7, 0.5, 0.3];
-const DIVE_EXTRA = 1.1;  // 飛び込むと、走り続けた時より何 m 先まで届くか(reachClass)。myReachHit・updateAct から: 球の 0.04 秒前に飛べば 1.48 m、0.2 秒前なら 1.15 m、0.3 秒前は 0.7 m。人が飛ぶ間合い(0.2 秒前)に合わせた
+// 11/25 持ち主「ちゃんと向く方向に飛び込んで取る感じで ギリギリのプレーは飛び込んだから取れたみたいな感じで」: 飛び込みの作り直し(?olddive=1 で前の形)。
+//   向き: 捕れる所(打球の道筋で、体が飛んでグラブの先が届く所)へ。後ろへは飛ばない。動き: 踏み切り → 宙で体が伸びる → グラブの先で捕る → 腹から着地して滑る → 起き上がる。
+//   届く所: 前は「体の 0.95 m 前を中心に半径 R+0.55 m の輪」で横にも広く届いた。今は「体からグラブの先(最大 1.8 m)までの細い帯(半径 0.6 m)」だけ。
+//   走り続けた時より約 1 m 先まで届く(球の 0.14〜0.2 秒前に飛べば +0.9〜1.0 m)。守備の能力(career.js の diveK)で体の伸び・グラブの先が少し伸びる
+const NEWDIVE = !(typeof location !== 'undefined' && /[?&]olddive=1/.test(location.search));
+const DV = { v0: 9.5, stop: 0.62, tipMax: 1.8, tipT: 0.14, rr: 0.6, win0: 0.05, win1: 0.5, yawOff: -1.83 };   // yawOff: 飛び込みの動き(Mixamo)は体の左へ倒れるので、頭が飛ぶ向きを向くよう体を回す(実測で 105 度)
+const diveTip = (t) => 0.3 + (DV.tipMax - 0.3) * Math.min(1, t / DV.tipT) - (t > 0.55 ? Math.min(0.3, t - 0.55) : 0);   // グラブの先(体の中心から前へ m)
+const diveGloveH = (t) => (t < 0.1 ? 0.9 : t < 0.42 ? 0.9 - (t - 0.1) / 0.32 * 0.78 : 0.12);   // グラブの高さ(足もとから m)。宙では胸の高さ、着地で地面すれすれ
+const diveHi = (t) => (t < 0.3 ? 1.35 : diveGloveH(t) + 0.6);   // 届く高さの上(宙にいる間は横のライナーにも手が届く)
+const diveTravel = (t, k) => { const u = Math.min(t, DV.stop); return DV.v0 * k * (u - u * u / (2 * DV.stop)); };   // 体が前へ進んだ距離(踏み切りで速く、着地して滑って止まる)
+const DIVE_EXTRA = NEWDIVE ? 0.9 : 1.1;  // 飛び込むと、走り続けた時より何 m 先まで届くか(reachClass)。myReachHit・updateAct から: 球の 0.04 秒前に飛べば 1.48 m、0.2 秒前なら 1.15 m、0.3 秒前は 0.7 m。人が飛ぶ間合い(0.2 秒前)に合わせた
 // 外野手の送球の初速(m/s): 高校生の外野手の返球 90〜110 km/h。ノーバウンドで届くのは 60 m 台まで(11/20、自分も自動の外野手も同じ。docs/物理の値.md)
 const ofThrowSpeed = (dist) => Math.min(30.5, 25 + dist * 0.08);
 const RUN_SPEED = 7.2;      // 走者(m/s)
@@ -154,16 +164,45 @@ export class Defense {
     this.meAct = { kind: 'jump', t: 0, dur: 0.75 };
     return true;
   }
+  // 11/25 飛び込む向き: これからの打球の道筋で、飛び込んだ体とグラブの先が届く一番早い所。届く所が無ければ一番惜しい所。後ろへは飛ばない
+  diveAim() {
+    const c = this.ctx, P = c.player.pos, b = this.ball, pl = this.play;
+    if (!b || !pl || !b.path) return null;
+    const path = b.path, tb = pl.t - b.t0, k = this.diveK || 1, rr = DV.rr * (this.D.reach / 1.4);
+    let best = null, bestLack = 1e9;
+    for (let i = Math.max(0, Math.floor(tb / path.dt)); i < path.n; i++) {
+      const tau = i * path.dt - tb; if (tau < DV.win0) continue; if (tau > DV.win1) break;
+      const x = path.pts[i * 4], y = path.pts[i * 4 + 1], z = path.pts[i * 4 + 2];
+      const hy = y - P.y; if (hy < -0.15 || hy > diveHi(tau)) continue;   // グラブは宙からでも地面まで下ろせる
+      const dist = Math.hypot(x - P.x, z - P.z), reach = diveTravel(tau, k) + diveTip(tau) * k;
+      const lack = dist - reach;
+      if (lack <= rr * 0.6 && lack >= -(diveTip(tau) * k - 0.5)) { best = V(x - P.x, 0, z - P.z); break; }
+      if (Math.abs(lack) < bestLack) { bestLack = Math.abs(lack); best = V(x - P.x, 0, z - P.z); }
+    }
+    if (!best || best.lengthSq() < 1e-6) return null;
+    best.normalize();
+    const bp = this.ballPos;
+    if (bp) {
+      const ref = V(bp.x - P.x, 0, bp.z - P.z);
+      if (ref.lengthSq() > 0.04) {
+        ref.normalize(); const dt2 = best.dot(ref);
+        if (dt2 < -0.1) { best.addScaledVector(ref, -dt2); if (best.lengthSq() < 0.01) best.copy(ref); best.normalize(); }   // 後ろ向きの分を消して横へ
+      }
+    }
+    return best;
+  }
   dive(dir) {
     const c = this.ctx;
     if (!this.canAct()) return false;
     let d = dir ? dir.clone() : null;
+    if (NEWDIVE) { const aim = this.diveAim(); if (aim) d = aim; }   // 11/25 捕れる所へ向かって飛ぶ(自動の選手が向きを渡しても、捕れる所が見つかればそちら)
     const mv = c.player.mv;
     if (!d && mv && Math.hypot(mv.x, mv.z) > 0.5) d = V(mv.x, 0, mv.z);
     if (!d && this.ballPos) d = V(this.ballPos.x - c.player.pos.x, 0, this.ballPos.z - c.player.pos.z);
     if (!d || d.lengthSq() < 1e-6) d = V(-Math.sin(c.player.yaw), 0, -Math.cos(c.player.yaw));
     d.y = 0; d.normalize();
     this.meAct = { kind: 'dive', t: 0, dur: 1.35, dir: d };
+    if (NEWDIVE) Object.assign(this.meAct, { yawOff: DV.yawOff, animT: 0, dip: 0, minD: 99, p0: c.player.pos.clone() });
     c.sound.sfx('slide', { gain: 0.45 });
     return true;
   }
@@ -176,6 +215,15 @@ export class Defense {
     // フェンス際(1.4 m 以内)では、フェンスに手をかけて体を引き上げ、フェンスの上へグラブを伸ばせる
     const up = this.nearFence() < 1.4 ? 1.55 : 0.45;   // フェンス際は最高で地面から約 3.95 m(浜風の球場 3.0 m のフェンスなら上 0.4〜0.9 m をもぎ取れる。屋根の球場 4.35 m では届かない)
     if (a && a.kind === 'jump' && a.t < 0.62 * easy + 0.05 && dh < R && hb > 0.3 && hb < 2.4 + up && (up < 1 || p.y < 3.95)) return { how: 'jump', dh, hard: p.y > 2.5 };   // フェンス際でも地面から 3.95 m まで   // フェンス際でも地面から 3.95 m まで
+    if (NEWDIVE && a && a.kind === 'dive') {
+      // 11/25 体からグラブの先までの細い帯で捕る(ぎりぎりはグラブの先に入る)。帯の外を近くで過ぎたら「かすめた」(a.minD)
+      if (a.t < DV.win0 || a.t > DV.win1) return null;
+      const k = this.diveK || 1, tip = diveTip(a.t) * k, rr = DV.rr * (R / 1.4), hy = p.y - me.y;
+      const rx = p.x - me.x, rz = p.z - me.z, f = rx * a.dir.x + rz * a.dir.z, s = Math.abs(-rx * a.dir.z + rz * a.dir.x);
+      const fc = Math.max(0.5, Math.min(tip, f)), d2 = Math.hypot(f - fc, s);
+      if (hy > -0.15 && hy < diveHi(a.t)) { a.minD = Math.min(a.minD ?? 99, d2 - rr); if (d2 < rr) return { how: 'dive', dh, hard: Math.hypot(p.x - a.p0.x, p.z - a.p0.z) > R * 1.05 }; }
+      return null;
+    }
     if (a && a.kind === 'dive' && a.t > 0.04 && a.t < 0.62 * easy) {
       const c2 = me.clone().addScaledVector(a.dir, 0.95);   // 伸ばしたグラブは体の前
       const d2 = Math.hypot(p.x - c2.x, p.z - c2.z);
@@ -220,6 +268,19 @@ export class Defense {
   updateAct(dt) {
     const a = this.meAct; if (!a) return;
     a.t += dt;
+    if (NEWDIVE && a.kind === 'dive') {
+      // 11/25 踏み切りで速く前へ、宙を飛び、腹から着地して滑って止まる(DV.stop 秒)。動きの再生の時刻(animT)と、一人称の目の下がり(dip)
+      const P = this.ctx.player.pos, k = this.diveK || 1;
+      if (a.t < DV.stop) { const sp = DV.v0 * k * Math.max(0, 1 - a.t / DV.stop); P.x += a.dir.x * sp * dt; P.z += a.dir.z * sp * dt; }
+      a.animT = a.t < 0.4 ? a.t * 0.8 : a.t < 0.6 ? 0.32 + (a.t - 0.4) * 1.2 : Math.min(1.0, 0.56 + (a.t - 0.6) * 0.9);
+      const sm = (x) => x * x * (3 - 2 * x);
+      a.dip = a.t < 0.3 ? sm(a.t / 0.3) : a.t < 0.95 ? 1 : Math.max(0, 1 - sm(Math.min(1, (a.t - 0.95) / 0.4)));
+      // 届かなかった: グラブの先の近く(0.45 m 以内)を球が過ぎたら「かすめた」
+      const pl = this.play;
+      if (!a.grazed && a.t > DV.win1 && pl && pl.holder !== 'me' && pl.fieldedBy !== 'me' && a.minD < 0.45) { a.grazed = true; pl._graze = true; if (this.ctx.ui && this.ctx.ui.evalPop && !this.dg) this.ctx.ui.evalPop('グラブの先をかすめた', 'miss'); }   // hush は今は何も出さないので、1 プレーの札(evalPop)で
+      if (a.t >= a.dur) this.meAct = null;
+      return;
+    }
     if (a.kind === 'dive' && a.t < 0.5) {
       // 体を投げ出して前へ約 2 m(はじめ速く、すぐ止まる)
       const sp = 8.2 * Math.max(0, 1 - a.t / 0.5);
@@ -2085,7 +2146,8 @@ export class Defense {
     }
     if (firstTouch && who === 'me' && pl.special) {
       if (this.kind === 'game') this.hush(pl.special === 'dive' ? 'ダイビングキャッチ!' : 'ジャンピングキャッチ!', '', { big: true, ms: 1300 });
-      if (this.kind === 'knock' || !onFly) this.say([pl.special === 'dive' ? 'diving_catch' : 'jumping_catch'], { maxWait: 1, cut: true });
+      if (NEWDIVE && pl.special === 'dive' && c.ui && c.ui.evalPop) c.ui.evalPop('ナイスキャッチ!', 'fine');   // 11/25 飛び込んで(走っても届かない球を)捕ったら「ナイスキャッチ!」の札
+      if (this.kind === 'knock' || !onFly) this.say([pl.special === 'dive' ? 'diving_catch' : 'jumping_catch', NEWDIVE && pl.special === 'dive' ? 'nice_catch' : null].filter(Boolean), { maxWait: 1, cut: true });
       if (!(firstTouch && onFly && this.kind === 'game')) c.sound.crowdEvent('fine', 1);
     } else if (firstTouch && this.kind === 'game') {
       // ゴロを捕った: 実況で呼ぶ
@@ -2395,6 +2457,7 @@ export class Defense {
       // 11/22 一塁へ走って入るカバーの人へは、着く時に合わせて緩める・走る道の上へ(firstLead)
       let lead = false;
       if (base === 1 && s1) { const L1 = this.firstLead(pl, rk, from, to, speed); to = L1.to; speed = L1.speed; lead = !!L1.lead; }
+      if (this.throwMod) { try { const m = this.throwMod(to, from, speed, rk, pl); if (m) { to = m.to; speed = m.speed; } } catch (e) { /* 無くても投げる */ } }   // 11/25 守備のキャリア(js/career.js): 肩で送球の速さ、エラー回避で送球のそれ。キャリアの試合の時だけ入る
       // 外野からの遠い送球はワンバウンド(内野の手前 9 m で 1 回跳ねる)
       const hop = POS[this.my].of && dist > 55 && base !== 5;
       const sv = solveThrow(from, hop ? to.clone().lerp(from.clone().setY(0), 9 / dist) : to, speed, hop ? -1.5 : lead ? 1.2 : s1 ? 1.0 : 1.35);

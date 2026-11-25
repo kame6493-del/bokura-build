@@ -19,8 +19,10 @@ const ITEMS = [
   { k: 'help', t: '操作の説明', where: 'all', pc: true },
   { k: 'guide', t: 'ガイド', where: 'def' },
   { k: 'fall', t: '落下点', where: 'def' },
+  { k: 'carPop', t: 'プレーの札(UZR など)', where: 'def' },   // 11/25 夜 守備のキャリアの札(UZR +0.4・肩 +1・お手玉)。初めは出さない(js/career_ui.js が r4walk.hud を読む)
 ];
-const OWN = ['wallet', 'bag', 'map', 'board', 'help'];   // ここで覚える物(ほかはそれぞれの仕組みの値)
+const OWN = ['wallet', 'bag', 'map', 'board', 'help', 'carPop'];
+const OFF0 = ['carPop'];   // 何も選んでいない時は出さない物   // ここで覚える物(ほかはそれぞれの仕組みの値)
 const HELP_N = 3;
 
 const CSS = `
@@ -60,6 +62,7 @@ export class HudPrefs {
     if (k === 'fall') { const g = this.guide(); return g ? g.fallValue() === 'on' : lsGet('r4walk.fallMark', 'on') !== 'off'; }
     if (k in this.v) return !!this.v[k];
     if (k === 'help') return this.n <= HELP_N;
+    if (OFF0.includes(k)) return false;
     return true;
   }
   set(k, on) {

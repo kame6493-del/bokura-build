@@ -422,11 +422,16 @@ export class Watch {
   }
   // 歩く人(初めての時だけ道を調べる。数フレームに分ける)
   startWalkers() {
-    if (this.params.has('nowalkers')) return;
+    if (!this.prepWalkers()) return;
+    this.walkers.setVisible(true);
+  }
+  // 11/25 重さの直し: 歩く人を作って道を調べ始める(見せない)。タイトルで待っている間に先に進めておける(main.js の idleBuild)
+  prepWalkers() {
+    if (this.params.has('nowalkers')) return false;
     const b = this.base;
     if (!this.walkers) {
       const seats = window.__crowd && window.__crowd.seats;
-      if (!seats || !b.bvh) return;
+      if (!seats || !b.bvh) return false;
       const lite = /lite|auto/.test(String(window.__app && window.__app.state && window.__app.state().quality));   // 11/19 スマホの「自動」も軽量と同じ数
       this.walkers = new Walkers({ THREE: this.THREE, scene: b.scene, ctx: b, seats, lite });
       const seeds = [];
@@ -437,10 +442,11 @@ export class Watch {
         if (y != null) seeds.push({ x: w.at[0], y, z: w.at[1], kind });
       }
       this.walkers.startBuild(seeds);
+      this.walkers.setVisible(false);   // 見せるのは startWalkers の時
     }
     // 当たり判定(bvh)が前に道を作った時と替わっていたら、新しい床で道から作り直す
-    if (this.walkers._bvh && b.bvh && this.walkers._bvh !== b.bvh) this.walkers.rebuild();
-    this.walkers.setVisible(true);
+    if (this.walkers._bvh && b.bvh && this.walkers._bvh !== b.bvh) { const v = this.walkers.group.visible; this.walkers.rebuild(); if (!v) this.walkers.setVisible(false); }
+    return true;
   }
   rebuildWalkers() { if (this.walkers) this.walkers.rebuild(); }   // ほかの作業者が当たり判定を差し替えた後に呼べる(window.__watch.rebuildWalkers())
   // ---------------------------------------------------------------- 毎こま(main.js の stepWorld から)

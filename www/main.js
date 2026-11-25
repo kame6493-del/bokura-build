@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
+import { hookScene } from './js/hidskip.js';   // 11/25 軽く
 import { Sound } from './js/audio.js';
 import { Replay } from './js/replay.js';
 import { KIT } from './js/figures.js';
@@ -82,6 +83,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
+hookScene(scene);   // 11/25 軽く: 隠れている人の行列を毎こま計算しない(js/hidskip.js)
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.08, 6000);
 camera.rotation.order = 'YXZ';
 scene.fog = new THREE.Fog(0xcfe0ee, 450, 3000);
@@ -495,8 +497,12 @@ async function loadAll() {
   if (LOADFIX && !/[?&]noseatfix/.test(location.search)) {
     // 同じ球場・同じ模型・同じ直し方なら、前に直した結果を端末に残してあるので使う(屋根の球場で PC 6 秒・スマホ相当 10 秒かかる)。?noseatcache=1 で使わない
     const useCache = !params.has('noseatcache') && !params.has('nochairfix') && !params.has('nosidefix');
-    const sig = useCache ? seatSig() : null, hit = sig ? await seatCache.get(seatCacheKey()) : null;
-    if (hit && hit.sig === sig && hit.n === seats.n) {
+    const BAKE = params.has('seatbake');   // 11/25 軽く: tools/seatbake_1125.py が直しの結果を書き出す時(入れてある結果は使わない)
+    const sig = useCache || BAKE ? seatSig() : null;
+    let hit = useCache && sig ? await seatCache.get(seatCacheKey()) : null;
+    if (!(hit && hit.sig === sig && hit.n === seats.n) && useCache && sig && !BAKE && !params.has('noseatbake')) { const b = await seatBaked(sig); if (b) { hit = b; loadMark('seatbaked'); seatCache.put(seatCacheKey(), b); } }   // 11/25 軽く: 端末に無い時(初めての起動・初めての球場)は、アプリに入れてある結果を使う
+    const seatBase = BAKE ? { x: seats.x.slice(), y: seats.y.slice(), z: seats.z.slice(), yaw: seats.yaw.slice() } : null;
+    if (!BAKE && hit && hit.sig === sig && hit.n === seats.n) {
       seats.x.set(hit.x); seats.y.set(hit.y); seats.z.set(hit.z); seats.yaw.set(hit.yaw);
       seats._fixed = seats._vfixed = seats._sfixed = true; seatPre = hit.stats || {}; seatPre.cached = true; loadMark('seatcache');
     } else {
@@ -505,7 +511,8 @@ async function loadAll() {
       if (ch) { seatPre.vis = await slice(fixSeatsVisualGen(seats, ch)); seats._vfixed = true; }
       setProgress('build', 0.9);
       if (!/[?&]nosidefix/.test(location.search)) { seatPre.side = await slice(fixSeatsSideGen(seats)); seats._sfixed = true; }
-      if (sig && seats._vfixed && seats._sfixed) seatCache.put(seatCacheKey(), { sig, n: seats.n, x: seats.x.slice(), y: seats.y.slice(), z: seats.z.slice(), yaw: seats.yaw.slice(), stats: { fix: seatPre.fix, vis: seatPre.vis, side: seatPre.side } });
+      if (sig && !BAKE && seats._vfixed && seats._sfixed) seatCache.put(seatCacheKey(), { sig, n: seats.n, x: seats.x.slice(), y: seats.y.slice(), z: seats.z.slice(), yaw: seats.yaw.slice(), stats: { fix: seatPre.fix, vis: seatPre.vis, side: seatPre.side } });
+      if (BAKE) window.__seatBake = { key: seatCacheKey(), file: seatBakeFile(), sig, n: seats.n, base: seatBase, x: seats.x.slice(), y: seats.y.slice(), z: seats.z.slice(), yaw: seats.yaw.slice(), stats: { fix: seatPre.fix, vis: seatPre.vis, side: seatPre.side }, vfixed: !!seats._vfixed, sfixed: !!seats._sfixed };
     }
     await breathe();
   }
@@ -721,6 +728,30 @@ const seatCache = {
   async put(k, v) { const db = await this.open(); if (!db) return; try { db.transaction('seats', 'readwrite').objectStore('seats').put(v, k); } catch (e) { /* 残せなくても遊べる */ } },
 };
 function seatCacheKey() { return `${STADIUM}|${MDL.pre}|${mp('seats.glb')}|${mp('stadium.glb')}`; }
+// 11/25 軽く: 席の直しの結果をアプリに入れておく(models/seatfix/<鍵>.bin。tools/seatbake_1125.py が作る)。初めての起動でもスマホ相当で 9 秒ほどの直しを飛ばす。
+// 中身: 'SFX2'・頭書きの長さ・頭書き(JSON: sig・n・stats・m・dense・io・parts)・直した席の番号(Uint32 × m。dense の時は無し = 全部の席)・各値(直す前からの差の int16、そのままの値の 16bit(q16)、float32 のどれか。誤差 0.6 mm 以下)。
+// 直るのは 4 万席のうち 200 ほどなので、直した席だけを入れる(浜風で 2KB)。印(sig)が違えば使わず、今までどおり直す
+function seatBakeFile() { return 'models/seatfix/' + seatCacheKey().replace(/[^A-Za-z0-9]+/g, '_') + '.bin'; }
+async function seatBaked(sig) {
+  try {
+    const r = await fetch(seatBakeFile()); if (!r.ok) return null;
+    const buf = await r.arrayBuffer(), dv = new DataView(buf);
+    if (buf.byteLength < 8 || dv.getUint32(0, true) !== 0x32584653) return null;
+    const hl = dv.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl)));
+    if (head.sig !== sig || head.n !== seats.n) return null;
+    const m = head.m, idx = head.dense ? null : new Uint32Array(buf.slice(head.io, head.io + m * 4));   // dense: 全部の席(番号は入れていない)
+    const out = { sig, n: seats.n, stats: head.stats || {} };
+    for (const p of head.parts) {
+      const v = seats[p.k].slice();
+      const I = (j) => (idx ? idx[j] : j);
+      if (p.t === 'f32') { const a = new Float32Array(buf.slice(p.o, p.o + m * 4)); for (let j = 0; j < m; j++) v[I(j)] = a[j]; }
+      else if (p.t === 'q16') { const q = new Uint16Array(buf.slice(p.o, p.o + m * 2)); for (let j = 0; j < m; j++) v[I(j)] = p.lo + q[j] * p.st; }   // そのままの値を 65535 段に(1 mm 以下)
+      else { const d = new Int16Array(buf.slice(p.o, p.o + m * 2)); for (let j = 0; j < m; j++) v[I(j)] += d[j] / p.s; }
+      out[p.k] = v;
+    }
+    return out.x && out.y && out.z && out.yaw ? out : null;
+  } catch (e) { return null; }
+}
 function seatSig() {
   let h = 2166136261 >>> 0;
   const mix = (v) => { h = Math.imul(h ^ (v >>> 0), 16777619) >>> 0; };
@@ -1424,7 +1455,10 @@ function placeCamera(dt = 1 / 60) {
   }
   if (v === '1p') {
     camera.position.set(player.pos.x, player.pos.y + P.eye, player.pos.z);
-    camera.rotation.set(player.pitch, player.yaw, 0);
+    // 11/25 飛び込みの間は目が下がって少し前へ流れ、少し下を向く(酔わない程度。dip は defense.js の updateAct)
+    const dva = mode === 'defense' && defense && defense.meAct && defense.meAct.kind === 'dive' && defense.meAct.dip ? defense.meAct : null;
+    if (dva) { camera.position.y -= 0.85 * dva.dip; camera.position.x += dva.dir.x * 0.45 * dva.dip; camera.position.z += dva.dir.z * 0.45 * dva.dip; }
+    camera.rotation.set(player.pitch - (dva ? 0.12 * dva.dip : 0), player.yaw, 0);
     setFov(70);
     if (cam.blend > 0) blendFrom(dt);
     else { cam.pos.copy(camera.position); cam.look.copy(camera.position).add(camera.getWorldDirection(_v1)); cam.fov = 70; cam.init = true; }
@@ -1497,8 +1531,8 @@ function updateMe(dt) {
   if (me.setHolding) me.setHolding(mode === 'defense' && defense.holding && defense.holding());
   const prep = mode === 'defense' && defense.prep && defense.play && defense.play.t < defense.prep.until ? defense.prep : null;
   if (act) {
-    if (act.kind === 'dive') { meYaw = Math.atan2(-act.dir.x, -act.dir.z); me.root.rotation.y = meYaw; }
-    me.set(act.kind, { u: act.t / act.dur, t: act.t });
+    if (act.kind === 'dive') { meYaw = Math.atan2(-act.dir.x, -act.dir.z) + (act.yawOff || 0); me.root.rotation.y = meYaw; }   // 11/25 yawOff: 頭が飛ぶ向きを向くように(defense.js の DV)
+    me.set(act.kind, { u: act.t / act.dur, t: act.animT ?? act.t });
   } else if (prep && !(anim && anim.kind === 'throw' && anim.t > 0)) {
     if (anim && anim.t > 0) anim.t -= dt;
     me.set('catch', { clip: prep.clip, start: prep.start, id: prep.id });
@@ -1929,6 +1963,10 @@ async function modeWarm() {
     ls.classList.remove('hide');
   }, 120);
   try {
+    // 11/25 重さの直し: 遊び始めてから 1 こまずつ作っていた物(歩く人の道・売店と店員・球場の外の物・ベンチ)を、読み込みの画面の間に済ませる。
+    // スタンドで捕る(standcatch.js)は startMode の後で観戦を始めるので、1 度譲ってから見る
+    await null;
+    await prebuildPlay(() => my === modeWarmN);
     const objs = []; scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && o.visible !== false) objs.push(o); });
     await compileSliced(objs, (f) => { if (shown && bar) bar.style.width = Math.round(60 + 35 * f) + '%'; });
   } catch (e) { console.warn('絵の準備', e); }
@@ -1938,6 +1976,24 @@ async function modeWarm() {
   if (shown) { if (bar) bar.style.width = '100%'; requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (my === modeWarmN) { ls.classList.add('hide'); if (tx) tx.textContent = t0; } }))); }
 }
 // 11/20 夜 「ボールパークで過ごす」の始まりの固まり: 球場の外の物を作る間とシェーダーの準備の間は、読み込みの画面(球場の絵・名前)を出しておく
+// 11/25 重さの直し(持ち主「軽量化して」の残り): 「スタンドで捕る」「ボールパークで過ごす」を始めてから 20 秒ほど、歩く人の道作りを 1 こまずつ進めていて重く、
+// 自動の画質がそのせいで下がり、下がった段が次の起動にも残っていた。道作りは読み込みの画面の間(ここ)と、タイトルで待っている間(idleBuild)に済ませる
+async function prebuildPlay(alive = () => true) {
+  if (params.has('noprebuild')) return;
+  const t0 = performance.now();
+  if (watch && watch.on && freeplay && freeplay.freeMode && freeplay.freeMode() && freeplay.prepare) { try { await freeplay.prepare(); } catch (e) { console.warn('外の物の準備', e); } }
+  if (!alive()) return;
+  await finishWalkers(alive);
+  if (!alive()) return;
+  if (bench && !bench.built && !bench.failed && watch && watch.on) { try { await bench.build(); } catch (e) { console.warn('ベンチの準備', e); } }
+  try { (window.__loadMarks || (window.__loadMarks = [])).push(['prebuild', Math.round(performance.now() - t0)]); } catch (e) { /* 試験の印 */ }
+}
+async function finishWalkers(alive = () => true) {
+  const W = watch && watch.walkers; if (!W || !W.building) return;
+  const t0 = performance.now();
+  await W.finishBuild(IS_TOUCH ? 30 : 40, alive);
+  try { (window.__loadMarks || (window.__loadMarks = [])).push(['walkers', Math.round(performance.now() - t0)]); } catch (e) { /* 試験の印 */ }
+}
 function busyWhile(p) {
   const ls = $('loadScreen'); if (!ls) return;
   ls.style.backgroundImage = `url("img/stadium_thumbs/${STADIUM}.jpg")`;
@@ -1946,7 +2002,7 @@ function busyWhile(p) {
   const bar = ls.querySelector('.lsBar i'); if (bar) bar.style.width = '60%';
   ls.classList.remove('hide');
   const done = () => { if (bar) bar.style.width = '100%'; requestAnimationFrame(() => requestAnimationFrame(() => { ls.classList.add('hide'); if (tx) tx.textContent = t0; })); };
-  Promise.resolve(p).then(() => (renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => {}) : null)).catch(() => {}).finally(() => setTimeout(done, 30));
+  Promise.resolve(p).then(() => prebuildPlay()).then(() => (renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => {}) : null)).catch(() => {}).finally(() => setTimeout(done, 30));
 }
 function toTitle() {
   leaveMode();
@@ -2345,7 +2401,7 @@ function frame() {
   if (started) updateUI();
   renderOnce(dt);
   if (replay && started && !overlayOn && mode === 'defense') replay.capture(dt);
-  gfx.autoTick(now, idle || !!window.__app.manual);   // スマホの「自動」: fps を測って段を替える(gfx.js)
+  gfx.autoTick(now, idle || !!window.__app.manual || !!(watch && watch.walkers && watch.walkers.building && watch.walkers.group.visible));   // 11/25 道作りの途中は測らない   // スマホの「自動」: fps を測って段を替える(gfx.js)
   { const wk = watch && watch.walkers, wq = gfx.Q.walk; if (wq && wk && wk.built) { const k = Math.min(wq, wk.pool.length); if (wk.K !== k) wk.K = k; } }   // 自動の段の、歩く人の形の数
   frames++; fpsT += dt;
   if (fpsT >= 1) { fpsVal = frames / fpsT; frames = 0; fpsT = 0; $('fps').textContent = fpsVal.toFixed(0) + ' fps'; }
@@ -2431,10 +2487,25 @@ window.__app = {
 window.__app.seatView = SEATVIEW;   // 11/21 試験で前後を比べる(on を切ると前のまま)
 
 setTime(params.get('time') && TIMES[params.get('time')] ? params.get('time') : (ui.sel.time || 'day'));
+function idleBuild() {
+  if (params.has('noidlebuild')) return;
+  const idle = !started || overlayOn;
+  if (!idle || loadBusy || document.hidden) { setTimeout(idleBuild, 400); return; }
+  const g = warpGen();
+  if (g && !g.ready) { g.step(12); setTimeout(idleBuild, 30); return; }
+  if (watch && !params.has('nowalkers')) {
+    if (!watch.walkers) { try { watch.prepWalkers(); } catch (e) { console.warn('歩く人の準備', e); return; } }
+    const W = watch.walkers;
+    if (W && W.building) { W.buildStep(1e9, 12); setTimeout(idleBuild, 30); return; }
+  }
+  if (bench && !bench.built && !bench.failed && !bench.building) { try { bench.build(); } catch (e) { /* 遊ぶ時に作る */ } }
+}
 loadAll().then(() => {
   loadBusy = false; fastRay = LOADFIX;
   warp(0, true);
-  { const t = () => { const g = warpGen(); if (g && !g.step(6)) setTimeout(t, 30); }; setTimeout(t, 2500); }   // 11/22 ワープ先は読み終えてから少しずつ作る(1 回 6 ms)
+  // 11/22 ワープ先は読み終えてから少しずつ作る。11/25 遊んでいる間は進めない(タイトル・メニューの間だけ。一時停止のワープの一覧を開いた時に残りを済ませる)。
+  // 続けて、歩く人の道もタイトルで待っている間に先に作っておく(遊び始めてからの重さの直し)
+  setTimeout(idleBuild, 2500);
   if (params.has('autostart')) start();
   // 球場を選ぶ画面で別の球場に決めて読み直した時は、読み終わったらそのまま始める(タイトルへは戻らない)
   let goNow = false; try { goNow = sessionStorage.getItem('r4walk.go') === '1'; sessionStorage.removeItem('r4walk.go'); } catch (e) { /* 使えない環境 */ }

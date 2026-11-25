@@ -115,11 +115,13 @@ function render(show) {
   if (want && rest.includes(want)) rows += `<img class="ipHero" src="img/stadium_thumbs/${want}.jpg" alt="${INFO[want].name}">` + row(want, INFO[want].name, INFO[want].desc, 'want');
   if (showAll(rest)) rows += row('all', '全部パック', `${KEYS.length} の球場すべて。これから増える球場も入ります`, 'all');
   if (others.length) rows += `<p class="ipSub">ほかの球場</p>` + others.map((k) => row(k, INFO[k].name, INFO[k].desc)).join('');
+  const keep = show ? 0 : (($('.ipSheet', s) || {}).scrollTop || 0);   // 11/25 復元・購入の後も読んでいた所のまま(下の知らせが見えるように)
   s.innerHTML = `<div class="ipSheet"><h2>球場を開く</h2>`
     + (rest.length ? `<p class="ipLead">一度買えばずっと遊べます(買い切り)。浜風の球場はそのまま遊べます。</p>${rows}` : '<p class="ipLead">すべての球場が開いています。</p>')
     + `<p class="ipMsg">${msg}</p>`
     + `<div class="ipFoot"><button class="ipRestore" ${busy ? 'disabled' : ''}>購入を復元</button><button class="ipClose">閉じる</button></div></div>`;
   s.classList.remove('hide');
+  if (keep) { const sh = $('.ipSheet', s); if (sh) sh.scrollTop = keep; }
   s.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); buy(b.dataset.buy); }));
   $('.ipRestore', s).addEventListener('click', (e) => { e.stopPropagation(); restore(); });
   $('.ipClose', s).addEventListener('click', (e) => { e.stopPropagation(); closeSheet(); });

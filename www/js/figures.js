@@ -1,6 +1,7 @@
 // 簡単な人の形(野手・走者・打者・捕手)。顔は作らない。ユニフォームは無地の架空の色、名前・番号・ロゴなし。
 // 関節は 腰・膝・肩・肘 だけ。向きは root.rotation.y(0 で -z を向く)。
 import * as THREE from 'three';
+import { skipHidden } from './hidskip.js';   // 11/25 軽く
 
 const matCache = new Map();
 function mat(color, rough = 0.85) {
@@ -25,7 +26,8 @@ export const KIT = {
 
 export class Person {
   constructor(kit = KIT.home, opt = {}) {
-    this.root = new THREE.Group(); this.root.userData.person = true;   // 11/22 夜 動く人の印(js/propsolid.js は人を当たり判定にしない)
+    this.root = skipHidden(new THREE.Group()); this.root.userData.person = true;   // 11/25 軽く: 隠れている間は行列を計算しない(js/hidskip.js)
+      // 11/22 夜 動く人の印(js/propsolid.js は人を当たり判定にしない)
     const skin = mat(0xc99a78), shoe = mat(0x16181c), j = mat(kit.jersey), p = mat(kit.pants), c = mat(kit.cap, 0.7), u = mat(kit.under);
     const add = (parent, geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); parent.add(o); return o; };
     this.hips = new THREE.Group(); this.hips.position.y = 0.95; this.root.add(this.hips);

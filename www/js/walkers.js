@@ -7,6 +7,7 @@
 // - 自分が前をふさぐと、立ち止まって向きを変える(重ならない)。
 // 光源は足さない(材質は MeshLambert と、札は MeshBasic)。
 import { Athlete as Person } from './athletes.js';
+import { skipHidden } from './hidskip.js';   // 11/25 軽く
 import { kbSignTexture } from './kanban.js';   // 11/22 看板
 
 const SHIRTS = [0xf2f2ee, 0x1d2430, 0x3a6ea5, 0xc8423a, 0x6b8f4e, 0xe0c25a, 0x8a5a9e, 0x2f7f86, 0xd9875b, 0x9aa3ad, 0xf0a8b8, 0x444a52];
@@ -42,7 +43,7 @@ const stallInfo = (x, y, z, i) => { const k = typeof window !== 'undefined' && w
 export class Walkers {
   constructor({ THREE, scene, ctx, seats, lite }) {
     Object.assign(this, { THREE, scene, ctx, seats, lite });
-    this.group = new THREE.Group(); this.group.name = 'walkers'; scene.add(this.group);
+    this.group = skipHidden(new THREE.Group()); this.group.name = 'walkers'; scene.add(this.group);   // 11/25 軽く: 歩く人を出さない場面では行列を計算しない(js/hidskip.js)
     this.nodes = []; this.key = new Map(); this.agents = []; this.stalls = [];
     this.K = lite ? 8 : 16;
     this.pool = [];
@@ -119,13 +120,14 @@ export class Walkers {
     this.key.set(k, n.i); this.nodes.push(n);
     return n;
   }
-  buildStep(budget = 160) {
+  // ms: 1 回に使う時間(11/25 重さの直し: 読み込みの画面の間・タイトルで待っている間は長く進める)
+  buildStep(budget = 160, ms = 0) {
     const B = this.building; if (!B) return;
     const g = this.ctx.groundAt;
     const WM = typeof window !== 'undefined' && window.__fpWalkMax;   // 11/21 汽笛ヶ原: 一周 620 m のコンコースを端まで道にする(freeplay.js の SITES の walkMax)
     const MAX = { concourse: WM ? (this.lite ? WM.cl : WM.c) : (this.lite ? 900 : 2200), stand: this.lite ? 500 : 1200 };
     // 11/20 夜 持ち主「ボールパークで過ごすを始めるとめっちゃ固まる」: 数だけでなく時間でも区切る(1 こまに 6 ms まで)。遅いスマホでもこまが止まらない
-    const tEnd = performance.now() + (this.lite ? 5 : (WM ? 12 : 8)); if (WM) budget *= 3;   // 11/21 汽笛ヶ原: 目が 3 倍あるので 1 こまに進める数も増やす(スマホは時間の区切りを変えない)
+    const tEnd = performance.now() + (ms || (this.lite ? 5 : (WM ? 12 : 8))); if (WM) budget *= 3;   // 11/21 汽笛ヶ原: 目が 3 倍あるので 1 こまに進める数も増やす(スマホは時間の区切りを変えない)
     while (budget-- > 0 && B.q.length && performance.now() < tEnd) {
       const n = B.q.shift();
       const stand = n.kind === 'stand', tol = stand ? 0.65 : 0.4;
@@ -155,6 +157,12 @@ export class Walkers {
       }
     }
     if (!B.q.length) { this.building = null; this.finish(); }
+  }
+  // 11/25 重さの直し: 遊び始めてから 1 こま 5〜12 ms ずつ道を調べていた(スマホ相当で 13 秒ほど重く、自動の画質も下がった)。
+  // 読み込みの画面の間に、まとめて進める(sliceMs ずつ、間で 1 度譲る)。終わったら true
+  async finishBuild(sliceMs = 40, alive = () => true) {
+    while (this.building && alive()) { this.buildStep(1e9, sliceMs); await new Promise((r) => setTimeout(r, 0)); }
+    return !this.building;
   }
   // ---------------------------------------------------------------- 売店・人を置く
   finish() {
@@ -526,7 +534,8 @@ export class Walkers {
     a.pos.x += dx / d * st; a.pos.z += dz / d * st;
     a.pos.y += (y - a.pos.y) * Math.min(1, st / Math.max(d, 1e-3));
     // 足は本当の床(階段の段)に置く
-    const g = this.ctx.groundAt(a.pos.x, a.pos.z, a.pos.y + 0.5, 1.4); if (g != null) a.pos.y = g;
+    // 11/25 軽く: 形を割り当てていない(描かない)人は床を光線で調べない(目と目の間は高さを直線でつなぐ。止まる所は目の上なので床の高さになる)
+    if (a.p) { const g = this.ctx.groundAt(a.pos.x, a.pos.z, a.pos.y + 0.5, 1.4); if (g != null) a.pos.y = g; }
     const want = Math.atan2(-dx, -dz); let dy = want - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.yaw += dy * Math.min(1, dt * 8);
     a.moving = true;
     return d - st < 0.05;

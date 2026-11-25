@@ -406,7 +406,10 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
 
   // ---------------------------------------------------------------- 自動(スマホ)
   let autoLv = AUTO_START, autoCeil = AUTO_LV.length - 1, autoUpAt = -1e9, autoFps = 0;
-  const aw = { t0: 0, last: 0, n: 0, sum: 0, good: 0, bad: 0, settle: 1 }, autoLog = [];
+  const aw = { t0: 0, last: 0, n: 0, sum: 0, good: 0, bad: 0, settle: 1, play: 0, keep: -1 }, autoLog = [];
+  // 11/25 覚える段: 遊び始めて 15 秒の内に下げた段は、その場では使うが次の起動には残さない(始めの重さ・作りの引っかかりで下がった段を持ち越さない)。
+  // 15 秒を過ぎても同じ段で遊べていたら、その時に覚える
+  const KEEP_AFTER = 15000;
   function autoQ(i) {
     const L = AUTO_LV[i];
     return Object.assign({}, QUALS.auto, { pr: (dd) => Math.min(dd, L.pr), shadow: L.shadow || 0, S: L.S || 70, crowd: L.crowd, lod: L.lod, walk: L.walk, cull: L.cull, indoor: L.indoor, detailK: L.detail, lv: i });
@@ -434,7 +437,8 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
     resize();
     autoShadow(false);
     cullTick(true);
-    if (autoStore) try { autoStore.set(i); } catch (e) { /* 使えない環境 */ }
+    if (why === 'down' && aw.play < KEEP_AFTER) aw.keep = i;   // まだ覚えない(下の autoTick で 15 秒を過ぎたら覚える)
+    else { aw.keep = -1; if (autoStore) try { autoStore.set(i); } catch (e) { /* 使えない環境 */ } }
     if (onAuto) onAuto(Q);
   }
   // 遊んでいる間だけ、2 秒ずつの fps で決める(メニュー・一時停止・隠れている間は測らない)。fps は 0.25 秒を超える 1 こま(読み込み・作り直しの引っかかり)を除いた、ふだんの速さ。
@@ -442,9 +446,11 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
   // 上げて 20 秒の内に落ちた段へは、その後は上げない(行ったり来たりしない)
   function autoTick(now, idle) {
     if (qk !== 'auto') return;
-    if (idle) { aw.t0 = 0; aw.good = 0; aw.bad = 0; aw.settle = 1; if (sun.castShadow !== !!(Q.shadow > 0 && curT && (curT.shadow || dome || timeKey === 'night'))) autoShadow(true); return; }
+    if (idle) { aw.t0 = 0; aw.good = 0; aw.bad = 0; aw.settle = 1; aw.play = 0; aw.keep = -1; if (sun.castShadow !== !!(Q.shadow > 0 && curT && (curT.shadow || dome || timeKey === 'night'))) autoShadow(true); return; }
     if (!aw.t0) { aw.t0 = aw.last = now; aw.n = 0; aw.sum = 0; return; }
     const dtf = now - aw.last; aw.last = now;
+    aw.play += Math.min(dtf, 250);
+    if (aw.keep >= 0 && aw.play >= KEEP_AFTER) { if (aw.keep === autoLv && autoStore) try { autoStore.set(autoLv); } catch (e) { /* 使えない環境 */ } aw.keep = -1; }
     if (dtf <= 250) { aw.n++; aw.sum += dtf; }
     const span = now - aw.t0;
     if (span < 2000) return;

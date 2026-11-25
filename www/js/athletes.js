@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Person } from './figures.js';
+import { skipHidden } from './hidskip.js';   // 11/25 軽く: 隠れている人の行列を毎こま計算しない
 import { uniformUniforms, uniformShader, buildUniform, dressUniform, uniformKit, drawNumber, preloadUniform } from './uniform.js';   // 11/18 ユニフォーム(学校・胸の文字・記章・背番号・パイピング・汚れ)
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -211,7 +212,7 @@ export function motionEvent(name, ev) { const M = base && base.motions[name]; re
 export class Athlete {
   // kit: figures.js の KIT と同じ形(色は数値)。opt: { mitt, mask, bat, helmet, glove, number, numColor, of }
   constructor(kit, opt = {}) {
-    this.root = new THREE.Group();
+    this.root = skipHidden(new THREE.Group());   // 11/25 軽く(js/hidskip.js)
     this.simple = new Person(kit, opt);
     this.root.add(this.simple.root);
     this.kit = kit; this.opt = opt;
@@ -265,7 +266,7 @@ export class Athlete {
     this._makePlate();
     buildUniform(this);
     this.dress();
-    holder.visible = false;
+    holder.visible = false; skipHidden(holder);   // 11/25 軽く: 遠くて簡単な形の間は、骨入りの体の行列を計算しない(js/hidskip.js)
     this.root.add(holder);
   }
   // 色: 上着・ズボン・帽子・ソックス・アンダー(材質の名前で)
