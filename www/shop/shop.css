@@ -36,4 +36,4 @@
 #ippomeShop .ipThumb{width:64px;height:40px;flex:0 0 64px;object-fit:cover;border-radius:8px;background:#0a2c18}
 #stadiumScreen i.ipPrice{font-style:normal;font-weight:800;font-size:11px;padding:1px 7px;border-radius:999px;background:#f08a24;color:#fff;margin-left:4px;white-space:nowrap}
 /* カードの角の札は site の CSS が鍵と無料だけ見せる(.stCard .stTags i:not(.stLock):not(.stFree){display:none})。値段の札も見せる */
-#stadiumScreen .stCard .stTags i.ipPrice{display:inline-flex;align-items:center;margin-left:0;padding:2px 6px}
+#stadiumScreen .stCard .stTags i.ipPrice{display:inline-flex !important;align-items:center;margin-left:0;padding:2px 6px}
