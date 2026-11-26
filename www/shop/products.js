@@ -1,0 +1,39 @@
+// 11/26 アプリ版の売り物(着せ替え・はじめてパック・シーズンパス・飛んでくる券)の商品 ID と中身。値段は書かない(ストアから読む)。
+// 表は store/iap_1126.md。登録の台本は play/play_iap_1126.py・play/rc_bokura_1126.py・ios_release/bokura_1118/bokura_iap_1126.py(どれもこのファイルの写しの表 play/items_1126.py を読む)。
+// 着せ替えの一覧そのもの(名前・色)は site の js/cosmetics.js。
+//   単品: 商品 'bp_<着せ替えの id>'、RevenueCat の権利 'cos_<着せ替えの id>'
+//   セット・まとめ・はじめてパック: 中身の着せ替えの権利(と球場の権利)に、その商品を付ける
+//   シーズンパス: 自動更新(1 か月)、権利 bokura_pass
+//   券: 消耗型。権利は無く、購入の記録(transactionIdentifier)を端末で数える
+// 11/26 ChatGPT の案(ロッカー: 色 8 × 柄 8)に合わせて、グラブは「色」と「柄」を別々に売る。茶・黒の色と無地は、はじめから使える
+export const SINGLE = ['gc_red', 'gc_blue', 'gc_green', 'gc_white', 'gc_yellow', 'gc_pink',
+  'gp_star', 'gp_bolt', 'gp_flame', 'gp_sakura', 'gp_camo', 'gp_stripe', 'gp_check',
+  'uni_pin', 'uni_red', 'uni_sky', 'uni_blackgold',
+  'frame_silver', 'frame_gold', 'frame_night', 'frame_field', 'frame_rainbow',
+  'gp_snow', 'frame_snow', 'gp_kohaku', 'frame_newyear', 'gp_wakaba', 'frame_camp'];
+export const SEASONAL = ['gp_snow', 'frame_snow', 'gp_kohaku', 'frame_newyear', 'gp_wakaba', 'frame_camp'];
+export const REGULAR = SINGLE.filter((id) => !SEASONAL.includes(id));
+export const SETS = {
+  bp_set_gcolor6: { name: 'グラブの色 6色セット', items: ['gc_red', 'gc_blue', 'gc_green', 'gc_white', 'gc_yellow', 'gc_pink'] },
+  bp_set_gpat7: { name: 'グラブの柄 7種セット', items: ['gp_star', 'gp_bolt', 'gp_flame', 'gp_sakura', 'gp_camo', 'gp_stripe', 'gp_check'] },
+  bp_set_uni4: { name: 'ユニフォーム 4着セット', items: ['uni_pin', 'uni_red', 'uni_sky', 'uni_blackgold'] },
+  bp_set_frame4: { name: 'カードの枠 4種セット', items: ['frame_silver', 'frame_gold', 'frame_night', 'frame_field'] },
+  bp_set_winter: { name: '冬のセット', season: 12, items: ['gp_snow', 'frame_snow'] },
+  bp_set_newyear: { name: 'お正月のセット', season: 1, items: ['gp_kohaku', 'frame_newyear'] },
+  bp_set_camp: { name: '春のキャンプのセット', season: 2, items: ['gp_wakaba', 'frame_camp'] },
+};
+export const ALL = { id: 'bp_locker_all', name: '着せ替えまとめ', items: REGULAR };
+export const STARTER = { id: 'bp_starter', name: 'お得パック', stadiums: ['dome', 'park', 'ring'], items: ['gc_blue', 'gp_bolt', 'frame_gold'] };
+export const PASS = { id: 'bp_pass_monthly', ent: 'bokura_pass', name: 'シーズンパス' };
+export const TIX = { bp_tix_5: 5, bp_tix_15: 15, bp_tix_40: 40 };
+export const single = (id) => 'bp_' + id;
+export const ent = (id) => 'cos_' + id;
+// 着せ替え 1 つを開く商品(単品・セット・まとめ・はじめてパック)
+export function productsFor(id) {
+  const out = [single(id)];
+  for (const [p, s] of Object.entries(SETS)) if (s.items.includes(id)) out.push(p);
+  if (ALL.items.includes(id)) out.push(ALL.id);
+  if (STARTER.items.includes(id)) out.push(STARTER.id);
+  return out;
+}
+export const ALL_IDS = [...SINGLE.map(single), ...Object.keys(SETS), ALL.id, STARTER.id, PASS.id, ...Object.keys(TIX)];
