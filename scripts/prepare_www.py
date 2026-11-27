@@ -4,7 +4,7 @@
 import os, shutil, subprocess, sys, re, glob
 HERE = os.path.dirname(os.path.abspath(__file__)); APP = os.path.dirname(HERE)
 SHELL = r'C:\Users\yuichi1\Downloads\bokura_app_2026-11-18'
-subprocess.run([sys.executable, '-I', os.path.join(SHELL, 'tools', 'make_www.py'), '--variant', 'full'], check=True)
+subprocess.run([sys.executable, '-I', os.path.join(SHELL, 'tools', 'make_www.py'), '--variant', 'full', '--used', os.path.join(SHELL, 'tools', 'used_full_1125ts.json')], check=True)
 SRC = os.path.join(SHELL, 'www'); WWW = os.path.join(APP, 'www')
 if os.path.exists(WWW): shutil.rmtree(WWW)
 shutil.copytree(SRC, WWW)
