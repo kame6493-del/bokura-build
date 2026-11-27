@@ -15,6 +15,10 @@ on:
         description: "1 球場で遊ぶ秒数"
         type: string
         default: "120"
+      fix:
+        description: "直し(fix_1127)を試験の回だけ www に当てる"
+        type: boolean
+        default: false
       device:
         description: "作るシミュレーター(無ければ小さい順に探す)"
         type: string
@@ -58,6 +62,10 @@ jobs:
           PY
           grep -n "sim" www/index.html
           cat www/simstad_cfg.js
+
+      - name: Apply the fix under test (this run only)
+        if: ${{ inputs.fix }}
+        run: python3 .github/simtest/apply_fix_1127.py
 
       - name: Sync the iOS project
         run: npx cap sync ios

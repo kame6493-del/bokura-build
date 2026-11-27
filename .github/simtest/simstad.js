@@ -40,7 +40,9 @@
     st.phase = 'go'; st.i++;
   }
   save();
-  log('boot ' + st.boots + ' i=' + st.i + '/' + LIST.length + ' phase=' + st.phase);
+  var navType = ''; try { navType = (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch (e) {}
+  log('boot ' + st.boots + ' i=' + st.i + '/' + LIST.length + ' phase=' + st.phase + ' nav=' + navType + ' url=' + location.search + ' ua=' + navigator.userAgent.slice(0, 120));
+  window.addEventListener('pageshow', function (e) { if (e.persisted) log('PAGESHOW persisted (bfcache) ' + location.search); });
   function vis(id) { var el = document.getElementById(id); if (!el || el.classList.contains('hide')) return false; var cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getClientRects().length > 0; }
   function sample(tag) {
     var a = window.__app, r = a && a.renderer, s = {}; try { s = window.__mem ? window.__mem.sum() : {}; } catch (e) {}
