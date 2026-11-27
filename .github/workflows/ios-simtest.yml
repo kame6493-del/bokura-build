@@ -9,7 +9,7 @@ on:
       seconds:
         description: "起動してから撮り続ける秒数"
         type: string
-        default: "180"
+        default: "240"
       configuration:
         description: "Debug(JS の console も拾える) / Release"
         type: string
