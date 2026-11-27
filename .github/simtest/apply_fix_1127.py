@@ -8,6 +8,6 @@ assert OLD in s, 'main.js の setStadium の行が見つからない'
 s = s.replace(OLD, NEW, 1)
 open(p, 'w', encoding='utf-8').write(s)
 here = os.path.dirname(os.path.abspath(__file__))
-for rel in ['js/scoreboard.js', 'shop/shop.js']:
+for rel in ['js/scoreboard.js', 'js/memguard.js', 'shop/shop.js']:
     shutil.copyfile(os.path.join(here, 'fix_1127', rel), os.path.join('www', rel))
 print('fix_1127 applied')

@@ -4,13 +4,15 @@ set -u
 MIN=${1:-45}
 PKG=jp.bokuranoballpark.app
 mkdir -p out
+# 描く側を止める試しのために root の adb にする(adbd が後から立ち上げ直すので、落ち着くまで待つ)
+adb root >/dev/null 2>&1 || true
+sleep 12; adb wait-for-device; for i in $(seq 1 30); do adb shell true >/dev/null 2>&1 && break; sleep 2; done
 adb shell getprop ro.build.version.release > out/android_version.txt
 adb shell cat /proc/meminfo | head -5 > out/device_meminfo.txt
 adb shell dumpsys package com.google.android.webview | grep -m2 versionName > out/webview_version.txt || true
-adb root >/dev/null 2>&1 || true; sleep 3; adb wait-for-device
 adb install -r -g apk/*.apk 2>&1 | tail -2
 adb logcat -c
-adb logcat -v time > out/logcat.txt 2>&1 &
+( while true; do adb logcat -v time >> out/logcat.txt 2>/dev/null; sleep 2; adb wait-for-device; done ) &
 LOGPID=$!
 adb shell am start -n $PKG/.MainActivity
 START=$(date +%s); i=0
@@ -38,7 +40,7 @@ while true; do
 done
 adb shell ps -A -o PID,RSS,NAME | grep -iE "bokura|webview|sandbox" > out/ps_end.txt || true
 adb shell dumpsys meminfo $PKG > out/meminfo_app_end.txt 2>&1 || true
-kill $LOGPID || true
+kill $LOGPID 2>/dev/null || true; pkill -f "adb logcat" || true
 echo "=== SIMSTAD ==="; grep -h "SIMSTAD" out/logcat.txt | grep -vE "\] S \{" | tail -n 80
 echo "=== crash / renderer gone / lmk ==="; grep -iE "Bokura|Renderer process (crashed|gone)|onRenderProcessGone|RenderProcessGone|lowmemorykiller|lmkd.*kill|Fatal signal|ANR in|FATAL EXCEPTION|am_kill|has died|SIMSTAD\] RELOAD" out/logcat.txt | head -n 60
 echo "=== mem.csv peaks (MB) ==="; awk -F, 'NR>1{if($2>a)a=$2; if($4>r)r=$4; if($5>g)g=$5; if(m==""||$6<m)m=$6} END{printf "app %.0f renderer %.0f gpu %.0f minAvail %.0f\n", a/1024, r/1024, g/1024, m/1024}' out/mem.csv
