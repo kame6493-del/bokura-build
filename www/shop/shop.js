@@ -271,7 +271,11 @@ async function restore() {
 function go(k) {
   try { const s = JSON.parse(localStorage.getItem('r4walk.sel') || '{}'); s.stadium = k; localStorage.setItem('r4walk.sel', JSON.stringify(s)); } catch (e) { /* なし */ }
   try { sessionStorage.setItem('r4walk.go', '1'); } catch (e) { /* なし */ }
-  const u = new URL(location.href); u.searchParams.set('stadium', k); location.href = u.toString();
+  // 11/27 買ってすぐ遊ぶ時も、ゲームの球場替えと同じく描く所と音を先に片付け、読み直しで移る(location.href への移動だと iOS の WKWebView が
+  // 前の球場のページを丸ごと残し、記憶が積み上がって落ちる。main.js の setStadium の注)。ゲームの道が無い時は自分で読み直す
+  try { const a = window.__app, ap = a && a.ui && a.ui.app; if (ap && typeof ap.setStadium === 'function' && ap.stadium !== k) { ap.setStadium(k); return; } } catch (e) { /* 下へ */ }
+  const u = new URL(location.href); u.searchParams.set('stadium', k);
+  try { history.replaceState(history.state, '', u.toString()); location.reload(); } catch (e) { location.replace(u.toString()); }
 }
 
 // 11/25 選ぶ画面(site の stadium_picker.js)の、まだ開いていない球場のカードに値段の札を足す(鍵の印の横)。値段が分からない時は足さない
@@ -357,7 +361,7 @@ function growHtml() {
     <div class="shGrowTop"><i class="shGlyph big">×1.5</i><div><b>成長ブースト</b><small>守備のキャリアの経験値が ずっと 1.5 倍(買い切り)。能力が早く伸びて、評価と UZR が上がりやすく、早くプロへ上がれます。</small></div>${cos.boost ? '<span class="shOn">有効</span>' : btn(GROW.boost.id, lb)}</div>
     <p class="shGrowCap">特訓チケット: 1 枚で 次の 1 試合の経験値 2 倍(ブーストと重ねて 3 倍)</p>
     <div class="shShelf grow3">${trT.map((t) => tierHtml(t, bestOf(trT))).join('')}</div>
-    <p class="shGrowCap">能力アップの特訓: 肩・守備・エラー回避から選んで すぐ +3(70 から +2・99 まで)</p>
+    <p class="shGrowCap">能力アップの特訓: 肩・守備から選んで すぐ +3(70 から +2・99 まで)</p>
     <div class="shShelf grow2">${abT.map((t) => tierHtml(t, bestOf(abT))).join('')}</div>
     <p class="shSmall">使うのは 守備のキャリアの画面の「成長」から。くじ引きではなく、決まった数だけ上がります。</p>`));
 }
