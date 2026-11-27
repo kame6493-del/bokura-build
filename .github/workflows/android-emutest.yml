@@ -14,11 +14,15 @@ on:
       api:
         description: "API level"
         type: string
-        default: "31"
+        default: "34"
       ram:
         description: "エミュレーターの RAM(MB)"
         type: string
         default: "2048"
+      kill_at:
+        description: "この球場で遊び始めたら描く側を 1 回止める(空なら止めない)"
+        type: string
+        default: "dome"
       minutes:
         description: "遊ばせる上限(分)"
         type: string
@@ -58,7 +62,7 @@ jobs:
           profile: pixel_3a
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
-          script: ./emurun.sh ${{ inputs.minutes }}
+          script: KILL_AT="${{ inputs.kill_at }}" ./emurun.sh ${{ inputs.minutes }}
 
       - uses: actions/upload-artifact@v4
         if: always()
