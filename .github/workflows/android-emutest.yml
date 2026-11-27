@@ -1,0 +1,67 @@
+# 球場を買った後に選んで守備の試合に入った時、Android で落ちないかをエミュレーター(記憶の少ない設定)で試す。
+# APK は Android の殻(bokura_app_2026-11-18、このリポジトリには無い)を手元で debug で組み、試験の回だけ www に
+# .github/simtest/simstad.js(仮の全部パック・球場を順に選ぶ・自動の選手)を差し込んだ物。このリポジトリの非公開のリリース(タグ inputs.release)に置く。
+# 配る版・main の www は変えない。logcat の WebView の落ち(Renderer process gone・crash・lowmemorykiller)と dumpsys meminfo を集める。結果は artifact「emutest」。
+name: Android Emulator stadium memory
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "試験用 APK を置いたリリースのタグ"
+        type: string
+        default: "emutest-android-1127"
+      api:
+        description: "API level"
+        type: string
+        default: "31"
+      ram:
+        description: "エミュレーターの RAM(MB)"
+        type: string
+        default: "2048"
+      minutes:
+        description: "遊ばせる上限(分)"
+        type: string
+        default: "45"
+
+jobs:
+  emutest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Download the test APK (this run only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk out
+          gh release download "${{ inputs.release }}" -R "${{ github.repository }}" -p "*.apk" -D apk
+          ls -la apk
+          cp .github/simtest/emurun.sh emurun.sh && chmod +x emurun.sh
+
+      - name: Run on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api }}
+          target: google_apis
+          arch: x86_64
+          ram-size: ${{ inputs.ram }}M
+          heap-size: 256M
+          disk-size: 6G
+          profile: pixel_3a
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: ./emurun.sh ${{ inputs.minutes }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emutest
+          path: out/
