@@ -25,10 +25,12 @@ d['UIStatusBarHidden'] = True
 d['UIViewControllerBasedStatusBarAppearance'] = False
 d['ITSAppUsesNonExemptEncryption'] = False
 d['UIRequiredDeviceCapabilities'] = ['arm64', 'metal']
+# 11/27 シェア(@capacitor/share)の共有シートの「画像を保存」「ビデオを保存」で要る。無いと落ちる
+d['NSPhotoLibraryAddUsageDescription'] = 'シェアの絵や動画を写真に保存するために使います。'
 plistlib.dump(d, open(pl, 'wb'))
 pb = os.path.join(IOS, 'App.xcodeproj', 'project.pbxproj')
 s = open(pb, encoding='utf-8').read()
 s = s.replace('TARGETED_DEVICE_FAMILY = "1,2";', 'TARGETED_DEVICE_FAMILY = 1;')
-s = re.sub(r'MARKETING_VERSION = [^;]+;', 'MARKETING_VERSION = 1.1.0;', s)
+s = re.sub(r'MARKETING_VERSION = [^;]+;', 'MARKETING_VERSION = 1.2.2;', s)
 open(pb, 'w', encoding='utf-8', newline='\n').write(s)
 print('ios setup ok')

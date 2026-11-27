@@ -7,10 +7,13 @@
 //   能力・UZR に効く物は無い(見た目・集める・便利だけ)。くじ引きは無い。作り物の締め切りは出さない。
 //   ゲームの側(site の js/cosmetics.js・js/locker.js)には window.__bpStore を渡す: owns(着せ替え)・passActive・priceOf・buyItem・openShop
 // 球場を選ぶ画面(site の stadium_picker.js)は、決定の時に window.__ippomeOpen(id)(gate.js)を見て、開いていなければ window.__ippomeShop.openSheet(id) を呼ぶ。
+// 11/27 持ち主「課金したら良い感じに能力上がりやすいみたいなの付けて」「課金圧そこそこ強めに」(表は store/iap_boost_1127.md): 守備のキャリアの成長
+//   成長ブースト(買い切り・権利 bokura_boost)・特訓チケット(消耗)・能力アップの特訓(消耗)。11/26 の「能力・UZR に効く物は無い」は持ち主が取り消した(着せ替え・パス・券は今まで通り見た目と便利だけ)
+//   消耗の数は site と同じ localStorage の r4walk.boost.v1 に足す(使うのは site の js/career.js)。くじ引きは無い(決まった数だけ上がる)
 // 試験では window.__IPPOME_PURCHASES に RevenueCat の Purchases と同じ形の物を入れて動かす(tools/check_app.py・tools/shop2_test_1126.py)。
 import { STADIUMS } from '../js/stadiums.js';
 import COS from '../js/cosmetics.js';
-import { SINGLE, SETS, ALL as LOCKER_ALL, STARTER, PASS, TIX, single, ent, productsFor, ALL_IDS } from './products.js';
+import { SINGLE, SETS, ALL as LOCKER_ALL, STARTER, PASS, TIX, GROW, single, ent, productsFor, ALL_IDS } from './products.js';
 
 const C = window.IPPOME_APP || { mode: 'koshien_only' };
 // 11/25 持ち主「甲子園だけでいい それ以外課金開放」: 無料は浜風(koshien)だけ。屋根の球場を含む 11 球場が 1 つずつ、全部パック
@@ -27,11 +30,12 @@ const LS = {
 const TERMS = 'https://yurustudio.github.io/bokuranoballpark/terms.html';
 const EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 const PRIVACY = 'https://yurustudio.github.io/bokuranoballpark/privacy.html';
+const NOPRICE = new URLSearchParams(location.search).has('noprice');   // 11/27 ストアの写真を撮る時(成長の棚の値段を出さない)
 
 let owned = window.__ippomeOwned || (() => { try { return JSON.parse(localStorage.getItem('ippome.owned') || '{}') || {}; } catch (e) { return {}; } })();
 window.__ippomeOwned = owned;
 // 11/26 着せ替え・パス・はじめてパックの答え(ストアの答えを端末にも覚える: ネットが無い時もそのまま使える)
-let cos = LS.get('bp.store.v1', { items: {}, pass: 0, starter: false, bought: [] });   // pass: パスの期限(ミリ秒)。期限の無い答えは 1 日先まで
+let cos = LS.get('bp.store.v1', { items: {}, pass: 0, starter: false, bought: [], boost: false });   // pass: パスの期限(ミリ秒)。期限の無い答えは 1 日先まで
 let plans = {};   // 球場: k → { price, value, pkg }
 let pp = {};      // 11/26 そのほかの商品: 商品 ID → { price, value, pkg, intro }
 let busy = false, ready = false, msg = '';
@@ -70,7 +74,10 @@ function setCos(r, replace) {
   const pe = act[PASS.ent];
   let pass = replace ? 0 : cos.pass;
   if (pe) { const ex = Date.parse(pe.expirationDate || '') || 0; pass = ex > Date.now() ? ex : Date.now() + 24 * 3600 * 1000; }
-  cos = { items, pass, starter: cos.starter || bought.has(STARTER.id), bought: [...bought].filter((p) => ALL_IDS.includes(p)) };
+  const boost = !!act[GROW.boost.ent] || bought.has(GROW.boost.id) || (!replace && !!cos.boost);   // 11/27 成長ブースト
+  const boostNew = boost && !cos.boost;
+  cos = { items, pass, starter: cos.starter || bought.has(STARTER.id), bought: [...bought].filter((p) => ALL_IDS.includes(p)), boost };
+  if (boostNew) { try { dispatchEvent(new CustomEvent('bp:boost')); } catch (e) { /* なし */ } }
   LS.set('bp.store.v1', cos);
   // パスの月の季節の着せ替えを受け取る(受け取った物はパスをやめても残る)
   try { const g = COS.claimPassGifts(); if (g.length) toast(`シーズンパス: ${g.map((c) => c.name).join('・')} を受け取りました`); } catch (e) { /* なし */ }
@@ -98,6 +105,34 @@ function addTix(n) {
   const S = window.__standCatch;
   if (S && S.addPaid) S.addPaid(n);
   else LS.set('r4walk.sc.ptix', Math.max(0, Math.floor(+LS.get('r4walk.sc.ptix', 0) || 0)) + n);
+}
+// 11/27 成長の消耗品(特訓チケット・能力アップの特訓): 券と同じく、購入の記録(transactionIdentifier)ごとに 1 回だけ足す。
+// 初めてこの端末で見た時の、前からある記録は足さない(ほかの端末で使った分をまた足さない)。ただし今買った物(before に無い記録)は足す
+const GROW_N = { ...GROW.train, ...GROW.abup };
+const growKind = (pid) => (GROW.train[pid] ? 'train' : 'abup');
+function grantGrow(r, justBought) {
+  const ci = ciOf(r); const txs = (ci && ci.nonSubscriptionTransactions) || [];
+  const L = LS.get('bp.grow.ledger', null) || { init: false, ids: {}, owe: {} };
+  const add = { train: 0, abup: 0 };
+  if (!L.init) { for (const t of txs) if (GROW_N[t.productIdentifier] && !(justBought && justBought.before && !justBought.before.has(t.transactionIdentifier))) L.ids[t.transactionIdentifier] = 'old'; L.init = true; }
+  for (const t of txs) {
+    const n = GROW_N[t.productIdentifier]; if (!n || L.ids[t.transactionIdentifier]) continue;
+    L.ids[t.transactionIdentifier] = Date.now();
+    if (L.owe[t.productIdentifier] > 0) { L.owe[t.productIdentifier]--; continue; }
+    add[growKind(t.productIdentifier)] += n;
+  }
+  if (justBought && GROW_N[justBought.pid] && !justBought.matched) { add[growKind(justBought.pid)] += GROW_N[justBought.pid]; L.owe[justBought.pid] = (L.owe[justBought.pid] || 0) + 1; }
+  LS.set('bp.grow.ledger', L);
+  if (add.train || add.abup) addGrow(add);
+  return add;
+}
+const GKEY = 'r4walk.boost.v1';
+const growNow = () => ({ train: 0, abup: 0, useTrain: true, nudge: -99, ...(LS.get(GKEY, null) || {}) });
+function addGrow(add) {
+  const g = growNow();
+  g.train = Math.max(0, Math.floor(+g.train || 0)) + (add.train || 0); g.abup = Math.max(0, Math.floor(+g.abup || 0)) + (add.abup || 0);
+  LS.set(GKEY, g);
+  try { dispatchEvent(new CustomEvent('bp:boost')); } catch (e) { /* なし */ }
 }
 const tixNow = () => { const S = window.__standCatch; const a = LS.get('r4walk.sc.tix', { n: 0 }); return S ? S.tixAll() : (+a.n || 0) + (+LS.get('r4walk.sc.ptix', 0) || 0); };
 
@@ -132,7 +167,7 @@ async function init() {
       plans = findPlans(await pl.getOfferings());
       const ci = await pl.getCustomerInfo();
       setOwned(activeOf(ci), true);   // ストアの答えをそのまま(払い戻しも反映)
-      setCos(ci, true); grantTix(ci);
+      setCos(ci, true); grantTix(ci); grantGrow(ci);
     })(), 10000);
   } catch (e) { /* 前の記録のまま */ }
   ready = true; render(); try { decorate(); } catch (e) { /* なし */ } renderHub(); dailyTix();
@@ -227,8 +262,8 @@ async function restore() {
   try {
     const r = await pl.restorePurchases();
     const got = activeOf(r);
-    setOwned(got, true); setCos(r, true); grantTix(r);
-    msg = got.all || KEYS.some((k) => got[k]) || Object.keys(cos.items).length || passActive() ? '購入を復元しました' : 'このアカウントでは購入が見つかりませんでした';
+    setOwned(got, true); setCos(r, true); grantTix(r); grantGrow(r);
+    msg = got.all || KEYS.some((k) => got[k]) || Object.keys(cos.items).length || passActive() || cos.boost ? '購入を復元しました' : 'このアカウントでは購入が見つかりませんでした';
   } catch (e) { msg = '購入を復元できませんでした'; }
   busy = false; render(); renderHub();
 }
@@ -305,7 +340,26 @@ function btn(id, label, cls) {
 // 1 つあたりが一番安い段に「いちばんお得」(値段が分からない時は付けない)
 const bestOf = (tiers) => { let b = null, bv = Infinity; for (const t of tiers) { const v = t.per; if (v != null && v < bv) { bv = v; b = t.key; } } return b; };
 function tierHtml(t, best) {
-  return `<div class="shTier${t.key === best ? ' best' : ''}">${t.key === best ? '<i class="shBest">いちばんお得</i>' : ''}<b>${esc(t.name)}</b><i class="shTi" style="background-image:url('${t.img}')"></i>${t.note ? `<small>${t.note}</small>` : ''}${t.btn}</div>`;
+  const art = t.glyph ? `<i class="shTi shGlyph">${esc(t.glyph)}</i>` : `<i class="shTi" style="background-image:url('${t.img}')"></i>`;   // 11/27 成長の棚は絵の代わりに字(×2・+3)
+  return `<div class="shTier${t.key === best ? ' best' : ''}">${t.key === best ? '<i class="shBest">いちばんお得</i>' : ''}<b>${esc(t.name)}</b>${art}${t.note ? `<small>${t.note}</small>` : ''}${t.btn}</div>`;
+}
+// 11/27 成長の棚(守備のキャリア): 成長ブースト(買い切り)・特訓チケット 1/5/15 枚・能力アップの特訓 1/3 回
+// ストアに成長の品がまだ無い時(登録の前の版など)は、棚も案内も出さない(「準備中」だらけにしない)
+const growSold = () => !!(pp[GROW.boost.id] || Object.keys(GROW.train).some((id) => pp[id]) || Object.keys(GROW.abup).some((id) => pp[id]));
+function growHtml() {
+  if (!growSold()) return '';
+  const g = growNow(), lb = NOPRICE ? () => '買う' : null;
+  const per = (id, n) => (pp[id] && pp[id].value ? pp[id].value / n : null);
+  const perTx = (id, n, u) => (n > 1 && pp[id] && pp[id].value && !NOPRICE ? `1 ${u} ${esc(fmt(pp[id].value / n, pp[id]))}` : '');
+  const trT = Object.keys(GROW.train).map((id) => ({ key: id, name: `${GROW.train[id]} 枚`, glyph: '×2', per: per(id, GROW.train[id]), note: perTx(id, GROW.train[id], '枚') || '次の 1 試合', btn: btn(id, lb) }));
+  const abT = Object.keys(GROW.abup).map((id) => ({ key: id, name: `${GROW.abup[id]} 回`, glyph: '+3', per: per(id, GROW.abup[id]), note: perTx(id, GROW.abup[id], '回') || '選んだ能力', btn: btn(id, lb) }));
+  return secShelf('grow', H().shelf('成長', '', `特訓チケット ${g.train} 枚 ・ 能力アップ ${g.abup} 回`, `
+    <div class="shGrowTop"><i class="shGlyph big">×1.5</i><div><b>成長ブースト</b><small>守備のキャリアの経験値が ずっと 1.5 倍(買い切り)。能力が早く伸びて、評価と UZR が上がりやすく、早くプロへ上がれます。</small></div>${cos.boost ? '<span class="shOn">有効</span>' : btn(GROW.boost.id, lb)}</div>
+    <p class="shGrowCap">特訓チケット: 1 枚で 次の 1 試合の経験値 2 倍(ブーストと重ねて 3 倍)</p>
+    <div class="shShelf grow3">${trT.map((t) => tierHtml(t, bestOf(trT))).join('')}</div>
+    <p class="shGrowCap">能力アップの特訓: 肩・守備・エラー回避から選んで すぐ +3(70 から +2・99 まで)</p>
+    <div class="shShelf grow2">${abT.map((t) => tierHtml(t, bestOf(abT))).join('')}</div>
+    <p class="shSmall">使うのは 守備のキャリアの画面の「成長」から。くじ引きではなく、決まった数だけ上がります。</p>`));
 }
 const nextSeasonMonth = () => [0, 1, 2, 3].map((d) => ((COS.nowMonth() - 1 + d) % 12) + 1).find((m) => COS.CAT.some((c) => c.season && c.season.m === m));
 function topHtml() {
@@ -318,6 +372,7 @@ function topHtml() {
       <p>球場 3 つ(${STARTER.stadiums.map((k) => esc(INFO[k] ? INFO[k].name : k)).join('・')})と、グラブの色「${esc(nameOf(STARTER.items[0]))}」・柄「${esc(nameOf(STARTER.items[1]))}」・カードの枠「${esc(nameOf(STARTER.items[2]))}」。</p>
       ${st && sum > st.value ? `<span class="shWas">ひとつずつ買うと ${esc(fmt(sum, st))}</span>` : ''}<button class="shBuy" data-act="pack" ${st ? '' : 'disabled'}>${st ? esc(st.price) : (ready ? '準備中' : '読み込み中')}</button></div></div>`;
   }
+  h += growHtml();
   // シーズンパス(押すとパスの画面: 中身・更新と解約の説明・規約のリンクを見てから加入)
   const ps = pp[PASS.id];
   h += `<div class="shBanner pass" data-sec="pass"><i class="shArt" style="background-image:url('${img('passcard')}')"></i><div><h2>シーズンパス</h2>
@@ -438,6 +493,14 @@ async function buyProduct(id) {
       const seen = txs.some((t) => t.productIdentifier === id && !before.has(t.transactionIdentifier)) || !!(tid && txs.some((t) => t.transactionIdentifier === tid));
       const n = grantTix(r, { pid: id, matched: seen });
       hubMsg = `券を ${n || TIX[id]} 枚足しました(持っている券 ${tixNow()} 枚)`;
+    } else if (GROW_N[id]) {
+      const txs = (ciOf(r).nonSubscriptionTransactions) || [];
+      const tid = r && r.transaction && r.transaction.transactionIdentifier;
+      const seen = txs.some((t) => t.productIdentifier === id && !before.has(t.transactionIdentifier)) || !!(tid && txs.some((t) => t.transactionIdentifier === tid));
+      const a = grantGrow(r, { pid: id, matched: seen, before }), g = growNow();
+      hubMsg = GROW.train[id] ? `特訓チケットを ${a.train || GROW.train[id]} 枚足しました(持っている ${g.train} 枚)` : `能力アップの特訓を ${a.abup || GROW.abup[id]} 回分足しました(キャリアの画面で使えます)`;
+    } else if (id === GROW.boost.id) {
+      hubMsg = cos.boost ? '成長ブーストが有効になりました。キャリアの経験値がずっと 1.5 倍です' : '購入を確かめられませんでした。「購入を復元」をお試しください';
     } else if (id === PASS.id) { hubMsg = passActive() ? 'シーズンパスが始まりました。ありがとうございます' : '購入を確かめられませんでした。「購入を復元」をお試しください'; dailyTix(); }
     else hubMsg = 'ありがとうございます。ロッカーで使えます';
     if (id === STARTER.id) { cos.starter = true; LS.set('bp.store.v1', cos); hubMsg = 'お得パックを開きました。ありがとうございます'; }
@@ -492,6 +555,8 @@ if (C.mode === 'shop') {
   window.__bpStore = {
     owns: (id) => ownsItem(id), passActive, priceOf: (id) => (pp[single(id)] && pp[single(id)].price) || null,
     buyItems, openShop: (f) => openHub(f), tix: tixNow,
+    // 11/27 成長(site の js/career.js・career_ui.js が見る)
+    get grow() { return growSold(); }, boostOn: () => !!cos.boost, price: (pid) => (pp[pid] && pp[pid].price) || null, growNow,
   };
   offerWatch();
   setInterval(dailyTix, 60000);
@@ -499,5 +564,5 @@ if (C.mode === 'shop') {
 
 // 試験用・選ぶ画面から呼ぶ所
 window.__ippomeShop = { owned: () => ({ ...owned }), plans: () => plans, ready: () => ready, openSheet, buy, restore, keys: () => KEYS.slice(),
-  pp: () => pp, cos: () => JSON.parse(JSON.stringify(cos)), openHub, closeHub, buyProduct, buyItems, tixNow, openPack };
+  pp: () => pp, cos: () => JSON.parse(JSON.stringify(cos)), openHub, closeHub, buyProduct, buyItems, tixNow, openPack, growNow };
 init();

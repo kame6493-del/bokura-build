@@ -4,7 +4,11 @@
   "version": "1.0.0",
   "description": "ぼくらのボールパーク iOS ビルド用(正本のゲームは Downloads/球場_歩く_R4_2026-11-17/site、アプリの殻は Downloads/bokura_app_2026-11-18。www は make_www.py --variant full)",
   "dependencies": {
+    "@capacitor-community/in-app-review": "^8.0.0",
+    "@capacitor/browser": "^8.0.5",
     "@capacitor/core": "^8.6.0",
+    "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/share": "^8.0.3",
     "@revenuecat/purchases-capacitor": "^13.8.0"
   },
   "devDependencies": {

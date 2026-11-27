@@ -26,6 +26,14 @@ export const ALL = { id: 'bp_locker_all', name: '着せ替えまとめ', items: 
 export const STARTER = { id: 'bp_starter', name: 'お得パック', stadiums: ['dome', 'park', 'ring'], items: ['gc_blue', 'gp_bolt', 'frame_gold'] };
 export const PASS = { id: 'bp_pass_monthly', ent: 'bokura_pass', name: 'シーズンパス' };
 export const TIX = { bp_tix_5: 5, bp_tix_15: 15, bp_tix_40: 40 };
+// 11/27 持ち主「課金したら良い感じに能力上がりやすいみたいなの付けて」(表は store/iap_boost_1127.md)。守備のキャリアの成長(site の js/career.js が使う)
+//   成長ブースト: 買い切り・権利 bokura_boost(経験値ずっと 1.5 倍)
+//   特訓チケット: 消耗型(1 枚で次の 1 試合の経験値 2 倍)。能力アップの特訓: 消耗型(選んだ能力がすぐ +3、70 から +2)。どちらも権利なし・購入の記録を端末で数える
+export const GROW = {
+  boost: { id: 'bp_boost_xp', ent: 'bokura_boost' },
+  train: { bp_train_1: 1, bp_train_5: 5, bp_train_15: 15 },
+  abup: { bp_abup_1: 1, bp_abup_3: 3 },
+};
 export const single = (id) => 'bp_' + id;
 export const ent = (id) => 'cos_' + id;
 // 着せ替え 1 つを開く商品(単品・セット・まとめ・はじめてパック)
@@ -36,4 +44,4 @@ export function productsFor(id) {
   if (STARTER.items.includes(id)) out.push(STARTER.id);
   return out;
 }
-export const ALL_IDS = [...SINGLE.map(single), ...Object.keys(SETS), ALL.id, STARTER.id, PASS.id, ...Object.keys(TIX)];
+export const ALL_IDS = [...SINGLE.map(single), ...Object.keys(SETS), ALL.id, STARTER.id, PASS.id, ...Object.keys(TIX), GROW.boost.id, ...Object.keys(GROW.train), ...Object.keys(GROW.abup)];
