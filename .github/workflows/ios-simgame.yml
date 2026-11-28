@@ -141,8 +141,8 @@ jobs:
               ps -axo pid=,rss=,command= | grep -E "CoreSimulator.*(com.apple.WebKit.WebContent|com.apple.WebKit.GPU|/App.app/App)" | grep -v grep | while read -r PID RSS CMD; do
                 KIND=$(echo "$CMD" | grep -oE "WebContent|WebKit.GPU|App.app/App" | head -1)
                 FP=""
-                if [ $(( i % 3 )) -eq 0 ]; then
-                  FP=$(perl -e 'alarm 20; exec @ARGV' sudo footprint "$PID" 2>/dev/null | grep -iE "^.*footprint" | head -1 | tr ',' ' ')
+                if [ $(( i % 12 )) -eq 0 ] && [ "$KIND" = "WebContent" ]; then
+                  FP=$(perl -e 'alarm 8; exec @ARGV' sudo footprint "$PID" 2>/dev/null | grep -iE "^.*footprint" | head -1 | tr ',' ' ')
                 fi
                 echo "$EL,$NAME,$PID,$RSS,$KIND,$FP" >> out/proc_mem.csv
                 if [ "$KIND" = "WebContent" ] && [ "${JETSAM:-0}" -gt 0 ] && [ "$RSS" -gt $(( JETSAM * 1024 )) ]; then
@@ -153,10 +153,10 @@ jobs:
                 # 走らせている Mac を守る(4GB を超えたら必ず落とす)
                 if [ "$KIND" = "WebContent" ] && [ "$RSS" -gt 4194304 ]; then echo "HOST_GUARD kill WebContent rss=$(( RSS / 1024 ))MB"; kill -9 "$PID" 2>/dev/null || sudo kill -9 "$PID" || true; fi
               done
-              if [ $(( i % 6 )) -eq 0 ]; then echo "mem t=${EL}s $NAME $(ps -axo rss=,command= | grep -E 'CoreSimulator.*com.apple.WebKit.(WebContent|GPU)' | grep -v grep | awk '{k=($0 ~ /GPU/)?"GPU":"WC"; printf "%s=%dMB ", k, $1/1024}') | $(grep -h 'SIMGAME' "out/app_${NAME}.txt" 2>/dev/null | grep -E 'ENTER |PLAYING|LEAVE|TITLE_BACK|RELOAD|FAIL|JSERROR|DONE' | tail -n 1 | sed -E 's/\{"i".*//' | cut -c1-160)"; fi
+              if [ $(( i % 3 )) -eq 0 ]; then echo "mem t=${EL}s $NAME $(ps -axo rss=,command= | grep -E 'CoreSimulator.*com.apple.WebKit.(WebContent|GPU)' | grep -v grep | awk '{k=($0 ~ /GPU/)?"GPU":"WC"; printf "%s=%dMB ", k, $1/1024}') | $(grep -h 'SIMGAME' "out/app_${NAME}.txt" 2>/dev/null | grep -E 'ENTER |PLAYING|LEAVE|TITLE_BACK|RELOAD|FAIL|JSERROR|DONE' | tail -n 1 | sed -E 's/\{"i".*//' | cut -c1-160)"; fi
               if [ $(( i % 6 )) -eq 0 ]; then perl -e 'alarm 20; exec @ARGV' xcrun simctl io "$UDID" screenshot "out/shot_${NAME}_$(printf %04d $EL).png" >/dev/null 2>&1 || true; fi
               i=$(( i + 1 ))
-              sleep 5
+              sleep 4
             done
           }
           if [ -n "$FROM" ]; then play_one old $(( 3 * (PLAY + 60) + 240 )); fi
