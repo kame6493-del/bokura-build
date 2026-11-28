@@ -13,7 +13,7 @@
 // 試験では window.__IPPOME_PURCHASES に RevenueCat の Purchases と同じ形の物を入れて動かす(tools/check_app.py・tools/shop2_test_1126.py)。
 import { STADIUMS } from '../js/stadiums.js';
 import COS from '../js/cosmetics.js';
-import { SINGLE, SETS, ALL as LOCKER_ALL, STARTER, PASS, TIX, GROW, single, ent, productsFor, ALL_IDS } from './products.js';
+import { SINGLE, SETS, ALL as LOCKER_ALL, STARTER, PASS, TIX, GROW, GACHA, single, ent, productsFor, ALL_IDS } from './products.js';
 
 const C = window.IPPOME_APP || { mode: 'koshien_only' };
 // 11/25 持ち主「甲子園だけでいい それ以外課金開放」: 無料は浜風(koshien)だけ。屋根の球場を含む 11 球場が 1 つずつ、全部パック
@@ -134,6 +134,63 @@ function addGrow(add) {
   LS.set(GKEY, g);
   try { dispatchEvent(new CustomEvent('bp:boost')); } catch (e) { /* なし */ }
 }
+// 11/28 夜 道具ガチャ(消耗型 bp_gacha_1・bp_gacha_10): 購入の記録(transactionIdentifier)ごとに 1 回だけ「引く回数」を site の js/gear.js に渡す(owe)。
+//   引くのは gear.js(ガチャの画面ですぐ引く。引く前に落ちた時は、次にガチャの画面を開いた時に引く)。有償の券は持ち越さない。
+//   初めてこの端末で見た時の前からの記録は足さない(ほかの端末で引いた分をもう一度引かない)。今買った物(before に無い記録)は足す
+const gearApi = () => window.__bpGear || null;
+// gear.js がまだ読み込まれていない時(起動の直後)も、引く回数を落とさない: 同じ保存(r4walk.gear.v1 の owed)に直に足す
+function oweGear(n, tid) {
+  const G = gearApi(); if (G) { G.owe(n, tid); return; }
+  const S = LS.get('r4walk.gear.v1', null) || { v: 1, own: {}, eq: {}, pt: 0, free: 0, pulls: 0, owed: [], grants: {}, hist: [] };
+  if (!Array.isArray(S.owed)) S.owed = [];
+  if (!S.owed.some((o) => o.tid === tid)) S.owed.push({ n, tid, t: Date.now() });
+  LS.set('r4walk.gear.v1', S);
+}
+function grantGacha(r, justBought) {
+  const ci = ciOf(r); const txs = (ci && ci.nonSubscriptionTransactions) || [];
+  const L = LS.get('bp.gacha.ledger', null) || { init: false, ids: {}, owe: {} };
+  let n = 0;
+  if (!L.init) { for (const t of txs) if (GACHA[t.productIdentifier] && !(justBought && justBought.before && !justBought.before.has(t.transactionIdentifier))) L.ids[t.transactionIdentifier] = 'old'; L.init = true; }
+  for (const t of txs) {
+    const k = GACHA[t.productIdentifier]; if (!k || L.ids[t.transactionIdentifier]) continue;
+    L.ids[t.transactionIdentifier] = Date.now();
+    if (L.owe[t.productIdentifier] > 0) { L.owe[t.productIdentifier]--; continue; }
+    oweGear(k, t.transactionIdentifier); n += k;
+  }
+  if (justBought && GACHA[justBought.pid] && !justBought.matched) { const k = GACHA[justBought.pid]; oweGear(k, 'local-' + Date.now()); n += k; L.owe[justBought.pid] = (L.owe[justBought.pid] || 0) + 1; }
+  LS.set('bp.gacha.ledger', L);
+  return n;
+}
+// 11/28 夜 年齢区分: 有償のガチャ(お金で引くランダムな品)は Apple で 9+(オーストラリア 16+)・Play の IARC でオーストラリア M などに上がる。
+//   持ち主の決まり「4+ のまま」なので、持ち主が区分を変えると決めるまで、課金で引く道は閉じておく(config の gachaPaid: true で開く)。無料の券で引くのは今のまま
+const GACHA_PAID = !!C.gachaPaid;
+const gachaSold = () => GACHA_PAID && !!Object.keys(GACHA).some((id) => pp[id]);
+// ガチャの画面の「1 回・10 回」から: 買って、引く回数を渡す({ ok, msg })。引くのは gear.js
+async function buyGacha(id) {
+  const pl = plugin(), p = pp[id];
+  if (!pl || !p || busy || !GACHA[id]) return { ok: false, msg: '' };
+  busy = true;
+  try {
+    let before = new Set();
+    try { before = new Set(((ciOf(await pl.getCustomerInfo()).nonSubscriptionTransactions) || []).map((t) => t.transactionIdentifier)); } catch (e) { /* なし */ }
+    const r = await pl.purchasePackage({ aPackage: p.pkg });
+    const txs = (ciOf(r).nonSubscriptionTransactions) || [];
+    const tid = r && r.transaction && r.transaction.transactionIdentifier;
+    const seen = txs.some((t) => t.productIdentifier === id && !before.has(t.transactionIdentifier)) || !!(tid && txs.some((t) => t.transactionIdentifier === tid));
+    const n = grantGacha(r, { pid: id, matched: seen, before });
+    busy = false;
+    return { ok: n > 0, msg: n > 0 ? '' : '購入を確かめられませんでした。「購入を復元」をお試しください' };
+  } catch (e) { busy = false; return { ok: false, msg: cancelled(e) ? '購入をやめました' : '購入できませんでした。時間をおいてもう一度お試しください' }; }
+}
+// ショップの棚(ガチャの画面へ。確率はガチャの画面の「出る物と確率」に全部)
+function gachaHtml() {
+  if (!gachaSold() || !gearApi()) return '';
+  const G = gearApi(), S = G.load(), lb = (id) => (NOPRICE ? '' : pp[id] ? ` ${esc(pp[id].price)}` : '');
+  return secShelf('gacha', H().shelf('道具ガチャ', '', `天井 ${Math.min(S.pt, G.PITY)} / ${G.PITY}`, `
+    <div class="shGacha"><i class="shGachaArt"></i><div><b>守備の道具</b><small>グラブ・スパイク・リストバンド・アームスリーブ。付けると守備のキャリアの動きが少し良くなります。SSR 3%・SR 12%・R 33%・N 52%。10 回目は SR 以上。${G.PITY} 回で SSR を選べます。</small></div></div>
+    <div class="shGachaBtns"><button class="shBuy sub" data-act="gacha">1 回${lb('bp_gacha_1')}</button><button class="shBuy" data-act="gacha">10 回${lb('bp_gacha_10')}</button></div>
+    <p class="shSmall">押すとガチャの画面が開きます。出る物と確率は そこで全部見られます。</p>`));
+}
 const tixNow = () => { const S = window.__standCatch; const a = LS.get('r4walk.sc.tix', { n: 0 }); return S ? S.tixAll() : (+a.n || 0) + (+LS.get('r4walk.sc.ptix', 0) || 0); };
 
 function findPlans(off) {
@@ -167,7 +224,7 @@ async function init() {
       plans = findPlans(await pl.getOfferings());
       const ci = await pl.getCustomerInfo();
       setOwned(activeOf(ci), true);   // ストアの答えをそのまま(払い戻しも反映)
-      setCos(ci, true); grantTix(ci); grantGrow(ci);
+      setCos(ci, true); grantTix(ci); grantGrow(ci); grantGacha(ci);
     })(), 10000);
   } catch (e) { /* 前の記録のまま */ }
   ready = true; render(); try { decorate(); } catch (e) { /* なし */ } renderHub(); dailyTix();
@@ -290,7 +347,7 @@ async function restore() {
   try {
     const r = await pl.restorePurchases();
     const got = activeOf(r);
-    setOwned(got, true); setCos(r, true); grantTix(r); grantGrow(r);
+    setOwned(got, true); setCos(r, true); grantTix(r); grantGrow(r); grantGacha(r);
     msg = got.all || KEYS.some((k) => got[k]) || Object.keys(cos.items).length || passActive() || cos.boost ? '購入を復元しました' : 'このアカウントでは購入が見つかりませんでした';
   } catch (e) { msg = '購入を復元できませんでした'; }
   busy = false; render(); renderHub();
@@ -362,6 +419,7 @@ function hubEl() {
       else if (a === 'pass') { hubPage = 'pass'; hubFocus = ''; renderHub(); }
       else if (a === 'sets') { hubPage = 'sets'; renderHub(); }
       else if (a === 'pack') openPack();
+      else if (a === 'gacha') { const G = gearApi(); if (G) G.open({ onClose: () => renderHub() }); }
       else if (a === 'claim') { const g = COS.claimPassGifts(); hubMsg = g.length ? `${g.map((c) => c.name).join('・')} を受け取りました` : '今月の分は受け取り済みです'; renderHub(); }
     });
   }
@@ -445,6 +503,7 @@ function topHtml() {
   let h = H().head('ショップ', 'ぼくらのボールパーク');
   h += packHtml();
   h += growHtml();
+  h += gachaHtml();
   // シーズンパス(押すとパスの画面: 中身・更新と解約の説明・規約のリンクを見てから加入)
   const ps = pp[PASS.id];
   h += `<div class="shBanner pass" data-sec="pass"><i class="shArt" style="background-image:url('${img('passcard')}')"></i><div><h2>シーズンパス</h2>
@@ -522,7 +581,7 @@ function renderHub() {
   if (keepCv) keepCv.remove();
   s.innerHTML = `<div class="bpSheet sh">${body}<p class="shMsg">${esc(hubMsg || msg)}</p>
     ${hubPage === 'pass' ? '' : '<div class="shLinks"><button data-act="restore">購入を復元</button></div>'}
-    <p class="shSmall" style="text-align:center">くじ引きはありません。中身はすべて見えている物です。</p></div>`;
+    <p class="shSmall" style="text-align:center">${gachaSold() ? '道具ガチャの出る物と確率は、ガチャの画面の「出る物と確率」に全部書いています。ほかの品は中身がすべて見えている物です。' : 'くじ引きはありません。中身はすべて見えている物です。'}</p></div>`;
   s.dataset.page = hubPage;
   const sh = $('.bpSheet', s); if (sh && samePage) sh.scrollTop = keep;
   if (hubPage === 'pass') {
@@ -707,6 +766,7 @@ if (C.mode === 'shop') {
     buyItems, openShop: (f) => openHub(f), tix: tixNow,
     // 11/27 成長(site の js/career.js・career_ui.js が見る)
     get grow() { return growSold(); }, boostOn: () => !!cos.boost, price: (pid) => (pp[pid] && pp[pid].price) || null, growNow,
+    get gacha() { return gachaSold(); }, buyGacha,   // 11/28 夜 道具ガチャ(site の js/gear.js が見る)
   };
   offerWatch();
   setInterval(dailyTix, 60000);

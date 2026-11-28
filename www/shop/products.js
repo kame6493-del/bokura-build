@@ -34,6 +34,8 @@ export const GROW = {
   train: { bp_train_1: 1, bp_train_5: 5, bp_train_15: 15 },
   abup: { bp_abup_1: 1, bp_abup_3: 3 },
 };
+// 11/28 夜 道具ガチャ(site の js/gear.js)。消耗型。買ったらすぐ引く(引く権利を持ち越さない)。権利なし・購入の記録を端末で 1 回ずつ数える
+export const GACHA = { bp_gacha_1: 1, bp_gacha_10: 10 };
 export const single = (id) => 'bp_' + id;
 export const ent = (id) => 'cos_' + id;
 // 着せ替え 1 つを開く商品(単品・セット・まとめ・はじめてパック)
@@ -44,4 +46,4 @@ export function productsFor(id) {
   if (STARTER.items.includes(id)) out.push(STARTER.id);
   return out;
 }
-export const ALL_IDS = [...SINGLE.map(single), ...Object.keys(SETS), ALL.id, STARTER.id, PASS.id, ...Object.keys(TIX), GROW.boost.id, ...Object.keys(GROW.train), ...Object.keys(GROW.abup)];
+export const ALL_IDS = [...SINGLE.map(single), ...Object.keys(SETS), ALL.id, STARTER.id, PASS.id, ...Object.keys(TIX), GROW.boost.id, ...Object.keys(GROW.train), ...Object.keys(GROW.abup), ...Object.keys(GACHA)];
