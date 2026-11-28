@@ -182,12 +182,30 @@ function toast(text) {
 
 // 全部パックを見せるか: 全部パックを持っておらず、まだ開いていない球場が 2 つ以上あり、
 // 値段が分かる時は「残りを 1 つずつ買うより安い」時だけ(損になる人には見せない)
+// 11/28 単品がストアから取れない球場(iOS で単品が未審査など)が残りにあれば、全部パックしか道が無いので 1 つでも見せる
 function showAll(rest) {
-  if (owned.all || rest.length < 2) return false;
-  const a = plans.all; if (!a) return true;
+  if (owned.all || !rest.length) return false;
+  const a = plans.all; if (!a) return rest.length >= 2;
+  if (ready && rest.some((k) => !plans[k])) return true;
+  if (rest.length < 2) return false;
   const sum = rest.reduce((t, k) => t + ((plans[k] && plans[k].value) || 0), 0);
   return !a.value || !sum || a.value < sum;
 }
+// 11/28 持ち主「球場のパックを押して出すような感じにして」: 球場のまとめ買いの得の計算(値段はストアの値段だけで出す)
+//   keys の球場を単品で買う合計(単品が取れない球場は足さず miss に)。extra は足す値段(お得パックの着せ替えの分)
+function packSum(keys, extra) {
+  const sold = keys.filter((k) => plans[k] && plans[k].value), miss = keys.filter((k) => !(plans[k] && plans[k].value));
+  return { sum: sold.reduce((t, k) => t + plans[k].value, 0) + (extra || 0), sold, miss };
+}
+// 「ひとつずつ買うと ¥3,300 → ¥1,300 お得」。単品が取れない球場がある時は、取れる分だけの合計で「〜以上お得」(大きく見せない)
+function saveHtml(keys, extra, pk, cls) {
+  if (NOPRICE || !pk || !pk.value) return '';
+  const s = packSum(keys, extra); if (!(s.sum > pk.value)) return '';
+  const lead = s.miss.length ? '単品で買える分だけでも' : 'ひとつずつ買うと';
+  const yen = (v) => esc(fmt(v, pk).replace('￥', '¥'));   // ストアの値段(¥2,000)と同じ半角の円に
+  return `<p class="${cls}">${lead} <s>${yen(s.sum)}</s> → <b>${yen(s.sum - pk.value)} ${s.miss.length ? '以上' : ''}お得</b></p>`;
+}
+const nameList = (ks) => ks.map((k) => (INFO[k] ? INFO[k].name : k)).join('・');
 
 // 球場を買う画面
 let want = null;
@@ -213,16 +231,26 @@ function render(show) {
   const others = rest.filter((k) => k !== want);
   // 11/25 持ち主: 中身が見えないまま買わずに済むよう、球場の絵を出す(選んだ球場は大きく、ほかは小さく)
   const thumb = (k) => (INFO[k] ? `<img class="ipThumb" src="img/stadium_thumbs/${k}.jpg" alt="" loading="lazy">` : '');
+  // 11/28 単品がストアから取れない球場(読み込みが終わって plans に無い)は、単品のボタンを出さず「全部パックで開きます」
+  const onlyAll = (k) => k !== 'all' && ready && !plans[k] && !!plans.all;
   const row = (k, title, note, cls) => {
     const p = plans[k];
-    return `<div class="ipRow${cls ? ' ' + cls : ''}">${cls === 'want' ? '' : thumb(k)}<div class="ipTxt"><b>${title}</b><small>${note}</small></div>`
-      + `<button class="ipBuy" data-buy="${k}" ${p && !busy ? '' : 'disabled'}>${p ? p.price : (ready ? '準備中' : '読み込み中')}</button></div>`;
+    const b = onlyAll(k) ? `<span class="ipOnlyAll">全部パックで<br>開きます</span>`
+      : `<button class="ipBuy" data-buy="${k}" ${p && !busy ? '' : 'disabled'}>${p ? (NOPRICE ? '買う' : p.price) : (ready ? '準備中' : '読み込み中')}</button>`;
+    return `<div class="ipRow${cls ? ' ' + cls : ''}">${cls === 'want' ? '' : thumb(k)}<div class="ipTxt"><b>${title}</b><small>${note}</small></div>${b}</div>`;
   };
   let rows = '';
-  if (want && rest.includes(want)) rows += `<img class="ipHero" src="img/stadium_thumbs/${want}.jpg" alt="${INFO[want].name}">` + row(want, INFO[want].name, INFO[want].desc, 'want');
+  if (want && rest.includes(want)) rows += `<img class="ipHero" src="img/stadium_thumbs/${want}.jpg" alt="${INFO[want].name}">` + row(want, INFO[want].name, onlyAll(want) ? `${INFO[want].desc}<br>この球場は、いまは全部パックで開けます。` : INFO[want].desc, 'want');
+  // 11/28 選んだ球場の単品のすぐ下に「全部パックなら全球場」(球場の写真を並べる・得の額はストアの値段から)。閉じるは下の「閉じる」・外を押す
+  if (showAll(rest)) {
+    const a = plans.all;
+    rows += `<div class="ipPack"><div class="ipRow all"><div class="ipTxt"><b>全部パックなら 全 ${KEYS.length} 球場</b><small>${want && rest.includes(want) ? `${esc(INFO[want].name)}も入ります。` : ''}これから増える球場も入る買い切り</small></div>`
+      + `<button class="ipBuy" data-buy="all" ${a && !busy ? '' : 'disabled'}>${a ? (NOPRICE ? '買う' : a.price) : (ready ? '準備中' : '読み込み中')}</button></div>`
+      + `<div class="ipStrip">${KEYS.map((k) => `<i class="${isOpen(k) ? 'own' : ''}${k === want ? ' on' : ''}"><img src="img/stadium_thumbs/${k}.jpg" alt="" loading="lazy"></i>`).join('')}</div>`
+      + saveHtml(rest, 0, a, 'ipSave') + '</div>';
+  }
   // 11/26 はじめてパック(球場 3 つを含む)を、まだ買っていなければ球場の画面にも 1 行だけ
-  if (!cos.starter && pp[STARTER.id] && STARTER.stadiums.some((k) => rest.includes(k))) rows += `<div class="ipRow all"><div class="ipTxt"><b>はじめてパック(1 回だけ)</b><small>${STARTER.stadiums.map((k) => INFO[k] && INFO[k].name).filter(Boolean).join('・')} と グラブ・カードの枠</small></div><button class="ipBuy" data-hub="starter">見る</button></div>`;
-  if (showAll(rest)) rows += row('all', '全部パック', `${KEYS.length} の球場すべて。これから増える球場も入ります`, 'all');
+  if (!cos.starter && pp[STARTER.id] && STARTER.stadiums.some((k) => rest.includes(k))) rows += `<div class="ipRow all"><div class="ipTxt"><b>お得パック(1 回だけ)</b><small>${STARTER.stadiums.map((k) => INFO[k] && INFO[k].name).filter(Boolean).join('・')} と グラブ・カードの枠</small></div><button class="ipBuy" data-hub="starter">見る</button></div>`;
   if (others.length) rows += `<p class="ipSub">ほかの球場</p>` + others.map((k) => row(k, INFO[k].name, INFO[k].desc)).join('');
   const keep = show ? 0 : (($('.ipSheet', s) || {}).scrollTop || 0);   // 11/25 復元・購入の後も読んでいた所のまま(下の知らせが見えるように)
   s.innerHTML = `<div class="ipSheet"><h2>球場を開く</h2>`
@@ -281,7 +309,8 @@ function go(k) {
 // 11/25 選ぶ画面(site の stadium_picker.js)の、まだ開いていない球場のカードに値段の札を足す(鍵の印の横)。値段が分からない時は足さない
 function decorate() {
   const scr = $('#stadiumScreen'); if (!scr) return;
-  const tag = (k) => (C.mode === 'shop' && !isOpen(k) && plans[k] ? `<i class="ipPrice">${plans[k].price}</i>` : '');
+  const tag = (k) => (C.mode === 'shop' && !isOpen(k) && plans[k] ? `<i class="ipPrice">${plans[k].price}</i>`
+    : C.mode === 'shop' && !isOpen(k) && INFO[k] && ready && plans.all ? '<i class="ipPrice ipPk">パック</i>' : '');   // 11/28 単品がストアに無い球場は「パック」
   scr.querySelectorAll('.stCard').forEach((b) => {
     const t = $('.stTags', b); if (!t) return;
     const old = $('.ipPrice', t); if (old) old.remove();
@@ -289,6 +318,16 @@ function decorate() {
   });
   const big = $('.stBigTags', scr), pk = window.__app && window.__app.ui && window.__app.ui.picker;
   if (big && pk && pk.sel) { const old = $('.ipPrice', big); if (old) old.remove(); const h = tag(pk.sel); if (h) big.insertAdjacentHTML('beforeend', h); }
+  // 11/28 鍵の球場を選んだ時: 見本の下に「全部パックなら全 11 球場」を 1 行(押すと買う画面。単品と並べて見せる)。閉じる物ではなく、選ぶ画面の中の 1 行だけ
+  const info = $('.stInfo', scr), oldA = $('.ipAllHint', scr); if (oldA) oldA.remove();
+  if (info && pk && pk.sel && C.mode === 'shop' && !isOpen(pk.sel) && INFO[pk.sel] && plans.all && showAll(KEYS.filter((k) => !isOpen(k)))) {
+    const only = ready && !plans[pk.sel];
+    info.insertAdjacentHTML('beforeend', `<button class="ipAllHint" type="button"><b>${only ? 'この球場は 全部パックで' : `全部パックなら ${KEYS.length} 球場すべて`}</b>`
+      + `<small>${only ? `${KEYS.length} 球場すべてが開きます` : 'この球場も入ります'}${NOPRICE ? '' : `・${esc(plans.all.price)}`}</small></button>`);
+    const hb = $('.ipAllHint', info);
+    hb.addEventListener('click', (e) => { e.stopPropagation(); openSheet(pk.sel); });
+    ['touchstart', 'pointerdown', 'mousedown'].forEach((ev) => hb.addEventListener(ev, (e) => e.stopPropagation(), { passive: true }));
+  }
 }
 (function hookPicker(n) {
   const pk = window.__app && window.__app.ui && window.__app.ui.picker;
@@ -365,17 +404,46 @@ function growHtml() {
     <div class="shShelf grow2">${abT.map((t) => tierHtml(t, bestOf(abT))).join('')}</div>
     <p class="shSmall">使うのは 守備のキャリアの画面の「成長」から。くじ引きではなく、決まった数だけ上がります。</p>`));
 }
+// 11/28 持ち主「球場のパックを押して出すような感じにして」: ショップを開いた最初の段に球場のパック(全部パック・お得パック)を大きく。
+// 全部パックは全球場の写真を並べ、お得パックは球場 3 つの写真と着せ替え。得の額はストアの値段から(saveHtml)。持っている物は出さない。
+// 「いちばんお得」は今の仕組み(bestOf: 1 つあたりが一番安い段)と同じく、1 球場あたりの値段で単品・お得パック・全部パックを比べて付ける
+function packHtml() {
+  const rest = KEYS.filter((k) => !isOpen(k)), a = plans.all, st = pp[STARTER.id];
+  const showA = showAll(rest), showS = !cos.starter && !!st;
+  if (!showA && !showS) return '';
+  const lb = (p) => (p ? (NOPRICE ? '買う' : esc(p.price)) : (ready ? '準備中' : '読み込み中'));
+  const singles = KEYS.map((k) => plans[k]).filter((p) => p && p.value);
+  const tiers = [{ key: 'one', per: singles.length ? Math.min(...singles.map((p) => p.value)) : null }];
+  if (showS) tiers.push({ key: 'starter', per: st.value ? st.value / STARTER.stadiums.length : null });
+  if (showA) tiers.push({ key: 'all', per: a && a.value ? a.value / KEYS.length : null });
+  const best = bestOf(tiers);
+  const badge = (k) => (best === k ? '<i class="shBest">いちばんお得</i>' : '');
+  const th = (k, big) => `<i class="spTh${isOpen(k) ? ' own' : ''}${big ? ' big' : ''}"><img src="img/stadium_thumbs/${k}.jpg" alt="" loading="lazy"><em>${esc(INFO[k] ? INFO[k].name : k)}</em></i>`;
+  let h = `<section class="spPack" data-sec="stpack"><h2 class="spHead">球場パック</h2>`;
+  if (showA) {
+    const miss = packSum(rest).miss;
+    h += `<div class="spCard all${best === 'all' ? ' best' : ''}" data-sec="allpack">${badge('all')}
+      <div class="spTop"><div><b>全部パック</b><small>${KEYS.length} 球場すべて ・ これから増える球場も入る買い切り</small></div>
+      <button class="shBuy" data-p="bokura_all_st" ${a && !busy ? '' : 'disabled'}>${lb(a)}</button></div>
+      <div class="spGrid">${KEYS.map((k) => th(k)).join('')}</div>
+      ${saveHtml(rest, 0, a, 'spSave')}${ready && miss.length && a ? `<p class="spNote">${esc(nameList(miss))}は、いまは全部パックで開けます。</p>` : ''}
+      ${rest.length < KEYS.length ? `<p class="spNote">持っている ${KEYS.length - rest.length} 球場には印。残り ${rest.length} 球場が開きます。</p>` : ''}</div>`;
+  }
+  if (showS) {
+    const extra = sumOf(STARTER.items);
+    h += `<div class="spCard starter${best === 'starter' ? ' best' : ''}" data-sec="starter">${badge('starter')}
+      <div class="spTop"><div><b>お得パック<em>1回だけ</em></b><small>球場 3 つ と グラブの色・柄・カードの枠</small></div>
+      <button class="shBuy" data-act="pack" ${st ? '' : 'disabled'}>${lb(st)}</button></div>
+      <div class="spGrid three">${STARTER.stadiums.map((k) => th(k, true)).join('')}</div>
+      <div class="shChips spChips">${STARTER.items.map((x) => `<span class="${ownsItem(x) ? 'own' : ''}">${esc(nameOf(x))}</span>`).join('')}</div>
+      ${saveHtml(STARTER.stadiums, extra, st, 'spSave')}</div>`;
+  }
+  return h + '</section>';
+}
 const nextSeasonMonth = () => [0, 1, 2, 3].map((d) => ((COS.nowMonth() - 1 + d) % 12) + 1).find((m) => COS.CAT.some((c) => c.season && c.season.m === m));
 function topHtml() {
   let h = H().head('ショップ', 'ぼくらのボールパーク');
-  // お得パック(1 回だけ。買ったら出さない)
-  if (!cos.starter) {
-    const st = pp[STARTER.id];
-    const sum = STARTER.stadiums.reduce((t, k) => t + ((plans[k] && plans[k].value) || 0), 0) + sumOf(STARTER.items);
-    h += `<div class="shBanner" data-sec="starter"><i class="shArt" style="background-image:url('${img('chest')}')"></i><div><h2>お得パック<small>(1回だけ)</small></h2>
-      <p>球場 3 つ(${STARTER.stadiums.map((k) => esc(INFO[k] ? INFO[k].name : k)).join('・')})と、グラブの色「${esc(nameOf(STARTER.items[0]))}」・柄「${esc(nameOf(STARTER.items[1]))}」・カードの枠「${esc(nameOf(STARTER.items[2]))}」。</p>
-      ${st && sum > st.value ? `<span class="shWas">ひとつずつ買うと ${esc(fmt(sum, st))}</span>` : ''}<button class="shBuy" data-act="pack" ${st ? '' : 'disabled'}>${st ? esc(st.price) : (ready ? '準備中' : '読み込み中')}</button></div></div>`;
-  }
+  h += packHtml();
   h += growHtml();
   // シーズンパス(押すとパスの画面: 中身・更新と解約の説明・規約のリンクを見てから加入)
   const ps = pp[PASS.id];
