@@ -532,21 +532,26 @@ function renderHub() {
   }
 }
 // お得パックの窓(案 5_pack.png: 暗くした画面に金縁の窓・×・「1回だけ」・中身の絵・「買う」と「あとで」)
-function openPack() {
+function openPack(auto) {
   let el = $('#bpOffer'); if (!el) { el = document.createElement('div'); el.id = 'bpOffer'; document.body.appendChild(el); guard(el); }
   const st = pp[STARTER.id];
   const sum = STARTER.stadiums.reduce((t, k) => t + ((plans[k] && plans[k].value) || 0), 0) + sumOf(STARTER.items);
+  // 11/28 球場の写真で見せる(前は絵の札 3 つ)。値段はストアの値段だけ
+  const th = (k) => `<div><i class="ofTh"><img src="img/stadium_thumbs/${k}.jpg" alt="" loading="lazy"></i><span>${esc(INFO[k] ? INFO[k].name : k)}</span></div>`;
   el.innerHTML = `<div class="ofBox"><div class="ofTitle"><b>お得パック</b><em>1回だけ</em></div><button class="ofX" data-x="1" aria-label="閉じる">×</button>
-    <div class="ofItems"><div><i style="background-image:url('${img('k_st')}')"></i><span>球場 ×3</span></div><div><i style="background-image:url('${img('k_gl')}')"></i><span>グラブ</span></div><div><i style="background-image:url('${img('k_fr')}')"></i><span>カードの枠</span></div></div>
-    <p>${STARTER.stadiums.map((k) => esc(INFO[k] ? INFO[k].name : k)).join('・')}<br>グラブの色「${esc(nameOf(STARTER.items[0]))}」と柄「${esc(nameOf(STARTER.items[1]))}」・カードの枠「${esc(nameOf(STARTER.items[2]))}」${st && sum > st.value ? `<br>ひとつずつ買うと ${esc(fmt(sum, st))}` : ''}</p>
-    <button class="lkBuy" data-p="${STARTER.id}" ${st && !busy ? '' : 'disabled'}>${st ? `買う ${esc(st.price)}` : '準備中'}</button><button class="ofLater" data-x="1">あとで</button>
-    <p style="opacity:.8;font-size:11px;margin-top:8px">ショップの頭にいつでもあります</p></div>`;
+    <p class="ofLead">ほかの球場でも守ってみませんか</p>
+    <div class="ofItems ofSt">${STARTER.stadiums.map(th).join('')}</div>
+    <p>グラブの色「${esc(nameOf(STARTER.items[0]))}」と柄「${esc(nameOf(STARTER.items[1]))}」・カードの枠「${esc(nameOf(STARTER.items[2]))}」も入ります${st && sum > st.value && !NOPRICE ? `<br>ひとつずつ買うと ${esc(fmt(sum, st).replace('￥', '¥'))}` : ''}</p>
+    <button class="lkBuy" data-p="${STARTER.id}" ${st && !busy ? '' : 'disabled'}>${st ? (NOPRICE ? '買う' : `買う ${esc(st.price)}`) : '準備中'}</button><button class="ofLater" data-x="1">あとで</button>
+    <button class="ofShop" data-shop="1">ショップでほかのパックも見る ›</button></div>`;
   el.classList.remove('hide');
+  const close = () => { el.classList.add('hide'); if (auto) nClosed(); auto = false; };
   el.onclick = async (e) => {
-    if (e.target === el) { el.classList.add('hide'); return; }
+    if (e.target === el) { close(); return; }
     const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
-    if (b.dataset.x) { el.classList.add('hide'); return; }
-    if (b.dataset.p) { await buyProduct(b.dataset.p); if (cos.starter) { el.classList.add('hide'); toast(hubMsg || 'ありがとうございます'); } else openPack(); }
+    if (b.dataset.x) { close(); return; }
+    if (b.dataset.shop) { el.classList.add('hide'); if (auto) nReset(); auto = false; if ($('#bpShop') && !$('#bpShop').classList.contains('hide')) { hubFocus = ''; renderHub(); } else openHub(''); return; }
+    if (b.dataset.p) { if (auto) nReset(); auto = false; await buyProduct(b.dataset.p); if (cos.starter) { el.classList.add('hide'); toast(hubMsg || 'ありがとうございます'); } else openPack(); }
   };
 }
 async function buyProduct(id) {
@@ -609,16 +614,89 @@ window.__bpEarly = earlyOpen;
 setInterval(() => { try { LS.set('bp.early', KEYS.filter(earlyOpen)); } catch (e) { /* なし */ } }, 5000);
 
 // 11/26 お得パックの案内: キャリアを初めて終えた時か、初めて飛び込んで捕った時に、閉じられる形で 1 回だけ(その場ではなく、次にタイトルへ戻った時)。締め切りは出さない
+// 11/28 持ち主「課金が全くされてないのでされるようにして」(docs/アプリ化の引き継ぎ.md の 11/28 夕の節):
+//   ・お得パックの案内を、遊んで 2 回目にタイトルへ戻った時にも出す(前はキャリアを終えるか飛び込みだけで、ほとんどの人に出ていなかった)。1 回だけ・閉じられる
+//   ・ファインプレー(飛び込み・ジャンプを含む)の後、次にタイトルへ戻った時に「記念に」グラブの柄を 1 つ小さく見せる(1 日 1 回・× を 2 回で二度と出さない)
+//   ・どちらも守備の最中・結果の画面には出さない(タイトルが見えていて、ほかの画面が開いていない時だけ)。1 回の戻りで案内は 1 つ
+//   ・career_ui.js の歯止めと同じ数え(r4walk.nudge.v1): どの案内も合わせて 1 日 3 回まで、× を続けて 2 回で控える(買う・ショップへ進むと戻る)。?nudgecap=0 で外す(試験だけ)
+//   ・くじ引き・締め切り・作り物の残り時間は無い。値段はストアの値段だけ(?noprice=1 で消える)
+const NKEY = 'r4walk.nudge.v1';
+const nDay = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const capsOn = () => new URLSearchParams(location.search).get('nudgecap') !== '0';
+function nst() {
+  let s = LS.get(NKEY, {}) || {};
+  s = { n: 0, xs: 0, cool: false, open: false, web: -99, webOff: false, ...s };
+  if (s.day !== nDay()) { s.day = nDay(); s.n = 0; s.webOff = false; }
+  return s;
+}
+const nOk = () => { if (!capsOn()) return true; const s = nst(); return s.n < 3 && !s.cool; };
+const nShown = () => { const s = nst(); if (s.open) s.xs = 0; s.open = true; s.n++; LS.set(NKEY, s); };
+const nClosed = () => { const s = nst(); s.open = false; s.xs++; if (s.xs >= 2) s.cool = true; LS.set(NKEY, s); };
+const nReset = () => { const s = nst(); s.xs = 0; s.cool = false; s.open = false; LS.set(NKEY, s); };
+const FINE_PICK = ['gp_flame', 'gp_bolt', 'gp_star', 'gp_sakura'];   // 記念に見せるグラブの柄(上から、持っていない物の最初)
+function finePick() {
+  for (const id of FINE_PICK) if (!ownsItem(id) && pp[single(id)]) return id;
+  return null;
+}
+const fineNo = () => { el0('#bpFine'); nClosed(); LS.set('bp.fine.no', (LS.get('bp.fine.no', 0) || 0) + 1); };
+const el0 = (q) => { const e = $(q); if (e) e.classList.add('hide'); };
+function openFine(id, what) {
+  let el = $('#bpFine'); if (!el) { el = document.createElement('div'); el.id = 'bpFine'; document.body.appendChild(el); guard(el); }
+  const p = pp[single(id)];
+  let sw = '';
+  try { const col = (COS.eq && COS.eq().gcolor) || 'gc_brown'; sw = window.__bpLocker && window.__bpLocker.patSwatch ? window.__bpLocker.patSwatch(col, id, 240, 160) : ''; } catch (e) { sw = ''; }
+  el.innerHTML = `<div class="fnBox"><button class="ofX" data-x="1" aria-label="閉じる">×</button>
+    <b class="fnHead">${esc(what || 'ナイスプレー!')}</b><small>記念に グラブの柄はいかがですか</small>
+    <div class="fnRow"><i class="fnSw" style="background-image:url('${sw || img('k_gl')}')"></i>
+    <div><b>${esc(nameOf(id))}</b><span>ロッカーで付けてみられます</span></div></div>
+    <div class="fnBtns"><button class="lkTry" data-a="try">ロッカーで見る</button><button class="lkBuy" data-a="buy" ${p && !busy ? '' : 'disabled'}>${NOPRICE || !p ? '買う' : `買う ${esc(p.price)}`}</button></div></div>`;
+  el.classList.remove('hide');
+  el.onclick = async (e) => {
+    if (e.target === el) { fineNo(); return; }
+    const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+    if (b.dataset.x) { fineNo(); return; }
+    nReset();
+    if (b.dataset.a === 'try') { el.classList.add('hide'); if (window.__bpLocker) window.__bpLocker.open('glove'); return; }
+    if (b.dataset.a === 'buy') { await buyProduct(single(id)); el.classList.add('hide'); if (hubMsg) toast(hubMsg); }
+  };
+}
 function offerWatch() {
   const arm = () => { if (!LS.get('bp.offer.starter', 0) && !LS.get('bp.offer.armed', 0)) LS.set('bp.offer.armed', Date.now()); };
   addEventListener('bp:careerdone', arm);
-  addEventListener('defense-eval', (e) => { if (e.detail && e.detail.special === 'dive') arm(); });
+  addEventListener('defense-eval', (e) => {
+    const d = e.detail || {};
+    LS.set('bp.played', 1);   // この戻りまでに守った(タイトルへ戻った時に「遊んだ回」を 1 つ数える)
+    if (d.special === 'dive') arm();
+    if (d.kind === 'fine' || d.special === 'dive' || d.special === 'jump') LS.set('bp.fine.pend', d.special === 'dive' ? 'ダイビングキャッチ!' : d.special === 'jump' ? 'ジャンピングキャッチ!' : 'ファインプレー!');
+  });
+  let titleWas = false, backAt = 0, used = true;   // used: この戻りで案内を出した(出さないと決めた)
   setInterval(() => {
-    if (LS.get('bp.offer.starter', 0) || !LS.get('bp.offer.armed', 0) || cos.starter || !pp[STARTER.id]) return;
-    const t = $('#title'); if (!t || t.classList.contains('hide')) return;
-    if (document.querySelector('.bpScreen:not(.hide),#ippomeShop:not(.hide),.carScreen:not(.hide),#bpOffer:not(.hide)')) return;
-    LS.set('bp.offer.starter', Date.now());
-    openPack();
+    const t = $('#title'), on = !!(t && !t.classList.contains('hide'));
+    const back = on && !titleWas; titleWas = on;
+    if (!on) return;
+    if (back) { backAt = Date.now(); used = false; }
+    if (back && LS.get('bp.played', 0)) {   // 遊んでタイトルへ戻った
+      LS.set('bp.played', 0);
+      const n = (LS.get('bp.sessions', 0) || 0) + 1; LS.set('bp.sessions', n);
+      if (n >= 2) arm();
+    }
+    if (document.querySelector('.bpScreen:not(.hide),#ippomeShop:not(.hide),.carScreen:not(.hide),#bpOffer:not(.hide),#bpFine:not(.hide),#chalRes:not(.hide),#bpShare:not(.hide)')) return;
+    if (used || Date.now() - backAt > 8000) return;   // タイトルへ戻った直後だけ・1 回の戻りで 1 つ(タイトルで待っている間に後から出さない)
+    // お得パック(1 回だけ。全部パックを持つ人には出さない)
+    if (!LS.get('bp.offer.starter', 0) && LS.get('bp.offer.armed', 0) && !cos.starter && pp[STARTER.id] && !owned.all) {
+      if (!nOk()) return;
+      LS.set('bp.offer.starter', Date.now()); nShown(); used = true;
+      openPack(true); return;
+    }
+    // ファインプレーの記念(1 日 1 回・× 2 回で二度と出さない)
+    const fine = LS.get('bp.fine.pend', '');
+    if (fine) {
+      LS.set('bp.fine.pend', '');
+      if (LS.get('bp.fine.day', '') === nDay() || (LS.get('bp.fine.no', 0) || 0) >= 2 || !nOk()) return;
+      const id = finePick(); if (!id) return;
+      LS.set('bp.fine.day', nDay()); nShown(); used = true;
+      openFine(id, fine);
+    }
   }, 1500);
 }
 
