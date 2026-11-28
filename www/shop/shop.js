@@ -478,6 +478,8 @@ function packHtml() {
   const badge = (k) => (best === k ? '<i class="shBest">いちばんお得</i>' : '');
   const th = (k, big) => `<i class="spTh${isOpen(k) ? ' own' : ''}${big ? ' big' : ''}"><img src="img/stadium_thumbs/${k}.jpg" alt="" loading="lazy"><em>${esc(INFO[k] ? INFO[k].name : k)}</em></i>`;
   let h = `<section class="spPack" data-sec="stpack"><h2 class="spHead">球場パック</h2>`;
+  // 11/28 夜 球場を 1 つも持っていない人にだけ 1 行: 持つと守備のキャリア(社会人・プロ)の試合の球場が替わる(site の js/career.js の pickPark)
+  if (rest.length === KEYS.length) h += `<p class="spNote spCar">球場を持つと、守備のキャリアの社会人・プロの試合が持っている球場から選ばれます(高校は浜風の球場)。</p>`;
   if (showA) {
     const miss = packSum(rest).miss;
     h += `<div class="spCard all${best === 'all' ? ' best' : ''}" data-sec="allpack">${badge('all')}

@@ -112,3 +112,5 @@
 .shGacha b{display:block;font-size:16px;font-weight:900}
 .shGacha small{display:block;font-size:12px;line-height:1.45}
 .shGachaBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+/* 11/28 夜 球場を持っていない人へのキャリアの球場の 1 行(「いちばんお得」の札と重ならないように下をあける) */
+#bpShop .spCar{margin:-2px 4px 16px}
