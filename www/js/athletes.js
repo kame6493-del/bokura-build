@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Person } from './figures.js';
+import { mittGeometry, mittMaterial3p } from './fpmitt.js';   // 11/28 夜 三人称のミットも一人称と同じ形(粗い形・全員で 1 つ)
 import { skipHidden } from './hidskip.js';   // 11/25 軽く: 隠れている人の行列を毎こま計算しない
 import { uniformUniforms, uniformShader, buildUniform, dressUniform, uniformKit, drawNumber, preloadUniform } from './uniform.js';   // 11/18 ユニフォーム(学校・胸の文字・記章・背番号・パイピング・汚れ)
 
@@ -212,6 +213,49 @@ export function motionRoot(name, t) {
 }
 export function motionEvent(name, ev) { const M = base && base.motions[name]; return M && M.events && M.events[ev] ? M.events[ev].t : null; }
 
+// 11/28 夜 三人称のミット: 模型の Mitt(手の骨に付いた皮)の向きと大きさを、手の骨から見た座標で測り(主な向き = 手首から先・いちばん薄い向き = 手のひら)、
+//   同じ所に一人称と同じ形のミットを、その骨の子として置く。測った置き方は全員で 1 つ(同じ模型なので)。元の Mitt は隠す
+const MITT3 = {};
+function attachMitt(ath, kind) {
+  const m = ath.parts.Mitt.find((x) => x.isSkinnedMesh); if (!m) return;
+  const key = 'T';
+  if (!MITT3[key]) {
+    const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pa = g.attributes.position, tally = {};
+    for (let i = 0; i < pa.count; i++) for (let c = 0; c < 4; c++) { const w = sw.getComponent(i, c); if (w > 0) { const b = si.getComponent(i, c); tally[b] = (tally[b] || 0) + w; } }
+    const bi = +Object.entries(tally).sort((a, b) => b[1] - a[1])[0][0];
+    const M = new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[bi], m.bindMatrix);
+    const P = [], v = new THREE.Vector3(), C = new THREE.Vector3();
+    for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(M); P.push(v.clone()); C.add(v); }
+    C.multiplyScalar(1 / P.length);
+    const cov = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (const p of P) { const d = [p.x - C.x, p.y - C.y, p.z - C.z]; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) cov[a][b] += d[a] * d[b]; }
+    const mul = (A, x) => new THREE.Vector3(A[0][0] * x.x + A[0][1] * x.y + A[0][2] * x.z, A[1][0] * x.x + A[1][1] * x.y + A[1][2] * x.z, A[2][0] * x.x + A[2][1] * x.y + A[2][2] * x.z);
+    let e1 = new THREE.Vector3(1, 0.3, 0.2).normalize(); for (let k = 0; k < 60; k++) e1 = mul(cov, e1).normalize();
+    const tr = cov[0][0] + cov[1][1] + cov[2][2], cov2 = cov.map((r, a) => r.map((x, b) => (a === b ? tr : 0) - x));
+    let e3 = new THREE.Vector3(0.2, 1, 0.3).normalize(); for (let k = 0; k < 60; k++) { e3 = mul(cov2, e3); e3.addScaledVector(e1, -e3.dot(e1)).normalize(); }
+    if (C.dot(e1) < 0) e1.negate();
+    // 指の向き: 手の骨の子(指の骨)の向きの平均があれば、それを主な向きにする(皮の形の長い向きは指の向きとずれることがある)
+    const hb = m.skeleton.bones[bi], fd = new THREE.Vector3(); for (const ch of hb.children) if (ch.isBone) fd.add(ch.position.clone().normalize());
+    if (fd.lengthSq() > 1e-6) { e1 = fd.normalize(); e3.addScaledVector(e1, -e3.dot(e1)).normalize(); }
+    const flip = /[?&]mittflip=1/.test(location.search) ? 1 : -1; e3.multiplyScalar(flip);   // 撮って確かめた向き(ポケットが手のひらの側)
+    let lo = 1e9, hi = -1e9; for (const p of P) { const t = v.copy(p).sub(C).dot(e1); lo = Math.min(lo, t); hi = Math.max(hi, t); }
+    MITT3[key] = { bi, C, e1, e3, lo, hi, fingers: fd.lengthSq() > 1e-6 };
+  }
+  const T = MITT3[key], geo = mittGeometry(kind, true);
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox, s = ((T.hi - T.lo) / (bb.max.y - bb.min.y)) * 1.12;   // 模型の Mitt より少し大きく(本物のミットはグラブより一回り大きい)
+  const e2 = new THREE.Vector3().crossVectors(T.e1, T.e3).normalize();
+  const sink = /[?&]mittsink=([0-9.]+)/.exec(location.search), zs = sink ? +sink[1] : 0.05;   // 手がくぼみの奥の後ろに入るように、ポケットの向きへずらす(m、ミットの寸法で)
+  const base = T.fingers ? new THREE.Vector3() : T.C.clone().addScaledVector(T.e1, T.lo);   // 指の骨があれば手首(手の骨の元)にミットの手首を合わせる
+  const pos = base.addScaledVector(T.e1, -s * bb.min.y * 0.3).addScaledVector(e2, s * 0.008).addScaledVector(T.e3, s * zs);
+  const mat = new THREE.Matrix4().makeBasis(e2.clone().multiplyScalar(s), T.e1.clone().multiplyScalar(s), T.e3.clone().multiplyScalar(s)).setPosition(pos);
+  const mesh = new THREE.Mesh(geo, mittMaterial3p()); mesh.matrixAutoUpdate = false; mesh.matrix.copy(mat); mesh.castShadow = true; mesh.frustumCulled = false; mesh.name = 'mitt3p_' + kind;
+  const hb = m.skeleton.bones[T.bi]; hb.add(mesh);
+  // 指はミットの中に入っているはずなので、指の骨を小さく畳んで外へ出ないようにする(その人の骨だけ。?mittfingers=1 で畳まない)
+  if (!/[?&]mittfingers=1/.test(location.search)) ath.foldBones = hb.children.filter((ch) => ch.isBone);   // 動きを進めた後に毎回畳む(動きが大きさを書き戻すため)
+  for (const x of ath.parts.Mitt) x.visible = false;
+  ath.parts.Mitt = [mesh];   // 見せる・隠すの切り替え(show('Mitt'))はこの形に効く
+}
 // 11/28 夜 ファーストミット: 模型の Mitt(T の姿勢で腕は +x へ伸び、手首は x の小さい側)を、手首から先へ伸ばして幅を細くした形。全員で 1 つ
 let FB_GEO = null;
 function fbMittGeo(g0) {
@@ -278,7 +322,9 @@ export class Athlete {
     const o = this.opt;
     // 11/28 夜 持ち主「キャッチャーファーストですがミットになるように」: 捕手は丸く厚いキャッチャーミット(模型の Mitt)、一塁手は縦長のファーストミット
     //   (Mitt の形を手首から先へ 1.32 倍に伸ばし、幅を 0.8 倍に。形は全員で 1 つを使う。?nomitt1b=1 で前の形 = 一塁手はふつうのグラブ)
-    if (o.mitt === 'fb') for (const m of this.parts.Mitt) m.geometry = fbMittGeo(m.geometry);
+    if (o.mitt === 'fb' && /[?&]oldmitt3p=1/.test(location.search)) for (const m of this.parts.Mitt) m.geometry = fbMittGeo(m.geometry);
+    // 11/28 夜 持ち主「形もっとちゃんと忠実に」: 模型の Mitt の代わりに、一人称と同じ形のミット(js/fpmitt.js の粗い形)を左手の骨に付ける。?oldmitt3p=1 で前の形
+    if (o.mitt && !/[?&]oldmitt3p=1/.test(location.search)) { try { attachMitt(this, o.mitt === 'fb' ? 'fb' : 'c'); } catch (e) { console.warn('mitt3p', e); } }
     show('Glove', o.glove !== false && !o.mitt && !o.bat);
     show('Mitt', !!o.mitt);
     show('Bat', !!o.bat); show('BatL', false); show('BatOld', false); this.batShown = 'Bat';
@@ -461,6 +507,7 @@ export class Athlete {
     // 向き合わせ(内野の送球は送球先が体の左 90 度なので、体を右へ 90 度回しておく)
     r.model.rotation.y = Math.PI + (spec.yaw || 0);
     r.mixer.update(dt);
+    if (this.foldBones) for (const b of this.foldBones) b.scale.setScalar(0.05);   // 11/28 夜 ミットの中の指を畳む
     this._hands(spec);
     if (this.lean) this._applyLean();   // 11/21 整列の礼・握手・ハイタッチ(js/seiretsu.js)
     if (this.reach) this._applyReach(this.reach);   // 11/26 正面の飛び込み: 両腕を頭の先へまっすぐ伸ばす(main.js の frontDivePose が 0〜1 を入れる)
