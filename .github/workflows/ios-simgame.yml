@@ -137,11 +137,11 @@ jobs:
                 KIND=$(echo "$CMD" | grep -oE "WebContent|WebKit.GPU|App.app/App" | head -1)
                 FP=""
                 if [ $(( i % 3 )) -eq 0 ]; then
-                  FP=$(timeout 20 sudo footprint "$PID" 2>/dev/null | grep -iE "^.*footprint" | head -1 | tr ',' ' ')
+                  FP=$(perl -e 'alarm 20; exec @ARGV' sudo footprint "$PID" 2>/dev/null | grep -iE "^.*footprint" | head -1 | tr ',' ' ')
                 fi
                 echo "$EL,$NAME,$PID,$RSS,$KIND,$FP" >> out/proc_mem.csv
               done
-              if [ $(( i % 6 )) -eq 0 ]; then timeout 20 xcrun simctl io "$UDID" screenshot "out/shot_${NAME}_$(printf %04d $EL).png" >/dev/null 2>&1 || true; fi
+              if [ $(( i % 6 )) -eq 0 ]; then perl -e 'alarm 20; exec @ARGV' xcrun simctl io "$UDID" screenshot "out/shot_${NAME}_$(printf %04d $EL).png" >/dev/null 2>&1 || true; fi
               i=$(( i + 1 ))
               sleep 5
             done
