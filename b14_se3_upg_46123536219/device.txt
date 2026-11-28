@@ -1,0 +1,1 @@
+device=iPhone SE (3rd generation) udid=35CD8587-7D08-4B9F-8954-561E6AB1760A runtime=com.apple.CoreSimulator.SimRuntime.iOS-26-5

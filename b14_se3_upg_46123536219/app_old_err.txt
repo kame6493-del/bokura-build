@@ -1,0 +1,1 @@
+2026-11-28 08:13:36.471 App[21789:69836] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/35CD8587-7D08-4B9F-8954-561E6AB1760A/data/Containers/Data/Application/4053307B-2B13-4F64-A893-71E408956FED/Library/Cookies/jp.bokuranoballpark.app.binarycookies

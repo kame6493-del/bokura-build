@@ -1,0 +1,14 @@
+✔ Copying web assets from www to ios/App/App/public in 1.72s
+✔ Creating capacitor.config.json in ios/App/App in 2.60ms
+✔ copy ios in 1.76s
+✔ Updating iOS plugins in 526.58μs
+[info] All Capacitor plugins have a Package.swift file and will be included in Package.swift
+[info] Writing Package.swift
+[info] Found 5 Capacitor plugins for ios:
+       @capacitor-community/in-app-review@8.0.0
+       @capacitor/browser@8.0.5
+       @capacitor/filesystem@8.1.5
+       @capacitor/share@8.0.3
+       @revenuecat/purchases-capacitor@13.8.0
+✔ update ios in 40.56ms
+[info] Sync finished in 1.838s
