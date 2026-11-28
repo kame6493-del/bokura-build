@@ -159,9 +159,15 @@ jobs:
           echo "=== terminated? ==="; grep -ihE "DidTerminate|WebContent.*(crash|terminat|exited)|jetsam" out/syslog.txt out/log_show.txt | head -n 40 || true
           echo "=== peak rss (MB) by phase/kind ==="; awk -F, 'NR>1{k=$2" "$5; if($4>m[k])m[k]=$4} END{for(k in m) printf "%s %.0f\n", k, m[k]/1024}' out/proc_mem.csv | sort
           echo "=== footprint samples (WebContent) ==="; awk -F, 'NR>1 && $6!="" && $5=="WebContent"{print $1, $2, $6}' out/proc_mem.csv | tail -n 80
+          ls -la out | sort -k5 -n | tail -n 5
+          grep -ihE "DidTerminate|process terminated|jetsam|crash|exceeded" out/syslog.txt | head -n 400 > out/syslog_key.txt || true
+          gzip -9 out/syslog.txt out/log_show.txt || true
+          mkdir -p out/shots && mv out/shot_*.png out/shots/ 2>/dev/null; cd out/shots && ls | awk 'NR%3!=1' | xargs rm -f; cd ../..
 
       - uses: actions/upload-artifact@v4
         if: always()
+        timeout-minutes: 8
         with:
+          compression-level: 1
           name: simgame-${{ inputs.label }}
           path: out/
