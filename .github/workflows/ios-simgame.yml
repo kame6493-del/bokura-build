@@ -40,6 +40,9 @@ on:
         type: string
         default: "1500"
 
+permissions:
+  contents: write
+
 jobs:
   simgame:
     runs-on: macos-26
@@ -176,6 +179,20 @@ jobs:
           grep -ihE "DidTerminate|process terminated|jetsam|crash|exceeded" out/syslog.txt | head -n 400 > out/syslog_key.txt || true
           gzip -9 out/syslog.txt out/log_show.txt || true
           mkdir -p out/shots && mv out/shot_*.png out/shots/ 2>/dev/null; cd out/shots && ls | awk 'NR%3!=1' | xargs rm -f; cd ../..
+
+      - name: Save the text results to the simresults branch (artifact の upload が止まる時のため)
+        if: always()
+        env:
+          LABEL: ${{ inputs.label }}
+        run: |
+          D="$RUNNER_TEMP/res/${LABEL}_${{ github.run_id }}"; mkdir -p "$D"
+          cp out/*.txt out/*.csv "$D/" 2>/dev/null || true
+          rm -f "$D/devicetypes.txt"
+          cd "$RUNNER_TEMP/res"; git init -q; git checkout -q -b simresults
+          git config user.name "sim"; git config user.email "sim@users.noreply.github.com"
+          git add -A; git commit -q -m "simgame ${LABEL} ${{ github.run_id }}"
+          git remote add o "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          for k in 1 2 3; do git fetch -q o simresults 2>/dev/null && git rebase -q o/simresults 2>/dev/null; git push -q o simresults && break; sleep 3; done
 
       - uses: actions/upload-artifact@v4
         if: always()
