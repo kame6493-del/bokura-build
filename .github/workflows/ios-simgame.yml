@@ -1,0 +1,167 @@
+# 11/28 X の声「iPhone で守備に行こうとするとすぐにメニュー画面に戻される」の再現と、直した後の確かめ(署名・アップロードなし)。
+# 試験の回だけ www/index.html に .github/simtest/simgame.js(タイトル → 守備の試合・キャリア・ノック・チャレンジに何回も入る)と memhook.js を差し込む。
+# www_ref の www で組む(配った版の中身を試す: ビルド 12 = 5dd026e、ビルド 14 = 9b0bc46)。upgrade_from を入れると、先にその版で遊んでから上書きで入れ替える(前の版から上げた人)。
+# 5 秒ごとに WebContent・GPU・App の process の記憶(ps の rss)、15 秒ごとに footprint を取る。結果は artifact「simgame-<名札>」。
+name: iOS Simulator game entry
+
+on:
+  workflow_dispatch:
+    inputs:
+      www_ref:
+        description: "試す www の commit(空なら今の main)"
+        type: string
+        default: ""
+      upgrade_from:
+        description: "先に遊ぶ前の版の commit(空なら初めて入れた人)"
+        type: string
+        default: ""
+      device:
+        description: "シミュレーターの機種"
+        type: string
+        default: "iPhone SE (3rd generation)"
+      modes:
+        description: "入るモードの順(game/knock/career/challenge)"
+        type: string
+        default: "game,game,career,game,knock,game,challenge,game,game,game,career,game"
+      stadiums:
+        description: "球場を順に替える(空なら浜風だけ・買っていない人)"
+        type: string
+        default: ""
+      play:
+        description: "1 回に守る秒数"
+        type: string
+        default: "40"
+      label:
+        description: "artifact の名札"
+        type: string
+        default: "run"
+
+jobs:
+  simgame:
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build apps (old and/or new www)
+        env:
+          REF: ${{ inputs.www_ref }}
+          FROM: ${{ inputs.upgrade_from }}
+          MODES: ${{ inputs.modes }}
+          STADS: ${{ inputs.stadiums }}
+          PLAY: ${{ inputs.play }}
+        run: |
+          set -e
+          mkdir -p out apps
+          cp -r .github/simtest "$RUNNER_TEMP/simtest"
+          build_one () {
+            NAME=$1; SRC=$2; RUNID=$3; M=$4
+            rm -rf www
+            if [ -n "$SRC" ]; then git checkout "$SRC" -- www; else git checkout HEAD -- www; fi
+            git log -1 --format='%h %s' ${SRC:-HEAD} -- www > "out/www_${NAME}.txt"
+            cp "$RUNNER_TEMP/simtest/simgame.js" www/simgame.js
+            cp "$RUNNER_TEMP/simtest/memhook.js" www/simmemhook.js
+            cp "$RUNNER_TEMP/simtest/simbot.js" www/simbot.js
+            python3 - "$RUNID" "$M" "$STADS" "$PLAY" <<'PY'
+          import json, sys
+          run, modes, stads, play = sys.argv[1:5]
+          open('www/simgame_cfg.js', 'w').write('window.__SIMGAME=' + json.dumps({'run': run, 'modes': modes, 'stadiums': stads, 'play': play}) + ';\n')
+          p = 'www/index.html'
+          s = open(p, encoding='utf-8').read()
+          anchor = '<script src="./shop/config.js"></script>'
+          assert anchor in s and 'simgame' not in s
+          s = s.replace(anchor, '<script src="./simgame_cfg.js"></script><script src="./simmemhook.js"></script><script src="./simgame.js"></script>\n' + anchor, 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+            npx cap sync ios > "out/sync_${NAME}.txt" 2>&1
+            set -o pipefail
+            xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd_${NAME}" CODE_SIGNING_ALLOWED=NO | tail -n 5
+            cp -R "$(ls -d "$RUNNER_TEMP"/dd_${NAME}/Build/Products/*-iphonesimulator/App.app | head -1)" "apps/${NAME}.app"
+          }
+          if [ -n "$FROM" ]; then build_one old "$FROM" "old_${{ github.run_id }}" "game,career,game"; fi
+          build_one new "$REF" "new_${{ github.run_id }}" "$MODES"
+          ls apps
+
+      - name: Boot the simulator
+        id: sim
+        env:
+          WANT: ${{ inputs.device }}
+        run: |
+          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS" and x["isAvailable"]]; r.sort(key=lambda x:[int(p) for p in x["version"].split(".")]); print(r[-1]["identifier"])')
+          id=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; d=[x['identifier'] for x in json.load(sys.stdin)['devicetypes'] if x['name']==sys.argv[1]]; print(d[0] if d else '')" "$WANT")
+          [ -z "$id" ] && { echo "::error::no device type $WANT"; exit 1; }
+          UDID=$(xcrun simctl create "simgame" "$id" "$RUNTIME")
+          echo "device=$WANT udid=$UDID runtime=$RUNTIME" | tee out/device.txt
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          sysctl hw.memsize hw.model > out/host.txt 2>&1 || true
+
+      - name: Play (old version first if any, then the new one)
+        env:
+          FROM: ${{ inputs.upgrade_from }}
+          MODES: ${{ inputs.modes }}
+          PLAY: ${{ inputs.play }}
+        run: |
+          UDID=${{ steps.sim.outputs.udid }}
+          xcrun simctl spawn "$UDID" log stream --style compact --level info \
+            --predicate 'eventMessage CONTAINS[c] "WebContent" OR eventMessage CONTAINS[c] "webProcess" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "GPU process"' \
+            > out/syslog.txt 2>&1 &
+          LOGPID=$!
+          echo "t,phase,pid,rss_kb,kind,footprint" > out/proc_mem.csv
+          play_one () {
+            NAME=$1; LIMIT=$2
+            xcrun simctl install "$UDID" "apps/${NAME}.app"
+            sleep 2
+            xcrun simctl launch --terminate-running-process --stdout="$PWD/out/app_${NAME}.txt" --stderr="$PWD/out/app_${NAME}_err.txt" "$UDID" jp.bokuranoballpark.app | tee -a out/launch.txt
+            START=$(date +%s); i=0
+            while true; do
+              EL=$(( $(date +%s) - START ))
+              [ $EL -gt $LIMIT ] && { echo "$NAME time limit"; break; }
+              grep -q "\[SIMGAME\] DONE" "out/app_${NAME}.txt" 2>/dev/null && { echo "$NAME done at ${EL}s"; break; }
+              ps -axo pid=,rss=,command= | grep -E "CoreSimulator.*(com.apple.WebKit.WebContent|com.apple.WebKit.GPU|/App.app/App)" | grep -v grep | while read -r PID RSS CMD; do
+                KIND=$(echo "$CMD" | grep -oE "WebContent|WebKit.GPU|App.app/App" | head -1)
+                FP=""
+                if [ $(( i % 3 )) -eq 0 ]; then
+                  FP=$(sudo footprint "$PID" 2>/dev/null | grep -iE "^.*footprint" | head -1 | tr ',' ' ')
+                fi
+                echo "$EL,$NAME,$PID,$RSS,$KIND,$FP" >> out/proc_mem.csv
+              done
+              if [ $(( i % 6 )) -eq 0 ]; then xcrun simctl io "$UDID" screenshot "out/shot_${NAME}_$(printf %04d $EL).png" >/dev/null 2>&1 || true; fi
+              i=$(( i + 1 ))
+              sleep 5
+            done
+          }
+          if [ -n "$FROM" ]; then play_one old $(( 3 * (PLAY + 60) + 240 )); fi
+          COUNT=$(echo "$MODES" | tr ',' '\n' | grep -c .)
+          play_one new $(( COUNT * (PLAY + 60) + 300 ))
+          kill $LOGPID || true
+          xcrun simctl spawn "$UDID" log show --last 120m --style compact \
+            --predicate 'eventMessage CONTAINS[c] "DidTerminate" OR eventMessage CONTAINS[c] "process terminated" OR eventMessage CONTAINS[c] "WebContent process" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "memory pressure" OR eventMessage CONTAINS[c] "exceeded"' \
+            > out/log_show.txt 2>&1 || true
+          for N in old new; do [ -f out/app_$N.txt ] || continue
+            echo "=== $N: key lines ==="; grep -h "SIMGAME" out/app_$N.txt | grep -E "boot |ENTER |PLAYING|LEAVE|TITLE_BACK|RELOAD_DURING|ENTER_FAIL|JSERROR|REJECTION|DONE|skip|switch|career|chal|not clickable" | sed -E 's/\{"i".*//' | tail -n 120
+          done
+          echo "=== terminated? ==="; grep -ihE "DidTerminate|WebContent.*(crash|terminat|exited)|jetsam" out/syslog.txt out/log_show.txt | head -n 40 || true
+          echo "=== peak rss (MB) by phase/kind ==="; awk -F, 'NR>1{k=$2" "$5; if($4>m[k])m[k]=$4} END{for(k in m) printf "%s %.0f\n", k, m[k]/1024}' out/proc_mem.csv | sort
+          echo "=== footprint samples (WebContent) ==="; awk -F, 'NR>1 && $6!="" && $5=="WebContent"{print $1, $2, $6}' out/proc_mem.csv | tail -n 80
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simgame-${{ inputs.label }}
+          path: out/
