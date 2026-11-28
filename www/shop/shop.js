@@ -163,6 +163,7 @@ function grantGacha(r, justBought) {
 }
 // 11/28 夜 年齢区分: 有償のガチャ(お金で引くランダムな品)は Apple で 9+(オーストラリア 16+)・Play の IARC でオーストラリア M などに上がる。
 //   持ち主の決まり「4+ のまま」なので、持ち主が区分を変えると決めるまで、課金で引く道は閉じておく(config の gachaPaid: true で開く)。無料の券で引くのは今のまま
+//   11/28 夜(2) 持ち主「年齢区分を上げて、お金でも引けるように」: tools/make_www.py の config に gachaPaid: true を足して開けた(Play の IARC・Apple の Loot Boxes を「あり」)
 const GACHA_PAID = !!C.gachaPaid;
 const gachaSold = () => GACHA_PAID && !!Object.keys(GACHA).some((id) => pp[id]);
 // ガチャの画面の「1 回・10 回」から: 買って、引く回数を渡す({ ok, msg })。引くのは gear.js
@@ -189,7 +190,7 @@ function gachaHtml() {
   return secShelf('gacha', H().shelf('道具ガチャ', '', `天井 ${Math.min(S.pt, G.PITY)} / ${G.PITY}`, `
     <div class="shGacha"><i class="shGachaArt"></i><div><b>守備の道具</b><small>グラブ・スパイク・リストバンド・アームスリーブ。付けると守備のキャリアの動きが少し良くなります。SSR 3%・SR 12%・R 33%・N 52%。10 回目は SR 以上。${G.PITY} 回で SSR を選べます。</small></div></div>
     <div class="shGachaBtns"><button class="shBuy sub" data-act="gacha">1 回${lb('bp_gacha_1')}</button><button class="shBuy" data-act="gacha">10 回${lb('bp_gacha_10')}</button></div>
-    <p class="shSmall">押すとガチャの画面が開きます。出る物と確率は そこで全部見られます。</p>`));
+    <p class="shSmall">押すとガチャの画面が開きます。出る物と確率は そこで全部見られます。${passActive() ? 'シーズンパスの間は 毎日 1 回 無料で引けます。' : ''}</p>`));
 }
 const tixNow = () => { const S = window.__standCatch; const a = LS.get('r4walk.sc.tix', { n: 0 }); return S ? S.tixAll() : (+a.n || 0) + (+LS.get('r4walk.sc.ptix', 0) || 0); };
 
@@ -509,7 +510,7 @@ function topHtml() {
   // シーズンパス(押すとパスの画面: 中身・更新と解約の説明・規約のリンクを見てから加入)
   const ps = pp[PASS.id];
   h += `<div class="shBanner pass" data-sec="pass"><i class="shArt" style="background-image:url('${img('passcard')}')"></i><div><h2>シーズンパス</h2>
-    <p>${passActive() ? '加入しています。今月の特典はパスの画面で。' : '毎月の季節のグラブの柄とカードの枠、毎日の券。見た目と遊びの便利だけで、守備の能力には関係しません。'}</p>
+    <p>${passActive() ? '加入しています。今月の特典はパスの画面で。' : (gachaSold() ? '毎月の季節のグラブの柄とカードの枠、毎日 道具ガチャ 1 回と券 1 枚。' : '毎月の季節のグラブの柄とカードの枠、毎日の券。見た目と遊びの便利だけで、守備の能力には関係しません。')}</p>
     <button class="shBuy" data-act="pass" ${ps || passActive() ? '' : 'disabled'}>${passActive() ? '特典を見る' : ps ? `${esc(ps.price)} / 月` : (ready ? '準備中' : '読み込み中')}</button></div></div>`;
   // 着せ替え: 単品(ロッカーで)・セット・まとめ
   const singles = SINGLE.filter((id) => !COS.get(id).season).map((id) => pp[single(id)]).filter(Boolean);
@@ -567,10 +568,10 @@ function passHtml() {
     + H().shelf('毎月の特典', '', '', `<ul class="psList">
       <li><i style="background-image:url('${img('b_glove')}')"></i><div><b>季節のグラブの柄</b><small>毎月、その季節のグラブの柄を受け取れます。受け取った物は、パスをやめても残ります。パスの間は、前の季節の柄も使えます。</small></div></li>
       <li><i style="background-image:url('${img('b_frame')}')"></i><div><b>限定カードの枠</b><small>季節のカードの枠と、パスの間だけ使える枠「シーズンパス」。殿堂に残せる選手も 50 人から 300 人に。</small></div></li>
-      <li><i style="background-image:url('${img('b_tix')}')"></i><div><b>毎日の券</b><small>毎日 1 枚、ボールが飛んでくる券を受け取れます(アプリを開いた時)。</small></div></li>
+      <li><i style="background-image:url('${img('b_tix')}')"></i><div><b>毎日の券</b><small>毎日 1 枚、ボールが飛んでくる券を受け取れます(アプリを開いた時)。${gachaSold() ? '道具ガチャも 毎日 1 回 無料で引けます(その日のうちに。持ち越しません)。' : ''}</small></div></li>
       <li><i style="background-image:url('${img('b_stad')}')"></i><div><b>新しい球場を先に遊べる</b><small>これから足す球場を、発売の約 2 週間前から遊べます(全部パックを持っている人も同じ)。今ある球場は、これまで通り 1 つずつ・全部パックで開きます。</small></div></li></ul>
-      <p class="shSmall">見た目と遊びの便利だけです。守備の能力・UZR・ランキングには関係しません。</p>
-      ${on ? `<div class="shLinks"><span class="shOn">加入しています</span>${F.gifts.length ? '<button class="shBuy" data-act="claim">今月の分を受け取る</button>' : ''}</div>` : `<button class="lkBuy psJoin" data-p="${PASS.id}" ${ps && !busy ? '' : 'disabled'}>${ps ? `加入する ${esc(ps.price)} / 月` : (ready ? '準備中' : '読み込み中')}</button>`}
+      <p class="shSmall">${gachaSold() ? '季節の着せ替え・枠・券は見た目と遊びの便利です。毎日のガチャで出る道具は、ほかのガチャと同じく 守備のキャリアで少し効きます(確率はガチャの画面に)。' : '見た目と遊びの便利だけです。守備の能力・UZR・ランキングには関係しません。'}</p>
+      ${on ? `<div class="shLinks"><span class="shOn">加入しています</span>${F.gifts.length ? '<button class="shBuy" data-act="claim">今月の分を受け取る</button>' : ''}${gachaSold() && gearApi() && gearApi().passDayOk && gearApi().passDayOk() ? '<button class="shBuy" data-act="gacha">今日のガチャを引く</button>' : ''}</div>` : `<button class="lkBuy psJoin" data-p="${PASS.id}" ${ps && !busy ? '' : 'disabled'}>${ps ? `加入する ${esc(ps.price)} / 月` : (ready ? '準備中' : '読み込み中')}</button>`}
       <p class="shLegal">1 か月ごとの自動更新です。お支払いは購入の確定の時に${ios ? ' Apple ID' : 'ストアのアカウント'}に請求され、期間の終わりの 24 時間前までに解約しないかぎり、同じ値段で自動で更新されます。解約と更新の確かめは${ios ? ' iPhone の「設定」→ 名前 →「サブスクリプション」' : ' Play ストアの「お支払いと定期購入」→「定期購入」'}からできます。</p>
       <div class="shLinks"><a href="${ios ? EULA : TERMS}" target="_blank" rel="noopener">利用規約</a>|<a href="${PRIVACY}" target="_blank" rel="noopener">プライバシーポリシー</a>|<button data-act="restore">購入を復元</button>|<a href="${ios ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions'}" target="_blank" rel="noopener">定期購入の管理</a></div>`);
 }
@@ -662,7 +663,7 @@ function dailyTix() {
   if (!passActive()) return;
   const d = new Date(), k = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
   if (LS.get('bp.pass.daily', '') === k) return;
-  LS.set('bp.pass.daily', k); addTix(1); toast('シーズンパス: 今日の券を 1 枚受け取りました');
+  LS.set('bp.pass.daily', k); addTix(1); toast(gachaSold() ? 'シーズンパス: 今日の券 +1・ガチャ 1 回 無料' : 'シーズンパス: 今日の券を 1 枚受け取りました');
 }
 // 新しい球場を先に遊べる(これから足す球場だけ。site の js/stadiums.js に early: 'YYYY-MM-DD'(発売日)を書いた球場を、発売の 14 日前から、パスか全部パックの人に開く。
 // gate.js は起動の前に bp.early(今先に遊べる球場)を見る)

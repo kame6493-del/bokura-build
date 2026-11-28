@@ -114,3 +114,5 @@
 .shGachaBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 /* 11/28 夜 球場を持っていない人へのキャリアの球場の 1 行(「いちばんお得」の札と重ならないように下をあける) */
 #bpShop .spCar{margin:-2px 4px 16px}
+#bpShop .psStage{overflow:hidden}   /* 11/28 夜(2) パスの画面の光(.lkRays)が横にはみ出して、スマホで横にずれていた */
+#ippomeToast{max-width:calc(100vw - 24px);white-space:normal;text-align:center}   /* 11/28 夜(2) 長いお知らせが画面の外へ切れないように */
