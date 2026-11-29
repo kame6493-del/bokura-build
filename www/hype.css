@@ -107,3 +107,15 @@ body.photo #hyGame{display:none}
 @keyframes hyShake{0%,100%{transform:none}20%{transform:translate(-6px,4px)}40%{transform:translate(5px,-5px)}60%{transform:translate(-4px,3px)}80%{transform:translate(3px,-2px)}}
 
 @media (prefers-reduced-motion:reduce){ .hyT .hyRays,.hyT .hyGlow,#title .logoWrap,#title .mode,#title .mode::after{animation:none!important} #view.hyShake{animation:none} }
+
+/* 11/29 夜 持ち主「タイトルのあと出てくる演出ですが ノックだけ残って他が変な感じ」: 出る順の遅れを並び順(nth-child)で付けていたので、
+   守備のキャリアが 2 番目に入った後はノック(3 番目)だけ遅れが無く、読み込み中の薄いボタンの中で 1 つだけ先に出ていた。ボタンの種類で上から順に付け直す */
+#title.hyIn .modes .mode[data-mode="career"]{animation-delay:.8s}
+#title.hyIn .modes .mode[data-mode="knock"]{animation-delay:.9s}
+#title.hyIn .modes .mode[data-mode="bat"],#title.hyIn .modes .mode[data-mode="mound"]{animation-delay:.95s}
+#title.hyIn .modes .mode[data-mode="watch"],#title.hyIn .modes .mode[data-mode="walk"]{animation-delay:1s}
+#title .modes .mode[data-mode="career"]::after{animation-delay:.35s}
+#title .modes .mode[data-mode="knock"]::after{animation-delay:.7s}
+#title .modes .mode[data-mode="watch"]::after,#title .modes .mode[data-mode="walk"]::after{animation-delay:1.05s}
+/* 11/29 夜 横向きのスマホは青いボタンの絵が細く、「ボールパークで過ごす」が 2 行だと上の字が絵からはみ出していた: (オンライン) を同じ行に小さく */
+@media (orientation:landscape) and (max-height:520px){ #title .modes .mode[data-mode="watch"] small{display:inline!important;font-size:.62em!important;margin:0 0 0 4px!important} }

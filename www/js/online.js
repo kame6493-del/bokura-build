@@ -331,9 +331,10 @@ class Peer {
     else {
       if (D.q != null && D.q !== this.seenQ) { this.seenQ = D.q; if (D.s >= 0 && D.s < STAMPS.length) this.pending = D.s; }
       if (D.w != null && D.w !== this.seenW) { this.seenW = D.w; this.pendingWave = true; }
+      if (D.es != null && D.es !== this.seenEs && typeof D.ev === 'string') { this.seenEs = D.es; this.newEv = D.ev; }
       if (D.eq != null && D.eq !== this.seenE && D.e >= 1 && D.e < EMOTES.length) { this.seenE = D.eq; if (!(NOPUNCH && EMOTES[D.e].k === 'punch')) this.newEmo = { e: D.e, o: D.o || '' }; }
     }
-    if (first) this.seenE = D.eq;
+    if (first) { this.seenE = D.eq; this.seenEs = D.es; }
   }
   // 11/29 夜 持ち主「オンラインの人はリアルタイムで良い感じに動いているのが見れるように」: 新しい送り方(0.2〜0.25 秒ごと)の人は 0.2〜0.3 秒遅れでつなぎ、足りない所は速さで先読み
   delay() { return this.d.j != null && !params.has('oldlerp') ? 200 : Math.max(350, Math.min(DELAY_MS, this.gapAvg * 1.35 + 80)); }   // 新しい送り方の人は 0.2 秒遅れ + 速さで先読み
@@ -404,7 +405,7 @@ class Online {
       + `<a class="full" href="${TERMS_URL}" target="_blank" rel="noopener">決まりの全文を読む(日本語・English・한국어)</a>`
       + '<button type="button" class="ok">同意して入る</button><button type="button" class="ng">同意しない(1 人で遊ぶ)</button></div>';
     const st = document.createElement('style'); st.textContent = `#onlTerms{position:fixed;inset:0;z-index:71;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
-#onlTerms .bx{width:min(380px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#0d1a33;color:#fff;border:2px solid #d9b84a;border-radius:16px;padding:16px;font:600 13px/1.6 "Hiragino Sans","Yu Gothic",sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#onlTerms .bx{width:min(380px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);-webkit-overflow-scrolling:touch;overflow:auto;background:#0d1a33;color:#fff;border:2px solid #d9b84a;border-radius:16px;padding:16px;font:600 13px/1.6 "Hiragino Sans","Yu Gothic",sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 #onlTerms b{display:block;text-align:center;font:900 17px/1.4 "Hiragino Sans","Yu Gothic",sans-serif;color:#ffd65a}#onlTerms .s{margin:4px 0 8px;color:#cfd8ea;font-size:12px;text-align:center}
 #onlTerms ul{margin:0 0 10px;padding-left:1.2em}#onlTerms li{margin:0 0 4px}#onlTerms .full{display:block;text-align:center;color:#9fd2ff;font-size:12px;margin-bottom:10px}
 #onlTerms .ok{width:100%;height:42px;border-radius:10px;border:0;background:linear-gradient(#ffd65a,#f0a91a);color:#3a2300;font:900 15px sans-serif;cursor:pointer}
@@ -456,7 +457,7 @@ class Online {
       + '<input type="text" maxlength="8" placeholder="' + NONAME + '" aria-label="名前" enterkeyhint="done" autocomplete="off"><div class="er"></div>'
       + '<button type="button" class="ok">この名前で入る</button><button type="button" class="sk">とばす</button></div>';
     const st = document.createElement('style'); st.textContent = `#onlNameAsk{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding-top:max(60px,12vh)}
-#onlNameAsk .bx{width:min(340px,calc(100vw - 32px));background:#0d1a33;color:#fff;border:2px solid #d9b84a;border-radius:16px;padding:16px;font:600 14px/1.6 "Hiragino Sans","Yu Gothic",sans-serif;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#onlNameAsk .bx{width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 24px - max(60px,12vh));overflow:auto;background:#0d1a33;color:#fff;border:2px solid #d9b84a;border-radius:16px;padding:16px;font:600 14px/1.6 "Hiragino Sans","Yu Gothic",sans-serif;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 #onlNameAsk b{font:900 17px/1.4 "Hiragino Sans","Yu Gothic",sans-serif;color:#ffd65a}#onlNameAsk p{margin:6px 0 10px;font-size:12.5px;color:#cfd8ea}
 #onlNameAsk input{width:100%;box-sizing:border-box;height:42px;border-radius:10px;border:2px solid #7fa3d9;padding:0 10px;font:700 17px sans-serif}
 #onlNameAsk .er{min-height:18px;color:#ff9a9a;font-size:12px;margin:4px 0}
@@ -517,9 +518,20 @@ class Online {
     const A = app(), P = A.player, m = this.mode();
     return { x: Math.round(P.pos.x * 10) / 10, y: Math.round(P.pos.y * 10) / 10, z: Math.round(P.pos.z * 10) / 10, h: Math.round((((P.yaw % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI) * 100) / 100, a: m === 'sit' ? 1 : 0 };
   }
+  // 投げた・捨てた(js/mischief.js から)。kind 't' = 投げた(始点 p・速さ v)・'d' = 捨てた(落ちた所 p)
+  itemEvent(kind, id, p, v) {
+    if (!/^[a-z0-9_]{1,16}$/.test(id || '')) return false;
+    const r = (n) => Math.round(n * 10) / 10;
+    const ev = kind === 't' ? `t|${id}|${r(p.x)}|${r(p.y)}|${r(p.z)}|${r(v.x)}|${r(v.y)}|${r(v.z)}` : `d|${id}|${r(p.x)}|${r(p.y)}|${r(p.z)}`;
+    this.evSeq = ((this.evSeq || Math.floor(Math.random() * 1000)) + 1) % 999999; this.evQ = { ev, es: this.evSeq };
+    this.forceSend = true; return true;
+  }
   maybeSend(now, extra) {
     if (!this.uid || this.sendBusy || now < (this.sendAt || 0)) { if (extra) this.queued = Object.assign(this.queued || {}, extra); return; }
     const s = this.state(), L = this.last;
+    if (this.evQ && this.v2 === true && this.itemsOk !== false) this.forceSend = true;
+    { const sp = app().player.speedNow || 0; if ((this._spd || 0) > 1 && sp < 0.2 && this.v2 !== false) this.forceSend = true; this._spd = sp; }   // 止まった時は すぐ 1 回送る(受ける側の先読みが行き過ぎたままにならないよう)
+    if (this.v2 === true && this.itemsOk !== false) { const fpH = app() && app().freeplay, hiNow = fpH && fpH.held && /^[a-z0-9_]{1,16}$/.test(fpH.held.id) ? fpH.held.id : ''; if (hiNow !== (L.hi ?? '')) this.forceSend = true; }   // 手の物が替わったらすぐ
     const moved = Math.hypot(s.x - L.x, s.z - L.z) > 0.25 || Math.abs(angDiff(s.h, L.h)) > 0.35 || s.a !== L.a || Math.abs((s.y || 0) - (L.y || 0)) > 0.3;   // 11/29 夜 その場のジャンプも送る
     const ex = extra || this.queued;
     const SO = window.__social, j = SO && SO.chased ? 1 : 0;
@@ -542,8 +554,16 @@ class Online {
     if (full || n !== L.n) body.n = n;
     if (full) { body.c = c; body.n = n; }
     if (ex) Object.assign(body, ex);
+    // 11/29 夜 持ち主「手に持った物・投げた物・捨てた物をほかの人の画面にも出す」: hi = 手の物の種類、ev = 投げた・捨てた 出来事(es が番号)。
+    //   新しい送り方(v2)と分かった後だけ・ルールが受ける間だけ送る(ルールの公開前は断られるので、この 3 つだけやめて ほかは今まで通り)
+    let hi = L.hi;
+    if (this.v2 === true && this.itemsOk !== false) {
+      const fp = app() && app().freeplay; hi = fp && fp.held && /^[a-z0-9_]{1,16}$/.test(fp.held.id) ? fp.held.id : '';
+      if (hi !== (L.hi ?? '')) body.hi = hi;
+      if (this.evQ) { body.ev = this.evQ.ev; body.es = this.evQ.es; }
+    }
     if (this.v2 === false) { delete body.e; delete body.eq; delete body.o; delete body.j; }
-    this.write(body, full, now, { ...s, c, n, k, j });
+    this.write(body, full, now, { ...s, c, n, k, j, hi });
   }
   async write(body, full, now, snap) {
     this.sendBusy = true; this.forceSend = false;
@@ -554,6 +574,12 @@ class Online {
       const txt = JSON.stringify(body); stats.bytesOut += txt.length;
       const t0 = Date.now();
       const r = await fetch(url, { method: full ? 'PUT' : 'PATCH', headers: { 'Content-Type': 'application/json' }, body: txt });
+      const hasItems = body.hi != null || body.ev != null;
+      if (hasItems && this.v2 === true && (r.status === 400 || r.status === 401 || r.status === 403)) {
+        const tx = await r.text().catch(() => '');
+        if (r.status !== 401 || /Permission denied/i.test(tx)) { this.itemsOk = false; stats.itemsDenied = (stats.itemsDenied || 0) + 1; this.evQ = null; throw new Error('items-denied'); }   // ルールの公開前: 手の物・出来事だけやめる
+        await token(true); throw new Error('401');
+      }
       if (r.status === 401) {
         // Realtime Database はルールで断った時も 401(Permission denied)。ログインの切れ(Auth token is expired 等)と分ける
         const tx = await r.text().catch(() => '');
@@ -566,11 +592,13 @@ class Online {
         throw new Error('http ' + r.status);
       }
       if (this.v2 == null && body.j != null) this.v2 = true;
+      if (hasItems) { this.itemsOk = true; if (body.ev != null && this.evQ && this.evQ.es === body.es) this.evQ = null; }
       if (full) { const j = await r.json(); if (j && Number.isFinite(j.t)) this.off = j.t - (t0 + Date.now()) / 2; }
       stats.writes++;
       if (this.active && this.room === room) { Object.assign(this.last, snap, { t: Date.now() }); this.backoff = 0; }
     } catch (e) {
       stats.writeFail++;
+      if (e && e.message === 'items-denied') { this.sendAt = Date.now() + 300; return; }
       if (e && e.message === 'old-rules') { stats.oldRules = (stats.oldRules || 0) + 1; this.sendAt = Date.now() + GAP_OLD_MS; this.last.t = 0; this.last.c = ''; return; }
       this.backoff = Math.min(60000, (this.backoff || 1000) * 2);
       this.sendAt = Date.now() + this.backoff;   // 少し待ってから、行を丸ごと書き直す(消されていた時も戻る)
@@ -637,6 +665,7 @@ class Online {
       if (!p) { if (!patch) { p = new Peer(uid); this.peers.set(uid, p); } else return; }
       else if (!patch) { p.d = {}; }
       p.apply(sanitize(d), now, this.off);
+      if (p.newEv) { const ev = p.newEv; p.newEv = null; if (!(this.S.hide || []).includes(p.uid)) try { this.peerEvent(p, ev); } catch (er) { /* 見た目だけ */ } }
       if (p.newEmo) { const E = p.newEmo; p.newEmo = null; p.emoQ = E; try { if (window.__social && window.__social.onEmote) window.__social.onEmote(p, E.e, E.o); } catch (er) { /* 受け手の誤りで止めない */ } }
     };
     if (path === '/') {
@@ -648,10 +677,39 @@ class Online {
       else if (seg.length === 2) upd(seg[0], { [seg[1]]: data }, true);
     }
   }
+  // ほかの人の手の物(行の hi)。freeplay の物の形を右手に持たせる
+  heldOf(p) {
+    const id = /^[a-z0-9_]{1,16}$/.test(p.d.hi || '') ? p.d.hi : '';
+    if (p.heldKey === id && (!p.heldM || p.heldM.parent === (p.F && p.F.armR))) return;
+    if (p.heldM && p.heldM.parent) p.heldM.parent.remove(p.heldM); p.heldM = null; p.heldKey = id;
+    const fp = app() && app().freeplay; if (!id || !p.F || !p.F.armR || !fp || !fp.makeHeld) return;
+    try { const m = fp.makeHeld(id); m.traverse((o) => { if (o.isMesh) { o.renderOrder = 0; if (o.material) { o.material.depthTest = true; o.material.depthWrite = true; } } }); m.position.set(0, -0.62, -0.06); m.rotation.x = -0.4; p.F.armR.add(m); p.heldM = m; } catch (e) { /* 形が作れない物は出さない */ }
+  }
+  // ほかの人が投げた物(飛んで落ちて 60 秒残る)・捨てた物(90 秒残る)。見た目だけ(自分は拾えない = 取り合いにならない)
+  peerEvent(p, ev) {
+    const fp = app() && app().freeplay, A = app(); if (!fp || !fp.makeHeld || !A || !A.scene) return;
+    const q = String(ev).split('|'), id = q[1]; if (!/^[a-z0-9_]{1,16}$/.test(id || '')) return;
+    const n = q.slice(2).map(Number); if (n.some((v) => !Number.isFinite(v))) return;
+    let m; try { m = fp.makeHeld(id); } catch (e) { return; }
+    m.traverse((o) => { if (o.isMesh && o.material) { o.renderOrder = 0; o.material.depthTest = true; o.material.depthWrite = true; } });
+    const it = { m, t: 0, life: q[0] === 't' ? 60 : 90, pos: new THREE.Vector3(n[0], n[1], n[2]), v: q[0] === 't' ? new THREE.Vector3(n[3], n[4], n[5]) : null, id };
+    if (!it.v) { const g = A.groundAt(n[0], n[2], n[1] + 1); it.pos.y = (g ?? n[1]) + 0.03; if (id !== 'ball' && id !== 'bat') m.rotation.z = Math.PI / 2; }
+    m.position.copy(it.pos); A.scene.add(m); (this.items = this.items || []).push(it); stats.peerItems = (stats.peerItems || 0) + 1;
+    while (this.items.length > 20) { const o = this.items.shift(); A.scene.remove(o.m); }
+  }
+  stepItems(dt) {
+    const A = app(); if (!this.items || !A) return;
+    for (let i = this.items.length - 1; i >= 0; i--) {
+      const it = this.items[i]; it.t += dt;
+      if (it.v) { it.v.y -= 9.8 * dt; it.pos.addScaledVector(it.v, dt); it.m.rotation.x += dt * 6; const g = A.groundAt(it.pos.x, it.pos.z, it.pos.y + 0.5); if (g != null && it.pos.y <= g + 0.04 && it.v.y < 0) { it.pos.y = g + 0.04; it.v = null; if (it.id !== 'ball' && it.id !== 'bat') it.m.rotation.set(0, 0, Math.PI / 2); } if (it.t > 6 && it.v) it.v = null; it.m.position.copy(it.pos); }
+      if (it.t > it.life) { A.scene.remove(it.m); this.items.splice(i, 1); }
+    }
+  }
   drop(uid) { const p = this.peers.get(uid); if (!p) return; if (p.F) { this.group.remove(p.F.root); disposeFigure(p.F); } this.peers.delete(uid); }
   serverNow() { return Date.now() + (this.off || 0); }
   // ---------------------------------------------------------- 描く
   render(dt, now) {
+    try { this.stepItems(dt); } catch (e) { /* 見た目だけ */ }
     const A = app(), me = A.player.pos, hide = new Set(this.S.hide || []), sn = this.serverNow(), cam = A.camera;
     const gameOnNow = !params.has('moundshow') && (() => { const W = A.watch; return !!(W && W.on && W.d && W.d.g && !W.d.g.over); })();
     const cand = [];
@@ -721,6 +779,7 @@ class Online {
         if (p.hit > 0) { const k = p.hit / 0.7; F.near.rotation.x = -0.4 * Math.sin(k * Math.PI); F.armL.rotation.z = -1.1 * k; F.armR.rotation.z = 1.1 * k; F.near.position.z = (1 - k) * 0.6; }   // 押されてよろける(後ろへ)
       }
       if (p.hit > 0) p.hit = Math.max(0, p.hit - dt);
+      this.heldOf(p);
       if (p.emoQ) {
         const E = p.emoQ; p.emoQ = null; p.emo = { e: E.e, o: E.o, t: 0, dur: EMOTES[E.e].k === 'punch' ? 0.7 : /catch$/.test(EMOTES[E.e].k) ? 3.0 : 2.4 }; this.bubble(p, 'e' + E.e);
         if (EMOTES[E.e].k === 'punch') { const v = this.peers.get(E.o); if (v) v.hit = 0.7; }
@@ -784,6 +843,14 @@ class Online {
 body.touch #onl{top:38%}
 body.touch #onl .ob{width:44px;height:44px;font-size:20px;line-height:40px}
 body.replayOn #onl,body.photo #onl{display:none!important}
+/* 11/29 夜 持ち主「途切れているところあるので修正して」: スマホの横向き(高さが低い)は、右の列(投げる・しまう・捨てる・ジャンプ)に身ぶりのボタンと人数の札が重なって字が隠れていた。
+   身ぶり・人数は 右上の 視点/一時停止 の左に横 1 列で。チャットは左上の点数板に重なっていたので小さな地図の右へ。お金の札は左の目標の札に重なっていたので下の左(スティックの右)へ */
+@media (orientation:landscape) and (max-height:520px){
+  body.touch #onl{top:calc(max(8px,env(safe-area-inset-top)) + 40px);transform:none;right:calc(max(12px,env(safe-area-inset-right)) + 136px);flex-direction:row;align-items:center;gap:6px}
+  body.touch #onl .ob{width:40px;height:40px;font-size:18px;line-height:36px}
+  body.touch #chat{left:calc(max(8px,env(safe-area-inset-left)) + 124px)!important;top:calc(max(8px,env(safe-area-inset-top)) + 104px)!important}
+  body.touch #fpWallet.fpLow{left:calc(max(20px,env(safe-area-inset-left)) + 150px);bottom:max(12px,env(safe-area-inset-bottom))}
+}
 #onlOpt .row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
 #onlOpt input{flex:1;min-width:120px;height:38px;border-radius:10px;border:2px solid #8fb2e8;background:#fff;color:#12305e;padding:0 10px;font:700 15px sans-serif}
 #onlOpt .who{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(18,48,94,.18);font:700 14px sans-serif;color:#12305e}
@@ -892,9 +959,16 @@ function sanitize(d) {
   if (typeof d.o === 'string' && /^[A-Za-z0-9]{0,40}$/.test(d.o)) o.o = d.o;
   if (typeof d.n === 'string') o.n = d.n.slice(0, 10);
   if (typeof d.c === 'string' && /^[a-z0-9_|]{0,80}$/.test(d.c)) o.c = d.c;
+  if (typeof d.hi === 'string' && /^[a-z0-9_]{0,16}$/.test(d.hi)) o.hi = d.hi;   // 11/29 夜 手の物・投げた/捨てた
+  if (typeof d.ev === 'string' && /^[td][|][a-z0-9_]{1,16}([|]-?[0-9]+([.][0-9]+)?){3,6}$/.test(d.ev)) o.ev = d.ev;
+  num('es', 0, 1e6);
   return o;
 }
 
+// 11/29 夜: PC で決まり/名前の窓が出ている間に画面がマウスを捕まえる(pointer lock)と、矢印が消えて「同意して入る」が押せず先へ進めない。
+//   窓が出ている間は捕まえを外す
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && (document.getElementById('onlTerms') || document.getElementById('onlNameAsk'))) { try { document.exitPointerLock(); } catch (e) { /* */ } } });
+setInterval(() => { if (document.pointerLockElement && (document.getElementById('onlTerms') || document.getElementById('onlNameAsk'))) { try { document.exitPointerLock(); } catch (e) { /* */ } } }, 500);
 let inst = null;
 if (!params.has('noonline')) {
   inst = new Online();
@@ -909,6 +983,7 @@ if (!params.has('noonline')) {
     stamp: (i) => inst.stamp(i), wave: () => inst.waveHand(), get group() { return inst.group; },
     // 11/29 チャット(js/chat.js)が同じログイン・同じ見えなくした人の一覧・同じ場面の判定を使う
     token: (force) => token(force), DB, ROOMS, NONAME, place: () => inst.place(), hidden: () => new Set(inst.S.hide || []),
+    itemEvent: (k, id, p, v) => inst.itemEvent(k, id, p, v), get itemsOk() { return inst.itemsOk; }, peerItems: () => (inst.items || []).map((it) => ({ id: it.id, x: +it.pos.x.toFixed(1), y: +it.pos.y.toFixed(1), z: +it.pos.z.toFixed(1), fly: !!it.v })),
     nameOk, askName: () => inst.askName(), termsOk: () => inst.termsOk(), get declined() { return !!inst.declined; }, TERMS_V, EMOTES, NOPUNCH, emote: (e, o) => inst.emote(e, o), get v2() { return inst.v2; }, flash: (t) => inst.flash(t), poseEmote };
 }
 export default inst;

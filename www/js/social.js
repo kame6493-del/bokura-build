@@ -324,7 +324,7 @@ body.replayOn #socRing,body.photo #socRing,body.replayOn #socChase{display:none!
     for (const P of this.patrol || []) {
       if (P.bang) { P.bangT -= dt; P.bang.position.set(P.pos.x, P.pos.y + 2.35, P.pos.z); if (P.bangT <= 0) { A.scene.remove(P.bang); P.bang.material.map.dispose(); P.bang.material.dispose(); P.bang = null; } }
       if (P.busy) continue;
-      P.F.root.visible = show; if (!show) continue;
+      { const dP = P.pos.distanceTo(A.player.pos); P.F.root.visible = show && (!IS_TOUCH || dP < 55); if (!show) continue; if (!P.F.root.visible && !(P.alert > 0) && (P.skip = ((P.skip || 0) + 1) % 4)) continue; }   // 11/29 夜 軽く: スマホは 55 m より遠い警備員は描かず、歩く計算も 4 こまに 1 回
       if (P.alert > 0) { P.alert -= dt; const me = A.player.pos; P.yaw += angDiff(Math.atan2(-(me.x - P.pos.x), -(me.z - P.pos.z)), P.yaw) * Math.min(1, dt * 6); this.poseRun(P.F, 0, 0, P.pos, P.yaw); continue; }
       if (P.state === 'return') P.tgt = P.post;
       if (!P.tgt) { P.wait -= dt; if (P.wait > 0) { this.poseRun(P.F, 0, 0, P.pos, P.yaw); continue; }

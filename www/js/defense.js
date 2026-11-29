@@ -64,7 +64,14 @@ const diveTravel = (t, k) => { const u = Math.min(t, DV.stop); return DV.v0 * k 
 const DIVE_EXTRA = NEWDIVE ? 0.9 : 1.1;  // 飛び込むと、走り続けた時より何 m 先まで届くか(reachClass)。myReachHit・updateAct から: 球の 0.04 秒前に飛べば 1.48 m、0.2 秒前なら 1.15 m、0.3 秒前は 0.7 m。人が飛ぶ間合い(0.2 秒前)に合わせた
 // 外野手の送球の初速(m/s): 高校生の外野手の返球 90〜110 km/h。ノーバウンドで届くのは 60 m 台まで(11/20、自分も自動の外野手も同じ。docs/物理の値.md)
 const ofThrowSpeed = (dist) => Math.min(30.5, 25 + dist * 0.08);
-const RUN_SPEED = 7.2;      // 走者(m/s)
+const RUN_SPEED = 7.2;      // 走者(m/s)。11/29 夜からは人ごとの最高速 runV(r) を使い、これは前の形(?oldrun=1)と見積もりの土台だけ
+// 11/29 夜 レビュー「ランナーの足が遅すぎるから深めに守ってたらアウトを取り損ねることがない」: 打った瞬間から一塁まで 5.1 秒かかっていた
+//   (振り終わり 0.55 秒待ち・最高速 6.6 m/s・加速 7.5)。本物の目安(右打者 4.2〜4.5 秒・左打者 4.0〜4.3 秒・俊足 3.9 秒前後・塁間 3.5〜4.3 秒)に合わせ、
+//   打順ごとの走力(1・2 番が速い・4・5 番と 9 番が遅め)で差をつける。打順は試合の状態(g.pa)から決まるので、同期の試合でも全員の端末で同じ。?oldrun=1 で前の形
+const OLDRUN = typeof location !== 'undefined' && /[?&]oldrun=1/.test(location.search);
+const SLOT_V = [8.75, 8.35, 8.05, 7.65, 7.75, 8.0, 8.15, 7.95, 7.55];   // 打順 1〜9 番の最高速(m/s)。平均 8.0
+const RUN_ACC = OLDRUN ? 7.5 : 8.0;   // 走者の加速(m/s²)
+const runV = (r) => (OLDRUN || !r || !r.vmax ? (r && r.isBatter ? BATTER_SPEED : RUN_SPEED) : r.vmax);
 const BATTER_SPEED = 6.6;   // 打者走者(振り終わってからの走り出し。本塁から一塁まで約 4.4 秒、高校生の右打者くらい)
 // brain.js(プロの判断)を高校生の速さと肩で使う(docs/判断の組み込み手順.md の 0)
 const BLV = { ...BR.PRO, runSpeed: RUN_SPEED, batterSpeed: BATTER_SPEED, arm: { LF: 29.5, CF: 29.5, RF: 30, IF: 33, C: 31, P: 30 },   // 送球の初速はゲームの自動の野手の実際(外野 27+0.09×距離・最大 33.5、内野 29+0.17×距離・最大 36)に合わせる
@@ -78,6 +85,8 @@ const REACT = 0.25;         // 打った瞬間から動き出すまで(秒)
 // ?oldai=1 で前の形(試験の前後比べ用)
 const COVFIX_OFF = typeof location !== 'undefined' && /[?&]oldai=1/.test(location.search);
 const AICOMMIT_OFF = typeof location !== 'undefined' && /[?&]oldcommit=1/.test(location.search);   // 11/28 比べる用: CPU の送球の予約が 2 つ重なる直しを外す
+const DPSTEP_OFF = typeof location !== 'undefined' && /[?&]olddpstep=1/.test(location.search);   // 11/29 夜 比べる用: 併殺の二塁を踏まずに一塁へ投げていた前の形
+const HOMEPICK_OFF = typeof location !== 'undefined' && /[?&]oldhomepick=1/.test(location.search);   // 11/29 夜 比べる用: バックホームの送球先の直しの前の形
 const HOMEFIX_OFF = typeof location !== 'undefined' && /[?&]oldhome=1/.test(location.search);   // 11/28 比べる用: 直す前の捕手(本塁で持たずに投げる・カバーの自分を見ない)
 // 11/27 夜 持ち主の直し(fix1127b): ?oldiff=1 インフィールドフライの走者を前の形に / ?oldpick=1 止まった球を拾い直した時の「直接捕球」の判定を前の形に / ?oldtalk=1 実況の「抜けた」「セーフ」を前の形に
 const OLDIFF = typeof location !== 'undefined' && /[?&]oldiff=1/.test(location.search);
@@ -558,7 +567,7 @@ export class Defense {
         const m = { 1: 3.5, 2: 5.5, 3: 2.5 }[b] + adj;
         const off = { 1: 0.6, 2: 2.0, 3: 1.0 }[b];   // 線から外(ダイヤモンドの外側)へ
         if (f.setNumber) f.setNumber(String(nums[b - 1] ?? ''));
-        const r = { num: nums[b - 1], fig: f, base: b, from: b, to: b, dist: m, lead0: m, off, aggr: (this.rng() - 0.5) * 0.6 + (g.outs === 2 ? 0.1 : 0) + (late ? 0.1 : 0), run: false, done: true, out: false, scored: false, forced: false, isBatter: false };
+        const r = { num: nums[b - 1], vmax: this.slotV(this.awayOrder().indexOf(nums[b - 1])), fig: f, base: b, from: b, to: b, dist: m, lead0: m, off, aggr: (this.rng() - 0.5) * 0.6 + (g.outs === 2 ? 0.1 : 0) + (late ? 0.1 : 0), run: false, done: true, out: false, scored: false, forced: false, isBatter: false };
         const lead = this.runnerPos(r);
         f.root.position.copy(lead); f.root.position.y = 0; f.setYawToward(0, -18.4);
         f.set('ready');
@@ -792,7 +801,7 @@ export class Defense {
       const f = this.runnerFigs[0];
       f.root.visible = false;
       if (f.setNumber) f.setNumber(String(this.batterNum()));
-      this.batterRunner = { num: this.batterNum(), fig: f, base: 0, from: 0, to: 1, dist: 0, run: false, done: false, out: false, scored: false, forced: true, isBatter: true };
+      this.batterRunner = { num: this.batterNum(), fig: f, base: 0, from: 0, to: 1, dist: 0, run: false, done: false, out: false, scored: false, forced: true, isBatter: true, vmax: this.slotV(((Math.max(1, this.g ? this.g.pa || 1 : 1) - 1) % 9 + 9) % 9) };
       for (const r of this.runners) r.forced = R.isForced(this.g.bases, r.base);
       pl.iff = !pl.foul && R.infieldFly(this.g, pl.batted.type, opt.fielder);
       if (this.kind === 'game') {
@@ -922,12 +931,17 @@ export class Defense {
     }
     return p;
   }
+  slotV(i) { return SLOT_V[i >= 0 && i < 9 ? i : 4]; }
   runnerETA(r, base) {
     let d = 27.43 - r.dist, b = (r.from + 1) % 4;
     if (!r.run && r.done) return Infinity;
     if (r.returning) return Infinity;
     while (b !== base) { d += 27.43; b = (b + 1) % 4; if (d > 120) return Infinity; }
-    return d / (r.isBatter ? BATTER_SPEED : RUN_SPEED);
+    if (OLDRUN) return d / (r.isBatter ? BATTER_SPEED : RUN_SPEED);
+    // 11/29 夜 走り出す前の待ち・加速も入れて見積もる(前は今から最高速で走る形で、打者走者を 1 秒近く早く見ていた)
+    const pl = this.play, vm = runV(r), wait = pl ? Math.max(0, (r.startAt || 0) - pl.t) : 0, v0 = Math.min(vm, wait > 0 ? 0 : (r.v || 0));
+    const ta = (vm - v0) / RUN_ACC, da = (v0 + vm) / 2 * ta;
+    return wait + (d <= da ? (-v0 + Math.sqrt(v0 * v0 + 2 * RUN_ACC * d)) / RUN_ACC : ta + (d - da) / vm);
   }
   // いまフォースか: 後ろの走者(打者を含む)がアウトになると、前の走者のフォースは外れる
   forcedNow(r) {
@@ -1010,7 +1024,7 @@ export class Defense {
       this.ctx.sound.crowdEvent('contact', hard);
       if (ty === 'fly' || (ty === 'pop' && !pl.iff)) this.ctx.sound.crowdEvent('flyup');
     }
-    if (this.batterRunner) { this.batterRunner.run = true; this.batterRunner.done = false; this.batterRunner.startAt = pl.t + 0.55; }   // 振り終わり(当たってから 0.35 秒、バットを肩に巻き付けた形)まで打者のまま
+    if (this.batterRunner) { this.batterRunner.run = true; this.batterRunner.done = false; this.batterRunner.startAt = pl.t + (OLDRUN ? 0.55 : this.g && this.g.hand === 'L' ? 0.22 : 0.35); }   // 11/29 夜 振り終わりから走り出す(左打者は一塁側の打席から一歩目が早い)   // 振り終わり(当たってから 0.35 秒、バットを肩に巻き付けた形)まで打者のまま
     if (g) {
       const twoOut = g.outs === 2;
       if (pl.iff) {
@@ -1261,7 +1275,7 @@ export class Defense {
       if (!r || r.out || r.scored) continue;
       if (r.turnT > 0) { r.turnT -= dt; continue; }
       if (r.returning) {
-        r.dist -= RUN_SPEED * dt;
+        r.dist -= runV(r) * dt;
         if (r.dist <= 0) { r.dist = 0; r.returning = false; r.run = false; r.done = true; if (r.tagupNext) { r.tagupNext = false; r.run = true; r.done = false; r.startAt = pl.t + 0.05; r.to = r.tagupTo || 4; r.tagup = true; } }
         continue;
       }
@@ -1271,12 +1285,12 @@ export class Defense {
       // 送球がその塁へ来ている → 塁の 3 m 手前から足から滑り込む(打者走者の一塁は駆け抜ける)
       if (!r.isBatter && r.slideT == null && 27.43 - r.dist < 3.0 && (r.from + 1) % 4 === r.to % 4 && ((pl.thrown && pl.thrown.base === (r.from + 1) % 4) || (!pl.fly && !pl.ofHit))) r.slideT = 0;
       // 7. 走り出しは加速(約 1 秒で全速)。本塁打は軽く走る(5.5 m/s)
-      const vmaxR = r.trot ? 6.5 : (r.isBatter ? BATTER_SPEED : RUN_SPEED);
+      const vmaxR = r.trot ? 6.5 : runV(r);
       let vcap = vmaxR;
       // 止まる塁(二塁・三塁で次へ行かない時)は、手前 4 m から減速して止まる(いきなり止まらない)。一塁の駆け抜け・本塁・滑り込みは減速しない
       const stopHere = (r.from + 1) % 4 === r.to % 4 && r.to % 4 !== 0 && !(r.isBatter && r.to === 1) && r.slideT == null;
       if (stopHere) vcap = Math.min(vcap, Math.max(1.2, Math.sqrt(2 * 9 * Math.max(0, 27.43 - r.dist))));   // 最後の 2〜3 m で止まる
-      r.v = Math.min(vcap, (r.v || 0) + 7.5 * dt);
+      r.v = Math.min(vcap, (r.v || 0) + RUN_ACC * dt);
       r.dist += r.v * dt;
       if (r.dist >= 27.43) {
         r.from = (r.from + 1) % 4; r.dist = 0; r.arrived = r.from;
@@ -1483,18 +1497,18 @@ export class Defense {
     const ic = this.ball ? this.interceptFor(from, this.ball, pl.t, VMAX[z] || 8.2, this.minCatchT(F || {})) : this.homeOf(z);
     const tPick = this.ball ? (() => { const b = this.ball.path; for (let i = 0; i < b.n; i += 4) { const x = b.pts[i * 4], y = b.pts[i * 4 + 1], zz = b.pts[i * 4 + 2]; if (y < 2.4 && Math.hypot(x - ic.x, zz - ic.z) < 1.5) return i * b.dt; } return pathDuration(b); })() : 3.5;
     const ballTo = (bi) => tPick + 1.1 + Math.hypot(BASEP[bi].x - ic.x, BASEP[bi].z - ic.z) / 30;
-    const runT = (bases, lead) => (27.43 * bases - lead) / RUN_SPEED + 0.15;
+    const runT = (bases, lead, r) => (27.43 * bases - lead) / runV(r) + 0.15;
     const margin = twoOut ? 0.6 : 0.15;
     const late = g.inning >= 7 && Math.abs(g.score.us - g.score.them) <= 1;
     for (const r of this.runners) {
       if (r.base === 3) this.runDecide(pl, r, true, 4, '三塁走者: 安打で生還', 0.05);
       else if (r.base === 2) {
-        const rt = runT(2, r.dist || 3.3), bt = ballTo(0);
+        const rt = runT(2, r.dist || 3.3, r), bt = ballTo(0);
         const why = `走者 ${rt.toFixed(1)}秒・送球 ${bt.toFixed(1)}秒`;
         if (rt < bt + margin + (late ? 0.3 : 0)) this.runDecide(pl, r, true, 4, `${twoOut ? '2アウト: ' : late ? '終盤の 1 点: ' : ''}間に合う(${why}): 本塁を狙う`, 0.05);
         else this.runDecide(pl, r, true, 3, `危ない(${why}): 三塁止まり`, 0.1);
       } else if (r.base === 1) {
-        const rt = runT(2, r.dist || 3.3), bt = ballTo(3);
+        const rt = runT(2, r.dist || 3.3, r), bt = ballTo(3);
         const why = `走者 ${rt.toFixed(1)}秒・三塁への送球 ${bt.toFixed(1)}秒`;
         if (rt < bt + margin - 0.2) this.runDecide(pl, r, true, 3, `間に合う(${why}): 三塁を狙う`, 0.1);
         else this.runDecide(pl, r, true, 2, `危ない(${why}): 二塁止まり`, 0.1);
@@ -1585,7 +1599,7 @@ export class Defense {
     const late = g.inning >= 7 && Math.abs(g.score.us - g.score.them) <= 1;
     const all = [this.batterRunner, ...this.runners].filter((r) => r && !r.out && !r.scored);
     const st = { outs: g.outs, outsThisPlay: pl.outs || 0, late, ball: this.brainBall(pl),
-      runners: all.map((r) => ({ id: r.isBatter ? 'B' : this.runners.indexOf(r), from: r.from, dist: r.dist, to: r.to, running: !!(r.run && !r.done && !(r.half && r.dist >= (r.halfDist ?? HALF))), returning: !!r.returning, isBatter: !!r.isBatter, forced: this.forcedNow(r), committed: !!r.committed, between: !!(r.rundown && pl.holder), aggr: r.aggr || 0 })) };
+      runners: all.map((r) => ({ id: r.isBatter ? 'B' : this.runners.indexOf(r), speed: OLDRUN ? undefined : runV(r), from: r.from, dist: r.dist, to: r.to, running: !!(r.run && !r.done && !(r.half && r.dist >= (r.halfDist ?? HALF))), returning: !!r.returning, isBatter: !!r.isBatter, forced: this.forcedNow(r), committed: !!r.committed, between: !!(r.rundown && pl.holder), aggr: r.aggr || 0 })) };
     pl._bb = st.ball;
     let res;
     try { res = BR.runnersTick(st, BLV); } catch (e) { return; }
@@ -1627,7 +1641,7 @@ export class Defense {
     for (const r of this.runners) {
       if (r.out || r.scored || r.isBatter) continue;
       if (airborne && !twoOut) continue;   // フライは捕られるか落ちるかまで待つ
-      const L = 27.43, nb = (r.from + 1) % 4, remain = (L - r.dist) / RUN_SPEED;
+      const L = 27.43, nb = (r.from + 1) % 4, remain = (L - r.dist) / runV(r);
       const margin = (nb === 0 ? 0.5 : 0.3) - (twoOut ? 0.3 : 0) - (late && nb === 0 ? 0.2 : 0);
       const bt = this.ballToBase(pl, nb);
       // 止まっている走者: 抜けた打球・2 アウトなら次の塁へ(間に合うなら)
@@ -1640,7 +1654,7 @@ export class Defense {
       // 決めた走者は戻らない(はっきりアウトになる時だけ戻る)
       if (bt < remain + margin - 0.6 && r.dist < 0.45 * L && !this.forcedNow(r) && !(r.committed && bt > remain - 0.8) && !(pl.ofHit && r.from === 3 && bt > remain - 0.8)) { r.returning = true; r.run = false; this.logRun(pl, r, '戻る', `間に合わない: 走者 ${remain.toFixed(1)}秒・送球 ${bt.toFixed(1)}秒`); continue; }
       if (r.to === r.from + 1 && r.to < 4 && r.dist > 0.7 * L) {
-        const nb2 = (nb + 1) % 4, remain2 = remain + L / RUN_SPEED + 0.3, bt2 = this.ballToBase(pl, nb2);
+        const nb2 = (nb + 1) % 4, remain2 = remain + L / runV(r) + 0.3, bt2 = this.ballToBase(pl, nb2);
         const m2 = (nb2 === 0 ? 0.5 : 0.3) - (twoOut ? 0.3 : 0) - (late && nb2 === 0 ? 0.2 : 0);
         if (bt2 > remain2 + m2 && (through || twoOut)) { r.to = r.from + 2; this.logRun(pl, r, `${['本', '一', '二', '三'][nb2]}塁を狙う`, `間に合う: 走者 ${remain2.toFixed(1)}秒・送球 ${bt2.toFixed(1)}秒`); }
       }
@@ -1898,7 +1912,7 @@ export class Defense {
           if (!heading || !this.forcedNow(r)) continue;
           const b = (r.from + 1) % 4, P = BASEP[b], dd = Math.hypot(H.x - P.x, H.z - P.z);
           if (dd > 8 || (pl.tagged && pl.tagged[b])) continue;
-          const mine = this.runTime(dd, VMAX[who] || AI_SPEED), theirs = (27.43 - r.dist) / (r.isBatter ? BATTER_SPEED : RUN_SPEED);
+          const mine = this.runTime(dd, VMAX[who] || AI_SPEED), theirs = OLDRUN ? (27.43 - r.dist) / (r.isBatter ? BATTER_SPEED : RUN_SPEED) : this.runnerETA(r, b);
           const leadIn = b === 1 && pl.firstLeadK === who && dd < 5;   // 11/22 走りながら捕った一塁カバーの人は、そのままベースを踏む(間に合ったかは踏んだ時の走者で決まる)
           if ((mine < theirs - 0.1 || leadIn) && mine < bt) { bt = mine; best = b; }
         }
@@ -2763,7 +2777,7 @@ export class Defense {
     const me = this.ctx.player.pos;
     const sp = POS[this.my].of ? 32 : 28;
     const runners = [this.batterRunner, ...this.runners].filter((r) => r && !r.out && !r.scored && (r.run || !r.done) && !r.returning);
-    const can = [];
+    const can = []; let mg = null;
     for (const r of runners) {
       // 11/22 刺せる塁は、走者がまだ着いていない次の塁(from + 1)と、目指している塁(to)。フォースは次の塁だけ、目指す塁(その先)はタッチ。
       // 前は to だけを見てフォースにしていたので、ゴロが抜けると見て最初から三塁を目指す一塁走者がいると、一塁走者・0〜1 アウトのゴロでも送球先が三塁になっていた
@@ -2777,15 +2791,21 @@ export class Defense {
         const ck = this.cover[1], F = this.fig[ck], dd = Math.hypot(F.root.position.x - BASEP[1].x, F.root.position.z - BASEP[1].z);
         tb = Math.max(tb, dd < 1.0 ? 0 : ((F.spd || 0) > 3 ? dd / Math.max(F.spd, 6) : 0.15 + this.runTime(dd, VMAX[ck] || AI_SPEED)) + 0.1);
       }
-      if (tb < eta && ((tgt === nx && this.forcedNow(r)) || 27.43 - r.dist <= R.TAG_REACH + RUN_SPEED * tb)) can.push(tgt);
+      if (tb < eta && ((tgt === nx && this.forcedNow(r)) || 27.43 - r.dist <= R.TAG_REACH + runV(r) * tb)) { can.push(tgt); (mg = mg || {})[tgt] = eta - tb; }
+      // 11/29 夜 レビュー「バックホームなのに三塁走者を刺さずファーストに投げて失点」: 本塁へ向かう走者は、送球が先に着くなら(タッチの間 0.15 秒を見て)いつでも本塁が正解。
+      //   前は走者が本塁の 8 m(TAG_REACH)の中に来ている時だけ数えていて、余裕で刺せる時ほど案内が一塁を指していた(走者は三塁へ戻るか挟まれる = 点は入らない)
+      else if (!HOMEPICK_OFF && tgt === 0 && tb < eta - 0.15) { can.push(0); (mg = mg || {})[0] = eta - tb; }
       }
     }
     // 帰塁中の走者(フライで離れた)は元の塁へ投げればアウト
-    for (const r of this.runners) if (r.returning && !r.out) { const tb = Math.hypot(BASEP[r.from].x - me.x, BASEP[r.from].z - me.z) / sp + 0.15; if (tb < r.dist / RUN_SPEED) can.push(r.from); }
+    for (const r of this.runners) if (r.returning && !r.out) { const tb = Math.hypot(BASEP[r.from].x - me.x, BASEP[r.from].z - me.z) / sp + 0.15; if (tb < r.dist / runV(r)) can.push(r.from); }
     if (can.length) {
       const order = [0, 3, 2, 1];
-      const best = order.find((b) => can.includes(b));
+      let best = order.find((b) => can.includes(b));
+      // 11/29 夜 2 アウトは一番確実な所(余裕の大きい塁)。どこでアウトを取っても 3 つ目で、封殺なら点も入らない
+      if (!HOMEPICK_OFF && this.g.outs + (pl.outs || 0) >= 2 && mg && can.length > 1) best = can.slice().sort((a, b) => (mg[b] ?? 0) - (mg[a] ?? 0))[0];
       const ok = [best];
+      if (!HOMEPICK_OFF && this.g.outs + (pl.outs || 0) >= 2) for (const b of can) if (!ok.includes(b)) ok.push(b);
       if (best === 2 && can.includes(1)) ok.push(1);
       if (best === 3 && can.includes(2) && can.includes(1)) ok.push(2);   // 一・二塁のゴロ: 三塁のフォースが一番前でも、二塁→一塁の併殺も正解
       if (POS[this.my].of) ok.push(5);
@@ -2870,7 +2890,7 @@ export class Defense {
       const fp = F.root.position, all = [this.batterRunner, ...this.runners].filter((r) => r && !r.out && !r.scored);
       let t = null;
       try { t = BR.outfieldThrow({ from: k, pos: [fp.x, fp.z], vel: [-Math.sin(F.root.rotation.y) * (F.spd || 0), -Math.cos(F.root.rotation.y) * (F.spd || 0)], arm: BLV.arm[k], outs: outsNow,
-        runners: all.map((r) => ({ id: r.isBatter ? 'B' : this.runners.indexOf(r), from: r.from, dist: r.dist, to: r.to, running: !!(r.run && !r.done), returning: !!r.returning, isBatter: !!r.isBatter })) }, BLV); } catch (e) { t = null; }
+        runners: all.map((r) => ({ id: r.isBatter ? 'B' : this.runners.indexOf(r), speed: OLDRUN ? undefined : runV(r), from: r.from, dist: r.dist, to: r.to, running: !!(r.run && !r.done), returning: !!r.returning, isBatter: !!r.isBatter })) }, BLV); } catch (e) { t = null; }
       if (pl.sendHome && this.baseLive(0)) t = { target: 0, via: null, call: '本塁へ' };   // 11/25 捕手の本塁の場面: 還ってくる走者がいれば本塁へ
       if (!t) target = 'cut';
       else if (t.via === 'cut' || !this.canCover(t.target, k, 99)) { target = 'cut'; pl.forceRelay = true; pl.relayTarget = t.target; if (t.cutBy && (t.cutBy === this.my || (this.fig[t.cutBy] && this.fig[t.cutBy].root.visible)) && t.cutBy !== k) pl.returnTo = t.cutBy; }
@@ -2891,8 +2911,25 @@ export class Defense {
           pl.aiStep = 0; pl.aiThinking = true; F.target = BASEP[0].clone(); return;
         }
       }
+      // 11/29 夜 レビュー「ゲッツーでショートに投げたら 2 塁を踏まずに一塁へ投げた」: 二塁(など)への送球を塁の少し手前(1.2 m より外)で捕ると、
+      //   捕ったこまの送球の決め直しで「二塁は間に合わない」と見て、踏まずに一塁へ投げていた。フォースの走者がまだ着いていない塁が近く(8 m)にあり、
+      //   走者より先に踏めるなら、まず踏んでから(tagPlay の aiStep → 踏んだら決め直して一塁へ)。自分で捕った遊撃手・二塁手が二塁の近くなら同じく自分で踏む(?olddpstep=1 で前の形)
+      if (!DPSTEP_OFF) {
+        let sb = null, sbt = 1e9;
+        for (const r of runners) {
+          if (r.returning || !(r.isBatter ? r.from === 0 : (r.run && !r.done)) || !this.forcedNow(r)) continue;
+          const b = (r.from + 1) % 4; if (b === 0 || b === 1 || (pl.tagged && pl.tagged[b])) continue;   // 一塁は前からの形(一塁手が自分で踏む・selfFirst)
+          const dd = Math.hypot(fp.x - BASEP[b].x, fp.z - BASEP[b].z); if (dd > 8 || dd < 0.85) continue;
+          const mine = this.runTime(Math.max(0, dd - 0.5), VMAX[k] || AI_SPEED) + 0.05, theirs = this.runnerETA(r, b);
+          if (mine < theirs && (sb == null || b > sb)) { sb = b; sbt = mine; }
+        }
+        if (sb != null) {
+          (this._dpStep = this._dpStep || []).push({ from: k, base: sb, t: +sbt.toFixed(2) }); if (this._dpStep.length > 200) this._dpStep.shift();
+          pl.aiStep = sb; pl.aiThinking = true; F.target = BASEP[sb].clone(); F.prep = null; return;
+        }
+      }
       for (const r of runners) {
-        if (r.returning) { const tt = Math.hypot(BASEP[r.from].x - fp.x, BASEP[r.from].z - fp.z) / 28 + 0.6; if (tt < r.dist / RUN_SPEED) opts.push(r.from); continue; }
+        if (r.returning) { const tt = Math.hypot(BASEP[r.from].x - fp.x, BASEP[r.from].z - fp.z) / 28 + 0.6; if (tt < r.dist / runV(r)) opts.push(r.from); continue; }
         const tb = r.isBatter ? 1 : r.to % 4;
         const eta = this.runnerETA(r, tb);
         const tt = Math.hypot(BASEP[tb].x - fp.x, BASEP[tb].z - fp.z) / 28 + 0.6;
@@ -3001,6 +3038,19 @@ export class Defense {
       // 11/28 満塁のゴロで、遊撃手が本塁へ投げると決めた後にそばを走る走者を追い、決め直した三塁への送球も予約され、本塁へ投げた球が 0.2 秒後に三塁へ投げ直されていた(tools/homedp_1128.py)。
       //   投げる時に、まだ自分が球を持っていて、自分の決めた送球の時だけ投げる
       if (!AICOMMIT_OFF && (pl.holder !== k || pl.aiTok !== aiTok)) return;
+      // 11/29 夜 レビュー「バックホームなのに一塁へ」: 投げると決めた後に三塁走者が本塁へ走り出した(送球の構えの間に)。2 アウト未満で、本塁で刺せる見込みがあるなら、
+      //   投げる前に本塁へ切り替える(1 プレーに 1 回。本物の内野手も三塁走者を目で見てから投げる)
+      if (!HOMEPICK_OFF && target !== 0 && target !== 'cut' && !farOut && !pl.homeLook && this.g && this.g.outs + (pl.outs || 0) < 2) {
+        const hr = runners.concat([this.batterRunner, ...this.runners]).find((r) => r && !r.isBatter && !r.out && !r.scored && !r.returning && r.run && !r.done && r.to % 4 === 0 && r.from === 3 && pl.t >= (r.startAt || 0));
+        if (hr && !(pl.tagged && pl.tagged[0])) {
+          const fp2 = F.root.position, dist0 = Math.hypot(BASEP[0].x - fp2.x, BASEP[0].z - fp2.z);
+          const tt0 = dist0 / ((BLV.arm && (BLV.arm[k] || BLV.arm.IF)) || 28) + 0.6;   // aiDecide の見積もり(構え 0.6 秒)と同じ
+          if (this.runnerETA(hr, 0) - tt0 > 0.3 && this.canCover(0, k, tt0)) {
+            pl.homeLook = true; (this._homeLook = this._homeLook || []).push({ from: k, was: target, t: +(pl.t - (pl.contactT || 0)).toFixed(2) }); if (this._homeLook.length > 200) this._homeLook.shift();
+            pl.aiThinking = false; pl.aiCommit = null; pl.aiTok++; F.pointT = 0; return;   // 次のこまで決め直す(本塁が一番前の正解になる)
+          }
+        }
+      }
       // 投げる時にもう一度: 構える間に走者が止まった・戻り終えた塁へは投げない(持ったまま、次のこまで決め直す)
       if (typeof target === 'number' && !this.baseLive(target)) { (this._emptySkip = this._emptySkip || []).push({ base: target, from: k, late: true }); pl.aiThinking = false; pl.aiCommit = null; F.pointT = 0; return; }
       if (target === 'cut' && !toMe && rk && this.fig[rk]) to = this.fig[rk].root.position.clone().setY(0);   // 中継の人が今いる所へ

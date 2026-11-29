@@ -82,8 +82,9 @@ class GameSync {
       return r; };
     const st = W.start;
     W.start = (...x) => { const r = st.apply(W, x); this.gid = null; this.appliedKey = null; this.styleSet = false; this.clockK = null;
-      if (this.clockOn() && this.role !== 'follower') { try { const k = Math.floor(this.sn() / PA_MS); this.applyClock(this.clockAt(k)); this.clockK = k - 1; } catch (e) { console.warn('gamesync clock', e); } }
-      try { this.syncTime(); } catch (e) { /* */ }
+      // 観戦の始まり(読み込みの画面の間)を止めないよう、時計の場面・部屋の時間は 1 こま後に(誤りが出ても始まりは進む)
+      setTimeout(() => { if (!W.on) return; if (this.clockOn() && this.role !== 'follower') { try { const k = Math.floor(this.sn() / PA_MS); this.applyClock(this.clockAt(k)); this.clockK = k - 1; } catch (e) { console.warn('gamesync clock', e); } }
+        try { this.syncTime(); } catch (e) { /* */ } }, 0);
       return r; };
   }
   hookSocial() {
@@ -224,6 +225,31 @@ class GameSync {
     return true;
   }
 }
+
+// 11/29 夜 持ち主「ブラウザ版のオンラインですが準備中から進みません」の保険: 読み込みの画面(#loadScreen)が 20 秒より長く出たままなら、
+//   小さな札(最後に出た誤り・「もう一度読み込む」= 版の印を付けて読み直す・「閉じて続ける」)を出す。?nowatchdog=1 で出さない
+(function loadWatch() {
+  if (params.has('nowatchdog')) return;
+  const errs = []; const keep = (m) => { if (m) { errs.push(String(m).slice(0, 160)); if (errs.length > 3) errs.shift(); } };
+  addEventListener('error', (e) => keep(e && (e.message || (e.error && e.error.message))));
+  addEventListener('unhandledrejection', (e) => keep(e && e.reason && (e.reason.message || e.reason)));
+  window.__loadErrs = errs;
+  let since = 0;
+  setInterval(() => {
+    const ls = document.getElementById('loadScreen'), up = ls && !ls.classList.contains('hide') && getComputedStyle(ls).display !== 'none';
+    if (!up) { since = 0; const c = document.getElementById('lsStuck'); if (c) c.remove(); return; }
+    if (!since) since = Date.now();
+    if (Date.now() - since < (window.__app && window.__app.ready ? 20000 : 60000) || document.getElementById('lsStuck')) return;   // 起動の読み込みは 60 秒まで待つ
+    const el = document.createElement('div'); el.id = 'lsStuck';
+    el.style.cssText = 'position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;width:min(340px,calc(100vw - 32px));background:#0d1a33;color:#fff;border:2px solid #d9b84a;border-radius:14px;padding:12px;font:600 13px/1.6 "Hiragino Sans","Yu Gothic",sans-serif;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5)';
+    const why = errs.length ? `<small style="display:block;color:#ffb3b3;font-size:11px;word-break:break-all;margin:4px 0">${errs[errs.length - 1].replace(/[<>&]/g, '')}</small>` : '';
+    el.innerHTML = `<b style="color:#ffd65a">読み込みに時間がかかっています</b>${why}<button type="button" class="r" style="margin-top:6px;width:100%;height:40px;border-radius:10px;border:0;background:linear-gradient(#ffd65a,#f0a91a);color:#3a2300;font:900 14px sans-serif">もう一度読み込む</button><button type="button" class="c" style="margin-top:6px;background:none;border:0;color:#9fb2d4;text-decoration:underline;font-size:12px">閉じて続ける</button>`;
+    for (const ev of ['pointerdown', 'mousedown', 'touchstart']) el.addEventListener(ev, (e) => e.stopPropagation(), ev === 'touchstart' ? { passive: true } : undefined);
+    el.querySelector('.r').addEventListener('click', () => { try { const u = new URL(location.href); u.searchParams.set('r', String(Date.now() % 1e8)); location.replace(u.toString()); } catch (e) { location.reload(); } });
+    el.querySelector('.c').addEventListener('click', () => { ls.classList.add('hide'); el.remove(); });
+    document.body.appendChild(el);
+  }, 1000);
+})();
 
 let inst = null;
 const boot = () => {

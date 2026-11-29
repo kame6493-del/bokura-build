@@ -202,7 +202,12 @@ body.photo .mxHeld,body.replayOn .mxHeld,body.photo #mxBtn,body.photo #mxPr,body
     const on = O(); if (on && on.inst && on.inst.active) for (const q of on.inst.shown) { if (!q.F || !q.F.root.visible || Math.abs(q.pos.y - p.y) > 1.6) continue; take(this.ahead(q.pos.x, q.pos.z, Math.min(maxD + 0.2, 2.4)), { kind: 'peer', uid: q.uid, pos: q.pos }); }
     if (!best) {   // 客席に座っている人(描いた客席。いちばん近い席)
       const c = window.__crowd, s = c && c.seats, my = A.ui && A.ui.app && A.ui.app.mode === 'sit';
-      if (s && !my && p.y > 0.8) { let bi = -1, bb = 1.25; for (let i = 0; i < s.n; i++) { if (Math.abs(s.y[i] - p.y) > 1.0) continue; const d = Math.hypot(s.x[i] - p.x, s.z[i] - p.z); if (d < bb && d > 0.35) { bb = d; bi = i; } } if (bi >= 0) best = { kind: 'seat', i: bi, pos: V(s.x[bi], s.y[bi], s.z[bi]) }; }
+      if (s && !my && p.y > 0.8) {   // 11/29 夜 軽く: 席を 4 m の升目に分けて、近くの升目だけ見る(前は毎こま 4 万席を全部見ていた)
+        if (!this.seatGrid || this.seatGrid.n !== s.n) { const G = new Map(); for (let i = 0; i < s.n; i++) { const k = `${Math.floor(s.x[i] / 4)},${Math.floor(s.z[i] / 4)}`; let a = G.get(k); if (!a) G.set(k, a = []); a.push(i); } this.seatGrid = { n: s.n, G }; }
+        let bi = -1, bb = 1.25; const cx = Math.floor(p.x / 4), cz = Math.floor(p.z / 4);
+        for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gz = cz - 1; gz <= cz + 1; gz++) for (const i of this.seatGrid.G.get(`${gx},${gz}`) || []) { if (Math.abs(s.y[i] - p.y) > 1.0) continue; const d = Math.hypot(s.x[i] - p.x, s.z[i] - p.z); if (d < bb && d > 0.35) { bb = d; bi = i; } }
+        if (bi >= 0) best = { kind: 'seat', i: bi, pos: V(s.x[bi], s.y[bi], s.z[bi]) };
+      }
     }
     if (best) best.d = bd;
     return best;
@@ -233,7 +238,7 @@ body.photo .mxHeld,body.replayOn .mxHeld,body.photo #mxBtn,body.photo #mxPr,body
     if (IS_TOUCH) return null;
     return { label: 'その場に座る', run: () => fp.setRest('sit'), quiet: true };
   }
-  press() { const c = this.current(); if (!c || this.cool > 0) return; this.cool = 0.35; c.run(); }
+  press() { const c = this.current(); if (!c || this.cool > 0) return; this.cool = 0.35; c.run(); this._curDirty = true; }
   onKey(e) {
     if ((e.code === 'KeyT' || e.code === 'KeyG') && !e.repeat) {
       if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
@@ -322,6 +327,7 @@ body.photo .mxHeld,body.replayOn .mxHeld,body.photo #mxBtn,body.photo #mxPr,body
       fp.spawnBall(p, v, 'me', null, h.id === 'ball' ? undefined : h.id); fp.anim = { kind: 'throw', t: 0, dur: 0.5 };
     } else if (fp.held.id === 'ball') fp.throwBall(); else fp.throwHeld();
     const b = fp.balls[fp.balls.length - 1]; if (b) b._mx = true;
+    try { const On = O(); if (b && On && On.itemEvent) On.itemEvent('t', b.id || 'ball', b.sim.p, b.sim.v); } catch (e) { /* 送れなくても投げられる */ }   // ほかの人の画面にも飛ぶ
     this.tossed = (this.tossed || 0) + 1;
   }
   aimTarget() {
@@ -342,6 +348,7 @@ body.photo .mxHeld,body.replayOn .mxHeld,body.photo #mxBtn,body.photo #mxPr,body
     const p = A.player.pos, y = A.player.yaw, x = p.x - Math.sin(y) * 0.6, z = p.z - Math.cos(y) * 0.6, g = A.groundAt(x, z, p.y + 1);
     const o = fp.addLoose(h.id, V(x, (g ?? p.y) + (h.id === 'ball' ? 0.037 : 0.03), z)); o.mx = true; o.dropAt = Date.now();
     if (h.id !== 'ball' && h.id !== 'bat') o.mesh.rotation.z = Math.PI / 2;
+    try { const On = O(); if (On && On.itemEvent) On.itemEvent('d', h.id, o.pos); } catch (e) { /* */ }   // ほかの人の画面にも落ちる
     fp.say(`${it ? it.name : '物'}を捨てた`, null, { ms: 1100 });
     this.dropped = (this.dropped || 0) + 1;
     return true;
@@ -448,7 +455,9 @@ body.photo .mxHeld,body.replayOn .mxHeld,body.photo #mxBtn,body.photo #mxPr,body
     // 盗んだ代金は、追われずに 10 秒たったら(逃げ切ったら)消す
     const S = SO(); if (S && S.inst) { if (S.inst.chased || S.inst._incT) this.owedT = 0; else { this.owedT += dt; if (this.owedT > 10) S.inst.owed = 0; } }
     // ボタンの中身
-    const c = this.current(); this.cur = c;
+    // 11/29 夜 軽く(持ち主「画面がくがくすると困る」): ボタンの中身は 0.1 秒ごとに決め直す(毎こまでなく)
+    this._curT = (this._curT || 0) - dt; let c = this.cur;
+    if (this._curT <= 0 || this._curDirty) { this._curT = 0.1; this._curDirty = false; c = this.current(); this.cur = c; }
     { const A2 = app(), m2 = A2.ui && A2.ui.app ? A2.ui.app.mode : null, fp2 = fpOf(); const st = IS_TOUCH && fp2 && fp2.held && !fp2.sheetOn && !A2.overlay && m2 === 'walk' && document.body.classList.contains('playing'); for (const b of [this.elThrow, this.elStow, this.elDrop]) b.classList.toggle('hide', !st); }
     const show = !!c && !(c.quiet && !IS_TOUCH) && !(IS_TOUCH && c.label === '投げる');
     if (IS_TOUCH) {

@@ -440,6 +440,7 @@ export class FreePlay {
     if (!lsGet('r4walk.fp.gift2', false)) { if (this.yenV < EARN.start) this.yenV = EARN.start; lsSet('r4walk.fp.yen', this.yenV); lsSet('r4walk.fp.gift2', true); }
     this.owned = lsGet('r4walk.fp.owned', {});      // 持っている物(着替え・応援グッズ)
     this.bag = lsGet('r4walk.fp.bag', {});          // 袋の中の食べ物・飲み物の数
+    if (!this.owned || typeof this.owned !== 'object' || Array.isArray(this.owned)) this.owned = {}; if (!this.bag || typeof this.bag !== 'object' || Array.isArray(this.bag)) this.bag = {};   // 11/29 夜 壊れた保存値(null 等)で毎こま誤りが出ないよう
     // 11/21 持ち主「店で食べられる商品大量に増やして」: js/menus_real.js(FOODS・STADIUM_MENUS)があれば品を足し、その球場の店に割り当てる。無ければ今の MENUS のまま
     this.real = null;
     import('./food_icons.js').then((m) => { this.foodIcons = m.FOOD_ICONS || null; }).catch(() => {});   // 11/21 名物の品の絵(無ければ前の絵か字だけ)
