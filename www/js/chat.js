@@ -122,7 +122,10 @@ class Chat {
   serverNow() { const o = O(); const off = o && o.off != null ? o.off : (this.off || 0); return Date.now() + off; }
   tick(dt) {
     const want = this.want();
-    const room = want ? (app().ui.app.stadium || 'koshien') : null;
+    // 11/29 夜 1 部屋 20 人まで: チャットも online.js が選んだ部屋(koshien・koshien~2 …)ごと。部屋を選んでいる間は待つ
+    const On = O(), oi = On && On.inst;
+    if (want && oi && oi.active && oi.picking) { this.paint(); return; }
+    const room = want ? ((oi && oi.active && oi.uid && oi.room) || app().ui.app.stadium || 'koshien') : null;
     if (want && (!this.active || room !== this.room)) this.start(room);
     else if (!want && this.active) this.stop();
     else if (this.active && !this.es && !this.connecting && Date.now() >= (this.retryAt || 0)) this.listen();   // 切れた時のやり直し

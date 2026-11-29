@@ -53,6 +53,7 @@ const MAX_N = +(params.get('onlinemax') || (IS_TOUCH ? 8 : 12));
 // 11/29 夜 持ち主「ルームは1つで」: 同じ球場の人は 1 つの部屋で、場所(列)に関係なく全員を読む・全員に届く。描くのは近い順に MAX_N 人だけ(距離の上限なし)。
 //   ?colread=1 で前の形(自分の列 ±1 だけ読む・50 m / 40 m の中だけ描く)。ルールは変えなくてよい(部屋の .read は前から部屋全体を読める)
 const ONE_ROOM = !params.has('colread');
+const ROOM_CAP = Math.max(1, +(params.get('roomcap') || 20)), ROOM_MAX = 6;   // 11/29 夜 1 部屋 20 人まで・6 部屋まで
 const RADIUS = ONE_ROOM ? Infinity : IS_TOUCH ? 40 : 50, FAR = 22, LABEL_FAR = 30;
 const ROOMS = ['koshien', 'dome', 'park', 'ring', 'railside', 'bowl', 'north', 'roof', 'bay', 'shore', 'grove', 'canal'];
 export const STAMPS = [
@@ -381,7 +382,7 @@ class Online {
     if (document.hidden || params.has('noonline')) return false;
     if (navigator.onLine === false) return false;
     const ui = A.ui, m = ui && ui.app ? ui.app.mode : null;
-    if (!/^(walk|sit|drive|fprest)$/.test(m || '')) return false;
+    if (!/^(walk|sit|fprest)$/.test(m || '')) return false;   // 11/29 夜 乗り物(リリーフカーの仕事)の間は送らない(ほかの画面で、車なしの人がマウンドへ走って立って見えていた)
     if (!document.body.classList.contains('playing')) return false;   // タイトル・結果・選ぶ画面へ戻った(ui.playing(false))
     const title = document.getElementById('title'); if (title && !title.classList.contains('hide')) return false;
     if (A.replay && A.replay.on) return false;
@@ -406,9 +407,29 @@ class Online {
   }
   colOf(x) { return Math.max(-100, Math.min(100, Math.floor(x / CELL))); }
   async enter() {
-    this.active = true; this.room = app().ui.app.stadium || 'koshien';
+    const base = app().ui.app.stadium || 'koshien';
+    this.active = true; this.room = base; this.picking = true;
     this.last.t = 0; this.forceSend = true;
-    try { const a = await token(); this.uid = a.uid; } catch (e) { this.retryAt = Date.now() + 30000; this.uid = null; setTimeout(() => { if (this.active && !this.uid) { this.active = false; } }, 30000); }
+    try { const a = await token(); const r = await this.pickRoom(base, a); if (this.active) this.room = r; this.uid = a.uid; } catch (e) { this.retryAt = Date.now() + 30000; this.uid = null; setTimeout(() => { if (this.active && !this.uid) { this.active = false; } }, 30000); }
+    finally { this.picking = false; }
+  }
+  // 11/29 夜 持ち主「1部屋は20人まで」: 同じ球場で 20 人(40 秒の中に書いた行)を超えたら 2 つ目の部屋(koshien~2)・3 つ目…へ。
+  //   空きのある一番若い部屋に入る。人が減っても、この球場にいる間は部屋を替えない(追い出さない)。
+  //   ルールが ~2 を通さない時(公開前)は 1 つ目の部屋。前の版のアプリは 1 つ目の部屋に入る(?roomcap=1 で試験)
+  async pickRoom(base, a) {
+    if (this.roomPick && this.roomPick.base === base) return this.roomPick.room;
+    let pick = base;
+    for (let n = 1; n <= ROOM_MAX; n++) {
+      const name = n === 1 ? base : `${base}~${n}`;
+      let rows = null;
+      try { const r = await fetch(`${DB}/${ROOT}/${name}.json?auth=${a.idToken}`); if (!r.ok) break; rows = (await r.json()) || {}; } catch (e) { break; }
+      const sn = this.serverNow(), cnt = Object.entries(rows).filter(([k, v]) => k !== a.uid && v && Number.isFinite(v.t) && v.t > sn - 40000).length;
+      stats.roomCounts = (stats.roomCounts || []).concat([[name, cnt]]).slice(-8);
+      pick = name;
+      if (cnt < ROOM_CAP) break;
+    }
+    this.roomPick = { base, room: pick };
+    return pick;
   }
   leave(hard) {
     if (!this.active && !hard) return;
@@ -564,6 +585,7 @@ class Online {
   // ---------------------------------------------------------- 描く
   render(dt, now) {
     const A = app(), me = A.player.pos, hide = new Set(this.S.hide || []), sn = this.serverNow(), cam = A.camera;
+    const gameOnNow = !params.has('moundshow') && (() => { const W = A.watch; return !!(W && W.on && W.d && W.d.g && !W.d.g.over); })();
     const cand = [];
     for (const p of this.peers.values()) {
       const D = p.d;
@@ -574,6 +596,11 @@ class Online {
       if (!ONE_ROOM && Number.isFinite(D.k) && Math.abs(D.k - this.col) > 1) { if (p.F) p.F.root.visible = false; continue; }   // 読む列から出た人(前の形だけ)
       if (hide.has(p.uid)) { if (p.F) p.F.root.visible = false; continue; }
       const s = p.sample(now); if (!s) continue;
+      // 11/29 夜 持ち主「ピッチャーあたりに変なのが立っていることある」: 位置がおかしい人(数でない・原点ちょうど)と、
+      //   自分の観戦の試合の最中にマウンド(半径 3.2 m)・本塁(打者と捕手の所、半径 2.6 m)に立っている人は描かない(試合の投手・打者と重なるため。少し離れれば見える)
+      if (!Number.isFinite(s.x) || !Number.isFinite(s.z) || !Number.isFinite(s.y) || (Math.abs(s.x) < 0.01 && Math.abs(s.z) < 0.01)) { if (p.F) p.F.root.visible = false; continue; }
+      if (gameOnNow && s.y < 1.6 && (Math.hypot(s.x, s.z + 18.4) < 3.2 || Math.hypot(s.x, s.z) < 2.6)) { if (p.F) p.F.root.visible = false; p.onMound = true; continue; }
+      p.onMound = false;
       p.s = s; p.dist = Math.hypot(s.x - me.x, s.z - me.z);
       if (p.dist <= RADIUS) cand.push(p); else if (p.F) p.F.root.visible = false;
     }
@@ -802,7 +829,11 @@ if (!params.has('noonline')) {
   inst = new Online();
   window.__online = { get inst() { return inst; }, stats, STAMPS, cleanName, lookOf, myLook, buildFigure,
     peers: () => [...inst.peers.values()].map((p) => ({ uid: p.uid, n: cleanName(p.d.n), c: p.d.c, dist: Math.round(p.dist * 10) / 10, shown: inst.shown.includes(p), visible: !!(p.F && p.F.root.visible), near: !!(p.F && p.F.near.visible), bub: !!p.bub, wave: p.wave > 0, a: p.d.a })),
-    get active() { return inst.active; }, get uid() { return inst.uid; }, get room() { return inst.room; }, get col() { return inst.col; }, get off() { return inst.off; },
+    get active() { return inst.active; }, get uid() { return inst.uid; }, get room() { return inst.room; }, get roomPick() { return inst.roomPick; }, get picking() { return !!inst.picking; }, ROOM_CAP,
+    // 11/29 夜 球場を選ぶ画面の「今 n 人」: 球場の部屋の行の数を shallow で数える(行の中身は読まない。2 分より古い行も入ることがある)。20 人以上なら 2 つ目の部屋も
+    countRoom: async (base) => { if (!ROOMS.includes(base)) return 0; const a = await token(); let n = 0;
+      for (let k = 1; k <= ROOM_MAX; k++) { const name = k === 1 ? base : `${base}~${k}`; let c = 0; try { const r = await fetch(`${DB}/${ROOT}/${name}.json?auth=${a.idToken}&shallow=true`); if (!r.ok) break; const j = await r.json(); c = j ? Object.keys(j).length : 0; } catch (e) { break; } n += c; if (c < ROOM_CAP) break; }
+      return n; }, get col() { return inst.col; }, get off() { return inst.off; },
     setting: () => ({ ...inst.S }), setOn: (v) => { inst.S.on = !!v; saveSetting(inst.S); if (!v) inst.leave(); }, setName: (n) => inst.setName(n), hideUid: (u) => { inst.S.hide = [...new Set([...(inst.S.hide || []), u])]; saveSetting(inst.S); }, unhideAll: () => { inst.S.hide = []; saveSetting(inst.S); },
     stamp: (i) => inst.stamp(i), wave: () => inst.waveHand(), get group() { return inst.group; },
     // 11/29 チャット(js/chat.js)が同じログイン・同じ見えなくした人の一覧・同じ場面の判定を使う

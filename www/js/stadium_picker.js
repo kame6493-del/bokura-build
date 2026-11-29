@@ -49,6 +49,20 @@ export class StadiumPicker {
     if (id) this.sel = id;
     if (time) this.time = time;
     this.pick(this.sel);
+    this.countNow();
+  }
+  // 11/29 夜 その球場に今いる人の数(「今 n 人」。0 人なら出さない)。開いた時に 1 回、1 分に 1 回まで(shallow で行の数だけ読む)
+  countNow() {
+    const O = window.__online; if (!O || !O.countRoom || /[?&]noonline=1/.test(location.search)) return;
+    try { if (O.setting && O.setting().on === false) return; } catch (e) { return; }
+    const now = Date.now(); if (this._cntT && now - this._cntT < 60000) return; this._cntT = now;
+    this.counts = this.counts || {};
+    for (const s of STADIUMS) O.countRoom(s.id).then((n) => {
+      this.counts[s.id] = n;
+      const b = this.el.querySelector(`.stCard[data-id="${s.id}"] .stTags`); if (!b) return;
+      let e = b.querySelector('.stNow'); if (!e) { e = document.createElement('i'); e.className = 'stNow'; e.style.cssText = 'background:#1f8a4c;color:#fff;font-style:normal;font-weight:800;font-size:11px;border-radius:8px;padding:0 6px;margin-left:4px'; b.appendChild(e); }
+      e.textContent = n > 0 ? `今 ${n} 人` : ''; e.style.display = n > 0 ? '' : 'none';
+    }).catch(() => {});
   }
   pick(id) {
     const s = STADIUMS.find((x) => x.id === id) || STADIUMS[0];

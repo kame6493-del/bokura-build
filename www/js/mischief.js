@@ -18,7 +18,8 @@ const params = new URLSearchParams(location.search);
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const NOPUNCH = (() => { try { return /[?&]nopunch=1/.test(location.search) || !!(window.IPPOME_APP && window.IPPOME_APP.noPunch); } catch (e) { return false; } })();
 const K_MX = 'r4walk.mx.v1';
-const JUMP = 7.2;   // 高さ 7.2² / 44 = 1.18 m(前は 6.4 で 0.93 m)
+const JUMP = 7.2;
+const THROW = params.has('throwui');   // 11/29 夜 持ち主「なげるやつも必要ないです現状」: 投げる(物・ボール・警備員へ)は出さない。拾う・持つは残す(?throwui=1 で出す)   // 高さ 7.2² / 44 = 1.18 m(前は 6.4 で 0.93 m)
 const app = () => window.__app || null;
 const fpOf = () => { const A = app(); return A && A.freeplay; };
 const SO = () => window.__social || null;
@@ -79,6 +80,10 @@ body.photo #mxBtn,body.photo #mxPr,body.replayOn #mxBtn,body.replayOn #mxPr{disp
       return oUse(mode);
     };
     fp.sitAction = () => oSit();
+    if (!THROW) {   // 手のボールを投げる・バットで自分で打つ(クリック・使う)も出さない
+      const oUseFn = fp.use.bind(fp);
+      fp.use = () => { const h = fp.held, it = h && ITEMS[h.id]; if (it && (it.use === 'throw' || it.use === 'swing' || it.use === 'toss')) return false; return oUseFn(); };
+    }
     fp.menuFor = (title, ids) => {
       oMenu(title, ids);
       if (NOPUNCH || !fp.simple || !fp.sheetOn) return;
@@ -177,9 +182,9 @@ body.photo #mxBtn,body.photo #mxPr,body.replayOn #mxBtn,body.replayOn #mxPr{disp
       if (t && t.d <= 1.3 && t.kind !== 'clerk') return hitIt();   // 目の前の人は殴る(売店の列の人も)。店員は台の向こうなので奪うが先
       if (!(soc && soc.chased) && fp.nearStall && fp.simple) { const st = fp.nearStall(); if (st) return { label: '奪う', pu: true, run: () => this.stealFrom(st) }; }
       if (t) { const bat = fp.held && fp.held.id === 'bat'; return { label: bat ? 'バットで叩く' : '殴る', pu: true, run: () => (bat ? this.swing(false) : this.punch(t)) }; }
-      if (g && g.dist < 26 && g.seen) return { label: 'ボールを投げる', pu: true, run: () => this.throwAt() };
+      if (THROW && g && g.dist < 26 && g.seen) return { label: 'ボールを投げる', pu: true, run: () => this.throwAt() };
     }
-    if (fp.held) return { label: '投げる', run: () => this.toss() };
+    if (THROW && fp.held) return { label: '投げる', run: () => this.toss() };
     if (soc && soc.chased) return null;   // 追われている間は座らない
     return { label: 'その場に座る', run: () => fp.setRest('sit'), quiet: true };
   }

@@ -835,6 +835,7 @@ function fenceDist(aDeg) {
 // ---------------------------------------------------------------- 歩く(カプセルの当たり判定)
 const P = { radius: 0.32, height: 1.72, eye: 1.6, walk: 4.3, run: 9.0, jump: 6.4, jumpDef: 5.4, gravity: -22, stepMax: 0.8 };   // 11/20 持ち主「ジャンプをもう少し高く(観戦・歩くだけ)」: 歩く・観戦・自由に遊ぶは 6.4(高さ 0.93 m、空中 0.58 秒)、守備の試合・ノックは 5.4 のまま(0.66 m)
 const fallFrom = { y: 0, t: 0, armed: false }, safeHist = []; let simClock = 0, falls = 0;   // 落ちた時の救い(physicsStep)
+const BATBOX = params.has('batbox');   // 11/29 夜 持ち主「打席に立つみたいなのは必要ないです現状」「なげるやつも必要ないです現状」: 歩く時の E「打席に立つ」「マウンドに立つ」は出さない(?batbox=1 で出す)
 const FG_ON = !params.has('nofg');   // 11/21 グラウンドへ降りても戻さない・見えない床と柵(js/fallguard.js)。?nofg=1 で前の形
 let fieldFall = null;   // FieldFall(当たり判定ができてから作る)
 const player = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), onGround: false, yaw: 0, pitch: 0, lastSafe: new THREE.Vector3(), airTime: 0, speedNow: 0 };
@@ -1325,8 +1326,8 @@ function currentAction() {
       return { label: d.label, run: () => { placeAt(d.to[0], d.to[1], d.look[0], d.look[1], d.look[2], d.fromY || 60); toast(d.label.replace(/(.*)\((.*)\)/, '$2') || d.label); } };
     }
   }
-  if (py < 0.6 && Math.hypot(px - 0, pz - 0) < 2.6 && pz > -2) return { label: '打席に立つ', run: () => play.enterBat() };
-  if (py < 0.8 && Math.hypot(px, pz + 18.4) < 2.6) return { label: 'マウンドに立つ', run: () => play.enterMound() };
+  if (BATBOX && py < 0.6 && Math.hypot(px - 0, pz - 0) < 2.6 && pz > -2) return { label: '打席に立つ', run: () => play.enterBat() };
+  if (BATBOX && py < 0.8 && Math.hypot(px, pz + 18.4) < 2.6) return { label: 'マウンドに立つ', run: () => play.enterMound() };
   const s = nearestSeat();
   if (s >= 0) { const ok = freeplay ? freeplay.canSit(s) : true; return ok === true ? { label: '座る', run: () => sit(s) } : { label: ok, run: () => freeplay.seatRefuse(s) }; }   // 観戦のチケットの区画だけ座れる(js/freeplay.js)
   if (fieldFall) { const fa = fieldFall.action(mode); if (fa) return fa; }   // 11/21 グラウンドから客席へよじ登る・最前列(席の無い所)からグラウンドへ降りる(js/fallguard.js。座れる席の前では「座る」が先)
@@ -1663,7 +1664,7 @@ canvas.addEventListener('mousedown', (e) => {
   if (mode === 'pitch') { play.onPointer(e.clientX, e.clientY, 'down', e.button); return; }
   if (mode === 'defense') { defense.onPointer('down', e.button); return; }
   if (e.button === 0 && freeplay && freeplay.click()) return;   // 持っている物を使う(投げる・打つ・食べる…)
-  if (e.button === 2 && mode === 'walk' && !cursor && player.pos.y < 0.8 && Math.hypot(player.pos.x, player.pos.z + 18.4) < 2.6) { play.enterMound(); play.onPointer(0, 0, 'down', 2); }
+  if (BATBOX && e.button === 2 && mode === 'walk' && !cursor && player.pos.y < 0.8 && Math.hypot(player.pos.x, player.pos.z + 18.4) < 2.6) { play.enterMound(); play.onPointer(0, 0, 'down', 2); }
 });
 addEventListener('mouseup', (e) => {
   if (!started || IS_TOUCH) return;

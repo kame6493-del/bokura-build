@@ -55,7 +55,7 @@ export class Watch {
         self._ui = {
           src: ui,
           board: (g) => ui.board(g), callBanner: (...a) => ui.callBanner && ui.callBanner(...a), homeRun: (...a) => ui.homeRun && ui.homeRun(...a),
-          situation: noop, pad: (...a) => { if (self.intr && self.intr.holding) ui.pad(...a); else ui.pad('hide'); }, padHint: noop, acts: noop, skip: noop, digest: (s) => { if (!s) ui.digest(null); }, evalPop: noop, result: noop,
+          situation: noop, pad: (...a) => { if (self.intr && self.intr.holding && self.params.has('throwui')) ui.pad(...a); else ui.pad('hide'); }, padHint: noop, acts: noop, skip: noop, digest: (s) => { if (!s) ui.digest(null); }, evalPop: noop, result: noop,
         };
       }
       return self._ui;
@@ -90,7 +90,7 @@ export class Watch {
     this.intr = { holding: false, pl: null, n: 0 };
     d.intruder = { grab: (pl, p, tt) => this.intrGrab(pl, p, tt) };
     this._kd = (e) => {
-      if (!this.intr || !this.intr.holding) return;
+      if (!this.intr || !this.intr.holding || !this.params.has('throwui')) return;
       const m = /^Digit([1-4])$/.exec(e.code); if (!m) return;
       const pl = this.d.play; if (!pl || pl.holder !== 'me' || !pl.choiceOpen) return;
       e.preventDefault(); e.stopPropagation(); const k = +m[1]; this.d.chooseBase(k === 4 ? 0 : k);
@@ -529,7 +529,8 @@ export class Watch {
     const d = this.d, P = this.proxy, pl = d.play;
     let tgt = null;
     if (this.intr && this.intr.holding) {   // 乱入して捕った: 投げる先は自分で選ぶ(3 秒選ばなければ正しい塁へ)
-      if (pl && pl.holder === 'me' && pl.choiceOpen && pl.t - pl.caughtT > 3.0) { const cb = d.correctBase(pl); d.chooseBase(cb[0] === 5 ? 1 : cb[0]); }
+      // 11/29 夜 持ち主「なげるやつも必要ないです現状」: 投げる先を選ぶボタン・キーは出さず、捕ったらすぐ正しい塁へ(?throwui=1 で前の 3 秒選べる形)
+      if (pl && pl.holder === 'me' && pl.choiceOpen && pl.t - pl.caughtT > (this.params.has('throwui') ? 3.0 : 0.3)) { const cb = d.correctBase(pl); d.chooseBase(cb[0] === 5 ? 1 : cb[0]); }
       return;
     }
     if (pl && pl.phase !== 'pre') {
