@@ -36,6 +36,10 @@ export const GROW = {
 };
 // 11/28 夜 道具ガチャ(site の js/gear.js)。消耗型。買ったらすぐ引く(引く権利を持ち越さない)。権利なし・購入の記録を端末で 1 回ずつ数える
 export const GACHA = { bp_gacha_1: 1, bp_gacha_10: 10 };
+// 11/29 持ち主「課金圧良い感じにしてください」(案は 球場_歩く_R4_2026-11-17/docs/課金圧_1129.md、表は store/iap_pay_1129.md・play/items_1129.py)
+//   はじめてパック: 買い切り(1 回だけ)。特訓チケット 3 枚・成長ブースト 3 日分・ユニフォーム「紺の縦じま」。
+//   ユニフォームは権利 cos_uni_pin。チケットとブーストの日は購入の記録(transactionIdentifier)ごとに 1 回だけ足す(新しい端末では前の記録を足さない)
+export const FIRST = { id: 'bp_first_pack', name: 'はじめてパック', items: ['uni_pin'], train: 3, boostDays: 3, hours: 48 };
 export const single = (id) => 'bp_' + id;
 export const ent = (id) => 'cos_' + id;
 // 着せ替え 1 つを開く商品(単品・セット・まとめ・はじめてパック)
@@ -44,6 +48,7 @@ export function productsFor(id) {
   for (const [p, s] of Object.entries(SETS)) if (s.items.includes(id)) out.push(p);
   if (ALL.items.includes(id)) out.push(ALL.id);
   if (STARTER.items.includes(id)) out.push(STARTER.id);
+  if (FIRST.items.includes(id)) out.push(FIRST.id);
   return out;
 }
-export const ALL_IDS = [...SINGLE.map(single), ...Object.keys(SETS), ALL.id, STARTER.id, PASS.id, ...Object.keys(TIX), GROW.boost.id, ...Object.keys(GROW.train), ...Object.keys(GROW.abup), ...Object.keys(GACHA)];
+export const ALL_IDS = [...SINGLE.map(single), ...Object.keys(SETS), ALL.id, STARTER.id, FIRST.id, PASS.id, ...Object.keys(TIX), GROW.boost.id, ...Object.keys(GROW.train), ...Object.keys(GROW.abup), ...Object.keys(GACHA)];

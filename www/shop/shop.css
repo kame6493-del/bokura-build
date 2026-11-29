@@ -116,3 +116,38 @@
 #bpShop .spCar{margin:-2px 4px 16px}
 #bpShop .psStage{overflow:hidden}   /* 11/28 夜(2) パスの画面の光(.lkRays)が横にはみ出して、スマホで横にずれていた */
 #ippomeToast{max-width:calc(100vw - 24px);white-space:normal;text-align:center}   /* 11/28 夜(2) 長いお知らせが画面の外へ切れないように */
+/* 11/29 課金圧の見直し(shop.js の firstHtml・openFirst・openAllWin・openPassMiss・weekendHtml・allAnchor) */
+#bpShop .spCard.first{background:radial-gradient(ellipse at 80% 0%,rgba(255,120,90,.35),transparent 55%),linear-gradient(180deg,#8a2a6a,#3a0f3a)}
+.fpItems{grid-template-columns:repeat(3,1fr)}
+.fpItems .fpGl{display:flex;align-items:center;justify-content:center;width:64px;height:64px;aspect-ratio:auto;margin:0 auto;border-radius:50%;font:400 22px/1 var(--v5-head,"Dela Gothic One"),sans-serif;font-style:normal;color:#fff;
+  -webkit-text-stroke:1.2px #7a3a00;background:radial-gradient(circle at 35% 30%,#ffe9a0,#f0a829 60%,#a86e08);border:3px solid #fff}
+.fpItems .fpGl.b{background:radial-gradient(circle at 35% 30%,#d8f7ff,#3aa8f0 60%,#0b5aa8)}
+.fpItems .fpUni,.wkTh.fpUni{width:64px;height:64px;aspect-ratio:auto;margin:0 auto;border-radius:14px;border:3px solid #fff;background:center/contain no-repeat #e9eef7}
+.fpItems span{font-size:11px;white-space:nowrap}
+#bpShop .fpItems{display:grid;gap:6px;margin:10px 0 4px}#bpShop .fpItems div{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+#bpShop .fpItems span{padding:3px 8px;border-radius:999px;border:2px solid rgba(255,255,255,.6);background:rgba(0,0,0,.25);font-weight:900}
+.ofBox.fp{background:radial-gradient(ellipse at 50% 20%,rgba(255,130,110,.45),transparent 60%),linear-gradient(180deg,#7a2460,#2a0a32)}
+.ofBox .fpLeft{margin:2px 0 8px!important;font-weight:900;color:#ffe08a;font-size:12.5px!important;text-align:center}
+.ofBox.aw .awGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0 8px}
+.ofBox.aw .awGrid i{position:relative;display:block;border-radius:7px;overflow:hidden;border:2px solid rgba(255,255,255,.55);font-style:normal}
+.ofBox.aw .awGrid img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.ofBox.aw .awGrid em{position:absolute;left:0;right:0;bottom:0;padding:6px 2px 1px;font-style:normal;font-size:8.5px;font-weight:800;color:#fff;background:linear-gradient(180deg,transparent,rgba(0,0,0,.8));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ofBox.aw .awGrid i.own img{filter:grayscale(.8) brightness(.6)}
+.ofBox .awAnchor{margin:0 0 8px!important;font-size:14px!important;font-weight:900;text-align:center}
+.ipAnchor s{opacity:.8}.ipAnchor b{color:#ffe08a}
+.ofBox .awAnchor b{font-size:17px}
+#bpShop .shIntro{margin:2px 0 6px;font-size:12px;font-weight:800}#bpShop .shIntro b{color:#ffe08a;font-size:14px}
+#bpShop .psIntro{margin:6px 0;text-align:center;font-size:13px;font-weight:800}#bpShop .psIntro b{color:#d86a00;font-size:16px}
+#bpPassMiss{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9980;width:min(420px,calc(100vw - 32px));box-sizing:border-box;
+  padding:10px 44px 10px 12px;border-radius:16px;border:3px solid #ffd23a;background:linear-gradient(180deg,rgba(26,79,176,.97),rgba(10,31,77,.97));color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.45);text-align:left}
+#bpPassMiss.hide{display:none}
+#bpPassMiss b{display:block;font-size:14px;line-height:1.35;color:#ffe08a}
+#bpPassMiss small{display:block;margin:3px 0 7px;font-size:11.5px;font-weight:700;line-height:1.4}
+#bpPassMiss .pmGo{min-height:38px;padding:0 16px;border:3px solid #fff;border-radius:999px;font-weight:900;font-size:14px;color:#fff;background:linear-gradient(180deg,#5fe06a,#1a9a32 55%,#127a28)}
+#bpPassMiss .pmX{position:absolute;right:6px;top:6px;width:32px;height:32px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.14);color:#fff;font:900 17px/1 system-ui,sans-serif}
+#bpShop .spPack.wk .wkCard{display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:10px;margin:8px 0;padding:8px;border-radius:14px;border:3px solid #7fc8ff;background:linear-gradient(180deg,#16407a,#0a1f4d);color:#fff}
+#bpShop .wkTh{display:block;width:96px;height:60px;border-radius:9px;overflow:hidden;border:2px solid #fff;background:center/cover no-repeat #333;font-style:normal}
+#bpShop .wkTh.fpUni{width:60px;margin:0 18px;background-size:contain;background-color:#e9eef7}
+#bpShop .wkTh img{display:block;width:100%;height:100%;object-fit:cover}
+#bpShop .wkCard b{display:block;font-size:14px}#bpShop .wkCard small{display:block;font-size:11px;opacity:.85;line-height:1.35;margin-top:2px}
+#bpShop .wkCard .shBuy{min-width:84px}

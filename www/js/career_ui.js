@@ -434,10 +434,14 @@ export class CareerUI {
     const K = this.K, D = this.C.data, bs = K.boostState(), store = K.storeOn();
     if (!store && !bs.train && !bs.abup) return '';
     const own = K.boostOwned();
+    // 11/29 はじめてパックの成長ブースト(日数つき)の時は「ずっと」と書かない
+    let tU = 0; try { tU = (window.__bpStore && window.__bpStore.boostUntil && window.__bpStore.boostUntil()) || 0; } catch (e) { tU = 0; }
+    const tLeft = tU ? Math.max(1, Math.ceil((tU - Date.now()) / 3600000)) : 0;
+    const ownTxt = tU ? `経験値 ×1.5(あと ${tLeft >= 48 ? `${Math.floor(tLeft / 24)} 日` : `${tLeft} 時間`})` : '経験値 ずっと ×1.5';
     const abBtns = bs.abup > 0 && !D.done ? `<div class="cAbUp">${K.AB_KEYS.map((k) => { const v = D.ab[k], full = v >= K.AB_MAX; return `<button class="cBtn" data-abup="${k}"${full ? ' disabled' : ''}>${esc(K.AB_NAME[k])} ${full ? '最高' : '+' + Math.min(K.AB_MAX - v, K.BOOST.abUp(v))}</button>`; }).join('')}</div>` : '';
     const msg = this._abMsg; this._abMsg = '';
     return `<div class="cPanel cDark cGrow"><div class="cGrowHead">成長</div>
-      <div class="cGrowRow"><b>成長ブースト</b><span>${own ? '経験値 ずっと ×1.5' : 'キャリアの経験値が ずっと ×1.5'}</span>${own ? '<em class="cOn">有効</em>' : ''}</div>
+      <div class="cGrowRow"><b>成長ブースト</b><span>${own ? ownTxt : 'キャリアの経験値が ずっと ×1.5'}</span>${own ? '<em class="cOn">有効</em>' : ''}</div>
       <div class="cGrowRow"><b>特訓チケット ${bs.train} 枚</b><span>1 枚で 次の 1 試合の経験値 ×2${own ? '(ブーストと重ねて ×3)' : ''}</span>${bs.train > 0 && !D.done ? `<button class="cTog${bs.useTrain ? ' on' : ''}" data-act="usetrain">${bs.useTrain ? '次の試合で使う' : '使わない'}</button>` : ''}</div>
       <div class="cGrowRow"><b>能力アップの特訓 ${bs.abup} 回</b><span>選んだ能力が すぐ +3(70 から +2)</span></div>${abBtns}
       ${msg ? `<div class="cGrowMsg">${esc(msg)}</div>` : ''}${store ? '<button class="cBtn cGrowShop" data-act="growshop">成長の品を見る</button>' : ''}</div>`;
@@ -452,6 +456,34 @@ export class CareerUI {
   nudgeBox(what, line, why, pid, cls) {
     const price = this.priceOf(pid);
     return `<div class="cNudge${cls ? ' ' + cls : ''}" role="note" data-nudge="${esc(cls || 'res')}"><button type="button" class="cNudgeX" data-act="nudgex" aria-label="閉じる">×</button><b class="cNudgeH">${esc(what)}</b><p>${line}</p>${why ? `<small>${esc(why)}</small>` : ''}<button type="button" class="cBtn cNudgeGo" data-act="growshop">ショップで見る${price ? ` <i>${esc(price)}</i>` : ''}</button></div>`;
+  }
+  // 11/29 昇格の手前の 1 行の計算: この試合に特訓チケット(経験値 ×2)を使っていたら昇格していたか。
+  //   社会人(能力の平均 abAvg で評価の基準が rankAb に下がる段)だけ。チケットを使った試合・もう基準を超えた試合・守る機会が少ない試合は出さない。
+  //   伸びは career.js の boostRes(ifTrain = 試合の始めの能力と経験値に、この試合の経験値の ×2 を足した伸び)。昇格は career.js の onResult と同じ決まり(段の最低の試合数・直近 3 試合で 2 つ)
+  ticketMiss(r) {
+    const K = this.K, B = r.boost, need = r.need, D = this.C.data;
+    if (!B || B.train || !B.ifTrain || !need || !need.abAvg || r.promoted || r.passed || !r.enough) return null;
+    if (!(r.abAvg < need.abAvg)) return null;
+    const RL = ['S', 'A', 'B', 'C', 'D'], ri = RL.indexOf(r.rank);
+    if (ri < 0 || ri > RL.indexOf(need.rankAb)) return null;   // 下がった基準(評価 B)にも届かない評価なら、チケットでも届かない
+    const alt = {}, abAlt = {};
+    for (const k of K.AB_KEYS) { alt[k] = B.ifTrain[k] || 0; abAlt[k] = Math.min(K.AB_MAX, (r.ab[k] - (r.ups[k] || 0)) + alt[k]); }
+    const avg = K.abAvg(abAlt);
+    if (avg < need.abAvg) return null;
+    const st = K.STAGES[r.stage], P = ((D.pass || [])[r.stage] || []).slice();
+    if (!P.length) return null;
+    P[P.length - 1] = true;
+    if (!((D.stageGames[r.stage] || 0) >= st.min && P.slice(-3).filter(Boolean).length >= 2)) return null;
+    return { alt, avg };
+  }
+  // 11/29 伸び悩みの 1 行: 失策した・UZR がマイナスの試合の後(1 日 1 回)。上げるのは守備(99 なら肩)
+  abupMiss(r, ns) {
+    const K = this.K, S = window.__bpStore;
+    if (!(r.e > 0 || r.uzr < 0) || ns.abDay === dayNow()) return null;
+    if (!S || !(S.price && S.price('bp_abup_1'))) return null;
+    const ab = r.ab || this.C.data.ab, k = ab.field < K.AB_MAX ? 'field' : ab.arm < K.AB_MAX ? 'arm' : null;
+    if (!k) return null;
+    return { k, v: ab[k], add: Math.min(K.AB_MAX - ab[k], K.BOOST.abUp(ab[k])) };
   }
   // 11/28 ブラウザ版: アプリへの誘いを今出せるか(出せるなら数える)。結果の画面は 2 試合目から
   webOK(where) {
@@ -504,6 +536,22 @@ export class CareerUI {
     const since = g - (bs.nudge ?? -99);
     if (caps && ns.cool && since < GAP_COOL) return '';
     const shown = (html) => { bs.nudge = g; K.boostSave(bs); nShown(ns); return html; };
+    // 11/29 課金圧の見直し(docs/課金圧_1129.md の 2・3)
+    // 昇格の手前: 社会人で、この試合に特訓チケットを使っていれば 能力の平均が基準に届き、この試合で昇格していた時だけ(本当の計算。試合の始めの能力と経験値から)
+    const tk = this.ticketMiss(r);
+    if (tk) {
+      const left = r.prog && r.prog.left ? `昇格まで あと ${r.prog.left} 試合。` : '';
+      const ups = K.AB_KEYS.map((k) => `${esc(K.AB_NAME[k])} +${r.ups[k]}→<b>+${tk.alt[k]}</b>`).join(' ・ ');
+      return shown(this.nudgeBox('特訓チケット', `${left}特訓チケットなら この試合で <b>${esc(K.STAGES[r.stage + 1].name)}へ</b>届いていました(${ups})`,
+        `能力の平均 ${r.abAvg} → ${tk.avg}(${r.need.abAvg} 以上で 評価 ${r.need.rankAb} でも基準クリア。この試合の評価 ${r.rank})`, 'bp_train_1', 'tk'));
+    }
+    // 伸び悩み: 失策した・UZR がマイナスの試合の後に「能力アップの特訓」(1 日 1 回)
+    const ab = this.abupMiss(r, ns);
+    if (ab) {
+      ns.abDay = dayNow();
+      return shown(this.nudgeBox('能力アップの特訓', `${esc(K.AB_NAME[ab.k])} <b>+${ab.add}</b> すぐ上がります(${esc(K.AB_NAME[ab.k])} ${ab.v} → ${ab.v + ab.add})`,
+        `${r.e > 0 ? `この試合は 失策 ${r.e}` : `この試合の UZR ${K.uzrText(r.uzr)}`}。${ab.k === 'field' ? '守備が上がると 届く幅と一歩目が良くなります' : '肩が上がると 送球が速く・それにくくなります'}`, 'bp_abup_1', 'ab'));
+    }
     // 案 2: 昇格に届かなかった試合の後(career.js の promoSim。今のままより早く上がれる時だけ)
     const sim = r.sim;
     if (sim && r.need && !r.promoted && (sim.what === 'boost' ? !B.owned : B.owned)) {

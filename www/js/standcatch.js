@@ -413,12 +413,12 @@ class StandCatch {
   openBallBag() {
     const fp = this.fp; if (!fp) return;
     const nm = (id) => (STADIUMS.find((x) => x.id === id) || {}).name || id;
-    const howT = { game: '試合のファウル', ticket: '券で飛んできた球', seat: '席に飛んできた球' };
+    const howT = { game: '試合のファウル', ticket: '券で飛んできた球', seat: '席に飛んできた球', gamehr: '試合のホームラン(記念ボール)' };   // gamehr: 11/29 夜 js/interfere.js
     const hr = this.bag.filter((b) => b.kind === 'hr').length;
     const rows = [{ head: `${this.bag.length} 球(ホームラン ${hr}・ファウル ${this.bag.length - hr})` }];
     for (const b of this.bag.slice().reverse().slice(0, 60)) {
       const d = new Date(b.t), dt = `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
-      rows.push({ label: `${b.kind === 'hr' ? 'ホームラン' : 'ファウル'} ・ ${nm(b.st)}`, sub: `${dt}${b.inn ? ' ' + b.inn : ''} ・ ${howT[b.how] || ''}`, tag: '', off: true, run: () => {} });
+      rows.push({ label: `${b.kind === 'hr' ? 'ホームラン' : 'ファウル'} ・ ${nm(b.st)}`, sub: `${dt}${b.inn ? ' ' + b.inn : ''} ・ ${howT[b.how] || ''}${b.dist ? ` ・ 本塁から ${b.dist} m` : ''}`, tag: '', off: true, run: () => {} });
     }
     if (!this.bag.length) rows.push({ label: '空です(客席で捕った球が入ります)', tag: '', off: true, run: () => {} });
     if (this.kinenN > 0) rows.push({ label: `前に捕った記念ボール ${this.kinenN} 個`, tag: '', off: true, run: () => {} });

@@ -13,7 +13,7 @@
 // 試験では window.__IPPOME_PURCHASES に RevenueCat の Purchases と同じ形の物を入れて動かす(tools/check_app.py・tools/shop2_test_1126.py)。
 import { STADIUMS } from '../js/stadiums.js';
 import COS from '../js/cosmetics.js';
-import { SINGLE, SETS, ALL as LOCKER_ALL, STARTER, PASS, TIX, GROW, GACHA, single, ent, productsFor, ALL_IDS } from './products.js';
+import { SINGLE, SETS, ALL as LOCKER_ALL, STARTER, FIRST, PASS, TIX, GROW, GACHA, single, ent, productsFor, ALL_IDS } from './products.js';
 
 const C = window.IPPOME_APP || { mode: 'koshien_only' };
 // 11/25 持ち主「甲子園だけでいい それ以外課金開放」: 無料は浜風(koshien)だけ。屋根の球場を含む 11 球場が 1 つずつ、全部パック
@@ -35,7 +35,7 @@ const NOPRICE = new URLSearchParams(location.search).has('noprice');   // 11/27 
 let owned = window.__ippomeOwned || (() => { try { return JSON.parse(localStorage.getItem('ippome.owned') || '{}') || {}; } catch (e) { return {}; } })();
 window.__ippomeOwned = owned;
 // 11/26 着せ替え・パス・はじめてパックの答え(ストアの答えを端末にも覚える: ネットが無い時もそのまま使える)
-let cos = LS.get('bp.store.v1', { items: {}, pass: 0, starter: false, bought: [], boost: false });   // pass: パスの期限(ミリ秒)。期限の無い答えは 1 日先まで
+let cos = LS.get('bp.store.v1', { items: {}, pass: 0, starter: false, bought: [], boost: false, first: false });   // 11/29 first: はじめてパックを買った   // pass: パスの期限(ミリ秒)。期限の無い答えは 1 日先まで
 let plans = {};   // 球場: k → { price, value, pkg }
 let pp = {};      // 11/26 そのほかの商品: 商品 ID → { price, value, pkg, intro }
 let busy = false, ready = false, msg = '';
@@ -76,7 +76,7 @@ function setCos(r, replace) {
   if (pe) { const ex = Date.parse(pe.expirationDate || '') || 0; pass = ex > Date.now() ? ex : Date.now() + 24 * 3600 * 1000; }
   const boost = !!act[GROW.boost.ent] || bought.has(GROW.boost.id) || (!replace && !!cos.boost);   // 11/27 成長ブースト
   const boostNew = boost && !cos.boost;
-  cos = { items, pass, starter: cos.starter || bought.has(STARTER.id), bought: [...bought].filter((p) => ALL_IDS.includes(p)), boost };
+  cos = { items, pass, starter: cos.starter || bought.has(STARTER.id), bought: [...bought].filter((p) => ALL_IDS.includes(p)), boost, first: (!replace && !!cos.first) || bought.has(FIRST.id) };
   if (boostNew) { try { dispatchEvent(new CustomEvent('bp:boost')); } catch (e) { /* なし */ } }
   LS.set('bp.store.v1', cos);
   // パスの月の季節の着せ替えを受け取る(受け取った物はパスをやめても残る)
@@ -131,9 +131,34 @@ const growNow = () => ({ train: 0, abup: 0, useTrain: true, nudge: -99, ...(LS.g
 function addGrow(add) {
   const g = growNow();
   g.train = Math.max(0, Math.floor(+g.train || 0)) + (add.train || 0); g.abup = Math.max(0, Math.floor(+g.abup || 0)) + (add.abup || 0);
+  if (add.boostMs > 0) g.tUntil = Math.max(+g.tUntil || 0, Date.now()) + add.boostMs;   // 11/29 はじめてパックの成長ブースト(日数つき。今の残りに足す)
   LS.set(GKEY, g);
   try { dispatchEvent(new CustomEvent('bp:boost')); } catch (e) { /* なし */ }
 }
+// 11/29 はじめてパック(買い切り bp_first_pack): 特訓チケット 3 枚と成長ブースト 3 日分は、購入の記録ごとに 1 回だけ足す(ユニフォームは権利 cos_uni_pin)。
+//   初めてこの端末で見た時の前からの記録は足さない(ほかの端末で受け取った分をもう一度足さない)。今買った物(before に無い記録)は足す
+const DAY_MS = 86400000;
+// 残りの時間の字(本当の締め切りだけに使う): 「1 日 5 時間」「31 時間」「40 分」
+const leftText = (until) => { const ms = Math.max(0, until - Date.now()), h = Math.floor(ms / 3600000); if (h > 48) return `${Math.floor(h / 24)} 日 ${h % 24} 時間`; if (h >= 1) return `${h} 時間`; return `${Math.max(1, Math.ceil(ms / 60000))} 分`; };
+function grantFirst(r, justBought) {
+  const ci = ciOf(r); const txs = ((ci && ci.nonSubscriptionTransactions) || []).filter((t) => t.productIdentifier === FIRST.id);
+  const L = LS.get('bp.first.ledger', null) || { init: false, ids: {}, owe: 0 };
+  let n = 0;
+  if (!L.init) { for (const t of txs) if (!(justBought && justBought.before && !justBought.before.has(t.transactionIdentifier))) L.ids[t.transactionIdentifier] = 'old'; L.init = true; }
+  for (const t of txs) {
+    if (L.ids[t.transactionIdentifier]) continue;
+    L.ids[t.transactionIdentifier] = Date.now();
+    if (L.owe > 0) { L.owe--; continue; }
+    n++;
+  }
+  if (justBought && justBought.pid === FIRST.id && !justBought.matched) { n++; L.owe = (L.owe || 0) + 1; }
+  LS.set('bp.first.ledger', L);
+  if (n > 0) addGrow({ train: FIRST.train * n, boostMs: FIRST.boostDays * DAY_MS * n });
+  return n;
+}
+// 成長ブーストの日数つき(はじめてパック)の終わり。買い切りのブーストを持つ人と、切れた後は 0
+const boostUntil = () => { const u = +growNow().tUntil || 0; return !cos.boost && u > Date.now() ? u : 0; };
+const boostOn = () => !!cos.boost || boostUntil() > 0;
 // 11/28 夜 道具ガチャ(消耗型 bp_gacha_1・bp_gacha_10): 購入の記録(transactionIdentifier)ごとに 1 回だけ「引く回数」を site の js/gear.js に渡す(owe)。
 //   引くのは gear.js(ガチャの画面ですぐ引く。引く前に落ちた時は、次にガチャの画面を開いた時に引く)。有償の券は持ち越さない。
 //   初めてこの端末で見た時の前からの記録は足さない(ほかの端末で引いた分をもう一度引かない)。今買った物(before に無い記録)は足す
@@ -196,6 +221,13 @@ function gachaHtml() {
 }
 const tixNow = () => { const S = window.__standCatch; const a = LS.get('r4walk.sc.tix', { n: 0 }); return S ? S.tixAll() : (+a.n || 0) + (+LS.get('r4walk.sc.ptix', 0) || 0); };
 
+// 11/29 シーズンパスの初月の値引き(ストアの導入価格。App Store の introductory offer・Play の基本プランの特典)。ストアの答えに在る時だけ出す
+//   RevenueCat の product.introPrice(Android は既定の特典の最初の段)。値段が本来より安い時だけ(無料のお試しは作っていない)
+function introOf(pr) {
+  const ip = pr && pr.introPrice;
+  if (!ip || !ip.priceString || !(+ip.price > 0) || !(+pr.price > +ip.price)) return null;
+  return { price: ip.priceString, value: +ip.price, cycles: +ip.cycles || 1, unit: String(ip.periodUnit || 'MONTH').toUpperCase(), n: +ip.periodNumberOfUnits || 1 };
+}
 function findPlans(off) {
   const pkgs = [];
   const add = (o) => { for (const p of (o && o.availablePackages) || []) if (!pkgs.includes(p)) pkgs.push(p); };
@@ -211,7 +243,7 @@ function findPlans(off) {
   const o2 = {};
   for (const id of ALL_IDS) {
     const pk = pkgs.find((p) => pid(p) === id || pid(p).startsWith(id + ':'));
-    if (pk && pk.product && pk.product.priceString) o2[id] = { price: pk.product.priceString, value: +pk.product.price || null, pkg: pk, cur: pk.product.currencyCode || '' };
+    if (pk && pk.product && pk.product.priceString) o2[id] = { price: pk.product.priceString, value: +pk.product.price || null, pkg: pk, cur: pk.product.currencyCode || '', intro: introOf(pk.product) };
   }
   pp = o2;
   return out;
@@ -227,7 +259,7 @@ async function init() {
       plans = findPlans(await pl.getOfferings());
       const ci = await pl.getCustomerInfo();
       setOwned(activeOf(ci), true);   // ストアの答えをそのまま(払い戻しも反映)
-      setCos(ci, true); grantTix(ci); grantGrow(ci); grantGacha(ci);
+      setCos(ci, true); grantTix(ci); grantGrow(ci); grantGacha(ci); grantFirst(ci);
     })(), 10000);
   } catch (e) { /* 前の記録のまま */ }
   ready = true; render(); try { decorate(); } catch (e) { /* なし */ } renderHub(); dailyTix();
@@ -264,6 +296,13 @@ function saveHtml(keys, extra, pk, cls) {
   const lead = s.miss.length ? '単品で買える分だけでも' : 'ひとつずつ買うと';
   const yen = (v) => esc(fmt(v, pk).replace('￥', '¥'));   // ストアの値段(¥2,000)と同じ半角の円に
   return `<p class="${cls}">${lead} <s>${yen(s.sum)}</s> → <b>${yen(s.sum - pk.value)} ${s.miss.length ? '以上' : ''}お得</b></p>`;
+}
+// 11/29 全部パックの値札に並べる「ひとつずつ ¥3,300 → ¥2,000」(まだ開いていない球場の単品の合計。単品が取れない球場がある時は「以上」)
+function allAnchor(pre) {
+  const a = plans.all; if (NOPRICE || owned.all || !a || !a.value) return '';
+  const s = packSum(KEYS.filter((k) => !isOpen(k))); if (!(s.sum > a.value)) return '';
+  const yen = (v) => esc(fmt(v, a).replace('￥', '¥'));
+  return `${pre || ''}<span class="ipAnchor">ひとつずつ <s>${yen(s.sum)}${s.miss.length ? ' 以上' : ''}</s> → <b>${esc(a.price)}</b></span>`;
 }
 const nameList = (ks) => ks.map((k) => (INFO[k] ? INFO[k].name : k)).join('・');
 
@@ -350,7 +389,7 @@ async function restore() {
   try {
     const r = await pl.restorePurchases();
     const got = activeOf(r);
-    setOwned(got, true); setCos(r, true); grantTix(r); grantGrow(r); grantGacha(r);
+    setOwned(got, true); setCos(r, true); grantTix(r); grantGrow(r); grantGacha(r); grantFirst(r);
     msg = got.all || KEYS.some((k) => got[k]) || Object.keys(cos.items).length || passActive() || cos.boost ? '購入を復元しました' : 'このアカウントでは購入が見つかりませんでした';
   } catch (e) { msg = '購入を復元できませんでした'; }
   busy = false; render(); renderHub();
@@ -383,7 +422,7 @@ function decorate() {
   if (info && pk && pk.sel && C.mode === 'shop' && !isOpen(pk.sel) && INFO[pk.sel] && plans.all && showAll(KEYS.filter((k) => !isOpen(k)))) {
     const only = ready && !plans[pk.sel];
     info.insertAdjacentHTML('beforeend', `<button class="ipAllHint" type="button"><b>${only ? 'この球場は 全部パックで' : `全部パックなら ${KEYS.length} 球場すべて`}</b>`
-      + `<small>${only ? `${KEYS.length} 球場すべてが開きます` : 'この球場も入ります'}${NOPRICE ? '' : `・${esc(plans.all.price)}`}</small></button>`);
+      + `<small>${only ? `${KEYS.length} 球場すべてが開きます` : 'この球場も入ります'}${NOPRICE ? '' : (allAnchor('・') || `・${esc(plans.all.price)}`)}</small></button>`);
     const hb = $('.ipAllHint', info);
     hb.addEventListener('click', (e) => { e.stopPropagation(); openSheet(pk.sel); });
     ['touchstart', 'pointerdown', 'mousedown'].forEach((ev) => hb.addEventListener(ev, (e) => e.stopPropagation(), { passive: true }));
@@ -419,6 +458,7 @@ function hubEl() {
       else if (a === 'restore') restore();
       else if (a === 'locker') { closeHub(); if (window.__bpLocker) window.__bpLocker.open(b.dataset.tab || 'glove'); }
       else if (a === 'stadiums') { closeHub(); openSheet(KEYS.find((k) => !isOpen(k)) || KEYS[0]); }
+      else if (b.dataset.wkst) { closeHub(); openSheet(b.dataset.wkst); }
       else if (a === 'pass') { hubPage = 'pass'; hubFocus = ''; renderHub(); }
       else if (a === 'sets') { hubPage = 'sets'; renderHub(); }
       else if (a === 'pack') openPack();
@@ -458,7 +498,7 @@ function growHtml() {
   const trT = Object.keys(GROW.train).map((id) => ({ key: id, name: `${GROW.train[id]} 枚`, glyph: '×2', per: per(id, GROW.train[id]), note: perTx(id, GROW.train[id], '枚') || '次の 1 試合', btn: btn(id, lb) }));
   const abT = Object.keys(GROW.abup).map((id) => ({ key: id, name: `${GROW.abup[id]} 回`, glyph: '+3', per: per(id, GROW.abup[id]), note: perTx(id, GROW.abup[id], '回') || '選んだ能力', btn: btn(id, lb) }));
   return secShelf('grow', H().shelf('成長', '', `特訓チケット ${g.train} 枚 ・ 能力アップ ${g.abup} 回`, `
-    <div class="shGrowTop"><i class="shGlyph big">×1.5</i><div><b>成長ブースト</b><small>守備のキャリアの経験値が ずっと 1.5 倍(買い切り)。能力が早く伸びて、評価と UZR が上がりやすく、早くプロへ上がれます。</small></div>${cos.boost ? '<span class="shOn">有効</span>' : btn(GROW.boost.id, lb)}</div>
+    <div class="shGrowTop"><i class="shGlyph big">×1.5</i><div><b>成長ブースト</b><small>守備のキャリアの経験値が ずっと 1.5 倍(買い切り)。能力が早く伸びて、評価と UZR が上がりやすく、早くプロへ上がれます。${boostUntil() ? `<br>いまは はじめてパックの分が あと ${esc(leftText(boostUntil()))} 有効です。` : ''}</small></div>${cos.boost ? '<span class="shOn">有効</span>' : btn(GROW.boost.id, lb)}</div>
     <p class="shGrowCap">特訓チケット: 1 枚で 次の 1 試合の経験値 2 倍(ブーストと重ねて 3 倍)</p>
     <div class="shShelf grow3">${trT.map((t) => tierHtml(t, bestOf(trT))).join('')}</div>
     <p class="shGrowCap">能力アップの特訓: 肩・守備から選んで すぐ +3(70 から +2・99 まで)</p>
@@ -506,13 +546,16 @@ function packHtml() {
 const nextSeasonMonth = () => [0, 1, 2, 3].map((d) => ((COS.nowMonth() - 1 + d) % 12) + 1).find((m) => COS.CAT.some((c) => c.season && c.season.m === m));
 function topHtml() {
   let h = H().head('ショップ', 'ぼくらのボールパーク');
+  h += firstHtml();
   h += packHtml();
+  h += weekendHtml();
   h += growHtml();
   h += gachaHtml();
   // シーズンパス(押すとパスの画面: 中身・更新と解約の説明・規約のリンクを見てから加入)
   const ps = pp[PASS.id];
   h += `<div class="shBanner pass" data-sec="pass"><i class="shArt" style="background-image:url('${img('passcard')}')"></i><div><h2>シーズンパス</h2>
     <p>${passActive() ? '加入しています。今月の特典はパスの画面で。' : '毎月の季節のグラブの柄とカードの枠、毎日の券と特訓チケット 1 枚。'}</p>
+    ${!passActive() && ps && ps.intro && !NOPRICE ? `<p class="shIntro">はじめて加入する方は 初月 ${esc(ps.intro.price)}(2か月目から ${esc(ps.price)} / 月)</p>` : ''}
     <button class="shBuy" data-act="pass" ${ps || passActive() ? '' : 'disabled'}>${passActive() ? '特典を見る' : ps ? `${esc(ps.price)} / 月` : (ready ? '準備中' : '読み込み中')}</button></div></div>`;
   // 着せ替え: 単品(ロッカーで)・セット・まとめ
   const singles = SINGLE.filter((id) => !COS.get(id).season).map((id) => pp[single(id)]).filter(Boolean);
@@ -537,7 +580,7 @@ function topHtml() {
   const one = KEYS.map((k) => plans[k]).find(Boolean);
   const stT = [
     { key: 'one', name: '単品', img: img('st1'), per: one ? one.value : null, note: rest.length ? `まだ ${rest.length} 球場` : 'すべて開いています', btn: rest.length ? `<button class="shBuy" data-act="stadiums">${one ? esc(one.price) : '見る'}</button>` : '<span class="shOn">開いています</span>' },
-    { key: 'all', name: 'まとめ', img: img('st3'), per: plans.all && plans.all.value ? plans.all.value / KEYS.length : null, note: `${KEYS.length} 球場すべて・これから増える球場も`, btn: owned.all ? '<span class="shOn">持っています</span>' : `<button class="shBuy" data-p="bokura_all_st" ${plans.all && !busy ? '' : 'disabled'}>${plans.all ? esc(plans.all.price) : '準備中'}</button>` },
+    { key: 'all', name: 'まとめ', img: img('st3'), per: plans.all && plans.all.value ? plans.all.value / KEYS.length : null, note: `${KEYS.length} 球場すべて・これから増える球場も${owned.all ? '' : allAnchor('<br>')}`, btn: owned.all ? '<span class="shOn">持っています</span>' : `<button class="shBuy" data-p="bokura_all_st" ${plans.all && !busy ? '' : 'disabled'}>${plans.all ? esc(plans.all.price) : '準備中'}</button>` },
   ];
   h += secShelf('stadiums', H().shelf('球場', '', '', `<div class="shShelf two"><i class="shBig" style="background-image:url('${img('stbig')}')"></i>${stT.map((t) => tierHtml(t, bestOf(stT))).join('')}</div>`));
   // 季節(その月だけ並ぶ。毎年同じ月にまた並ぶ)
@@ -573,8 +616,8 @@ function passHtml() {
       <li><i style="background-image:url('${img('b_tix')}')"></i><div><b>毎日の券と特訓チケット</b><small>毎日、ボールが飛んでくる券を 1 枚と、特訓チケット(守備のキャリアの次の 1 試合の経験値が 2 倍)を 1 枚 受け取れます(アプリを開いた時)。</small></div></li>
       <li><i style="background-image:url('${img('b_stad')}')"></i><div><b>新しい球場を先に遊べる</b><small>これから足す球場を、発売の約 2 週間前から遊べます(全部パックを持っている人も同じ)。今ある球場は、これまで通り 1 つずつ・全部パックで開きます。</small></div></li></ul>
       <p class="shSmall">季節の着せ替え・枠・券は見た目と遊びの便利です。特訓チケットは守備のキャリアの経験値が増えるだけで、くじではありません(中身はすべて決まっています)。</p>
-      ${on ? `<div class="shLinks"><span class="shOn">加入しています</span>${F.gifts.length ? '<button class="shBuy" data-act="claim">今月の分を受け取る</button>' : ''}</div>` : `<button class="lkBuy psJoin" data-p="${PASS.id}" ${ps && !busy ? '' : 'disabled'}>${ps ? `加入する ${esc(ps.price)} / 月` : (ready ? '準備中' : '読み込み中')}</button>`}
-      <p class="shLegal">1 か月ごとの自動更新です。お支払いは購入の確定の時に${ios ? ' Apple ID' : 'ストアのアカウント'}に請求され、期間の終わりの 24 時間前までに解約しないかぎり、同じ値段で自動で更新されます。解約と更新の確かめは${ios ? ' iPhone の「設定」→ 名前 →「サブスクリプション」' : ' Play ストアの「お支払いと定期購入」→「定期購入」'}からできます。</p>
+      ${on ? `<div class="shLinks"><span class="shOn">加入しています</span>${F.gifts.length ? '<button class="shBuy" data-act="claim">今月の分を受け取る</button>' : ''}</div>` : `${ps && ps.intro && !NOPRICE ? `<p class="psIntro">はじめて加入する方は 初月 ${esc(ps.intro.price)}、2か月目からは ${esc(ps.price)} / 月 です。</p>` : ''}<button class="lkBuy psJoin" data-p="${PASS.id}" ${ps && !busy ? '' : 'disabled'}>${ps ? `加入する ${esc(ps.price)} / 月` : (ready ? '準備中' : '読み込み中')}</button>`}
+      <p class="shLegal">1 か月ごとの自動更新です。お支払いは購入の確定の時に${ios ? ' Apple ID' : 'ストアのアカウント'}に請求され、期間の終わりの 24 時間前までに解約しないかぎり、${ps && ps.intro ? '2か月目からは通常の値段で' : '同じ値段で'}自動で更新されます。${ps && ps.intro ? '初月の値引きは、はじめて加入する方だけです(ストアが決めます)。' : ''}解約と更新の確かめは${ios ? ' iPhone の「設定」→ 名前 →「サブスクリプション」' : ' Play ストアの「お支払いと定期購入」→「定期購入」'}からできます。</p>
       <div class="shLinks"><a href="${ios ? EULA : TERMS}" target="_blank" rel="noopener">利用規約</a>|<a href="${PRIVACY}" target="_blank" rel="noopener">プライバシーポリシー</a>|<button data-act="restore">購入を復元</button>|<a href="${ios ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions'}" target="_blank" rel="noopener">定期購入の管理</a></div>`);
 }
 function renderHub() {
@@ -588,6 +631,7 @@ function renderHub() {
     ${hubPage === 'pass' ? '' : '<div class="shLinks"><button data-act="restore">購入を復元</button></div>'}
     <p class="shSmall" style="text-align:center">お金で引くくじはありません。売っている品は中身がすべて見えている物です。</p></div>`;
   s.dataset.page = hubPage;
+  try { paintUni(s); } catch (e) { /* なし */ }
   const sh = $('.bpSheet', s); if (sh && samePage) sh.scrollTop = keep;
   if (hubPage === 'pass') {
     const cv = $('.psGl', s);
@@ -622,6 +666,7 @@ async function buyProduct(id) {
   if (id === 'bokura_all_st') { await buy('all'); renderHub(); return; }
   const pl = plugin(), p = pp[id];
   if (!pl || !p || busy) return;
+  if (id === FIRST.id && (cos.first || !firstLive())) { hubMsg = cos.first ? 'はじめてパックは受け取り済みです' : 'はじめてパックの期間は終わりました'; renderHub(); return; }   // 11/29 48 時間を過ぎたら買えない
   busy = true; hubMsg = ''; renderHub();
   try {
     let before = new Set();
@@ -640,6 +685,12 @@ async function buyProduct(id) {
       const seen = txs.some((t) => t.productIdentifier === id && !before.has(t.transactionIdentifier)) || !!(tid && txs.some((t) => t.transactionIdentifier === tid));
       const a = grantGrow(r, { pid: id, matched: seen, before }), g = growNow();
       hubMsg = GROW.train[id] ? `特訓チケットを ${a.train || GROW.train[id]} 枚足しました(持っている ${g.train} 枚)` : `能力アップの特訓を ${a.abup || GROW.abup[id]} 回分足しました(キャリアの画面で使えます)`;
+    } else if (id === FIRST.id) {
+      const txs = (ciOf(r).nonSubscriptionTransactions) || [];
+      const tid = r && r.transaction && r.transaction.transactionIdentifier;
+      const seen = txs.some((t) => t.productIdentifier === id && !before.has(t.transactionIdentifier)) || !!(tid && txs.some((t) => t.transactionIdentifier === tid));
+      const n = cos.first ? grantFirst(r, { pid: id, matched: seen, before }) : 0;
+      hubMsg = cos.first ? `はじめてパックを開きました。特訓チケット +${FIRST.train * (n || 1)}・成長ブースト ${FIRST.boostDays} 日・ユニフォーム「${nameOf(FIRST.items[0])}」` : '購入を確かめられませんでした。「購入を復元」をお試しください';
     } else if (id === GROW.boost.id) {
       hubMsg = cos.boost ? '成長ブーストが有効になりました。キャリアの経験値がずっと 1.5 倍です' : '購入を確かめられませんでした。「購入を復元」をお試しください';
     } else if (id === PASS.id) { hubMsg = passActive() ? 'シーズンパスが始まりました。ありがとうございます' : '購入を確かめられませんでした。「購入を復元」をお試しください'; dailyTix(); }
@@ -724,6 +775,132 @@ function openFine(id, what) {
     if (b.dataset.a === 'buy') { await buyProduct(single(id)); el.classList.add('hide'); if (hubMsg) toast(hubMsg); }
   };
 }
+// ================================================================ 11/29 課金圧の見直し(docs/課金圧_1129.md の 1・4・5・6)
+// 守る線: お金でランダムな品を得る作りなし・昇格を売らない・守る間(試合中)に窓を出さない・どの窓も × と「あとで」で閉じる・
+//   1 回の起動で窓は 1 つまで(下の winUsed。お得パック・記念の柄も同じ数え)・締め切りの字は本当の締め切り(はじめてパックの 48 時間)だけ
+let winUsed = false;   // この起動で、タイトルの窓(お得パック・はじめてパック・全部パック・記念の柄・パスの 1 枚)を出したか
+const winOk = () => !capsOn() || !winUsed;
+const careerGames = () => { try { const D = window.__career && window.__career.data; if (D && D.tot) return +D.tot.games || 0; } catch (e) { /* 下へ */ } const d = LS.get('r4walk.career.v1', null); return (d && d.tot && +d.tot.games) || 0; };
+// 何か 1 つでも買った人(球場・全部パック・着せ替え・パス・成長・券・お得パック)
+const anyBought = () => !!(owned.all || KEYS.some((k) => owned[k]) || (cos.bought || []).length || Object.keys(cos.items || {}).length || cos.boost || passActive() || cos.starter || cos.first);
+
+// ---- 1. はじめてパック(1 回だけ・始めてから 48 時間)
+//   始まり = 窓を初めて出した時(bp.first.start)。48 時間を過ぎたらショップの棚からも消え、買えない(本当に消える)
+const firstStart = () => +LS.get('bp.first.start', 0) || 0;
+const firstEnd = () => (firstStart() ? firstStart() + FIRST.hours * 3600000 : 0);
+const firstLive = () => !!(pp[FIRST.id] && !cos.first && firstStart() && Date.now() < firstEnd());
+// 窓を出せる人: まだ始まっていない・キャリアを 1 試合以上・何も買っていない
+const firstEligible = () => !!(pp[FIRST.id] && !cos.first && !firstStart() && careerGames() >= 1 && !anyBought());
+function firstSum() {
+  const t = pp['bp_train_1'], u = pp[single(FIRST.items[0])];
+  return (t && t.value ? t.value * FIRST.train : 0) + (u && u.value ? u.value : 0);
+}
+function firstTiles() {
+  const uni = nameOf(FIRST.items[0]);
+  return `<div class="ofItems fpItems"><div><i class="fpGl">×2</i><span>特訓チケット ${FIRST.train} 枚</span></div>`
+    + `<div><i class="fpGl b">×1.5</i><span>成長ブースト ${FIRST.boostDays} 日</span></div>`
+    + `<div><i class="fpUni" data-uni="${esc(FIRST.items[0])}"></i><span>${esc(uni)}</span></div></div>`;
+}
+function paintUni(root) {
+  root.querySelectorAll('.fpUni[data-uni]').forEach((e) => { try { COS.uniArt(e.dataset.uni).then((u) => { if (u) e.style.backgroundImage = `url('${u}')`; }); } catch (er) { /* 絵なしでも名前は出る */ } });
+}
+function firstHtml() {
+  if (!firstLive()) return '';
+  const p = pp[FIRST.id], sum = firstSum();
+  return `<section class="spPack" data-sec="first"><div class="spCard first" data-sec="firstpack"><div class="spTop"><div><b>はじめてパック<em>1回だけ</em></b><small>守備のキャリアを 早く伸ばすセット ・ あと ${esc(leftText(firstEnd()))}で消えます</small></div>
+    ${btn(FIRST.id, NOPRICE ? () => '買う' : null)}</div>${firstTiles()}
+    ${sum > (p.value || 0) && !NOPRICE ? `<p class="spSave">ひとつずつ <s>${esc(fmt(sum, p).replace('￥', '¥'))} 以上</s> → <b>${esc(p.price)}</b></p>` : ''}</div></section>`;
+}
+function openFirst(auto) {
+  let el = $('#bpOffer'); if (!el) { el = document.createElement('div'); el.id = 'bpOffer'; document.body.appendChild(el); guard(el); }
+  const p = pp[FIRST.id], sum = firstSum();
+  el.dataset.kind = 'first';
+  el.innerHTML = `<div class="ofBox fp"><div class="ofTitle"><b>はじめてパック</b><em>1回だけ</em></div><button class="ofX" data-x="1" aria-label="閉じる">×</button>
+    <p class="ofLead">守備のキャリアを 早く伸ばすセット</p>${firstTiles()}
+    <p>特訓チケットは 1 枚で 次の 1 試合の経験値 2 倍。成長ブーストは 経験値 1.5 倍が ${FIRST.boostDays} 日(重ねて 3 倍)。ユニフォームはずっと使えます。${sum > ((p && p.value) || 0) && !NOPRICE ? `<br>ひとつずつ買うと ${esc(fmt(sum, p).replace('￥', '¥'))} 以上` : ''}</p>
+    <p class="fpLeft">このパックは あと ${esc(leftText(firstEnd()))}で消えます(買えるのは 1 回だけ)</p>
+    <button class="lkBuy" data-p="${FIRST.id}" ${p && !busy ? '' : 'disabled'}>${p ? (NOPRICE ? '買う' : `買う ${esc(p.price)}`) : '準備中'}</button><button class="ofLater" data-x="1">あとで</button></div>`;
+  paintUni(el);
+  el.classList.remove('hide');
+  const close = () => { el.classList.add('hide'); if (auto) nClosed(); auto = false; };
+  el.onclick = async (e) => {
+    if (e.target === el) { close(); return; }
+    const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+    if (b.dataset.x) { close(); return; }
+    if (b.dataset.p) { if (auto) nReset(); auto = false; await buyProduct(b.dataset.p); if (cos.first) { el.classList.add('hide'); toast(hubMsg || 'ありがとうございます'); } else if (firstLive()) openFirst(); else el.classList.add('hide'); }
+  };
+}
+
+// ---- 5. 鍵の球場を 3 回押した人に、1 回だけ全部パックの窓(次にタイトルへ戻った時)
+function lockTapWatch() {
+  document.addEventListener('click', (e) => {
+    const c = e.target && e.target.closest && e.target.closest('#stadiumScreen .stCard'); if (!c) return;
+    const k = c.dataset.id; if (!INFO[k] || isOpen(k)) return;
+    LS.set('bp.lock.taps', (+LS.get('bp.lock.taps', 0) || 0) + 1);
+  }, true);
+}
+const allWinEligible = () => !!(C.mode === 'shop' && (+LS.get('bp.lock.taps', 0) || 0) >= 3 && !LS.get('bp.allwin', 0) && !owned.all && plans.all && showAll(KEYS.filter((k) => !isOpen(k))));
+function openAllWin(auto) {
+  let el = $('#bpOffer'); if (!el) { el = document.createElement('div'); el.id = 'bpOffer'; document.body.appendChild(el); guard(el); }
+  const a = plans.all, rest = KEYS.filter((k) => !isOpen(k)), anc = allAnchor('');
+  el.dataset.kind = 'all';
+  el.innerHTML = `<div class="ofBox aw"><div class="ofTitle"><b>全部パック</b><em>${KEYS.length}球場</em></div><button class="ofX" data-x="1" aria-label="閉じる">×</button>
+    <p class="ofLead">気になる球場を まとめて開きませんか</p>
+    <div class="awGrid">${KEYS.map((k) => `<i class="${isOpen(k) ? 'own' : ''}"><img src="img/stadium_thumbs/${k}.jpg" alt="" loading="lazy"><em>${esc(INFO[k].name)}</em></i>`).join('')}</div>
+    <p>これから増える球場も入る買い切りです。守備のキャリアの社会人・プロの試合も、持っている球場から選ばれます。</p>
+    ${anc ? `<p class="awAnchor">${anc}</p>` : ''}
+    <button class="lkBuy" data-p="bokura_all_st" ${a && !busy ? '' : 'disabled'}>${a ? (NOPRICE ? '買う' : `買う ${esc(a.price)}`) : '準備中'}</button><button class="ofLater" data-x="1">あとで</button></div>`;
+  el.classList.remove('hide');
+  const close = () => { el.classList.add('hide'); if (auto) nClosed(); auto = false; };
+  el.onclick = async (e) => {
+    if (e.target === el) { close(); return; }
+    const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+    if (b.dataset.x) { close(); return; }
+    if (b.dataset.p) { if (auto) nReset(); auto = false; el.classList.add('hide'); want = rest[0] || null; await buy('all'); if (owned.all) toast('全部パックを開きました。ありがとうございます'); else if (msg) toast(msg); }
+  };
+}
+
+// ---- 4. シーズンパスの「受け取りそびれ」(パスでない人に、タイトルで 1 日 1 回の小さな札。× を 7 日続けた人には出さない)
+const PM_MAX = 7;
+const passMissEligible = () => !!(C.mode === 'shop' && !passActive() && pp[PASS.id] && careerGames() >= 1 && LS.get('bp.pmiss.day', '') !== nDay() && (+LS.get('bp.pmiss.xs', 0) || 0) < PM_MAX);
+function openPassMiss() {
+  let el = $('#bpPassMiss'); if (!el) { el = document.createElement('div'); el.id = 'bpPassMiss'; el.className = 'hide'; document.body.appendChild(el); guard(el); }
+  const ps = pp[PASS.id], t1 = pp['bp_train_1'];
+  el.innerHTML = `<button class="pmX" data-x="1" aria-label="閉じる">×</button><b>シーズンパスなら 今日も 特訓チケット 1 枚${t1 && !NOPRICE ? `(${esc(t1.price)} 相当)` : ''}</b>
+    <small>毎日 特訓チケットと券を 1 枚ずつ・毎月の季節のグラブの柄と枠${ps && ps.intro && !NOPRICE ? `。はじめての方は 初月 ${esc(ps.intro.price)}` : ''}</small>
+    <button class="pmGo" data-go="1">パスを見る</button>`;
+  el.classList.remove('hide');
+  el.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+    if (b.dataset.x) { el.classList.add('hide'); LS.set('bp.pmiss.xs', (+LS.get('bp.pmiss.xs', 0) || 0) + 1); nClosed(); return; }
+    if (b.dataset.go) { el.classList.add('hide'); LS.set('bp.pmiss.xs', 0); nReset(); openHub('pass'); }
+  };
+}
+
+// ---- 6. 週末のおすすめ(金・土・日だけ。着せ替え 1 品と球場 1 つ。値段はストアの値段のまま = 値引きはしていない)
+//   週ごとに替わる(その週の金曜の日付で決める)。持っている物・ストアに無い物は出さない
+const WK_COS = ['gp_flame', 'uni_red', 'gp_sakura', 'uni_sky', 'gp_bolt', 'uni_blackgold', 'gp_star', 'gp_camo', 'uni_pin', 'gp_stripe', 'gp_check'];
+function weekendPick(now) {
+  const d = new Date(now || Date.now()), wd = d.getDay();
+  if (!(wd === 5 || wd === 6 || wd === 0)) return null;
+  const fri = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((wd + 2) % 7));   // その週の金曜
+  const wk = Math.floor(Date.UTC(fri.getFullYear(), fri.getMonth(), fri.getDate()) / (7 * DAY_MS));
+  const cosL = WK_COS.filter((id) => !ownsItem(id) && pp[single(id)]), stL = KEYS.filter((k) => !isOpen(k) && plans[k]);
+  return { cos: cosL.length ? cosL[wk % cosL.length] : null, st: stL.length ? stL[wk % stL.length] : null, wk };
+}
+const weekendAt = () => { const q = new URLSearchParams(location.search).get('wkday'); return q ? Date.parse(q + 'T12:00:00') : Date.now(); };   // ?wkday=2026-12-04 は試験と絵を撮る時だけ
+function weekendHtml() {
+  const W = weekendPick(weekendAt()); if (!W || (!W.cos && !W.st)) return '';
+  let cards = '';
+  if (W.st) cards += `<div class="wkCard"><i class="wkTh"><img src="img/stadium_thumbs/${W.st}.jpg" alt="" loading="lazy"></i><div><b>${esc(INFO[W.st].name)}</b><small>${esc(INFO[W.st].desc || '球場')}</small></div><button class="shBuy" data-wkst="${W.st}">${plans[W.st] ? (NOPRICE ? '見る' : esc(plans[W.st].price)) : '見る'}</button></div>`;
+  if (W.cos) {
+    const c = COS.get(W.cos) || {};
+    let sw = ''; try { sw = c.kind === 'gpat' && window.__bpLocker && window.__bpLocker.patSwatch ? window.__bpLocker.patSwatch((COS.eq && COS.eq().gcolor) || 'gc_brown', W.cos, 160, 106) : ''; } catch (e) { sw = ''; }
+    cards += `<div class="wkCard"><i class="wkTh${c.kind === 'uni' ? ' fpUni' : ''}"${c.kind === 'uni' ? ` data-uni="${esc(W.cos)}"` : ''}${sw ? ` style="background-image:url('${sw}')"` : ''}></i><div><b>${esc(c.name || W.cos)}</b><small>${esc(c.desc || '')}</small></div>${btn(single(W.cos), NOPRICE ? () => '買う' : null)}</div>`;
+  }
+  return `<section class="spPack wk" data-sec="weekend"><h2 class="spHead">週末のおすすめ</h2><p class="spNote">金・土・日だけ並ぶ棚です(毎週替わります)。</p>${cards}</section>`;
+}
+
 function offerWatch() {
   const arm = () => { if (!LS.get('bp.offer.starter', 0) && !LS.get('bp.offer.armed', 0)) LS.set('bp.offer.armed', Date.now()); };
   addEventListener('bp:careerdone', arm);
@@ -733,34 +910,45 @@ function offerWatch() {
     if (d.special === 'dive') arm();
     if (d.kind === 'fine' || d.special === 'dive' || d.special === 'jump') LS.set('bp.fine.pend', d.special === 'dive' ? 'ダイビングキャッチ!' : d.special === 'jump' ? 'ジャンピングキャッチ!' : 'ファインプレー!');
   });
-  let titleWas = false, backAt = 0, used = true;   // used: この戻りで案内を出した(出さないと決めた)
+  lockTapWatch();
+  let titleWas = false, backAt = 0, used = true, playedBack = false;   // used: この戻りで案内を出した(出さないと決めた)
   setInterval(() => {
     const t = $('#title'), on = !!(t && !t.classList.contains('hide'));
     const back = on && !titleWas; titleWas = on;
-    if (!on) return;
-    if (back) { backAt = Date.now(); used = false; }
+    if (!on) { const pm = $('#bpPassMiss'); if (pm && !pm.classList.contains('hide')) { pm.classList.add('hide'); const s = nst(); s.open = false; LS.set(NKEY, s); } return; }   // タイトルを離れたら札は消す(× の数えには入れない)
+    if (back) { backAt = Date.now(); used = false; playedBack = false; }
     if (back && LS.get('bp.played', 0)) {   // 遊んでタイトルへ戻った
-      LS.set('bp.played', 0);
+      LS.set('bp.played', 0); playedBack = true;
       const n = (LS.get('bp.sessions', 0) || 0) + 1; LS.set('bp.sessions', n);
       if (n >= 2) arm();
     }
-    if (document.querySelector('.bpScreen:not(.hide),#ippomeShop:not(.hide),.carScreen:not(.hide),#bpOffer:not(.hide),#bpFine:not(.hide),#chalRes:not(.hide),#bpShare:not(.hide)')) return;
+    if (document.querySelector('.bpScreen:not(.hide),#ippomeShop:not(.hide),.carScreen:not(.hide),#bpOffer:not(.hide),#bpFine:not(.hide),#chalRes:not(.hide),#bpShare:not(.hide),#bpPassMiss:not(.hide)')) return;
     if (used || Date.now() - backAt > 8000) return;   // タイトルへ戻った直後だけ・1 回の戻りで 1 つ(タイトルで待っている間に後から出さない)
+    if (!winOk()) { used = true; return; }   // 11/29 1 回の起動で窓は 1 つまで
+    const show = (fn) => { nShown(); used = true; winUsed = true; fn(); };
+    // はじめてパック(キャリアの試合のあとに戻った時・1 回だけ・何か買った人には出さない)
+    if (playedBack && firstEligible()) {
+      if (!nOk()) return;
+      LS.set('bp.first.start', Date.now()); show(() => openFirst(true)); return;
+    }
     // お得パック(1 回だけ。全部パックを持つ人には出さない)
     if (!LS.get('bp.offer.starter', 0) && LS.get('bp.offer.armed', 0) && !cos.starter && pp[STARTER.id] && !owned.all) {
       if (!nOk()) return;
-      LS.set('bp.offer.starter', Date.now()); nShown(); used = true;
-      openPack(true); return;
+      LS.set('bp.offer.starter', Date.now()); show(() => openPack(true)); return;
     }
+    // 全部パック(鍵の球場を 3 回押した人に 1 回だけ。遊んでタイトルへ戻った時 = 起動した直後には出さない)
+    if (playedBack && allWinEligible() && nOk()) { LS.set('bp.allwin', Date.now()); show(() => openAllWin(true)); return; }
     // ファインプレーの記念(1 日 1 回・× 2 回で二度と出さない)
     const fine = LS.get('bp.fine.pend', '');
     if (fine) {
       LS.set('bp.fine.pend', '');
-      if (LS.get('bp.fine.day', '') === nDay() || (LS.get('bp.fine.no', 0) || 0) >= 2 || !nOk()) return;
-      const id = finePick(); if (!id) return;
-      LS.set('bp.fine.day', nDay()); nShown(); used = true;
-      openFine(id, fine);
+      if (!(LS.get('bp.fine.day', '') === nDay() || (LS.get('bp.fine.no', 0) || 0) >= 2 || !nOk())) {
+        const id = finePick();
+        if (id) { LS.set('bp.fine.day', nDay()); show(() => openFine(id, fine)); return; }
+      }
     }
+    // シーズンパスの受け取りそびれ(1 日 1 回。遊んでタイトルへ戻った時だけ = 起動した直後には出さない)
+    if (playedBack && passMissEligible() && nOk()) { LS.set('bp.pmiss.day', nDay()); show(openPassMiss); }
   }, 1500);
 }
 
@@ -770,7 +958,7 @@ if (C.mode === 'shop') {
     owns: (id) => ownsItem(id), passActive, priceOf: (id) => (pp[single(id)] && pp[single(id)].price) || null,
     buyItems, openShop: (f) => openHub(f), tix: tixNow,
     // 11/27 成長(site の js/career.js・career_ui.js が見る)
-    get grow() { return growSold(); }, boostOn: () => !!cos.boost, price: (pid) => (pp[pid] && pp[pid].price) || null, growNow,
+    get grow() { return growSold(); }, boostOn, boostUntil, price: (pid) => (pp[pid] && pp[pid].price) || null, growNow,   // 11/29 boostOn は はじめてパックの日数つきも含む
     get gacha() { return gachaSold(); }, buyGacha,   // 11/28 夜 道具ガチャ(site の js/gear.js が見る)
   };
   offerWatch();
@@ -779,5 +967,6 @@ if (C.mode === 'shop') {
 
 // 試験用・選ぶ画面から呼ぶ所
 window.__ippomeShop = { owned: () => ({ ...owned }), plans: () => plans, ready: () => ready, openSheet, buy, restore, keys: () => KEYS.slice(),
-  pp: () => pp, cos: () => JSON.parse(JSON.stringify(cos)), openHub, closeHub, buyProduct, buyItems, tixNow, openPack, growNow };
+  pp: () => pp, cos: () => JSON.parse(JSON.stringify(cos)), openHub, closeHub, buyProduct, buyItems, tixNow, openPack, growNow,
+  openFirst, openAllWin, openPassMiss, weekendPick, firstLive, boostUntil, winUsed: () => winUsed };
 init();

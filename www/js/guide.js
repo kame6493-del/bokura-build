@@ -481,6 +481,9 @@ export class Guide {
     else if (late && fly && dist > 4) sub = '全力で';
     const how = T ? 'スティックを矢印の向きへ' : this.keysFor(a);
     sub = sub ? `${sub} ・ ${how}` : how;
+    // 11/29 X の感想「ノック 10 本の 8 本目の飛び込みの説明がほしい」: ノックの飛び込む打球(kind 'dive')だけ、追う間の下の 1 行を飛び込み方に替える。
+    //   札は増やさない(いつもの #gd の下の行)。ガイド無し・落下点だけの時は出ない(fallOnly が下の行を消す)。押す瞬間はこれまでどおり「今だ!」
+    if (d.kind === 'knock' && !this.tut && pl.kind === 'dive') sub = T ? '飛び込む打球 ・ 球の手前で「飛び込む」' : '飛び込む打球 ・ 球の手前で <kbd>F</kbd>';
     return { ...st, word: this.dirWord(a), sub, ang: a, dir: [dx / dist, dz / dist] };
   }
 
