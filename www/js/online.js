@@ -70,7 +70,7 @@ const BAD = /(死ね|しね|氏ね|殺す|ころす|ちんこ|ちんぽ|まん�
 const IMPERSONATE = /(運営|公式|管理人|管理者|スタッフ|ゆるすたじお|ユルスタジオ|yuru|official|admin|staff|gm|モデレーター|サポート)/i;
 export function nameOk(v) {
   const raw = String(v || '').normalize('NFKC').trim();
-  if (!raw) return { ok: false, why: '名前を入れてください(とばすこともできます)' };
+  if (!raw) return { ok: false, why: 'ニックネームを入れてください' };
   if (/[@＠<>&"'`\/{}\[\]#:;=]|https?|www\.|\.com/i.test(raw)) return { ok: false, why: '記号や URL は使えません' };
   if (/\d{4,}/.test(raw)) return { ok: false, why: '数字の並び(電話番号など)は使えません' };
   if (IMPERSONATE.test(raw.replace(/\s/g, ''))) return { ok: false, why: '運営・公式などと まぎらわしい名前は使えません' };
@@ -390,7 +390,9 @@ class Online {
   }
   name() { const n = cleanName(this.S.name); return n; }
   // いま出してよいか: 球場めぐり・客席・観戦(歩く・座る・乗り物・休む)の最中だけ。守備・打席・タイトルの間は出さない
-  want() { if (!(!!this.S.on && this.place())) return false; if (!this.termsOk()) { this.askTerms(); return false; } return true; }
+  want() { if (!(!!this.S.on && this.place())) return false; if (!this.termsOk()) { this.askTerms(); return false; } if (!this.nameReady()) { this.askName(); return false; } return true; }
+  // 11/29 夜 持ち主「最初にニックネーム必須にしてください」: 使える名前(既定の「名無しの野球好き」は不可)を決めるまでオンラインに入らない
+  nameReady() { if (params.has('noaskname')) return true; const n = this.S.name; return !!n && nameOk(n).ok; }
   // 11/29 夜 持ち主「オンラインは参加するうえで利用規約とかも出すようにしてください 一回書けば大丈夫です」: 初めてオンラインに入る時に 1 回だけ、
   //   オンラインの決まりの要点と全文(terms_online.html)へのつなぎ・「同意して入る」。同意は端末に残し(版 TERMS_V を上げた時だけまた出す)、
   //   同意しない時はこの間オンラインに入らない(1 人の球場で遊べる)。チャットも online.js の place を見るので同じ。アプリ(noPunch)では殴るの項目を出さない
@@ -451,11 +453,11 @@ class Online {
   // 11/29 夜 持ち主「入る時名前を入力するようにしてください」: 名前がまだ無い人に、初めて球場に入った時 1 回だけ名前の小窓を出す(とばすも小さく残す)。
   //   決まり: 8 字まで・記号なし(cleanName)・汚い言葉と個人の情報(チャットと同じ確かめ)・なりすまし(運営・公式・YURU など)は使えない。あとで一時停止の「ほかの人」から変えられる
   askName() {
-    if (this.S.name || this.S.askedName || params.has('noaskname') || document.getElementById('onlNameAsk')) return;
+    if (this.nameReady() || this.declined || document.getElementById('onlNameAsk')) return;
     const el = document.createElement('div'); el.id = 'onlNameAsk';
-    el.innerHTML = '<div class="bx"><b>名前を決めてください</b><p>同じ球場のほかの人に、頭の上・チャット・場内放送で見える名前です(8 字まで)。</p>'
-      + '<input type="text" maxlength="8" placeholder="' + NONAME + '" aria-label="名前" enterkeyhint="done" autocomplete="off"><div class="er"></div>'
-      + '<button type="button" class="ok">この名前で入る</button><button type="button" class="sk">とばす</button></div>';
+    el.innerHTML = '<div class="bx"><b>ニックネームを決めてください</b><p>オンラインに入るには ニックネームが要ります。同じ球場のほかの人に、頭の上・チャット・場内放送で見える名前です(8 字まで・記号や URL・電話番号・運営/公式などは使えません)。</p>'
+      + '<input type="text" maxlength="8" placeholder="例: ハル" aria-label="ニックネーム" enterkeyhint="done" autocomplete="off"><div class="er"></div>'
+      + '<button type="button" class="ok">この名前で入る</button><button type="button" class="sk">やめる(1 人で遊ぶ)</button></div>';
     const st = document.createElement('style'); st.textContent = `#onlNameAsk{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding-top:max(60px,12vh)}
 #onlNameAsk .bx{width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 24px - max(60px,12vh));overflow:auto;background:#0d1a33;color:#fff;border:2px solid #d9b84a;border-radius:16px;padding:16px;font:600 14px/1.6 "Hiragino Sans","Yu Gothic",sans-serif;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 #onlNameAsk b{font:900 17px/1.4 "Hiragino Sans","Yu Gothic",sans-serif;color:#ffd65a}#onlNameAsk p{margin:6px 0 10px;font-size:12.5px;color:#cfd8ea}
@@ -470,13 +472,12 @@ class Online {
     const close = () => { el.remove(); this.S.askedName = true; saveSetting(this.S); try { if (fp && fp.h && fp.h.setOverlay) fp.h.setOverlay(false); } catch (e) { /* */ } };
     const ok = () => { const r = nameOk(inp.value); if (!r.ok) { er.textContent = r.why; return; } this.setName(r.name); close(); };
     el.querySelector('.ok').addEventListener('click', (e) => { e.stopPropagation(); ok(); });
-    el.querySelector('.sk').addEventListener('click', (e) => { e.stopPropagation(); close(); });
+    el.querySelector('.sk').addEventListener('click', (e) => { e.stopPropagation(); this.declined = true; close(); });   // オンラインには入らない(決まりの「同意しない」と同じ)
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
     setTimeout(() => { try { inp.focus(); } catch (e) { /* */ } }, 50);
   }
   async enter() {
     const base = app().ui.app.stadium || 'koshien';
-    this.askName();
     this.active = true; this.room = base; this.picking = true;
     this.last.t = 0; this.forceSend = true;
     try { const a = await token(); const r = await this.pickRoom(base, a); if (this.active) this.room = r; this.uid = a.uid; } catch (e) { this.retryAt = Date.now() + 30000; this.uid = null; setTimeout(() => { if (this.active && !this.uid) { this.active = false; } }, 30000); }
@@ -815,7 +816,7 @@ class Online {
     sp.userData.w = sq ? 0.55 : 1.0; sp.userData.sq = sq;
     sp.position.y = 2.62; sp.renderOrder = 6; sp.scale.set(0.01, 0.01, 1);
     F.root.add(sp); p.bub = sp; p.bubT = 0;
-    if (p.dist < 25 && window.__app && window.__app.sound && window.__app.sound.play) { try { window.__app.sound.play('tick', { gain: 0.12, rate: 1.4 }); } catch (e) { /* 音なし */ } }
+    // 11/29 夜 持ち主「ポン!って音おかしいから全部なくして」: ほかの人のスタンプ・身ぶりの吹き出しで鳴らしていた高い「ポン」(tick を 1.4 倍)はやめた
   }
   clean(p) {   // 2 分より古い行(落ちて消せなかった人)を消す。30 秒に 2 件まで
     const now = Date.now();
@@ -984,6 +985,6 @@ if (!params.has('noonline')) {
     // 11/29 チャット(js/chat.js)が同じログイン・同じ見えなくした人の一覧・同じ場面の判定を使う
     token: (force) => token(force), DB, ROOMS, NONAME, place: () => inst.place(), hidden: () => new Set(inst.S.hide || []),
     itemEvent: (k, id, p, v) => inst.itemEvent(k, id, p, v), get itemsOk() { return inst.itemsOk; }, peerItems: () => (inst.items || []).map((it) => ({ id: it.id, x: +it.pos.x.toFixed(1), y: +it.pos.y.toFixed(1), z: +it.pos.z.toFixed(1), fly: !!it.v })),
-    nameOk, askName: () => inst.askName(), termsOk: () => inst.termsOk(), get declined() { return !!inst.declined; }, TERMS_V, EMOTES, NOPUNCH, emote: (e, o) => inst.emote(e, o), get v2() { return inst.v2; }, flash: (t) => inst.flash(t), poseEmote };
+    nameOk, askName: () => inst.askName(), termsOk: () => inst.termsOk(), nameReady: () => inst.nameReady(), get declined() { return !!inst.declined; }, TERMS_V, EMOTES, NOPUNCH, emote: (e, o) => inst.emote(e, o), get v2() { return inst.v2; }, flash: (t) => inst.flash(t), poseEmote };
 }
 export default inst;

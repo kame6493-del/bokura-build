@@ -718,7 +718,7 @@ export class Mokuhyo {
   }
   cheer(txt, got) {
     this.win = performance.now() + 3000; this.winTxt = txt;
-    const S = this.h.sound; if (S && S.sfx) { S.sfx('base_step', { gain: 0.3, rate: 1.6 }); setTimeout(() => S.sfx('base_step', { gain: 0.3, rate: 2.0 }), 160); }
+    const S = this.h.sound; if (S && S.sfx) { S.sfx('none_pon', { gain: 0.3, rate: 1.6 }); setTimeout(() => S.sfx('none_pon', { gain: 0.3, rate: 2.0 }), 160); }
     const w = this.elCard.querySelector('.mkW');
     w.innerHTML = ''; const b = document.createElement('b'); b.textContent = `できた! ${txt}`; w.appendChild(b);
     if (got) { const s = document.createElement('span'); s.textContent = `ごほうび ${got}`; w.appendChild(s); }

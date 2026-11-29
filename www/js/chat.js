@@ -116,7 +116,7 @@ class Chat {
   want() {
     const o = O(); if (!o || !o.inst || params.has('nochat')) return false;
     if (!this.S.on || navigator.onLine === false) return false;
-    return o.place() && (!o.termsOk || o.termsOk());   // 11/29 夜 オンラインの決まりに同意してから
+    return o.place() && (!o.termsOk || o.termsOk()) && (!o.nameReady || o.nameReady());   // 11/29 夜 ニックネームを決めてから   // 11/29 夜 オンラインの決まりに同意してから
   }
   hiddenSet() { const o = O(); return o && o.hidden ? o.hidden() : new Set(); }
   serverNow() { const o = O(); const off = o && o.off != null ? o.off : (this.off || 0); return Date.now() + off; }

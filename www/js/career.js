@@ -270,6 +270,7 @@ function makeCard(D, f) {
 }
 
 // ------------------------------------------------------------ 本体
+const FALL_BONUS = 1.1;   // 11/30 落下点なしの経験値の上乗せ(1.1 倍)
 class Career {
   constructor() {
     this.data = this.load();
@@ -442,6 +443,9 @@ class Career {
       if (car && this.kind === 'game' && !this.tut) C.onBegin(this);
       return r;
     };
+    // 11/30 途中経過(イニングを進める表示)が出る時は、第〇戦の札を消す(飛ばして早く進めた時も重ならない)
+    const sdg = d.startDigest;
+    if (sdg) d.startDigest = function (...x) { try { if (C.ui && C.ui.introEl && !(this.ctx && this.ctx.params && this.ctx.params.has && this.ctx.params.has('oldintro'))) C.ui.introEl.classList.remove('show'); } catch (e) { /* 札が無くても進める */ } return sdg.apply(this, x); };
     const sp = d.startPlay;
     d.startPlay = function (...x) {
       const r = sp.apply(this, x);
@@ -539,8 +543,12 @@ class Career {
     const st = this.stage, n = this.data.stageGames[this.data.stage] + 1;
     // 11/26 プロの 4 試合目は「優勝のかかった試合」、5 試合目は「最終戦」
     const tag = this.data.stage === 2 ? (n === FINAL_GAMES - 1 ? '優勝のかかった試合' : n >= FINAL_GAMES ? '最終戦' : '') : '';
-    const xb = mult > 1 ? ` ・ 経験値 ×${mult}` : '';
+    this._d = d;
+    const fb = this.fallBonus();
+    const xb = (mult > 1 ? ` ・ 経験値 ×${mult}` : '') + (fb > 1 ? ' ・ 落下点なし 経験値+10%' : '');
     this.ui.intro(`${st.long} 第${n}戦`, (tag ? `${tag} ・ ${POS_NAME[d.my]}` : POS_NAME[d.my]) + xb, tag ? 3400 : 2200);
+    // 11/30 持ち主「キャリアで選んだ後の『高校野球 第〇戦 三塁手』と、イニングを進める表示が被って変な感じ」: 札が消えるまで最初の場面(途中経過)を待つ。?oldintro=1 で前の形
+    if (!(d.ctx && d.ctx.params && d.ctx.params.has && d.ctx.params.has('oldintro'))) d.wait = Math.max(d.wait || 0, (tag ? 3400 : 2200) / 1000 + 0.2);
   }
   // お手玉: 捕った後、投げられるまで 0.6 秒遅れる(アウトにできなければ失策)
   // 11/28 持ち主「落球お手玉要らないですね 無くしてください」: お手玉・落球は起こさない(乱数は前と同じ数だけ引き、後の打球の並びを変えない)。?bobble=1 で前の形
@@ -645,8 +653,12 @@ class Career {
     if (Math.abs(du) >= 0.05) this.ui.pop(`UZR ${uzrText(du)}`, du >= 0 ? 'good' : 'bad');
     if (pl.evalKind === 'fine' && mine) { try { d.ctx.sound.crowdEvent('fine', 1); } catch (e) { /* 音なし */ } }
   }
+  // 11/30 持ち主「落下地点の表示なしにしたら少しだけポイントが加算される」: 落下点の輪を出さない設定(一時停止の「画面に出すもの」の 落下点)の間は、守備で得る経験値が 1.1 倍。?nofallbonus=1 で前の形
+  fallBonus() {
+    try { const d = this._d, g = d && d.guide; if (d && d.ctx && d.ctx.params && d.ctx.params.has && d.ctx.params.has('nofallbonus')) return 1; return g && g.fallValue && g.fallValue() === 'off' && !g.tut ? FALL_BONUS : 1; } catch (e) { return 1; }
+  }
   addXP(X, end, G0) {
-    const D = this.data, G = G0 || this.game, m = (G && G.mult) || 1;
+    const D = this.data, G = G0 || this.game, m = ((G && G.mult) || 1) * (G && !G0 ? this.fallBonus() : 1);
     for (const k of AB_KEYS) {
       if (!X[k]) continue;
       if (G && G.base) G.base[k] += X[k];   // 倍率の前(「ブーストがあれば」の計算に使う)

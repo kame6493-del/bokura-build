@@ -630,7 +630,7 @@ export class FreePlay {
     if (this.simple) { if (this.yenV < price) { this.closeSheet(); this.say('お金が足りません', null, { must: true }); return; } if (this.spend(price)) then(); return; }   // すっきり: 確かめの窓は出さない(品を押したら買う)
     if (this.yenV < price) { this.sheet('お金が足りません', [{ label: '仕事の受付へ行く(球場の仕事で稼ぐ)', tag: '›', run: () => { this.closeSheet(); this.goDesk(); } }, { label: 'もどる', run: () => this.closeSheet() }], `${name} は ${this.priceText(price)}。球場の仕事(売り子・店員・清掃・案内など)で稼げます。観戦・ファウルボールでも少し増えます。`); return; }
     this.sheet(`${name} を買いますか?`, [
-      { label: `買う(${name})`, price, run: () => { if (this.spend(price)) { this.h.sound.play && this.h.sound.sfx('base_step', { gain: 0.25 }); then(); } } },
+      { label: `買う(${name})`, price, run: () => { if (this.spend(price)) { this.h.sound.play && this.h.sound.sfx('none_pon', { gain: 0.25 }); then(); } } },
       { label: 'やめる', run: () => this.closeSheet() },
     ], this.noPrice ? '' : `買うと ${yen(this.yenV - price)} になります。ゲームの中のお金です。`);
   }
@@ -1823,13 +1823,13 @@ export class FreePlay {
   openTicket() {
     if (this.simple) {   // すっきり: 「買う」「やめる」の 2 つだけ
       if (this.ticket) { this.say('チケットは持っています', null, { must: true }); return; }
-      const buy = () => { if (this.yenV < TICKET_PRICE) { this.closeSheet(); this.say('お金が足りません', null, { must: true }); return; } this.spend(TICKET_PRICE); this.closeSheet(); this.ticket = { k: 'one', name: 'チケット' }; this.say('チケットを買った', null, { must: true }); if (this.h.sound.sfx) this.h.sound.sfx('base_step', { gain: 0.3, rate: 1.5 }); };
+      const buy = () => { if (this.yenV < TICKET_PRICE) { this.closeSheet(); this.say('お金が足りません', null, { must: true }); return; } this.spend(TICKET_PRICE); this.closeSheet(); this.ticket = { k: 'one', name: 'チケット' }; this.say('チケットを買った', null, { must: true }); if (this.h.sound.sfx) this.h.sound.sfx('none_pon', { gain: 0.3, rate: 1.5 }); };
       this.sheet(`チケット ${this.noPrice ? '' : yen(TICKET_PRICE)}`, [{ label: '買う', tag: '', run: buy }, { label: 'やめる', tag: '', run: () => this.closeSheet() }]);
       return;
     }
     const kinds = this.ticketKinds();
     const cur = this.ticket ? kinds.find((x) => x.k === this.ticket.k) : null;
-    const rows = kinds.map((k) => cur && k.price > cur.price ? ({ label: `${k.name}へ格上げ`, price: k.price - cur.price, run: () => this.confirmBuy(`${k.name}への格上げ(差額)`, k.price - cur.price, () => { this.closeSheet(); this.ticket = { k: k.k, name: k.name }; this.secPts = null; this.say(`${k.name}に格上げした`, '座れる区画が広がりました'); }) }) : ({ label: k.name, price: k.price, on: this.ticket && this.ticket.k === k.k, run: () => this.confirmBuy(`${k.name} のチケット`, k.price, () => { this.closeSheet(); this.ticket = { k: k.k, name: k.name }; this.say(`${k.name} のチケットを買った`, '入場ゲートで見せて入ろう'); if (this.h.sound.sfx) this.h.sound.sfx('base_step', { gain: 0.3, rate: 1.5 }); }) }));
+    const rows = kinds.map((k) => cur && k.price > cur.price ? ({ label: `${k.name}へ格上げ`, price: k.price - cur.price, run: () => this.confirmBuy(`${k.name}への格上げ(差額)`, k.price - cur.price, () => { this.closeSheet(); this.ticket = { k: k.k, name: k.name }; this.secPts = null; this.say(`${k.name}に格上げした`, '座れる区画が広がりました'); }) }) : ({ label: k.name, price: k.price, on: this.ticket && this.ticket.k === k.k, run: () => this.confirmBuy(`${k.name} のチケット`, k.price, () => { this.closeSheet(); this.ticket = { k: k.k, name: k.name }; this.say(`${k.name} のチケットを買った`, '入場ゲートで見せて入ろう'); if (this.h.sound.sfx) this.h.sound.sfx('none_pon', { gain: 0.3, rate: 1.5 }); }) }));
     if (this.ticket) rows.push({ label: '席の格上げは、中の案内でもできます(できること → 球場の体験)', tag: '', off: true, run: () => {} });
     this.sheet('チケット売り場(当日券)', rows, this.ticket ? `いま持っているチケット: ${this.ticket.name}` : '席の種類を選んでください。座れるのは買った区画の席です(歩くのはどこでも)。');
   }
@@ -1995,9 +1995,9 @@ export class FreePlay {
     }
   }
   passGate() {
-    if (this.simple) { if (this.coolOk('gatePass', 8)) { this.say('どうぞ', null, { must: true, ms: 1200 }); const S0 = this.h.sound; if (S0 && S0.sfx) S0.sfx('base_step', { gain: 0.3, rate: 1.8 }); } return; }
+    if (this.simple) { if (this.coolOk('gatePass', 8)) { this.say('どうぞ', null, { must: true, ms: 1200 }); const S0 = this.h.sound; if (S0 && S0.sfx) S0.sfx('none_pon', { gain: 0.3, rate: 1.8 }); } return; }
     if (this.coolOk('gatePass', 4) === false) return;
-    const H = this.h; if (H.sound.sfx) { H.sound.sfx('base_step', { gain: 0.35, rate: 1.8 }); setTimeout(() => H.sound.sfx('base_step', { gain: 0.3, rate: 2.1 }), 180); }
+    const H = this.h; if (H.sound.sfx) { H.sound.sfx('none_pon', { gain: 0.35, rate: 1.8 }); setTimeout(() => H.sound.sfx('none_pon', { gain: 0.3, rate: 2.1 }), 180); }
     if (this.ticketUsed) this.say('再入場です ・ どうぞ', `${this.ticket.name}のチケット`, { ms: 2200 });
     else this.say('チケットを拝見します ・ どうぞ', `${this.ticket.name}へ案内します(右上の矢印)`, { ms: 2600 });
     this.ticketUsed = true; this.leftNoTicket = false;
@@ -2208,7 +2208,7 @@ export class FreePlay {
     if (this.simple) { this.say(pay > 0 && !this.noPrice ? `おつかれさまでした ・ 今回の稼ぎ ${yen(pay)}` : 'おつかれさまでした', null, { must: true, ms: 2600 }); return; }
     if (!quit) this.say('おつかれさまでした', `${j.def.name} ・ ${j.n} 回 ・ 給料 ${this.noPrice ? '' : yen(pay)}`, { ms: 3000 });
   }
-  jobGain(n, why) { const j = this.job; if (!j) return; j.earned += n; j.n++; this.walletPop(`+${yen(n)}`, why); if (this.h.sound.sfx) this.h.sound.sfx('base_step', { gain: 0.3, rate: 1.7 }); }
+  jobGain(n, why) { const j = this.job; if (!j) return; j.earned += n; j.n++; this.walletPop(`+${yen(n)}`, why); if (this.h.sound.sfx) this.h.sound.sfx('none_pon', { gain: 0.3, rate: 1.7 }); }
   // 仕事の時の E(近くの物に触るより先)
   jobAction() {
     const j = this.job, H = this.h, p = H.player.pos; if (!j || H.mode !== 'walk') return null;
@@ -3372,9 +3372,9 @@ export class FreePlay {
       const rows = ids.filter((id) => ITEMS[id]).slice(0, 8).map((id) => { const it = ITEMS[id]; return { icon: id, label: it.name, price: it.price, run: () => {
         if (this.yenV < it.price) { this.closeSheet(); this.say('お金が足りません', null, { must: true }); return; }
         const food = (q) => q && (q.use === 'eat' || q.use === 'drink');
-        if (this.held && food(ITEMS[this.held.id]) && food(it)) { this.spend(it.price); this.bagAdd(id); this.closeSheet(); this.say(`${it.name} を袋へ`, null, { must: true, ms: 1300 }); if (this.h.sound.sfx) this.h.sound.sfx('base_step', { gain: 0.25 }); return; }   // 11/21 手が埋まっていれば袋に貯める
+        if (this.held && food(ITEMS[this.held.id]) && food(it)) { this.spend(it.price); this.bagAdd(id); this.closeSheet(); this.say(`${it.name} を袋へ`, null, { must: true, ms: 1300 }); if (this.h.sound.sfx) this.h.sound.sfx('none_pon', { gain: 0.25 }); return; }   // 11/21 手が埋まっていれば袋に貯める
         this.spend(it.price); this.closeSheet(); this.drop(true); this.hold(id); if (it.keep) { this.owned[id] = 1; lsSet('r4walk.fp.owned', this.owned); } this.stepBack();
-        if (this.h.sound.sfx) this.h.sound.sfx('base_step', { gain: 0.25 }); } }; });
+        if (this.h.sound.sfx) this.h.sound.sfx('none_pon', { gain: 0.25 }); } }; });
       this.sheet(title, rows); return;
     }
     const rows = ids.map((id) => {

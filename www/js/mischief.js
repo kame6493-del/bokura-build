@@ -178,7 +178,7 @@ body.photo .mxHeld,body.replayOn .mxHeld,body.photo #mxBtn,body.photo #mxPr,body
   climbTo(x, y, z) {
     const A = app(), pl = A.player, fp = fpOf();
     A.place(x, y + 0.02, z, pl.yaw, pl.pitch);
-    if (A.sound && A.sound.sfx) A.sound.sfx('base_step', { gain: 0.3, rate: 0.8 });
+    /* 11/29 夜 持ち主「ポン!って音おかしいから全部なくして」で外した(よじ登りの tick) */
     if (fp) fp.say('よじ登った', null, { ms: 1100 });
     this.climbed = (this.climbed || 0) + 1;
   }
@@ -314,7 +314,7 @@ body.photo .mxHeld,body.replayOn .mxHeld,body.photo #mxBtn,body.photo #mxPr,body
     const v = d.multiplyScalar(1 / tt); v.y += 0.5 * 9.8 * tt * 1.05;
     const b = fp.spawnBall(p, v, "me"); b._mx = true;
     fp.anim = { kind: 'throw', t: 0, dur: 0.5 };
-    if (app().sound && app().sound.sfx) app().sound.sfx('throw_catch', { gain: 0.25, rate: 1.3 });
+    // 11/29 夜 持ち主「ポン!って音おかしいから全部なくして」: 投げた時のグラブの音(高くして「ポン」と鳴っていた)はやめた
   }
   toss() {
     const fp = fpOf(); if (!fp || !fp.held || fp.held.id === 'kinen') return;

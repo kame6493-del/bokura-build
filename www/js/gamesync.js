@@ -31,8 +31,14 @@ const seedOf = (st, k) => hash32(`${st}:${k}`);
 function roomTime(sn) { const h = new Date(sn + 9 * 3600000).getUTCHours(); return h >= 6 && h < 17 ? 'day' : 'night'; }
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
+// 11/29 夜 持ち主「ボールを捕る権利を使った場合は試合展開がその通りになるようにして 例えば外野席に居て使った場合はホームランになる」:
+//   券の出来事(打席の番号 k・種類 h = その人の席へのホームラン / f = ファウル)を部屋で共有し(bokura_tk/v1/{部屋}/{k}、先着 1 人)、
+//   球場の時計の試合の打席 k を、h ならホームラン(どちらの打席でも同じ扱い = 打っている側の点)にする。f は打席の結果を変えない(カウントは時計の試合に無い)
+const TK_ROOT = 'bokura_tk/v1';
 class Clock {
-  constructor(st) { this.st = st; this.cache = null; }
+  constructor(st) { this.st = st; this.cache = null; this.ov = {}; }
+  // 券の上書きを足す(すでに計算した打席より前なら、計算をやり直す)
+  setOv(k, kind) { if (this.ov[k] === kind) return false; this.ov[k] = kind; if (this.cache && this.cache.k > k) this.cache = null; return true; }
   teams(anchor, n) {
     const rng = mulberry(seedOf(this.st, `t${anchor}:${n}`)), indoor = stadiumInfo(this.st).indoor;
     if (indoor) { const id = PRO_IDS.includes(this.st) ? this.st : 'koshien', others = PRO_IDS.filter((k) => k !== id && !similar(`pro_${id}_h`, `pro_${k}_h`)); return { style: 'pro', home: `pro_${id}_h`, away: `pro_${others[Math.floor(rng() * others.length)] || PRO_IDS[0]}_v` }; }
@@ -48,7 +54,8 @@ class Clock {
       const g = c.g, rng = mulberry(seedOf(this.st, c.k));
       if (g.over) { c.g = R.newGame(); c.n++; continue; }
       if (g.outs >= 3) { R.endHalf(g); if (g.over) { c.g = R.newGame(); c.n++; } continue; }
-      g.pa++; const r = R.simulatePA(g, rng); if (r.kind === 'inplay') R.resolveBIP(g, r.bip, rng);
+      if (this.ov[c.k] === 'h') { g.pa++; g.balls = 0; g.strikes = 0; R.resolveBIP(g, { type: 'hr', zone: 'CF', hit: true }, rng); try { R.checkWalkoff(g); } catch (e) { /* */ } }
+      else { g.pa++; const r = R.simulatePA(g, rng); if (r.kind === 'inplay') R.resolveBIP(g, r.bip, rng); }
       if (g.outs >= 3 && !g.over) { R.endHalf(g); if (g.over) { c.g = R.newGame(); c.n++; } }
       else if (g.over) { c.g = R.newGame(); c.n++; }
       c.k++;
@@ -102,6 +109,39 @@ class GameSync {
     if (this.unavail && Date.now() > this.retryAt) { this.unavail = false; }
     this.decideRole();
     if (this.role === 'host' && this.cur && Date.now() - this.lastPub > HB) { this.publish(true); }
+    if (this.clockOn() && Date.now() > (this.tkAt || 0)) { this.tkAt = Date.now() + 4000; this.pullTix(); }
+  }
+  // 券の出来事を読む(4 秒おき・いまの 4 時間の区切りの分だけ)。ルールの公開前(断られる)は 5 分休む
+  async pullTix() {
+    const o = O(); if (!o || !o.DB || !this.room || this.tkOff > Date.now()) return;
+    let a; try { a = await o.token(); } catch (e) { return; }
+    const k = Math.floor(this.sn() / PA_MS), anchor = k - (((k % BLOCK) + BLOCK) % BLOCK);
+    try {
+      const r = await fetch(`${o.DB}/${TK_ROOT}/${this.room}.json?auth=${a.idToken}&orderBy="$key"&startAt="${anchor}"`);
+      if (!r.ok) { this.tkOff = Date.now() + 300000; this.stats.tkDenied = (this.stats.tkDenied || 0) + 1; return; }
+      const j = await r.json(); this.stats.tkRead = (this.stats.tkRead || 0) + 1;
+      if (j && typeof j === 'object') for (const [kk, v] of Object.entries(j)) if (v && /^[hf]$/.test(v.kd) && /^\d+$/.test(kk)) this.tixSeen(+kk, v);
+    } catch (e) { /* 次に */ }
+  }
+  tixSeen(k, v) {
+    if (!this.clock) this.clockAt(k); const fresh = !(this.tix && this.tix[k]);
+    if (v.kd === 'h' && this.clock.setOv(k, 'h')) this.stats.tkHr = (this.stats.tkHr || 0) + 1; (this.tix = this.tix || {})[k] = v;
+    // ほかの人の券(いまの打席か次の打席): その人の席へ飛ぶ球を自分の画面でも(js/standcatch.js)
+    const o = O(), now = Math.floor(this.sn() / PA_MS);
+    if (fresh && v.kd === 'h' && o && o.inst && v.u !== o.inst.uid && k >= now && k <= now + 1) { try { const S = window.__standCatch; if (S && S.remoteTicket && S.remoteTicket(v)) this.stats.tkRemote = (this.stats.tkRemote || 0) + 1; } catch (e) { /* 見た目だけ */ } }
+  }
+  // 券を使った(js/standcatch.js): 次の打席(k+1)に、席の場所で決めた種類を書く。先に誰かが書いていれば(ルールで 1 回だけ)それに従う
+  async useTicket(kind, seat, kAt) {   // kAt: 試験用(打席の番号を決めて書く)
+    const o = O(); if (!this.clockOn() || !o || !o.inst || !o.inst.uid || !this.room) return null;
+    const k = kAt != null ? kAt : Math.floor(this.sn() / PA_MS) + 1, v = { u: o.inst.uid, kd: kind === 'h' ? 'h' : 'f', t: { '.sv': 'timestamp' }, x: Math.round(seat.x), z: Math.round(seat.z) };
+    if (this.tix && this.tix[k]) return { k, mine: false, kd: this.tix[k].kd };
+    let a; try { a = await o.token(); } catch (e) { return null; }
+    try {
+      const r = await fetch(`${o.DB}/${TK_ROOT}/${this.room}/${k}.json?auth=${a.idToken}&print=silent`, { method: 'PUT', body: JSON.stringify(v) });
+      if (r.ok) { this.tixSeen(k, { ...v, t: this.sn() }); this.stats.tkPut = (this.stats.tkPut || 0) + 1; return { k, mine: true, kd: v.kd }; }
+      this.stats.tkPutFail = (this.stats.tkPutFail || 0) + 1;
+    } catch (e) { /* */ }
+    return null;
   }
   decideRole() {
     const me = O().inst.uid, prev = this.role;
@@ -258,7 +298,7 @@ const boot = () => {
   inst = new GameSync();
   window.__gamesync = {
     get inst() { return inst; }, get role() { return inst.role; }, stats: () => ({ ...inst.stats }), log: () => inst.log.slice(), doc: () => inst.doc && { ...inst.doc },
-    clockAt: (k) => inst.clockAt(k), get lastClock() { return inst.lastClock; }, PA_MS, roomTime: () => roomTime(inst.sn()),
+    clockAt: (k) => inst.clockAt(k), useTicket: (kd, seat, kAt) => inst.useTicket(kd, seat, kAt), tixReset: () => { inst.tix = {}; }, tixSeen: (k, v) => inst.tixSeen(k, v), get tix() { return inst.tix; }, get lastClock() { return inst.lastClock; }, PA_MS, roomTime: () => roomTime(inst.sn()),
     state: () => { const W = inst.W(), g = W && W.d && W.d.g; return g ? { role: inst.role, inning: g.inning, half: g.half, outs: g.outs, score: { ...g.score }, bases: [...g.bases], balls: g.balls, strikes: g.strikes, pa: g.pa, over: g.over, key: inst.appliedKey, sq: inst.sq, teams: teamsNow() } : null; },
   };
 };

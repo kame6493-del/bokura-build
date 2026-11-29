@@ -40,6 +40,13 @@ body.hud-off-help #hint{display:none!important}
 #hudOpt .seg button.on::before{content:"✓";background:#ffd65a;border-color:#ffd65a}
 #hudOpt .seg button:not(.on){opacity:.6}
 #hudOpt small{display:block;margin-top:6px;font-size:11.5px;opacity:.8;line-height:1.4}
+#hudOpt .seg button{white-space:normal;line-height:1.15;overflow-wrap:anywhere;padding-top:4px;padding-bottom:4px}
+#hudOpt .seg button.long{font-size:13px;letter-spacing:-.02em;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left}
+#hudOpt .seg button .sub{display:block;font-size:10.5px;font-weight:700;opacity:.85}
+/* 11/30 持ち主「画面に出すものの下の欄、押すと出す…の字が白くて全然見えない」: 明るい板の上なので濃い紺の字に */
+#hudOpt small{color:#163a5e;opacity:1;font-weight:700}
+#hudOpt small .cQw{color:#163a5e;border-color:#163a5e;background:rgba(255,255,255,.6)}
+#pzReplay{width:100%;box-sizing:border-box;justify-content:center}
 `;
 
 export class HudPrefs {
@@ -119,9 +126,9 @@ export class HudPrefs {
     const list = ITEMS.filter((x) => (x.where === 'all' ? w !== 'other' || x.k !== 'board' : x.where === w) && !(x.pc && touch));
     const seg = o.querySelector('.seg');
     const sig = list.map((x) => x.k).join(',');
-    if (seg.dataset.sig !== sig) { seg.dataset.sig = sig; seg.innerHTML = ''; for (const x of list) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = x.k; b.textContent = x.t; seg.appendChild(b); } }
+    if (seg.dataset.sig !== sig) { seg.dataset.sig = sig; seg.innerHTML = ''; for (const x of list) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = x.k; const m = /^(.+?)((.+))$/.exec(x.t); if (m && x.t.length > 7) { b.textContent = m[1]; const sb = document.createElement('span'); sb.className = 'sub'; sb.textContent = m[2]; b.appendChild(sb); } else b.textContent = x.t; b.classList.toggle('long', x.t.length > 7); seg.appendChild(b); } }   // 11/30 持ち主「プレーの札(UZR など)がスマホ画面で途切れている」: 長い名前は 2 行まで折り返す・少し小さな字
     for (const b of seg.querySelectorAll('button')) { const on = this.get(b.dataset.k); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
-    o.querySelector('small').textContent = w === 'def' ? '押すと 出す/隠す が切り替わります。ガイドは 向き・合図・投げる先、落下点は 地面の輪'
+    o.querySelector('small').textContent = w === 'def' ? '押すと 出す/隠す が切り替わります。ガイドは 向き・合図・投げる先、落下点は 地面の輪(出さないと守備のキャリアの経験値 +10%)'
       : w === 'free' ? (touch ? '押すと 出す/隠す が切り替わります。隠しても 下の「開く」から いつでも見られます' : '押すと 出す/隠す が切り替わります。隠しても I(持ち物)・J(目標)・G(道案内)・M(地図)で いつでも開けます')
         : '押すと 出す/隠す が切り替わります';
     // 11/26 「プレーの札(UZR など)」の UZR の注釈: 守備の時だけ、説明の後ろに小さな「?」(押すと js/career_ui.js の注釈)

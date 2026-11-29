@@ -131,6 +131,7 @@ export class Wayfind {
     }
     if (tg) { const [a, b] = toMap(tg.p[0], tg.p[2]); g.strokeStyle = tg.mine ? '#ff5a5a' : '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(a, b, 10, 0, 7); g.stroke(); }
     { const mk = typeof window !== 'undefined' && window.__mkTarget; if (mk && mk.p) { const [a, b] = toMap(mk.p[0], mk.p[2]); g.strokeStyle = '#ffcc3a'; g.lineWidth = 4; g.beginPath(); g.arc(a, b, 9, 0, 7); g.stroke(); } }   // 11/21 目標(js/mokuhyo.js)
+    try { if (window.__wfDots) window.__wfDots(g, toMap, 'mini'); } catch (e) { /* 11/29 夜 ほかの人の点(js/whereis.js) */ }
     g.restore();
     // 自分(上向きの三角)
     g.fillStyle = '#fff'; g.strokeStyle = '#06264a'; g.lineWidth = 3; g.beginPath(); g.moveTo(W / 2, W / 2 - 13); g.lineTo(W / 2 + 9, W / 2 + 9); g.lineTo(W / 2, W / 2 + 4); g.lineTo(W / 2 - 9, W / 2 + 9); g.closePath(); g.stroke(); g.fill();
@@ -415,6 +416,7 @@ export class Wayfind {
     const me = this.ms, boxes = keep.slice();
     let meS = null;
     if (me) { meS = P(me.x, me.z); boxes.push([meS[0] - 16, meS[1] - 16, 32, 32]); labels.push({ x: meS[0], y: meS[1] + 18, t: 'いまここ', pri: 6, col: '#ff8a8a', ay: meS[1] - 18 }); }
+    try { if (window.__wfDots) window.__wfDots(g, P, 'big', labels, boxes); } catch (e) { /* 11/29 夜 ほかの人の点と名前(js/whereis.js) */ }
     // 字(大事な物から。重なる時は下・上・右・左の順に置き場を探し、それでも重なる細かい字は出さない。画面の外に出る物は内へ寄せる)
     labels.sort((p, q) => q.pri - p.pri);
     const hit = (x, y, w, h) => boxes.some((q) => x < q[0] + q[2] && x + w > q[0] && y < q[1] + q[3] && y + h > q[1]);

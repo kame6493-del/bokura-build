@@ -1259,7 +1259,7 @@ function sit(i) {
   seatIdx = i; mode = 'sit';
   player.vel.set(0, 0, 0);
   player.yaw = seats.yaw[i]; player.pitch = -0.1;
-  sound.play('tick', { gain: 0.15, rate: 0.7 });
+  /* 11/29 夜 持ち主「ポン!って音おかしいから全部なくして」で外した */
   toast('座りました', 'E(緑のボタン)で立つ');
 }
 function standUp() {
@@ -1294,7 +1294,7 @@ function updateBases() {
     if (Math.hypot(player.pos.x - b.x, player.pos.z - b.z) < (i === 0 ? 0.45 : 0.42)) on = i;
   }
   if (on !== lap.onBase && on >= 0) {
-    sound.play('tick', { gain: 0.35, rate: 1.0 + on * 0.05 });
+    /* 11/29 夜 持ち主「ポン!って音おかしいから全部なくして」で外した */
     if (on === 0 && lap.state === 'run' && lap.next === 4) {
       const t = simTime - lap.t0;
       lap.state = 'idle'; lap.last = t;
@@ -1421,11 +1421,14 @@ function fenceCamSwing(target, fwd, tall, me) {
   if (Math.abs(L.th) < 0.003) L.th = 0;
   return L.th;
 }
+// 11/30 守備の自動の視点(js/defense.js の camFovUpdate・assist): 画角(投げる前に投手と打者が入るまで広げる)と、後ろからで真上の球を見上げる時にカメラを引く量。?oldcam1130=1 で前の形
+const CAM30_OFF = params.has('oldcam1130');
+const defFov = (b) => (!CAM30_OFF && mode === 'defense' && defense && defense.active && defense.camFov ? defense.camFov : b);
 function desiredCam(v, out) {
   const me = player.pos;
   const dball = defense && defense.active ? defense.ballWorld() : null;
   if (v === '3p') {
-    const pitch = THREE.MathUtils.clamp(player.pitch, -0.75, 0.55);
+    const pitch = THREE.MathUtils.clamp(player.pitch, -0.75, !CAM30_OFF && mode === 'defense' ? 1.15 : 0.55);   // 11/30 守備は高いフライを見上げられるよう 1.15 まで
     const fwd = new THREE.Vector3(-Math.sin(player.yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(player.yaw) * Math.cos(pitch));
     const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
     const act = mode === 'defense' && defense ? defense.meAct : null;
@@ -1433,7 +1436,8 @@ function desiredCam(v, out) {
     const target = new THREE.Vector3(me.x, me.y + 1.45 - 0.55 * dv + Math.sin((act ? act.t : 0) * 38) * 0.025 * dv, me.z).addScaledVector(right, 0.42);
     // 縦持ちは横の見える幅が狭いので、少し引いて高く・広く
     const tall = camera.aspect < 1;
-    const want = target.clone().addScaledVector(fwd, tall ? -4.6 : -3.7).add(new THREE.Vector3(0, tall ? 1.1 : 0.55, 0));
+    const pull = !CAM30_OFF && mode === 'defense' && defense && defense.active ? (defense.camPull || 0) : 0;   // 11/30 真上の球: 後ろへ引いて少し高く(選手と球が両方入る)
+    const want = target.clone().addScaledVector(fwd, (tall ? -4.6 : -3.7) - 5.5 * pull).add(new THREE.Vector3(0, (tall ? 1.1 : 0.55) + 1.0 * pull, 0));
     // 上を見上げても、カメラは地面に潜らない(足もとより 1.2 m 上に保つ)
     want.y = Math.max(want.y, me.y + 1.2);
     out.pos.copy(clearCam(target, want));
@@ -1455,7 +1459,7 @@ function desiredCam(v, out) {
         if (ang > maxA) { vd.lerp(tp, (ang - maxA) / ang).normalize(); out.look.copy(out.pos).addScaledVector(vd, dl); }
       } else out.look.copy(target).addScaledVector(fwd, 6);
       fenceCam.pos = (fenceCam.pos || new THREE.Vector3()).copy(out.pos);
-      out.fov = tall ? 80 : 68;
+      out.fov = defFov(tall ? 80 : 68);
       return;
     }
     // 後ろがフェンスや壁でふさがれている時は、カメラを上へ持ち上げて見下ろす(選手に寄りすぎない)
@@ -1475,7 +1479,7 @@ function desiredCam(v, out) {
       }
     }
     out.look.copy(target).addScaledVector(fwd, 6);
-    out.fov = tall ? 80 : 68;
+    out.fov = defFov(tall ? 80 : 68);
     return;
   }
   const off = (p, k = 1) => { // 指でなぞった分だけ、カメラを見る点のまわりに回す
@@ -1529,7 +1533,7 @@ function placeCamera(dt = 1 / 60) {
     if (fdv) { camera.position.y -= 1.2 * fdv.dip; camera.position.x += fdv.dir.x * 1.05 * fdv.dip; camera.position.z += fdv.dir.z * 1.05 * fdv.dip; }
     else if (dva) { camera.position.y -= 0.85 * dva.dip; camera.position.x += dva.dir.x * 0.45 * dva.dip; camera.position.z += dva.dir.z * 0.45 * dva.dip; }
     camera.rotation.set(player.pitch - (dva ? 0.12 * dva.dip : 0), player.yaw, 0);
-    setFov(70);
+    setFov(defFov(70));
     if (cam.blend > 0) blendFrom(dt);
     else { cam.pos.copy(camera.position); cam.look.copy(camera.position).add(camera.getWorldDirection(_v1)); cam.fov = 70; cam.init = true; }
     return;
@@ -1691,7 +1695,7 @@ function applyLook(dt) {
     return;
   }
   // 上下は真上・真下までは向かない
-  const lim = mode === 'defense' ? 0.9 : 1.45;
+  const lim = mode === 'defense' ? (CAM30_OFF ? 0.9 : 1.3) : 1.45;   // 11/30 守備は高いフライを見上げられるよう 1.3 まで(自動の視点と同じ)
   player.yaw += dy;
   player.pitch = THREE.MathUtils.clamp(player.pitch + dp, -lim, lim);
 }

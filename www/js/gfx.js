@@ -35,7 +35,10 @@ export const AUTO_LV = [
   { pr: 1.5, crowd: 'lite', lod: 60, walk: 8, cull: 150, indoor: [55, 140], detail: 1, shadow: 0 },
   { pr: 2.0, crowd: 'std', lod: 80, walk: 8, cull: 0, indoor: null, detail: 1, shadow: 2048, S: 70 },
 ];
-const AUTO_START = 2, AUTO_DOWN = 44, AUTO_UP = 57;   // 目標は 1 秒 45〜60 こま(描くのは 60 まで)
+// 11/30 持ち主「画質は自動になっているけど、標準寄りで合わせるように」: 自動の始めを 1 段上(細かさ 1.5)に・上げる目安を 57 → 53 こまに(下げる 44 は前のまま)。
+//   前の起動で覚えた段が低くても、始めは前の始め(2)より下にしない(重ければ数秒で下がる)。?oldauto=1 で前の形
+const OLDAUTO = typeof location !== 'undefined' && /[?&]oldauto=1/.test(location.search);
+const AUTO_START = OLDAUTO ? 2 : 3, AUTO_DOWN = 44, AUTO_UP = OLDAUTO ? 57 : 53;   // 目標は 1 秒 45〜60 こま(描くのは 60 まで)
 
 // ---------------------------------------------------------------- 空(three の物理の空 Preetham に、雲・星・夜の色を足す)
 const SKY_FRAG_ADD = /* glsl */`
@@ -493,7 +496,7 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
   function setQuality(q) {
     qk = QUALS[q] ? q : 'std'; Q = QUALS[qk];
     if (qk === 'auto') {
-      let s0 = AUTO_START; if (autoStore) try { const v = autoStore.get(); if (Number.isFinite(v)) s0 = Math.max(0, Math.min(3, v)); } catch (e) { /* 使えない環境 */ }
+      let s0 = AUTO_START; if (autoStore) try { const v = autoStore.get(); if (Number.isFinite(v)) s0 = Math.max(OLDAUTO ? 0 : 2, Math.min(3, v)); } catch (e) { /* 使えない環境 */ }
       s0 = Math.min(s0, memCeil); autoLv = s0; autoCeil = memCeil; Q = autoQ(autoLv); aw.settle = 1;
     }
     loadDetail(Q.detail);

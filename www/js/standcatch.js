@@ -212,7 +212,7 @@ class StandCatch {
       if (!self.want) { if (self.mode) { d.wait = 0.25; return; } return orig.call(this); }   // スタンドで捕る: 次の球の頼みが来るまで試合を止めて待つ
       if (g.outs >= 3) return orig.call(this);
       const plan = self.makePlan();
-      if (!plan) { if (self.mode) { d.wait = 0.5; return; } return orig.call(this); }   // 解けない(動いている途中など): 少し待って解き直す
+      if (!plan) { if (self.want && self.want.why === 'remote') self.want = null; if (self.mode) { d.wait = 0.5; return; } return orig.call(this); }   // 解けない(動いている途中など): 少し待って解き直す
       this.gapUntil = null; this.pcWait = null;
       if (this.firstPitch) { this.firstPitch = false; d.umpCall('play', 0); d.say(['play_ball'], { maxWait: 1 }); }
       if (!this.paOpen) {
@@ -226,8 +226,21 @@ class StandCatch {
     };
     W.update = function (dt) { const r = upd.call(this, dt); try { self.tick(dt); } catch (e) { console.warn('standcatch', e); } return r; };
   }
+  // 11/29 夜 ほかの人が券を使った打席(js/gamesync.js の tixSeen から): その人の席へホームランの球を飛ばす(見た目。点は時計の試合で全員同じ)
+  remoteTicket(v) {
+    if (!v || !Number.isFinite(v.x) || !Number.isFinite(v.z) || this.want || this.cur || this.mode) return false;
+    const W = this.W; if (!W || !W.on) return false;
+    this.patchWatch(); this.want = { why: 'remote', at: { x: v.x, z: v.z } }; this.stats = this.stats || {}; this.stats.remote = (this.stats.remote || 0) + 1; return true;
+  }
   makePlan() {
     const why = this.want && this.want.why, pp = this.a.player.pos;
+    if (why === 'remote') {
+      const S = this.seats, at = this.want.at; let bi = -1, bd = 1e9;
+      if (S) for (let i = 0; i < S.n; i += 2) { const d = Math.hypot(S.x[i] - at.x, S.z[i] - at.z); if (d < bd) { bd = d; bi = i; } }
+      if (bi < 0 || bd > 6) { this.want = null; return null; }
+      const c = V(S.x[bi], S.y[bi], S.z[bi]);
+      return this.planNear(c, this.zoneByPos(c), [0, 3]);
+    }
     if (why === 'stand') {
       const M = this.mode, i = M.n;   // 0 から。だんだん遠く
       const r = [Math.max(0.4, i * 0.45), 3.2 + i * 0.8];
@@ -436,7 +449,7 @@ class StandCatch {
     if (!fp.spend(TIX.price)) { fp.closeSheet(); fp.say('お金が足りません', null, { must: true }); return false; }
     this.tix.n++; this.tix.bought++; ls.set('r4walk.sc.tix', this.tix);
     fp.closeSheet(); fp.say('ボールが飛んでくる券を買った', '客席で「券を使う」(PC は B)', { must: true, ms: 2600 });
-    if (fp.h.sound.sfx) fp.h.sound.sfx('base_step', { gain: 0.3, rate: 1.5 });
+    // 11/29 夜 持ち主「ポン!って音おかしいから全部なくして」: 券を買った時の高い「ポン」はやめた
     return true;
   }
   tixRow() {
@@ -465,12 +478,16 @@ class StandCatch {
     if (this.visitLeft() <= 0) { if (this.fp) this.fp.say('この入場では あと 0 回', '券は 1 回の入場で 2 回まで(球場を出て入り直すと また使えます)', { must: true }); return false; }
     if (!this.canUseTix()) { if (this.fp && this.tixAll() > 0 && this.W && this.W.on && !this.inStands(this.a.player.pos)) this.fp.say('券は客席で使えます', null, { must: true }); return false; }
     // 今いる所に飛ばせるかを先に確かめる(屋根の下・ネットの裏などは飛ばせない。その時は券を減らさない)
-    if (!this.planNear(this.a.player.pos, this.zoneByPos(this.a.player.pos), [0.8, 4.5])) { if (this.fp) this.fp.say('ここには飛ばせません(屋根やネットの陰)', '少し動いてから使ってください', { must: true }); return false; }
+    const pl0 = this.planNear(this.a.player.pos, this.zoneByPos(this.a.player.pos), [0.8, 4.5]);
+    if (!pl0) { if (this.fp) this.fp.say('ここには飛ばせません(屋根やネットの陰)', '少し動いてから使ってください', { must: true }); return false; }
     this.patchWatch();
     let paid = false;
     if (this.tix.n > 0) { this.tix.n--; ls.set('r4walk.sc.tix', this.tix); } else { this.ptix--; paid = true; ls.set('r4walk.sc.ptix', this.ptix); }   // ゲームの中のお金の券から先に使う
     this.want = { why: 'ticket', paid };
     this.visitN = (this.visitN || 0) + 1;
+    // 11/29 夜 持ち主「ボールを捕る権利を使った場合は試合展開がその通りになるように」: 部屋の試合(球場の時計の試合)の次の打席を、
+    //   外野席(飛ぶ球がフェア)ならホームラン・それ以外はファウルとして部屋に書く(js/gamesync.js。先着 1 人・全員の試合で同じ点になる)
+    try { const G = window.__gamesync; if (G && G.useTicket) { const w = this.want; G.useTicket(pl0.fair ? 'h' : 'f', this.a.player.pos).then((r) => { w.tk = r; this.lastTk = r; }).catch(() => {}); } } catch (e) { /* 一人の試合のまま */ }
     if (this.fp) this.fp.say('券を使った', `次の打球があなたの方へ ・ この入場では あと ${this.visitLeft()} 回`, { must: true, ms: 2400 });
     this.announceTix();
     try { this.a.sound.crowd('chime'); } catch (e) { /* 音なし */ }

@@ -261,7 +261,7 @@ export class Guide {
   tutOk() {
     const tu = this.tut; if (!tu || tu.okT != null) return;
     tu.ok[tu.i] = true; tu.okT = tu.i >= 3 ? 1.6 : 1.1;
-    try { this.ctx.sound.play('tick', { gain: 0.35, rate: 1.4 }); } catch (e) { /* 音なし */ }
+    /* 11/29 夜 持ち主「ポン!って音おかしいから全部なくして」で外した */
     if (tu.i === 0) this.spot.visible = false;
   }
   endTut(skipped) {

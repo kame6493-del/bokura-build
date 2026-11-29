@@ -68,10 +68,18 @@ function radio(gain = 0.12) {   // 無線の「ザッ」(短い雑音を 2 回)
   const n = c.createBuffer(1, Math.floor(c.sampleRate * 0.18), c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
   for (const st of [0, 1.6]) { const s = c.createBufferSource(); s.buffer = n; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.8; const g = c.createGain(); g.gain.value = gain; s.connect(f); f.connect(g); g.connect(S.sfxBus || c.destination); s.start(t0 + st); }
 }
+// 11/29 夜 持ち主「殴った時にポンって音無くして ボコって音はあっていい」: 前は高さの下がる正弦波(140→55 Hz)で「ポン」と鳴っていた。
+//   低く濁った雑音の一撃(400 Hz より下だけ・0.09 秒)+ ごく短い低い胴鳴り(70→40 Hz・0.07 秒)で「ボコッ」に
+let _bokoBuf = null;
 function thud(gain = 0.35) {
-  const S = ctx(); if (!S) return; const c = S.ctx, t0 = c.currentTime, o = c.createOscillator(), g = c.createGain();
-  o.type = 'sine'; o.frequency.setValueAtTime(140, t0); o.frequency.exponentialRampToValueAtTime(55, t0 + 0.15); g.gain.setValueAtTime(gain, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.2);
-  o.connect(g); g.connect(S.sfxBus || c.destination); o.start(t0); o.stop(t0 + 0.22);
+  const S = ctx(); if (!S) return; const c = S.ctx, t0 = c.currentTime, out = S.sfxBus || c.destination;
+  if (!_bokoBuf || _bokoBuf.sampleRate !== c.sampleRate) { const n = Math.floor(c.sampleRate * 0.12); _bokoBuf = c.createBuffer(1, n, c.sampleRate); const d = _bokoBuf.getChannelData(0); for (let i = 0; i < n; i++) { const k = i / n; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 3); } }
+  const s = c.createBufferSource(); s.buffer = _bokoBuf; s.playbackRate.value = 0.85 + Math.random() * 0.2;
+  const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; f.Q.value = 1.2;
+  const g = c.createGain(); g.gain.setValueAtTime(gain * 2.2, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
+  s.connect(f); f.connect(g); g.connect(out); s.start(t0); s.stop(t0 + 0.13);
+  const o = c.createOscillator(), og = c.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(70, t0); o.frequency.exponentialRampToValueAtTime(40, t0 + 0.07);
+  og.gain.setValueAtTime(gain * 0.5, t0); og.gain.exponentialRampToValueAtTime(0.001, t0 + 0.07); o.connect(og); og.connect(out); o.start(t0); o.stop(t0 + 0.08);
 }
 function amb(key, gain = 0.8) { const S = ctx(); if (!S || !S.pick) return; const u = S.pick('amb', key); if (u) S.play(u, { gain, bus: S.ambBus, always: true }); }
 

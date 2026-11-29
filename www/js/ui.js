@@ -525,12 +525,24 @@ body.photo #callBanner{display:none}@media (max-height:460px){ #callBanner{top:2
   padHint(bases) {
     this.padEl.querySelectorAll('.basebtn').forEach((b) => b.classList.toggle('hint', !!bases && bases.includes(+b.dataset.base)));
   }
-  pad(state, cut) {
+  // 11/30 run: 球を持っていない時の塁/中継のボタン(押すとそこへ自動で走る)。runBase は走っている先(光らせる)
+  pad(state, cut, runBase) {
     const p = this.padEl;
+    if (!this._runCss) {
+      this._runCss = true;
+      const st = document.createElement('style');
+      st.textContent = `#pad.run .basebtn{background:linear-gradient(180deg,rgba(52,120,200,.92),rgba(24,72,150,.92));color:#fff;border-color:rgba(255,255,255,.95);opacity:1}
+#pad.run .basebtn.cut{background:linear-gradient(180deg,#ff8a5a,#e8401f)}
+#pad.run .basebtn.going{box-shadow:0 0 0 4px #ffd84a,0 0 16px rgba(255,216,74,.9)}
+#pad.run::before{content:'走る';position:absolute;left:50%;top:-20px;transform:translateX(-50%);font:900 12px/1 "Hiragino Sans","Yu Gothic UI",sans-serif;color:#fff;background:rgba(24,72,150,.85);border-radius:999px;padding:4px 10px;pointer-events:none;white-space:nowrap}`;
+      document.head.appendChild(st);
+    }
     p.classList.toggle('hide', state === 'hide');
     p.classList.toggle('off', state === 'off');
     p.classList.toggle('live', state === 'live');
+    p.classList.toggle('run', state === 'run');
     p.querySelector('.cut').classList.toggle('hide', !cut);
+    p.querySelectorAll('.basebtn').forEach((b) => b.classList.toggle('going', state === 'run' && runBase != null && +b.dataset.base === runBase));
   }
   // ------------------------------------------------ 結果
   result(r) {

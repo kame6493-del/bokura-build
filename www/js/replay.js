@@ -290,6 +290,7 @@ export class Replay {
 #rpUI .rpBot input{flex:1;accent-color:#ffb703;height:28px}
 #rpUI .rpTm{color:#fff;font:600 13px system-ui;min-width:86px;text-align:right}
 #rpUI .rpPlay{min-width:48px;font-size:18px}
+@media (max-width:560px){#rpUI .rpBot{flex-wrap:wrap;gap:6px 6px;padding:7px 8px}#rpUI .rpBot input{flex:1 1 100%;order:-1;height:24px}#rpUI .rpBot button{padding:7px 9px}#rpUI .rpPlay{min-width:42px}#rpUI .rpTm{min-width:0;flex:1;font-size:12px}#rpUI .rpHint{bottom:112px}}
 #rpUI .rpHint{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);color:#fff;background:rgba(10,16,40,.55);padding:4px 10px;border-radius:6px;font-size:12px;pointer-events:none}`;
     const ui = document.createElement('div'); ui.id = 'rpUI';
     ui.innerHTML = `<style>${css}</style><div class="rpTop"><span class="rpTag">REPLAY</span>${VIEWS.map(([k, n]) => `<button data-v="${k}">${n}</button>`).join('')}<button class="rpShare xShareBtn">X でシェア</button><button class="rpClose">とじる</button></div>

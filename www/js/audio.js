@@ -13,7 +13,7 @@ const PA_ON = (() => { try { return /[?&]pa=1/.test(location.search); } catch (e
 // manifest に無いときの代わり
 const FALLBACK = {
   bat_barrel: ['barrel', 'barrel3'], bat_solid: ['barrel2'], bat_jam: ['jam'], bat_foul: ['foultip'], bat_grounder: ['barrel2'],
-  glove: ['mitt', 'mitt2'], mitt: ['mitt', 'mitt2'], throw_catch: ['mitt2'], base_step: ['tick'], slide: [],
+  glove: ['mitt', 'mitt2'], mitt: ['mitt', 'mitt2'], throw_catch: ['mitt2'], base_step: [], slide: [],
   cheer_big: ['roar'], cheer: ['cheer'], sigh: ['ooh'], applause: ['applause'], band_hit: [], pa_chime: [],
 };
 
@@ -149,6 +149,7 @@ export class Sound {
   // 観客・応援の側もこれを使う。早送り中は出来事の音(歓声・拍手・太鼓・メガホン・掛け声・審判・打球)を鳴らさず、ループのざわめきだけ残す
   isSkipping() { const d = globalThis.__app && globalThis.__app.defense; return !!(d && (d.ffw || d.dg)); }
   play(name, { gain = 1, rate = 1, at = 0, offset = 0, dur, bus, pos, always } = {}) {
+    if (name === 'tick') return null;   // (sfx の none_pon も鳴らない: 一覧に無い名前) 11/29 夜 持ち主「ポン!って音おかしいから全部なくして」: 「ポン」と鳴る tick(座る・塁を踏む・買う・券・目標・ガイド等)は全部鳴らさない
     if (this.log) this.log.push({ name, gain, rate, at });
     if (!always && this.isSkipping()) return null;
     if (!this.ready || !this.enabled || !this.buf[name]) return null;

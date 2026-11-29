@@ -50,3 +50,20 @@
   #title .modes[data-n="3"] .mode[data-mode="watch"] b{white-space:nowrap;font-size:24px}
   #title .modes[data-n="3"] .mode[data-mode="watch"] .ic{width:36px;height:36px;flex:0 0 36px}
 }
+
+/* 11/30 持ち主「イニング・塁・アウトカウント・ストライク・ボールの欄がデカすぎて守備する時見にくい(意見)。走者など今の情報は要る」:
+   スマホ(縦 600px まで・横持ち)は点数板を 1 段の小さな形に(回・点・塁・B/S/O は全部残す。リードの文字と「先攻・後攻」の小さな字だけ外す)。走者の図(#runMap)は残して少し小さく */
+@media (max-width:600px), (max-height:460px) {
+  body.touch #board{gap:6px;padding:4px 7px;border-width:2px;border-radius:10px;max-width:none;flex-wrap:nowrap;row-gap:0}
+  body.touch #board .sb-inn{font-size:14px}
+  body.touch #board .sb-teams{min-width:0;gap:0}
+  body.touch #board .sb-teams .tm{font-size:11px;gap:3px;padding:0 3px;line-height:1.25}
+  body.touch #board .sb-teams .tm .nm small{display:none}
+  body.touch #board .sb-teams .tm b{font-size:14px;margin-left:4px}
+  body.touch #board .sb-teams .tm .bat{width:7px;font-size:8px}
+  body.touch #board .sb-diff{display:none}
+  body.touch #board .dia{width:28px;height:28px}
+  body.touch #board .sb-cnt{grid-template-columns:auto auto;order:0;font-size:9px;gap:1px 3px;line-height:1}
+  body.touch #board .sb-cnt i{width:7px;height:7px;margin-right:1px}
+  body.touch #runMap{width:116px}
+}
