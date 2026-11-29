@@ -22,6 +22,7 @@ const D2R = Math.PI / 180;
 const P0 = () => V(-0.25, 0.95, -0.55);   // defense.startPlay の打者の打つ所(by: 'bat')
 const N_BALLS = 10;
 const KINEN_NEED = 6;   // 何球捕れば記念ボール(スタンドで捕る)
+const TIX_PER_VISIT = 2;   // 11/29 夜 1 回の入場で使えるのは 2 回まで
 const TIX = { price: 2000, perDay: 3, carry: 3 };   // ボールが飛んでくる券: 値段(ゲームの中のお金)・1 日に買える枚数・持てる枚数
 const ls = { get: (k, d) => { try { const s = localStorage.getItem(k); return s ? JSON.parse(s) : d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 残せなくても遊べる */ } } };
 const today = () => { const t = new Date(); return `${t.getFullYear()}-${t.getMonth() + 1}-${t.getDate()}`; };
@@ -290,7 +291,8 @@ class StandCatch {
     // 実況: ファウルは「スタンドの方へ」(foul_fly)と場内放送の「ファウルボールにご注意ください」、本塁打は defense.js の「伸びる・入った」に任せる
     if (!C.plan.fair) {
       if (s.voice) s.voice(['foul_fly'], { maxWait: 0.9 });
-      if (s.paSay && (this._paT == null || performance.now() - this._paT > 25000)) { this._paT = performance.now(); s.paSay(Math.random() < 0.5 ? 'audio/pa/foul_caution.mp3' : 'audio/pa/foul_caution_2.mp3', 1.2); }
+      // 11/29 夜 持ち主「そもそも場内放送も要りません 場内放送が出るのはボールを取る権利を使った時だけにしてください」: 券(ボールが飛んでくる権利)の球の時だけ流す(?pa=1 で前のまま)
+      if ((C.why === 'ticket' || /[?&]pa=1/.test(location.search)) && s.paSay && (C.why === 'ticket' || this._paT == null || performance.now() - this._paT > 25000)) { this._paT = performance.now(); s.paSay(Math.random() < 0.5 ? 'audio/pa/foul_caution.mp3' : 'audio/pa/foul_caution_2.mp3', 1.2); }
     }
     // 11/26 持ち主「飛んで来たら変な文字要らない」: 券の球は文字を出さない(球・音・実況で分かる)。スタンドで捕るの 10 球だけ区画の名前を出す
     if (this.mode) { this.flash(K.name, 'in'); this.mode.lastKind = K.name; }
@@ -447,10 +449,20 @@ class StandCatch {
   addPaid(k) { k = Math.floor(+k || 0); if (k <= 0) return this.ptix; this.ptix += k; ls.set('r4walk.sc.ptix', this.ptix); return this.ptix; }
   // アプリ版のまとめ売りの行(チケット売り場の窓。ブラウザ版には出さない)
   packRow() { const S = window.__bpStore; return S && S.openShop ? { label: 'ボールが飛んでくる券のまとめ売り', sub: '5 枚・15 枚・40 枚(1 日の枚数の決まりの外)', tag: '›', run: () => { this.fp.closeSheet(); S.openShop('tix'); } } : null; }
+  // 11/29 夜 持ち主「使えるのは1回入って2回まで」: 球場に 1 回入るごとに 2 回まで(観戦を始めた時・球場の外へ出て入り直した時に戻る)。券の数え方(1 回 1 枚)は今まで通り
+  visitLeft() { return Math.max(0, TIX_PER_VISIT - (this.visitN || 0)); }
   canUseTix() {
-    const W = this.W; return !!(W && W.on && !this.mode && this.tixAll() > 0 && !this.want && !this.cur && /^(walk|sit)$/.test(this.mmode()) && this.inStands(this.a.player.pos));
+    const W = this.W; return !!(W && W.on && !this.mode && this.tixAll() > 0 && this.visitLeft() > 0 && !this.want && !this.cur && /^(walk|sit)$/.test(this.mmode()) && this.inStands(this.a.player.pos));
+  }
+  // 場内放送の札「〇〇さんがボールを取る権利を使いました」(自分の画面と、同じ球場のほかの人の画面。名前が無ければ「お客さん」)
+  announceTix() {
+    let nm = ''; try { const O = window.__online; if (O && O.inst && O.inst.name) { nm = O.inst.name() || ''; if (nm === O.NONAME) nm = ''; } } catch (e) { /* オンラインなし */ }
+    const txt = `${nm || 'お客'}さんがボールを取る権利を使いました`; this.lastPA = txt;
+    const So = window.__social; if (So && So.toast) So.toast(`<b>場内放送</b>「${txt.replace(/[&<>"']/g, '')}」`, 'r', 3600); else if (this.fp) this.fp.say(`場内放送「${txt}」`, null, { must: true, ms: 3600 });
+    try { const O = window.__online; if (O && O.inst && O.inst.active && O.EMOTES) { const e = O.EMOTES.findIndex((x) => x && x.k === 'ticket'); if (e > 0) O.emote(e, ''); } } catch (e) { /* 送れなくても使える */ }
   }
   useTix() {
+    if (this.visitLeft() <= 0) { if (this.fp) this.fp.say('この入場では あと 0 回', '券は 1 回の入場で 2 回まで(球場を出て入り直すと また使えます)', { must: true }); return false; }
     if (!this.canUseTix()) { if (this.fp && this.tixAll() > 0 && this.W && this.W.on && !this.inStands(this.a.player.pos)) this.fp.say('券は客席で使えます', null, { must: true }); return false; }
     // 今いる所に飛ばせるかを先に確かめる(屋根の下・ネットの裏などは飛ばせない。その時は券を減らさない)
     if (!this.planNear(this.a.player.pos, this.zoneByPos(this.a.player.pos), [0.8, 4.5])) { if (this.fp) this.fp.say('ここには飛ばせません(屋根やネットの陰)', '少し動いてから使ってください', { must: true }); return false; }
@@ -458,7 +470,9 @@ class StandCatch {
     let paid = false;
     if (this.tix.n > 0) { this.tix.n--; ls.set('r4walk.sc.tix', this.tix); } else { this.ptix--; paid = true; ls.set('r4walk.sc.ptix', this.ptix); }   // ゲームの中のお金の券から先に使う
     this.want = { why: 'ticket', paid };
-    if (this.fp) this.fp.say('券を使った', '次の打球があなたの方へ', { must: true, ms: 2400 });
+    this.visitN = (this.visitN || 0) + 1;
+    if (this.fp) this.fp.say('券を使った', `次の打球があなたの方へ ・ この入場では あと ${this.visitLeft()} 回`, { must: true, ms: 2400 });
+    this.announceTix();
     try { this.a.sound.crowd('chime'); } catch (e) { /* 音なし */ }
     return true;
   }
@@ -654,13 +668,17 @@ class StandCatch {
       if (this.mode && !(W && W.on)) { this.stopMode(); }   // タイトルへ戻った・別のモードを始めた
       if (!this.mode && this.cur && !(W && W.on)) { this.cur = null; if (this.bv) this.bv.show(false); if (this.ring) this.ring.visible = false; }
       if (this.want && !(W && W.on)) { if (this.want.why === 'ticket') { if (this.want.paid) { this.ptix++; ls.set('r4walk.sc.ptix', this.ptix); } else { this.tix.n++; ls.set('r4walk.sc.tix', this.tix); } } this.want = null; }   // 使う前に観戦をやめた: 券を返す
+      // 入場ごとの回数: 観戦を始めた時・球場の外へ出て入り直した時に 0 へ
+      { const on = !!(W && W.on); if (on && !this._wOn) this.visitN = 0; this._wOn = on;
+        const out = !!(on && this.fp && this.fp.outside && ((this._k || 0) % 15 === 0) ? this.fp.outside() : this._out); if (out && !this._out) this._wasOut = true; if (!out && this._wasOut) { this._wasOut = false; this.visitN = 0; } this._out = out; }
       if (((this._k = (this._k || 0) + 1) % 15) === 0) {
         const can = !this.mode && this.tixAll() > 0 && W && W.on && !a.overlay && !(this.fp && this.fp.sheetOn);
+        const used = can && this.visitLeft() <= 0 && !this.want && !this.cur && /^(walk|sit)$/.test(this.mmode()) && this.inStands(a.player.pos);
         const show = can && this.canUseTix(), wait = !!(this.want && this.want.why === 'ticket') || !!(this.cur && this.cur.why === 'ticket');
-        this.elTix.classList.toggle('hide', !(show || wait));
-        this.elTix.classList.toggle('wait', wait);
+        this.elTix.classList.toggle('hide', !(show || wait || used));
+        this.elTix.classList.toggle('wait', wait); this.elTix.classList.toggle('used', !!used && !wait); this.elTix.disabled = !!used && !wait;
         const sm = this.elTix.querySelector('small'), b = this.elTix.querySelector('b');
-        const bt = wait ? '次の打球が来ます' : '券を使う', st = wait ? '' : `×${this.tixAll()}${!document.body.classList.contains('touch') ? ' ・ B' : ''}`;
+        const bt = wait ? '次の打球が来ます' : used ? 'この入場では あと 0 回' : '券を使う', st = wait || used ? '' : `×${this.tixAll()} ・ あと ${this.visitLeft()} 回${!document.body.classList.contains('touch') ? ' ・ B' : ''}`;
         if (b.textContent !== bt) b.textContent = bt; if (sm.textContent !== st) sm.textContent = st;
       }
     };

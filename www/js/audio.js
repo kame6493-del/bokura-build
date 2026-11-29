@@ -8,6 +8,8 @@ const FILES = {
 };
 // 11/26 記憶: スマホ(タッチ)は音を小さく持つ(下の init)。?fullaudio=1 で前の形
 const LOWMEM = (() => { try { const q = location.search; return !/[?&]fullaudio=1/.test(q) && (/[?&]touch=1/.test(q) || (!/[?&]touch=0/.test(q) && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window))); } catch (e) { return false; } })();
+// 11/29 夜 くり返す場内放送(打者の紹介・ファウルの注意)は鳴らさない。?pa=1 で前のまま
+const PA_ON = (() => { try { return /[?&]pa=1/.test(location.search); } catch (e) { return false; } })();
 // manifest に無いときの代わり
 const FALLBACK = {
   bat_barrel: ['barrel', 'barrel3'], bat_solid: ['barrel2'], bat_jam: ['jam'], bat_foul: ['foultip'], bat_grounder: ['barrel2'],
@@ -317,7 +319,8 @@ export class Sound {
     this._songTick(dt, skip);  // 11/21 応援の曲(プロ風 3・高校野球 3)を攻める側のスタンドから
     if (skip) return;
     this._vendorTick(dt);
-    this._paT2 = (this._paT2 || 0) - dt; if (this._paT2 <= 0) { this._paT2 = 0.25; this._paBatter(); }
+    // 11/29 夜 持ち主「アナウンスがくどいので無くしてください」: 打者ごとの場内放送「バッターは、N 番。」をやめた(?pa=1 で前のまま)
+    if (PA_ON) { this._paT2 = (this._paT2 || 0) - dt; if (this._paT2 <= 0) { this._paT2 = 0.25; this._paBatter(); } }
     this.taikoT -= dt;
     if (this.ctx.currentTime < (this._cheerQuietUntil || 0)) { this.taikoT = Math.max(this.taikoT, this._cheerQuietUntil - this.ctx.currentTime); return; }   // 打った直後は応援の拍子を止める(本物も打った瞬間に演奏が止まる)
     if ((this.pressure < 0.45 && !this.watchMode) || this.taikoT > 0) return;   // 観戦は走者がいなくても攻撃中ずっと拍子(本物の応援と同じ)。大きさは pressure で上下
@@ -535,7 +538,8 @@ export class Sound {
     // 11/21 飛球の結果(捕った・ファウル・落ちた・本塁打)は、飛んでいる間の大きさ(peak)で客席の反応を替える(_flyResult)
     if (this._flyResult(name, k, { t, f, P, swell })) return;
     if (name === 'prepitch') { bed.cancelScheduledValues(t); bed.setTargetAtTime(base * 0.55, t, 0.25); return; }   // 投球の前は静まる
-    if (name === 'foul' && t - (this._paFoulT ?? -99) > 60 && Math.random() < 0.35) { this._paFoulT = t; this.paSay(Math.random() < 0.5 ? 'audio/pa/foul_caution.mp3' : 'audio/pa/foul_caution_2.mp3', 2.4); }   // 投球の前は静まる
+    // 11/29 夜 ファウルの後の「ファウルボールにご注意ください」もやめた(?pa=1 で前のまま)
+    if (PA_ON && name === 'foul' && t - (this._paFoulT ?? -99) > 60 && Math.random() < 0.35) { this._paFoulT = t; this.paSay(Math.random() < 0.5 ? 'audio/pa/foul_caution.mp3' : 'audio/pa/foul_caution_2.mp3', 2.4); }   // 投球の前は静まる
     // 11/18 0:2x 持ち主「バット当たった後、金属音以外の変な効果音やっぱ鳴ってます。ならないようにして」: 打った時と打球が上がった時は、別の効果音(stir・oo の声、音の高さを上げる「おー」)を鳴らさない。球場のざわめきを少し大きくするだけ
     // 観戦(watch.js): 本物の球場に近い客席の反応。打球音のあと 0.25 秒で「おお」と上がる・ファウルで少し沸く・凡退と三振で攻める側の「あー」
     // 11/19 持ち主「打球音のあと変なポン!みたいな声」: 打った後 0.25 秒の「おお」(oo、0.46 秒の短い叫び)をやめた。

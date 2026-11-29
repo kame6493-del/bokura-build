@@ -80,6 +80,7 @@ body.touch #scFlash{top:40%}
 #scTix{position:fixed;right:calc(env(safe-area-inset-right,0px) + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 200px);z-index:14;display:flex;flex-direction:column;align-items:center;justify-content:center;
   width:92px;min-height:76px;padding:6px 4px;border-radius:18px;border:3px solid #ffd84a;color:#fff;cursor:pointer;background:linear-gradient(180deg,#1f4fc0,#0c2a7a);box-shadow:0 4px 0 #061a50;font-family:var(--v4-body,sans-serif)}
 #scTix.hide{display:none}
+#scTix.used{opacity:.6;filter:grayscale(.7);cursor:default}#scTix.used b{font-size:12px}   /* 11/29 夜 この入場では あと 0 回 */
 #scTix i{width:28px;height:28px;background:url("img/stand/kinen_ball.png") center/contain no-repeat}
 #scTix b{font-weight:900;font-size:14px;line-height:1.15}
 #scTix small{font-weight:800;font-size:12px;color:#ffd84a}

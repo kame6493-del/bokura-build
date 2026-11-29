@@ -110,6 +110,7 @@ export class Watch {
   intrGrab(pl, p, tt) {
     const I = this.intr;
     if (!I || I.holding || pl.watchPitch || !pl.batted || pl.endT != null || !this.intrOnField()) return false;
+    { const FP = window.__app && window.__app.freeplay; if (FP && (FP.job || FP.reliefCall)) return false; }   // 11/29 夜 アルバイト中(ボールパーソンなど)は乱入して捕らない(打者アウトにしない)
     const pp = this.base.player.pos;
     const dh = Math.hypot(p.x - pp.x, p.z - pp.z), hb = p.y - pp.y;
     const air = !this.base.player.onGround;   // 跳んでいる時は腕を上へ伸ばす分も届く(フェンス際でホームランを奪える)

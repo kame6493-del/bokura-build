@@ -45,11 +45,15 @@ export const EMOTES = [   // 身ぶり(e の番号 = 並びの番号。0 は使�
   { k: 'catch', t: 'ボールを掲げる', i: '⚾', hidden: true },
   { k: 'fcatch', t: '打球を捕った', i: '⚾', hidden: true },     // 11/29 夜 グラウンドで打球を捕った(js/interfere.js。本人の試合ではアウト)
   { k: 'hrcatch', t: 'ホームランボール', i: '⚾', hidden: true },  // 11/29 夜 客席でホームランボールを捕った(記念ボール)
+  { k: 'ticket', t: 'ボールを取る権利', i: '🎟️', hidden: true },   // 11/29 夜 券(ボールが飛んでくる権利)を使った。同じ球場の人の画面に場内放送の札(js/standcatch.js・social.js)
 ];
 const STALE_MS = 40000, CLEAN_MS = 125000;
 const DELAY_MS = 2800;                 // 前の送り方(2.5 秒に 1 回)の人は 2.8 秒遅れで。11/29 から届く間の長さに合わせて 0.35 秒から(Peer.delay)
 const MAX_N = +(params.get('onlinemax') || (IS_TOUCH ? 8 : 12));
-const RADIUS = IS_TOUCH ? 40 : 50, FAR = 22, LABEL_FAR = 30;
+// 11/29 夜 持ち主「ルームは1つで」: 同じ球場の人は 1 つの部屋で、場所(列)に関係なく全員を読む・全員に届く。描くのは近い順に MAX_N 人だけ(距離の上限なし)。
+//   ?colread=1 で前の形(自分の列 ±1 だけ読む・50 m / 40 m の中だけ描く)。ルールは変えなくてよい(部屋の .read は前から部屋全体を読める)
+const ONE_ROOM = !params.has('colread');
+const RADIUS = ONE_ROOM ? Infinity : IS_TOUCH ? 40 : 50, FAR = 22, LABEL_FAR = 30;
 const ROOMS = ['koshien', 'dome', 'park', 'ring', 'railside', 'bowl', 'north', 'roof', 'bay', 'shore', 'grove', 'canal'];
 export const STAMPS = [
   { t: 'ナイス!', bg: '#ffd23a', fg: '#3a2300' },
@@ -397,7 +401,7 @@ class Online {
     const now = Date.now();
     this.maybeSend(now);
     if (!this.es && !this.listening && now > this.retryAt && this.uid) this.listen();
-    else if (this.es) { const k = this.colOf(A.player.pos.x); if (k !== this.col && Math.abs(A.player.pos.x - (this.col * CELL + CELL / 2)) > CELL / 2 + 5) this.listen(); }
+    else if (this.es && !ONE_ROOM) { const k = this.colOf(A.player.pos.x); if (k !== this.col && Math.abs(A.player.pos.x - (this.col * CELL + CELL / 2)) > CELL / 2 + 5) this.listen(); }
     this.render(dt, now);
   }
   colOf(x) { return Math.max(-100, Math.min(100, Math.floor(x / CELL))); }
@@ -523,7 +527,7 @@ class Online {
     let a; try { a = await token(); } catch (e) { this.retryAt = Date.now() + 30000; return; } finally { this.listening = false; }
     if (!this.active || this.es) return;
     this.col = this.colOf(A.player.pos.x);
-    const url = `${DB}/${ROOT}/${this.room}.json?auth=${a.idToken}&orderBy=%22k%22&startAt=${this.col - 1}&endAt=${this.col + 1}`;
+    const url = ONE_ROOM ? `${DB}/${ROOT}/${this.room}.json?auth=${a.idToken}` : `${DB}/${ROOT}/${this.room}.json?auth=${a.idToken}&orderBy=%22k%22&startAt=${this.col - 1}&endAt=${this.col + 1}`;
     const es = new EventSource(url); this.es = es; stats.streams++;
     const on = (ev) => (e) => { if (this.es !== es) return; stats.events++; stats.bytesIn += (e.data || '').length + 20; try { this.onEvent(ev, JSON.parse(e.data)); } catch (er) { /* 壊れた知らせは捨てる */ } };
     es.addEventListener('put', on('put')); es.addEventListener('patch', on('patch'));
@@ -567,7 +571,7 @@ class Online {
       const age = this.off != null ? sn - D.t : now - p.lastRecv;
       if (age > CLEAN_MS + (p.jit != null ? p.jit : (p.jit = hashJit(this.uid, p.uid)))) this.clean(p);   // 見た人みんなが同時に消しに行かないよう、人ごとに 0〜40 秒ずらす
       if (age > STALE_MS || now - p.lastRecv > STALE_MS + IDLE_MS) { if (p.F) p.F.root.visible = false; continue; }
-      if (Number.isFinite(D.k) && Math.abs(D.k - this.col) > 1) { if (p.F) p.F.root.visible = false; continue; }   // 読む列から出た人
+      if (!ONE_ROOM && Number.isFinite(D.k) && Math.abs(D.k - this.col) > 1) { if (p.F) p.F.root.visible = false; continue; }   // 読む列から出た人(前の形だけ)
       if (hide.has(p.uid)) { if (p.F) p.F.root.visible = false; continue; }
       const s = p.sample(now); if (!s) continue;
       p.s = s; p.dist = Math.hypot(s.x - me.x, s.z - me.z);
