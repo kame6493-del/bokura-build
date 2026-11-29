@@ -52,7 +52,7 @@ export class Mokuhyo {
     tap(this.elCard.querySelector('.mkT'), () => this.setOn(!this.on));
     tap(this.elCard.querySelector('.mkB'), () => this.openList());
     tap(this.elCard.querySelector('.mkSkip'), () => this.skipTut());
-    for (const el of [this.elCard, this.elTips, this.elList]) { el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('mousedown', (e) => e.stopPropagation()); }
+    for (const el of [this.elCard, this.elTips, this.elList]) { el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('mousedown', (e) => e.stopPropagation()); el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true }); }   // 11/29 夜 touchstart も止める(スマホで「わかった」が押せなかった)
     // 一時停止の画面に「目標」の段(walkOnly: 歩く・座る時だけ ui.js が出す)
     const panel = document.querySelector('#panel .sheet'), cred = document.getElementById('credBtn');
     if (panel) {

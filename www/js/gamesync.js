@@ -10,7 +10,8 @@
 //  - 高校野球かプロ野球か: 部屋で同じにする。親は球場で決める(屋根の球場 = プロ風、ほか = 高校野球。js/uniform.js の決まり)。子は親のチームと型を使う。
 //  - ブラウザ版・アプリ版(Android・iOS)とも同じ置き場所・同じ決まり(殴るの有り無しは関係しない)。
 //  ?nosync=1 で入れない。試験は window.__gamesync。
-import { teamsNow, setSchools, setTeamStyle } from './uniform.js';
+import { teamsNow, setSchools, setTeamStyle, HS_KEYS, PRO_IDS, similar, SCHOOLS } from './uniform.js';
+import * as R from './rules.js';
 import { stadiumInfo } from './stadiums.js';
 
 const params = new URLSearchParams(location.search);
@@ -19,7 +20,44 @@ const O = () => window.__online || null;
 const A = () => window.__app || null;
 function mulberry(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const rid = () => Math.random().toString(36).slice(2, 10);
+// 11/29 夜 持ち主「入った瞬間から1回とかから始まる ちゃんと合わせてください」「オンライン上で同じ時間、試合軸を共有できるようにして下さい」:
+//   球場の時計の試合 = サーバーの時刻で 9 秒ごとに 1 打席進む試合(球場ごと)。4 時間ごとの区切りから、打席ごとの種(球場名+打席の番号)で 決まりだけの計算(rules.js の simulatePA・resolveBIP)を早送りして「今の打席」の場面を出す。
+//   試合が終われば すぐ次の試合(チームは区切り・試合の番号の種で選ぶ)。だれが・いつ入っても、同じ球場なら同じ試合・同じ場面から見る。
+//   見えている 1 打席は、その打席の種で投げる・打つ(打球の向き・種類は時計の試合と同じ)。次の打席で時計の場面にそろう。?noclock=1 で前の形(入るたびに 1 回から)
+const PA_MS = 9000, BLOCK = 1600, NOCLOCK = params.has('noclock');
+function hash32(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+const seedOf = (st, k) => hash32(`${st}:${k}`);
+// 部屋の時間(空・照明): 日本の時刻で 6〜17 時は昼、ほかはナイター(だれの端末でも同じ)
+function roomTime(sn) { const h = new Date(sn + 9 * 3600000).getUTCHours(); return h >= 6 && h < 17 ? 'day' : 'night'; }
 const clone = (o) => JSON.parse(JSON.stringify(o));
+
+class Clock {
+  constructor(st) { this.st = st; this.cache = null; }
+  teams(anchor, n) {
+    const rng = mulberry(seedOf(this.st, `t${anchor}:${n}`)), indoor = stadiumInfo(this.st).indoor;
+    if (indoor) { const id = PRO_IDS.includes(this.st) ? this.st : 'koshien', others = PRO_IDS.filter((k) => k !== id && !similar(`pro_${id}_h`, `pro_${k}_h`)); return { style: 'pro', home: `pro_${id}_h`, away: `pro_${others[Math.floor(rng() * others.length)] || PRO_IDS[0]}_v` }; }
+    const home = HS_KEYS[Math.floor(rng() * HS_KEYS.length)], ok = HS_KEYS.filter((k) => k !== home && !similar(home, k)); return { style: 'hs', home, away: ok[Math.floor(rng() * ok.length)] || HS_KEYS[0] };
+  }
+  // 打席の番号 k の頭の場面(その打席を始める前)
+  at(k) {
+    const anchor = k - (((k % BLOCK) + BLOCK) % BLOCK);
+    let c = this.cache;
+    if (!c || c.anchor !== anchor || c.k > k) c = { anchor, k: anchor, n: 0, g: R.newGame() };
+    else c = { anchor, k: c.k, n: c.n, g: clone(c.g) };
+    while (c.k < k) {
+      const g = c.g, rng = mulberry(seedOf(this.st, c.k));
+      if (g.over) { c.g = R.newGame(); c.n++; continue; }
+      if (g.outs >= 3) { R.endHalf(g); if (g.over) { c.g = R.newGame(); c.n++; } continue; }
+      g.pa++; const r = R.simulatePA(g, rng); if (r.kind === 'inplay') R.resolveBIP(g, r.bip, rng);
+      if (g.outs >= 3 && !g.over) { R.endHalf(g); if (g.over) { c.g = R.newGame(); c.n++; } }
+      else if (g.over) { c.g = R.newGame(); c.n++; }
+      c.k++;
+    }
+    this.cache = { anchor, k: c.k, n: c.n, g: clone(c.g) };
+    const g = clone(c.g); delete g.log;
+    return { k, g, gameNo: c.n, anchor, teams: this.teams(anchor, c.n), sd: seedOf(this.st, k) };
+  }
+}
 
 class GameSync {
   constructor() {
@@ -38,9 +76,15 @@ class GameSync {
     const np = W.nextPitch;
     W.nextPitch = (...x) => this.onDecide(() => np.apply(W, x));
     const go = W.gameOver;
-    W.gameOver = (...x) => { const r = go.apply(W, x); if (this.role === 'host') { this.sq++; this.cur = { sd: 1, g: this.snap() }; this.publish(); } return r; };
+    W.gameOver = (...x) => { const r = go.apply(W, x); if (this.role === 'host') { this.sq++; this.cur = { sd: 1, g: this.snap() }; this.publish(); }
+      // 球場の時計の試合: 時計の方はすぐ次の試合へ進むので、整列(30 秒)を待たずに 4 秒で次の試合へ(遅れて違う場面にならないよう)
+      if (this.clockOn() && this.role !== 'follower') { clearTimeout(this._goT); this._goT = setTimeout(() => { try { if (W.on && W.d && W.d.g && W.d.g.over) { if (W.sei && W.sei.on) W.sei.finish(); W.overT = null; W.restartGame(); } } catch (e) { console.warn('gamesync restart', e); } }, 4000); }
+      return r; };
     const st = W.start;
-    W.start = (...x) => { const r = st.apply(W, x); this.gid = null; this.appliedKey = null; this.styleSet = false; return r; };
+    W.start = (...x) => { const r = st.apply(W, x); this.gid = null; this.appliedKey = null; this.styleSet = false; this.clockK = null;
+      if (this.clockOn() && this.role !== 'follower') { try { const k = Math.floor(this.sn() / PA_MS); this.applyClock(this.clockAt(k)); this.clockK = k - 1; } catch (e) { console.warn('gamesync clock', e); } }
+      try { this.syncTime(); } catch (e) { /* */ }
+      return r; };
   }
   hookSocial() {
     const S = window.__social; if (!S || S._gsHooked) return; S._gsHooked = true;
@@ -49,6 +93,7 @@ class GameSync {
   }
   tick() {
     this.hook(); this.hookSocial();
+    { const W = this.W(); if (W && W.on && (this._tT = (this._tT || 0) + 1) % 40 === 0) this.syncTime(); }
     if (!this.want()) { this.stop(); return; }
     const o = O();
     if (this.room !== o.room) { this.stop(); this.room = o.room; }
@@ -113,10 +158,17 @@ class GameSync {
   onDecide(orig) {
     const W = this.W(), d = W && W.d, g = d && d.g;
     const at = W && W.on && g && !g.over && W.gapUntil != null && W.simT >= W.gapUntil && !(W.sei && W.sei.on);
-    if (!at || this.role === 'solo' || params.has('nosync')) return orig();
-    if (this.role === 'host') {
+    if (!at || params.has('nosync')) return orig();
+    if (this.role === 'solo' || this.role === 'host') {
+      let sd = (Math.random() * 2147483647) | 0;
+      if (this.clockOn()) {   // 球場の時計の試合: 次の打席の時刻まで待ち、時計の場面と種で投げる
+        const k = Math.floor(this.sn() / PA_MS);
+        if (this.clockK != null && k <= this.clockK) { d.wait = 0.1; this.stats.clockHold = (this.stats.clockHold || 0) + 1; return; }
+        const C = this.clockAt(k); this.applyClock(C); sd = C.sd; this.clockK = k;
+      }
+      if (this.role === 'solo') { d.rng = mulberry(sd); const r = orig(); this.note('solo', this.clockK ?? -1, sd); return r; }
       if (!this.gid) this.gid = rid();
-      const sd = (Math.random() * 2147483647) | 0; this.sq++;
+      this.sq++;
       this.cur = { sd, g: this.snap() }; d.rng = mulberry(sd);
       this.publish();
       const r = orig(); this.note('host', this.sq, sd); return r;
@@ -126,6 +178,22 @@ class GameSync {
     if (!doc || !this.fresh(doc) || key === this.appliedKey || !doc.g) { d.wait = 0.1; this.stats.hold++; return; }
     this.apply(doc); this.appliedKey = key;
     const r = orig(); this.note('follower', doc.sq, doc.sd); return r;
+  }
+  clockOn() { const a = A(); return !NOCLOCK && !!(a && a.ui && a.ui.app && a.ui.app.stadium); }
+  clockAt(k) { const st = A().ui.app.stadium || 'koshien'; if (!this.clock || this.clock.st !== st) this.clock = new Clock(st); return this.clock.at(k); }
+  applyClock(C) {
+    const W = this.W(), d = W.d, g = d.g, half0 = g.half;
+    for (const k of Object.keys(C.g)) g[k] = clone(C.g[k]);
+    W.paOpen = false; W.firstPitch = false;
+    try { const T = teamsNow(); if (T.style !== C.teams.style) setTeamStyle(C.teams.style); const T2 = teamsNow(); if ((T2.home !== C.teams.home || T2.away !== C.teams.away) && SCHOOLS[C.teams.home] && SCHOOLS[C.teams.away]) setSchools(C.teams.home, C.teams.away); } catch (e) { /* チームはそのまま */ }
+    try { W.setKits(g.half); if (half0 !== g.half && d.snapHome) d.snapHome(); d.layRunners(); d.updateHUD(); } catch (e) { /* 見た目だけ */ }
+    this.lastClock = { k: C.k, gameNo: C.gameNo, inning: g.inning, half: g.half, outs: g.outs, score: `${g.score.them}-${g.score.us}`, pa: g.pa };
+  }
+  // 部屋の時間(空・照明)を球場の時計に合わせる(観戦の間)
+  syncTime() {
+    const a = A(); if (NOCLOCK || params.has('notimesync') || !a || !a.setTime) return;
+    const want = roomTime(this.sn()); let now = null; try { now = a.state().time; } catch (e) { return; }
+    if (now !== want) { try { a.setTime(want); this.stats.timeSet = (this.stats.timeSet || 0) + 1; } catch (e) { /* */ } }
   }
   note(role, sq, sd) {
     const d = this.W().d, pl = d.play;
@@ -159,11 +227,12 @@ class GameSync {
 
 let inst = null;
 const boot = () => {
-  if (params.has('nosync') || params.has('noonline')) return;
-  if (!window.__app || !window.__app.ready || !window.__online) { setTimeout(boot, 400); return; }
+  if (params.has('nosync')) return;   // ?noonline=1 でも 球場の時計の試合・部屋の時間は動く(親子の同期だけ無し)
+  if (!window.__app || !window.__app.ready || !window.__app.watch || (!window.__online && !params.has('noonline') && !boot.waited)) { if (window.__app && window.__app.ready) boot.n = (boot.n || 0) + 1; if (boot.n > 15) boot.waited = true; setTimeout(boot, 400); return; }
   inst = new GameSync();
   window.__gamesync = {
     get inst() { return inst; }, get role() { return inst.role; }, stats: () => ({ ...inst.stats }), log: () => inst.log.slice(), doc: () => inst.doc && { ...inst.doc },
+    clockAt: (k) => inst.clockAt(k), get lastClock() { return inst.lastClock; }, PA_MS, roomTime: () => roomTime(inst.sn()),
     state: () => { const W = inst.W(), g = W && W.d && W.d.g; return g ? { role: inst.role, inning: g.inning, half: g.half, outs: g.outs, score: { ...g.score }, bases: [...g.bases], balls: g.balls, strikes: g.strikes, pa: g.pa, over: g.over, key: inst.appliedKey, sq: inst.sq, teams: teamsNow() } : null; },
   };
 };

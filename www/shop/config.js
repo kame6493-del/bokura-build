@@ -1,1 +1,1 @@
-window.IPPOME_APP = {"mode": "shop", "rcKeys": {"android": "goog_IMKvmKMdzYxorbAxieTLtCCIWmX", "ios": "appl_iBSfzYRsgJoPQwXZrmohRGCaIzV"}, "noPunch": true};
+window.IPPOME_APP = {"mode": "shop", "rcKeys": {"android": "goog_IMKvmKMdzYxorbAxieTLtCCIWmX", "ios": "appl_iBSfzYRsgJoPQwXZrmohRGCaIzV"}, "noPunch": false};

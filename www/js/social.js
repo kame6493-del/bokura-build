@@ -257,10 +257,86 @@ body.replayOn #socRing,body.photo #socRing,body.replayOn #socChase{display:none!
     this.toast(`${this.esc(O().cleanName(p.d.n))} に押された!`, 'w', 2600);
   }
   // ---------------------------------------------------------- 警備員(自分を追う)
+  // 11/29 夜 持ち主「各球場に限られた警備員を配置して、殴っているところを見られたら追ってくる 見られてないなら無反応」:
+  //   殴った・奪った その時に、巡回の警備員の目(向き ±65 度・28 m・柱やスタンドで遮られない。4 m の中は向きに関係なく気づく)に入っていたら、その警備員だけが追う。
+  //   見られていなければ何も起きない(罰金も無い)。why = 'theft' の時は店員の「泥棒!」を聞いた警備員(35 m の中)が来る
   incident(why, delay = 0) {
     if (this.G && this.G.state !== 'leave' && this.G.state !== 'ko') { this.G.boost = Math.min(0.6, (this.G.boost || 0) + 0.3); this.G.seenT = 0; return; }
     if (this._incT) return;   // 呼ぶ途中(同じ時に 2 人来ない)
-    this._incT = setTimeout(() => { this._incT = null; if (this.active() || why !== 'punch') this.spawnGuard(why); }, Math.max(0, delay) * 1000);
+    if (why === 'field' && !FIELD_GUARD) return;
+    const P = this.whoSees(why === 'theft' ? 35 : 0);
+    this.lastIncident = { why, seen: !!P, t: Date.now(), by: P ? P.i : -1 };
+    if (!P) return;   // 見られていない: 無反応
+    P.alert = 1.6; this.bang(P);
+    this._incT = setTimeout(() => { this._incT = null; if (this.G && this.G.state !== 'leave' && this.G.state !== 'ko') return; this.chaseFrom(P, why); }, Math.max(0.5, delay) * 1000);
+  }
+  // ---------------------------------------------------------- 巡回の警備員(球場ごとに決まった数・持ち場を歩く)
+  patrolCount() { const A = app(), s = A && A.ui && A.ui.app ? A.ui.app.stadium : 'koshien'; return params.has('patroln') ? +params.get('patroln') : ({ koshien: 6, dome: 5, park: 5, ring: 5, railside: 5, bowl: 4, north: 4, roof: 5, bay: 5, shore: 4, grove: 4, canal: 5 }[s] || 5); }
+  buildPatrol() {
+    const A = app(); if (!A || !A.scene || !A.WARPS || params.has('nopatrol')) return;
+    const m = A.ui && A.ui.app ? A.ui.app.mode : null; if (!/^(walk|sit|fprest)$/.test(m || '') || !document.body.classList.contains('playing')) return;
+    const st = A.ui.app.stadium || 'koshien'; if (this.patrolFor === st && this.patrol && this.patrol.length) return;
+    for (const p of this.patrol || []) this.dropFigure(p.F); this.patrol = []; this.patrolFor = st;
+    const cand = [];
+    for (const w of A.WARPS) { if (!/^(concourse|gate|infield|alps|outfield|upper)/.test(w.k || '')) continue; const y = A.groundAt(w.at[0], w.at[1], w.fromY || 60); if (y != null) cand.push(V(w.at[0], y, w.at[1])); }
+    if (!cand.length) return;
+    const N = Math.min(this.patrolCount(), cand.length), posts = [cand[0]];
+    while (posts.length < N) { let best = null, bd = -1; for (const c of cand) { const d = Math.min(...posts.map((q) => q.distanceTo(c))); if (d > bd) { bd = d; best = c; } } if (!best || bd < 4) break; posts.push(best); }
+    posts.forEach((post, i) => { const F = this.makeFigure(); if (!F) return; A.scene.add(F.root); const pos = post.clone(); F.root.position.copy(pos);
+      this.patrol.push({ i, F, post: post.clone(), pos, yaw: Math.random() * 6.28, tgt: null, wait: Math.random() * 2, state: 'patrol', ph: 0, alert: 0, busy: false }); });
+  }
+  spots(P, me, hear = 0) {   // 巡回の警備員の目(追う時の sees とは別)
+    const d = P.pos.distanceTo(me); if (hear && d <= hear) return true;
+    if (d > 28 || Math.abs(me.y - P.pos.y) > 8) return false;
+    if (d > 4) { const a = Math.atan2(-(me.x - P.pos.x), -(me.z - P.pos.z)); if (Math.abs(angDiff(a, P.yaw)) > 1.13) return false; }
+    return this.clear(P.pos, me);
+  }
+  whoSees(hear = 0) {
+    const A = app(); if (!A || !A.player) return null; const me = A.player.pos; let best = null, bd = 1e9;
+    for (const P of this.patrol || []) { if (P.busy || P.state === 'ko') continue; if (!(this.allSee || this.spots(P, me, hear))) continue; const d = P.pos.distanceTo(me); if (d < bd) { bd = d; best = P; } }
+    return best;
+  }
+  bang(P) {   // 見られた合図: 頭の上に「!」
+    const A = app(); if (!A || !A.scene) return;
+    if (P.bang) { A.scene.remove(P.bang); P.bang.material.map.dispose(); P.bang.material.dispose(); }
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'); g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(32, 32, 28, 0, 6.29); g.fill(); g.fillStyle = '#8a1a00'; g.font = '900 44px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', 32, 35);
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, transparent: true })); sp.renderOrder = 8; sp.scale.setScalar(0.42);
+    A.scene.add(sp); P.bang = sp; P.bangT = 2.2;
+  }
+  chaseFrom(P, why) {   // 巡回の警備員が追いかける(spawnGuard の形に合わせる)
+    const A = app(); if (!A || !A.player) return;
+    if (this.G) { if (this.G.state !== 'leave' && this.G.state !== 'ko') return; this.releaseG(this.G); }
+    P.busy = true; P.state = 'chase'; P.F.root.visible = true; P.alert = 0;
+    this.G = { F: P.F, pos: P.pos, yaw: P.yaw, state: 'run', t: 0, seenT: 0, lastSeen: A.player.pos.clone(), sprint: 0, rest: 0, why, role: 'guard', phase: 0, stuck: 0, boost: 0, sightT: 0, seen: true, grab: 0, stun: 0, hits: 0, kb: null, delay: 0, patrol: P };
+    whistle(0.18); this.elChase.textContent = this.chaseText(); this.elChase.classList.remove('hide');
+  }
+  // 追い終わった警備員: 巡回の警備員なら持ち場へ歩いて戻る(のびた後・捕まえた後も)。その場で作った警備員(店員・試験)は片付ける
+  releaseG(G, warp) {
+    if (!G) return; this.dropStars(G);
+    if (G.patrol) { const P = G.patrol; P.busy = false; P.state = 'return'; P.tgt = null; P.wait = 0; G.F.root.rotation.set(0, G.yaw, 0); P.yaw = G.yaw; if (warp) P.pos.copy(P.post); }
+    else this.dropFigure(G.F);
+    if (this.G === G) this.G = null;
+  }
+  stepPatrol(dt) {
+    const A = app(); if (!A || !A.player) return;
+    this.buildPatrol();
+    const m = A.ui && A.ui.app ? A.ui.app.mode : null, show = /^(walk|sit|fprest|drive)$/.test(m || '') && document.body.classList.contains('playing');
+    for (const P of this.patrol || []) {
+      if (P.bang) { P.bangT -= dt; P.bang.position.set(P.pos.x, P.pos.y + 2.35, P.pos.z); if (P.bangT <= 0) { A.scene.remove(P.bang); P.bang.material.map.dispose(); P.bang.material.dispose(); P.bang = null; } }
+      if (P.busy) continue;
+      P.F.root.visible = show; if (!show) continue;
+      if (P.alert > 0) { P.alert -= dt; const me = A.player.pos; P.yaw += angDiff(Math.atan2(-(me.x - P.pos.x), -(me.z - P.pos.z)), P.yaw) * Math.min(1, dt * 6); this.poseRun(P.F, 0, 0, P.pos, P.yaw); continue; }
+      if (P.state === 'return') P.tgt = P.post;
+      if (!P.tgt) { P.wait -= dt; if (P.wait > 0) { this.poseRun(P.F, 0, 0, P.pos, P.yaw); continue; }
+        for (let k = 0; k < 6 && !P.tgt; k++) { const a = Math.random() * 6.28, r = 2 + Math.random() * 6, x = P.post.x + Math.sin(a) * r, z = P.post.z + Math.cos(a) * r, y = A.groundAt(x, z, P.post.y + 1.5); if (y == null || Math.abs(y - P.post.y) > 0.8) continue; const c = V(x, y, z); if (this.clear(P.pos, c)) P.tgt = c; }
+        if (!P.tgt) { P.wait = 1; continue; } }
+      const dx = P.tgt.x - P.pos.x, dz = P.tgt.z - P.pos.z, d = Math.hypot(dx, dz), sp = P.state === 'return' ? 1.8 : 1.2;
+      if (d < 0.25) { if (P.state === 'return') P.state = 'patrol'; P.tgt = null; P.wait = 1.5 + Math.random() * 3; continue; }
+      const step = Math.min(d, sp * dt), nx = P.pos.x + dx / d * step, nz = P.pos.z + dz / d * step, ny = A.groundAt(nx, nz, P.pos.y + 1.2);
+      if (ny == null || Math.abs(ny - P.pos.y) > 0.9) { if (P.state === 'return') { P.pos.copy(P.post); P.state = 'patrol'; } P.tgt = null; P.wait = 1; continue; }
+      P.pos.set(nx, ny, nz); P.yaw += angDiff(Math.atan2(-dx, -dz), P.yaw) * Math.min(1, dt * 5); P.ph += dt * 4.5;
+      this.poseRun(P.F, P.ph, 0.35, P.pos, P.yaw);
+    }
   }
   makeFigure(look) {
     const o = O(); if (!o || !o.buildFigure) return null;
@@ -271,7 +347,7 @@ body.replayOn #socRing,body.photo #socRing,body.replayOn #socChase{display:none!
   }
   spawnGuard(why, role = 'guard', from = null) {
     const A = app(); if (!A || !A.scene) return;
-    if (this.G) { if (this.G.state !== 'leave' && this.G.state !== 'ko') return; this.dropStars(this.G); this.dropFigure(this.G.F); this.G = null; }   // 帰る途中・のびている人は片付けて新しい人
+    if (this.G) { if (this.G.state !== 'leave' && this.G.state !== 'ko') return; this.releaseG(this.G, true); }   // 帰る途中・のびている人は片付けて新しい人
     const me = A.player.pos, fwd = A.player.yaw;
     let at = from ? V(from.x, from.y, from.z) : null, alt = null;
     if (at && role === 'clerk') {   // 店員は自分から 3 m より近くに出さない(店の側へ下げる。床が無ければそのまま)
@@ -378,7 +454,7 @@ body.replayOn #socRing,body.photo #socRing,body.replayOn #socChase{display:none!
       if (was !== (G.grab > 0.05)) this.elChase.textContent = this.chaseText();
       this.elChase.classList.toggle('w', G.grab > 0.05);
     }
-    if (G.state === 'leave' && (dist < 0.5 || G.t > 6)) { this.dropStars(G); this.dropFigure(G.F); this.G = null; return; }
+    if (G.state === 'leave' && (dist < 0.5 || G.t > 6 || G.patrol)) { this.releaseG(G); return; }   // 巡回の警備員は そのまま持ち場へ歩いて戻る
     if (dist > 0.3) {
       let yaw = Math.atan2(-dx, -dz), moved = false;
       const step = Math.min(dist, sp * dt);
@@ -424,7 +500,7 @@ body.replayOn #socRing,body.photo #socRing,body.replayOn #socChase{display:none!
   endGuard(lost, quiet) {
     const G = this.G; if (!G) return;
     this.elChase.classList.add('hide'); this.elChase.classList.remove('w');
-    if (quiet) { this.dropStars(G); this.dropFigure(G.F); this.G = null; return; }
+    if (quiet) { this.releaseG(G, true); return; }
     if (lost !== true) { this.toast('逃げ切った!', null, 1600); this.escaped = (this.escaped || 0) + 1; }   // 11/29 夜 無線の「見失いました」の字幕と雑音はやめた
     G.F.root.rotation.set(0, G.yaw, 0); this.dropStars(G);
     const a = G.yaw + Math.PI; G.away = V(G.pos.x - Math.sin(a) * 12, G.pos.y, G.pos.z - Math.cos(a) * 12); G.state = 'leave'; G.t = 0;
@@ -440,7 +516,7 @@ body.replayOn #socRing,body.photo #socRing,body.replayOn #socChase{display:none!
     if (fp && fp.yen != null) { paid = Math.min(fine, Math.max(0, fp.yen)); if (paid > 0) fp.spend(paid); }
     this.rec.paid = (this.rec.paid || 0) + paid; LS.set(K_G, this.rec);
     this.elFade.classList.add('on');
-    if (G) { this.dropStars(G); this.dropFigure(G.F); this.G = null; }
+    if (G) this.releaseG(G, true);
     setTimeout(() => {
       try { if (fp && fp.jobDesk) fp.goDesk(); else if (A.warp) A.warp(0, true); } catch (e) { /* 移せなくても続ける */ }
       this.banPos = A.player.pos.clone(); this.ban = ban;
@@ -484,7 +560,7 @@ body.replayOn #socRing,body.photo #socRing,body.replayOn #socChase{display:none!
     if (this.myBub) { const b = this.myBub; b.t += dt; b.sp.position.set(A.player.pos.x, A.player.pos.y + 2.25, A.player.pos.z); b.sp.material.opacity = b.t > 1.8 ? Math.max(0, 1 - (b.t - 1.8) / 0.4) : 1; if (b.t > 2.2) { A.scene.remove(b.sp); b.sp.material.map.dispose(); b.sp.material.dispose(); this.myBub = null; } }
     // 退場の時間: 関係者入口から動けない
     if (this.ban > 0) { this.ban -= dt; if (this.banPos) { A.player.pos.copy(this.banPos); if (A.player.vel) A.player.vel.set(0, 0, 0); } this.paintBan(); if (this.ban <= 0) { this.ban = 0; this.paintBan(); } }
-    this.stepGuard(dt); this.stepOthers(dt);
+    this.stepGuard(dt); this.stepOthers(dt); this.stepPatrol(dt);
     // グラウンドへの立ち入り(観戦の試合の最中。試合は止めない)
     const m = A.ui && A.ui.app ? A.ui.app.mode : null;
     // 11/29 夜 持ち主「ボールパーソン、アルバイトしていたら警備員につかまりましたと出てきました これ無くして」:
@@ -541,7 +617,10 @@ const boot = () => {
     openRing: (uid) => inst.openRing(uid ? window.__online.inst.peers.get(uid) : inst.nearest(8)), closeRing: () => inst.closeRing(),
     emote: (e, uid) => inst.doEmote(e, uid), incident: (w, role, from) => inst.spawnGuard(w || 'punch', role || 'guard', from || null), callGuard: (w, d) => inst.incident(w, d),
     guard: () => inst.G && { state: inst.G.state, role: inst.G.role, x: inst.G.pos.x, z: inst.G.pos.z, seen: inst.G.seen, dist: inst.G.pos.distanceTo(window.__app.player.pos), stun: inst.G.stun, hits: inst.G.hits, grab: inst.G.grab, t: inst.G.t },
-    hit: (k, from) => inst.hitChaser(k, from), get pos() { return inst.G ? inst.G.pos : null; }, NOPUNCH, ROLE, FINES, BANS, addOwed: (n) => { inst.owed = (inst.owed || 0) + n; }, get escaped() { return inst.escaped || 0; }, lastKO: () => inst.lastKO,
+    hit: (k, from) => inst.hitChaser(k, from),
+    patrol: () => (inst.patrol || []).map((P) => ({ i: P.i, x: +P.pos.x.toFixed(1), y: +P.pos.y.toFixed(1), z: +P.pos.z.toFixed(1), yaw: +P.yaw.toFixed(2), state: P.state, busy: P.busy, vis: P.F.root.visible, bang: !!P.bang })),
+    placePatrol: (i, x, z, yaw) => { const P = inst.patrol[i]; if (!P) return false; const y = window.__app.groundAt(x, z, 5); P.pos.set(x, y ?? 0, z); P.post.copy(P.pos); P.yaw = yaw; P.tgt = null; P.wait = 999; P.state = 'patrol'; P.F.root.position.copy(P.pos); P.F.root.rotation.set(0, yaw, 0); return true; },
+    holdPatrol: (on) => { for (const P of inst.patrol || []) { P.wait = on ? 1e9 : 0; P.tgt = null; } }, lastIncident: () => inst.lastIncident, set allSee(v) { inst.allSee = !!v; }, get pos() { return inst.G ? inst.G.pos : null; }, NOPUNCH, ROLE, FINES, BANS, addOwed: (n) => { inst.owed = (inst.owed || 0) + n; }, get escaped() { return inst.escaped || 0; }, lastKO: () => inst.lastKO,
     toast: (h, c, ms) => inst.toast(h, c, ms), thud: (g) => thud(g), selfBub: (ch) => inst.selfBub(ch), get chaseEl() { return inst.elChase; },
     others: () => [...inst.others.keys()], get ban() { return inst.ban; }, rec: () => ({ ...inst.rec }), lastCaught: () => inst.lastCaught,
     resetRec: () => { inst.rec = { n: 0, last: 0, paid: 0 }; LS.set(K_G, inst.rec); }, onField,

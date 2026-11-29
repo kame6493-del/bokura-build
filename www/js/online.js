@@ -28,7 +28,7 @@ const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in wi
 const CELL = 50;                       // 列の幅(m)
 // 11/29 すぐに近い動き(持ち主「リアルタイムに相手が動いているのとか見れるように」): 動いている間、近く(20 m)に人がいれば 0.25 秒・遠くにだけいれば 1 秒・
 // 誰もいなければ 2.5 秒に 1 回。止まっている間は 15 秒に 1 回。ルールが前の形(0.9 秒に 1 回まで・新しい項目なし)の時は、断られたのを見て前の送り方に戻す(this.v2 = false)。
-const MOVE_NEAR_MS = 250, MOVE_FAR_MS = 1000, MOVE_MS = 2500, IDLE_MS = 15000, GAP_MS = 200, GAP_OLD_MS = 1000, NEAR_M = 20;
+const MOVE_NEAR_MS = 200, MOVE_FAR_MS = 670, MOVE_MS = 2500, IDLE_MS = 15000, GAP_MS = 200, GAP_OLD_MS = 1000, NEAR_M = 20;
 // 11/29 夕 アプリ(iOS・Android)は「殴る」を出さない・受けても見せない(年齢区分: Apple の表で「まれなアニメ・ファンタジーの暴力」は 9+。4+・IARC の一番下を保つ)。
 // shop/config.js の noPunch(make_www.py が書く)か ?nopunch=1。ブラウザ版は今のまま。警備員はグラウンドの立ち入りでは来る。
 export const NOPUNCH = (() => { try { return /[?&]nopunch=1/.test(location.search) || !!(window.IPPOME_APP && window.IPPOME_APP.noPunch); } catch (e) { return false; } })();
@@ -53,6 +53,7 @@ const MAX_N = +(params.get('onlinemax') || (IS_TOUCH ? 8 : 12));
 // 11/29 夜 持ち主「ルームは1つで」: 同じ球場の人は 1 つの部屋で、場所(列)に関係なく全員を読む・全員に届く。描くのは近い順に MAX_N 人だけ(距離の上限なし)。
 //   ?colread=1 で前の形(自分の列 ±1 だけ読む・50 m / 40 m の中だけ描く)。ルールは変えなくてよい(部屋の .read は前から部屋全体を読める)
 const ONE_ROOM = !params.has('colread');
+const TERMS_V = 1, TERMS_URL = 'https://yurustudio.github.io/bokuranoballpark/play/terms_online.html';   // 11/29 夜 オンラインの決まり(版を上げるとまた同意を聞く)
 const ROOM_CAP = Math.max(1, +(params.get('roomcap') || 20)), ROOM_MAX = 6;   // 11/29 夜 1 部屋 20 人まで・6 部屋まで
 const RADIUS = ONE_ROOM ? Infinity : IS_TOUCH ? 40 : 50, FAR = 22, LABEL_FAR = 30;
 const ROOMS = ['koshien', 'dome', 'park', 'ring', 'railside', 'bowl', 'north', 'roof', 'bay', 'shore', 'grove', 'canal'];
@@ -65,6 +66,18 @@ export const STAMPS = [
 ];
 export const NONAME = '名無しの野球好き';
 const BAD = /(死ね|しね|氏ね|殺す|ころす|ちんこ|ちんぽ|まんこ|セックス|せっくす|うんこ|きちがい|キチガイ|ガイジ|がいじ|fuck|shit|nigger|sex|porn|bitch|https?|www|\.com|line|ライン|ツイッター|インスタ|lineid)/i;
+// 名前の小窓の確かめ(なりすまし・汚い言葉・個人の情報・記号)。通れば { ok, name }
+const IMPERSONATE = /(運営|公式|管理人|管理者|スタッフ|ゆるすたじお|ユルスタジオ|yuru|official|admin|staff|gm|モデレーター|サポート)/i;
+export function nameOk(v) {
+  const raw = String(v || '').normalize('NFKC').trim();
+  if (!raw) return { ok: false, why: '名前を入れてください(とばすこともできます)' };
+  if (/[@＠<>&"'`\/{}\[\]#:;=]|https?|www\.|\.com/i.test(raw)) return { ok: false, why: '記号や URL は使えません' };
+  if (/\d{4,}/.test(raw)) return { ok: false, why: '数字の並び(電話番号など)は使えません' };
+  if (IMPERSONATE.test(raw.replace(/\s/g, ''))) return { ok: false, why: '運営・公式などと まぎらわしい名前は使えません' };
+  try { const C = window.__chat && window.__chat.checkOut; if (C) { const r = C(raw); if (!r.ok && (r.why === 'bad' || r.why === 'personal')) return { ok: false, why: r.why === 'bad' ? 'その言葉は使えません' : '個人の情報らしき物は使えません' }; } } catch (e) { /* */ }
+  const n = cleanName(raw); if (n === NONAME) return { ok: false, why: 'その名前は使えません' };
+  return { ok: true, name: n };
+}
 export function cleanName(n) {
   let s = String(n || '').normalize('NFKC').replace(/[^\p{L}\p{N}\p{M} ー・-]/gu, '').replace(/\s+/g, ' ').trim();
   s = [...s].slice(0, 8).join('');
@@ -322,13 +335,14 @@ class Peer {
     }
     if (first) this.seenE = D.eq;
   }
-  delay() { return Math.max(350, Math.min(DELAY_MS, this.gapAvg * 1.35 + 80)); }
+  // 11/29 夜 持ち主「オンラインの人はリアルタイムで良い感じに動いているのが見れるように」: 新しい送り方(0.2〜0.25 秒ごと)の人は 0.2〜0.3 秒遅れでつなぎ、足りない所は速さで先読み
+  delay() { return this.d.j != null && !params.has('oldlerp') ? 200 : Math.max(350, Math.min(DELAY_MS, this.gapAvg * 1.35 + 80)); }   // 新しい送り方の人は 0.2 秒遅れ + 速さで先読み
   sample(now) {
     const B = this.buf, rt = now - this.delay();
     if (!B.length) return null;
     // 届いた一番新しい位置より先: 前の速さで少し先を読む(0.5 秒まで)
     if (B.length >= 2 && rt > B[B.length - 1].lt) {
-      const a = B[B.length - 2], b = B[B.length - 1], dt = (b.lt - a.lt) / 1000, ahead = Math.min(0.5, (rt - b.lt) / 1000);
+      const a = B[B.length - 2], b = B[B.length - 1], dt = (b.lt - a.lt) / 1000, ahead = Math.min(this.d.j != null ? Math.min(1.0, this.gapAvg / 1000 + 0.25) : 0.5, (rt - b.lt) / 1000);   // 先読みは 届く間 + 0.25 秒まで(その先は止まって待つ。次が届けば なめらかにつなぐ)
       if (dt > 0 && dt < 3.5) {
         const vx = (b.x - a.x) / dt, vz = (b.z - a.z) / dt, v = Math.hypot(vx, vz);
         if (v > 0.3 && v < 12) return { x: b.x + vx * ahead, y: b.y, z: b.z + vz * ahead, h: Math.atan2(-vx, -vz), a: b.a, v };
@@ -375,11 +389,38 @@ class Online {
   }
   name() { const n = cleanName(this.S.name); return n; }
   // いま出してよいか: 球場めぐり・客席・観戦(歩く・座る・乗り物・休む)の最中だけ。守備・打席・タイトルの間は出さない
-  want() { return !!this.S.on && this.place(); }
+  want() { if (!(!!this.S.on && this.place())) return false; if (!this.termsOk()) { this.askTerms(); return false; } return true; }
+  // 11/29 夜 持ち主「オンラインは参加するうえで利用規約とかも出すようにしてください 一回書けば大丈夫です」: 初めてオンラインに入る時に 1 回だけ、
+  //   オンラインの決まりの要点と全文(terms_online.html)へのつなぎ・「同意して入る」。同意は端末に残し(版 TERMS_V を上げた時だけまた出す)、
+  //   同意しない時はこの間オンラインに入らない(1 人の球場で遊べる)。チャットも online.js の place を見るので同じ。アプリ(noPunch)では殴るの項目を出さない
+  termsOk() { return params.has('noterms') || this.S.termsV === TERMS_V; }
+  askTerms() {
+    if (this.declined || document.getElementById('onlTerms')) return;
+    const el = document.createElement('div'); el.id = 'onlTerms';
+    const items = ['悪口・いやがらせ・性的な発言・差別はしない', '名前・住所・電話・学校・SNS の ID など 個人の情報を書かない', 'ほかのサイト・アプリ・SNS へ誘わない', '運営・公式・ほかの人に なりすまさない',
+      'チャットは同じ球場の人 だれでも読めます', '困った時は 発言を押して「通報する」「この人を見えなくする」。一時停止で「表示しない」もできます', '決まりを破った発言は消し、くり返す人は使えなくすることがあります',
+      ...(NOPUNCH ? [] : ['殴る・奪う・警備員などは ゲームの中の演出です(本当の暴力・盗みを すすめる物ではありません)']), '18 歳未満の人は 保護者の人と読んでから使ってください'];
+    el.innerHTML = '<div class="bx"><b>オンラインの決まり</b><p class="s">同じ球場のほかの人と いっしょに過ごす前に読んでください。</p><ul>' + items.map((t) => `<li>${t}</li>`).join('') + '</ul>'
+      + `<a class="full" href="${TERMS_URL}" target="_blank" rel="noopener">決まりの全文を読む(日本語・English・한국어)</a>`
+      + '<button type="button" class="ok">同意して入る</button><button type="button" class="ng">同意しない(1 人で遊ぶ)</button></div>';
+    const st = document.createElement('style'); st.textContent = `#onlTerms{position:fixed;inset:0;z-index:71;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#onlTerms .bx{width:min(380px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#0d1a33;color:#fff;border:2px solid #d9b84a;border-radius:16px;padding:16px;font:600 13px/1.6 "Hiragino Sans","Yu Gothic",sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#onlTerms b{display:block;text-align:center;font:900 17px/1.4 "Hiragino Sans","Yu Gothic",sans-serif;color:#ffd65a}#onlTerms .s{margin:4px 0 8px;color:#cfd8ea;font-size:12px;text-align:center}
+#onlTerms ul{margin:0 0 10px;padding-left:1.2em}#onlTerms li{margin:0 0 4px}#onlTerms .full{display:block;text-align:center;color:#9fd2ff;font-size:12px;margin-bottom:10px}
+#onlTerms .ok{width:100%;height:42px;border-radius:10px;border:0;background:linear-gradient(#ffd65a,#f0a91a);color:#3a2300;font:900 15px sans-serif;cursor:pointer}
+#onlTerms .ng{display:block;margin:8px auto 0;background:none;border:0;color:#9fb2d4;font-size:12px;text-decoration:underline;cursor:pointer}`;
+    el.appendChild(st); document.body.appendChild(el);
+    for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'keyup']) el.addEventListener(ev, (e) => e.stopPropagation(), ev === 'touchstart' ? { passive: true } : undefined);
+    const fp = app() && app().freeplay; try { if (fp && fp.h && fp.h.setOverlay) fp.h.setOverlay(true); if (fp && fp.h && fp.h.releasePointer) fp.h.releasePointer(); } catch (e) { /* */ }
+    const close = () => { el.remove(); try { if (fp && fp.h && fp.h.setOverlay) fp.h.setOverlay(false); } catch (e) { /* */ } };
+    el.querySelector('.ok').addEventListener('click', (e) => { e.stopPropagation(); this.S.termsV = TERMS_V; this.S.termsAt = Date.now(); saveSetting(this.S); close(); });
+    el.querySelector('.ng').addEventListener('click', (e) => { e.stopPropagation(); this.declined = true; close(); });
+  }
   // 11/29 チャット(js/chat.js)も使う: 「表示する」の設定を見ずに、いまが球場めぐり・客席・観戦の場面か
   place() {
     const A = app(); if (!A || !A.ui || !A.player) return false;
     if (document.hidden || params.has('noonline')) return false;
+    if (this.declined) return false;   // 決まりに同意しなかった(この間はオンラインもチャットも無し)
     if (navigator.onLine === false) return false;
     const ui = A.ui, m = ui && ui.app ? ui.app.mode : null;
     if (!/^(walk|sit|fprest)$/.test(m || '')) return false;   // 11/29 夜 乗り物(リリーフカーの仕事)の間は送らない(ほかの画面で、車なしの人がマウンドへ走って立って見えていた)
@@ -406,8 +447,35 @@ class Online {
     this.render(dt, now);
   }
   colOf(x) { return Math.max(-100, Math.min(100, Math.floor(x / CELL))); }
+  // 11/29 夜 持ち主「入る時名前を入力するようにしてください」: 名前がまだ無い人に、初めて球場に入った時 1 回だけ名前の小窓を出す(とばすも小さく残す)。
+  //   決まり: 8 字まで・記号なし(cleanName)・汚い言葉と個人の情報(チャットと同じ確かめ)・なりすまし(運営・公式・YURU など)は使えない。あとで一時停止の「ほかの人」から変えられる
+  askName() {
+    if (this.S.name || this.S.askedName || params.has('noaskname') || document.getElementById('onlNameAsk')) return;
+    const el = document.createElement('div'); el.id = 'onlNameAsk';
+    el.innerHTML = '<div class="bx"><b>名前を決めてください</b><p>同じ球場のほかの人に、頭の上・チャット・場内放送で見える名前です(8 字まで)。</p>'
+      + '<input type="text" maxlength="8" placeholder="' + NONAME + '" aria-label="名前" enterkeyhint="done" autocomplete="off"><div class="er"></div>'
+      + '<button type="button" class="ok">この名前で入る</button><button type="button" class="sk">とばす</button></div>';
+    const st = document.createElement('style'); st.textContent = `#onlNameAsk{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding-top:max(60px,12vh)}
+#onlNameAsk .bx{width:min(340px,calc(100vw - 32px));background:#0d1a33;color:#fff;border:2px solid #d9b84a;border-radius:16px;padding:16px;font:600 14px/1.6 "Hiragino Sans","Yu Gothic",sans-serif;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#onlNameAsk b{font:900 17px/1.4 "Hiragino Sans","Yu Gothic",sans-serif;color:#ffd65a}#onlNameAsk p{margin:6px 0 10px;font-size:12.5px;color:#cfd8ea}
+#onlNameAsk input{width:100%;box-sizing:border-box;height:42px;border-radius:10px;border:2px solid #7fa3d9;padding:0 10px;font:700 17px sans-serif}
+#onlNameAsk .er{min-height:18px;color:#ff9a9a;font-size:12px;margin:4px 0}
+#onlNameAsk .ok{width:100%;height:42px;border-radius:10px;border:0;background:linear-gradient(#ffd65a,#f0a91a);color:#3a2300;font:900 15px sans-serif;cursor:pointer}
+#onlNameAsk .sk{margin-top:8px;background:none;border:0;color:#9fb2d4;font-size:12px;text-decoration:underline;cursor:pointer}`;
+    el.appendChild(st); document.body.appendChild(el);
+    for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'keyup']) el.addEventListener(ev, (e) => e.stopPropagation(), ev === 'touchstart' ? { passive: true } : undefined);
+    const inp = el.querySelector('input'), er = el.querySelector('.er');
+    const fp = app() && app().freeplay; try { if (fp && fp.h && fp.h.setOverlay) fp.h.setOverlay(true); if (fp && fp.h && fp.h.releasePointer) fp.h.releasePointer(); } catch (e) { /* */ }
+    const close = () => { el.remove(); this.S.askedName = true; saveSetting(this.S); try { if (fp && fp.h && fp.h.setOverlay) fp.h.setOverlay(false); } catch (e) { /* */ } };
+    const ok = () => { const r = nameOk(inp.value); if (!r.ok) { er.textContent = r.why; return; } this.setName(r.name); close(); };
+    el.querySelector('.ok').addEventListener('click', (e) => { e.stopPropagation(); ok(); });
+    el.querySelector('.sk').addEventListener('click', (e) => { e.stopPropagation(); close(); });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+    setTimeout(() => { try { inp.focus(); } catch (e) { /* */ } }, 50);
+  }
   async enter() {
     const base = app().ui.app.stadium || 'koshien';
+    this.askName();
     this.active = true; this.room = base; this.picking = true;
     this.last.t = 0; this.forceSend = true;
     try { const a = await token(); const r = await this.pickRoom(base, a); if (this.active) this.room = r; this.uid = a.uid; } catch (e) { this.retryAt = Date.now() + 30000; this.uid = null; setTimeout(() => { if (this.active && !this.uid) { this.active = false; } }, 30000); }
@@ -452,7 +520,7 @@ class Online {
   maybeSend(now, extra) {
     if (!this.uid || this.sendBusy || now < (this.sendAt || 0)) { if (extra) this.queued = Object.assign(this.queued || {}, extra); return; }
     const s = this.state(), L = this.last;
-    const moved = Math.hypot(s.x - L.x, s.z - L.z) > 0.25 || Math.abs(angDiff(s.h, L.h)) > 0.35 || s.a !== L.a;
+    const moved = Math.hypot(s.x - L.x, s.z - L.z) > 0.25 || Math.abs(angDiff(s.h, L.h)) > 0.35 || s.a !== L.a || Math.abs((s.y || 0) - (L.y || 0)) > 0.3;   // 11/29 夜 その場のジャンプも送る
     const ex = extra || this.queued;
     const SO = window.__social, j = SO && SO.chased ? 1 : 0;
     // 近くの人が多いほど間をあける(受ける量は 人数 × 回数。混んだ所で通信量が増えすぎないように): 4 人まで 0.25 秒・8 人 0.4 秒・14 人 0.6 秒・それより多いと 0.8 秒
@@ -722,7 +790,7 @@ body.replayOn #onl,body.photo #onl{display:none!important}
 #onlOpt .who button,#onlOpt .row button{height:36px;padding:0 14px;border-radius:18px;border:2px solid #cfe0ff;background:linear-gradient(#24529e,#123a7a);color:#fff;font:800 13px sans-serif;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #onlOpt .who button{background:linear-gradient(#8a2b2b,#5e1414);border-color:#f3c3c3}
 #onlOpt .row button.hide{display:none}
-#onlOpt .list:empty::before{content:"いま近くに人はいません";display:block;padding:6px 0;font:700 13px sans-serif;color:#4a6390}
+#onlOpt .list:empty::before{content:"いま この部屋に ほかの人はいません";display:block;padding:6px 0;font:700 13px sans-serif;color:#4a6390}
 #onlOpt small{display:block;margin-top:8px;font-size:11.5px;color:#2c4878;line-height:1.5}
 `;
     document.head.appendChild(st);
@@ -750,7 +818,10 @@ body.replayOn #onl,body.photo #onl{display:none!important}
     const on = this.active && !overlay;
     el.classList.toggle('hide', !on);
     if (!on) { el.querySelector('.pal').classList.add('hide'); return; }
-    const n = this.shown.length, t = n ? `近くに ${n} 人` : '近くにはまだ誰もいません';
+    // 11/29 夜 持ち主「近くに〇にんとかじゃなくてこの部屋に居る人が何人かって言った感じのカウントにしてね」: 部屋全体の 40 秒の中に届いた人 + 自分
+    const sn = this.serverNow(); let n = 0; for (const p of this.peers.values()) { const t = p.d && p.d.t; if (Number.isFinite(t) ? sn - t < 40000 : Date.now() - (p.lastRecv || 0) < 40000) n++; }   // 行の最後の書き込み(サーバーの時刻)が 40 秒の中の人 = 今つながっている人(止まっている人も 15 秒ごとに書く。前の版のアプリの人も同じ部屋に書く)
+    const L = (navigator.language || 'ja').slice(0, 2);
+    const t = L === 'en' ? (n ? `In this room: ${n + 1} (incl. you)` : 'Only you in this room') : L === 'ko' ? (n ? `이 방 ${n + 1}명 (나 포함)` : '이 방에는 나뿐') : (n ? `この部屋 ${n + 1} 人(あなたを含む)` : 'この部屋はあなただけ');
     const c = el.querySelector('.cnt'); if (c.textContent !== t) c.textContent = t;
   }
   flash(t) { const m = this.el && this.el.querySelector('.msg'); if (!m) return; m.textContent = t; m.classList.add('on'); clearTimeout(this._fl); this._fl = setTimeout(() => m.classList.remove('on'), 1600); }
@@ -838,6 +909,6 @@ if (!params.has('noonline')) {
     stamp: (i) => inst.stamp(i), wave: () => inst.waveHand(), get group() { return inst.group; },
     // 11/29 チャット(js/chat.js)が同じログイン・同じ見えなくした人の一覧・同じ場面の判定を使う
     token: (force) => token(force), DB, ROOMS, NONAME, place: () => inst.place(), hidden: () => new Set(inst.S.hide || []),
-    EMOTES, NOPUNCH, emote: (e, o) => inst.emote(e, o), get v2() { return inst.v2; }, flash: (t) => inst.flash(t), poseEmote };
+    nameOk, askName: () => inst.askName(), termsOk: () => inst.termsOk(), get declined() { return !!inst.declined; }, TERMS_V, EMOTES, NOPUNCH, emote: (e, o) => inst.emote(e, o), get v2() { return inst.v2; }, flash: (t) => inst.flash(t), poseEmote };
 }
 export default inst;

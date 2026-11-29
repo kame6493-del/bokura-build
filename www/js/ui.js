@@ -51,7 +51,7 @@ const POS_HINT = {
 };
 // 守る所の図の丸いボタンは 1 文字(見本どおり)。読み上げと説明は POS_LABEL の名前で
 const POS_SHORT = { '1B': '一', '2B': '二', '3B': '三', SS: '遊', LF: '左', CF: '中', RF: '右', P: '投', C: '捕' };
-const MODE_TITLE = { game: '守備の試合', knock: 'ノック', bat: '打席', mound: 'マウンド', walk: '球場を歩く', watch: 'ボールパークで過ごす' };
+const MODE_TITLE = { game: '守備の試合', knock: 'ノック', bat: '打席', mound: 'マウンド', walk: '球場を歩く', watch: 'ボールパークで過ごす(オンライン)' };
 const MODE_GO = { game: 'プレイボール', knock: 'ノック開始', bat: '打席に立つ', mound: 'マウンドへ', walk: '歩きはじめる', watch: '試合を観に行く' };
 
 // 守備位置の図の上のボタンの位置(svg 400x330 の座標)。本物の比率だと内野のボタンが重なるので、少し広げてある

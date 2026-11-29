@@ -36,7 +36,7 @@
       <button class="mode" data-mode="knock"><span class="ic ic-ball"></span><b>ノック</b></button>
       <button class="mode" data-mode="bat"><span class="ic ic-bat"></span><b>打席</b></button>
       <button class="mode" data-mode="mound"><span class="ic ic-mound"></span><b>マウンド</b></button>
-      <button class="mode" data-mode="watch"><span class="ic ic-walk"></span><b>ボールパークで過ごす</b></button>
+      <button class="mode" data-mode="watch"><span class="ic ic-walk"></span><b>ボールパークで過ごす<small style="display:block;font-size:.72em;font-weight:700;opacity:.85;margin-top:1px">(オンライン)</small></b></button>
       <!-- 11/25 夜 持ち主「スタンドで取るのモード要らない」→ タイトルの「スタンドで捕る」ボタンだけ外した。仕組み(js/standcatch.js)は「ボールパークで過ごす」の「ボールが飛んでくる券」で使うので残す -->
       <button class="mode wide" data-mode="walk"><span class="ic ic-walk"></span><b>球場を歩く</b></button>
     </div>
@@ -164,7 +164,7 @@
 } }
 </script>
 <script src="./shop/config.js"></script><script src="./shop/gate.js"></script>
-<script type="module" src="./main.js?v=202611292100"></script>
+<script type="module" src="./main.js?v=202611292230"></script>
 <script type="module" src="./shop/shop.js"></script>
 <script type="module" src="./js/hype.js?v=202611231530"></script>
 <script type="module" src="./js/standcatch.js?v=1129t"></script><!-- 11/25 スタンドで捕る・ボールが飛んでくる券(js/standcatch.js) -->
@@ -172,11 +172,11 @@
 <script type="module" src="./js/locker.js?v=1128u"></script><!-- 11/26 着せ替え(js/cosmetics.js・js/locker.js) -->
 <script type="module" src="./js/share_x.js?v=1128n"></script><!-- 11/27 X でシェア(結果・キャリア完了・リプレイの絵と動画) -->
 <script type="module" src="./js/review_ask.js?v=1128rv"></script><!-- 11/28 夜 レビューのお願いの札(rvcard1128)。11/27 アプリだけ OS 標準のレビューの窓(昇格・キャリア完了・ファインプレーのある勝ち)・不具合・要望を送る -->
-<script type="module" src="./js/online.js?v=1129v"></script><!-- 11/28 球場にほかの人がいる(歩く・客席・観戦だけ。見た目・スタンプ・手を振る。Realtime Database) -->
-<script type="module" src="./js/chat.js?v=1129v"></script><!-- 11/29 球場ごとのチャット(自由な文字・通報・見えなくする・伏せ字。js/chat.js) -->
-<script type="module" src="./js/social.js?v=1129v"></script><!-- 11/29 身ぶりの輪・殴る→警備員・グラウンドの立ち入り・捕った球を周りへ(js/social.js) -->
+<script type="module" src="./js/online.js?v=1130c"></script><!-- 11/28 球場にほかの人がいる(歩く・客席・観戦だけ。見た目・スタンプ・手を振る。Realtime Database) -->
+<script type="module" src="./js/chat.js?v=1130c"></script><!-- 11/29 球場ごとのチャット(自由な文字・通報・見えなくする・伏せ字。js/chat.js) -->
+<script type="module" src="./js/social.js?v=1129w"></script><!-- 11/29 身ぶりの輪・殴る→警備員・グラウンドの立ち入り・捕った球を周りへ(js/social.js) -->
 <script type="module" src="./js/interfere.js?v=1129f"></script><!-- 11/29 夜 ぶつかり(人・打球・野手)・乱入して捕ったらアウト・ホームランボールの記念(js/interfere.js) -->
-<script type="module" src="./js/mischief.js?v=1129v"></script><!-- 11/29 夜 やんちゃ(叩く・殴る・投げて当てる・奪う)と自由度(拾う・捨てる・よじ登る・ジャンプ)。アプリ版(noPunch)は暴力と奪うを出さない(js/mischief.js) -->
-<script type="module" src="./js/gamesync.js?v=1129v"></script><!-- 11/29 夜 同じ部屋で観戦の試合を同じにする(親が 1 球ごとに状態と乱数の種を書く。js/gamesync.js) -->
+<script type="module" src="./js/mischief.js?v=1130c"></script><!-- 11/29 夜 やんちゃ(叩く・殴る・投げて当てる・奪う)と自由度(拾う・捨てる・よじ登る・ジャンプ)。アプリ版(noPunch)は暴力と奪うを出さない(js/mischief.js) -->
+<script type="module" src="./js/gamesync.js?v=1130c"></script><!-- 11/29 夜 同じ部屋で観戦の試合を同じにする(親が 1 球ごとに状態と乱数の種を書く。js/gamesync.js) -->
 </body>
 </html>

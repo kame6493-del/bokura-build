@@ -52,11 +52,15 @@ class Mischief {
     st.textContent = `
 #mxBtn{right:max(112px,calc(env(safe-area-inset-right) + 112px));bottom:calc(max(40px,env(safe-area-inset-bottom)) + 98px);width:72px;height:72px;background:rgba(255,170,60,.38);border-color:rgba(255,190,90,.95);color:#fff;padding:3px;font-size:13px;line-height:1.15;z-index:9}
 #mxBtn.pu{background:rgba(200,50,40,.55);border-color:#ffb3a8}
-#mxBtn.hide,#mxPr.hide{display:none}
+#mxBtn.hide,#mxPr.hide,.mxHeld.hide{display:none}
+.mxHeld{right:max(24px,env(safe-area-inset-right));width:62px;height:62px;color:#fff;font-size:13px;z-index:9}
+#mxThrow{bottom:calc(max(30px,env(safe-area-inset-bottom)) + 236px);background:rgba(255,170,60,.42);border-color:rgba(255,190,90,.95)}
+#mxStow{bottom:calc(max(30px,env(safe-area-inset-bottom)) + 163px);background:rgba(40,90,170,.45);border-color:rgba(150,200,255,.95)}
+#mxDrop{bottom:calc(max(30px,env(safe-area-inset-bottom)) + 90px);background:rgba(90,90,90,.45);border-color:rgba(220,220,220,.9)}
 #mxPr{position:fixed;left:50%;top:calc(60% + 50px);transform:translateX(-50%);z-index:9;background:rgba(0,0,0,.5);color:#fff;border-radius:10px;padding:3px 10px;font:700 13px/20px "Hiragino Sans","Yu Gothic",sans-serif;pointer-events:none}
 #mxPr kbd{display:inline-block;min-width:16px;margin-right:6px;padding:0 5px;border-radius:4px;background:#ffd65a;color:#3a2300;font:900 12px/18px sans-serif;text-align:center}
 #mxPr.pu kbd{background:#ff8a7a;color:#3a0800}
-body.photo #mxBtn,body.photo #mxPr,body.replayOn #mxBtn,body.replayOn #mxPr{display:none!important}
+body.photo .mxHeld,body.replayOn .mxHeld,body.photo #mxBtn,body.photo #mxPr,body.replayOn #mxBtn,body.replayOn #mxPr{display:none!important}
 `;
     document.head.appendChild(st);
   }
@@ -65,6 +69,14 @@ body.photo #mxBtn,body.photo #mxPr,body.replayOn #mxBtn,body.replayOn #mxPr{disp
     for (const ev of ['pointerdown', 'mousedown']) b.addEventListener(ev, (e) => e.stopPropagation());
     b.addEventListener('touchstart', (e) => { e.stopPropagation(); e.preventDefault(); this.press(); }, { passive: false });
     b.addEventListener('click', (e) => { e.stopPropagation(); this.press(); });
+    // 11/29 夜 持ち主「ばっとは投げれるようにして 捨てられるように選択肢で増やして」: 物を持っている時はスマホの右に「投げる」「しまう」「捨てる」の 3 つ(PC は T・Q・G)
+    const mkHeld = (id, label, fn) => { const b = document.createElement('button'); b.id = id; b.type = 'button'; b.className = 'round hide mxHeld'; b.textContent = label; document.body.appendChild(b);
+      for (const ev of ['pointerdown', 'mousedown']) b.addEventListener(ev, (e) => e.stopPropagation());
+      b.addEventListener('touchstart', (e) => { e.stopPropagation(); e.preventDefault(); const fp = fpOf(); if (fp && fp.held && this.cool <= 0) { this.cool = 0.3; fn(fp); } }, { passive: false });
+      b.addEventListener('click', (e) => { e.stopPropagation(); const fp = fpOf(); if (fp && fp.held) fn(fp); }); return b; };
+    this.elThrow = mkHeld('mxThrow', '投げる', () => this.toss());
+    this.elStow = mkHeld('mxStow', 'しまう', (fp) => fp.stow());
+    this.elDrop = mkHeld('mxDrop', '捨てる', () => this.dropHeld());
     const p = document.createElement('div'); p.id = 'mxPr'; p.className = 'hide'; document.body.appendChild(p); this.elPr = p;
   }
   // ---------------------------------------------------------------- freeplay.js の E に「拾う・捨てる・よじ登る」を足す(すっきりの形)・売店の窓に「奪う」
@@ -80,6 +92,14 @@ body.photo #mxBtn,body.photo #mxPr,body.replayOn #mxBtn,body.replayOn #mxPr{disp
       return oUse(mode);
     };
     fp.sitAction = () => oSit();
+    // 11/29 夜 持ち主「しまうとかも出来るように」: 手の物をしまう(拾った物・盗んだ物・ボール・バット・ごみも袋へ。グッズ・記念ボールは持ち物へ)。袋から取り出せる
+    const oStow = fp.stow.bind(fp);
+    fp.stow = (quiet) => {
+      const h = fp.held; if (!h) return; const it = ITEMS[h.id];
+      if (it && !it.keep && it.use !== 'eat' && it.use !== 'drink') { fp.heldRoot.remove(h.mesh); fp.held = null; fp.bagAdd(h.id); if (!quiet) fp.say(`${it.name}をしまった`, '袋から取り出せます', { must: true, ms: 1300 }); this.stowed = (this.stowed || 0) + 1; return; }
+      this.stowed = (this.stowed || 0) + 1; return oStow(quiet);
+    };
+    fp.openBagSimple = () => this.openBag(fp);
     if (!THROW) {   // 手のボールを投げる・バットで自分で打つ(クリック・使う)も出さない
       const oUseFn = fp.use.bind(fp);
       fp.use = () => { const h = fp.held, it = h && ITEMS[h.id]; if (it && (it.use === 'throw' || it.use === 'swing' || it.use === 'toss')) return false; return oUseFn(); };
@@ -97,6 +117,27 @@ body.photo #mxBtn,body.photo #mxPr,body.replayOn #mxBtn,body.replayOn #mxPr{disp
       });
       list.appendChild(row);
     };
+  }
+  // 持ち物の窓(freeplay の openBagSimple の写し。食べ物でない物は「取り出す」だけ)
+  openBag(fp) {
+    const rows = [], isFood = (it) => !!(it && (it.use === 'eat' || it.use === 'drink')), eatW = (it) => (it && it.use === 'drink' ? '飲む' : '食べる');
+    const take = (id) => { fp.stow(true); if (fp.bag[id] > 0) { fp.bag[id]--; try { localStorage.setItem('r4walk.fp.bag', JSON.stringify(fp.bag)); } catch (e) { /* */ } } fp.hold(id); };
+    const it0 = fp.held && ITEMS[fp.held.id];
+    if (it0) {
+      const acts = []; if (isFood(it0)) acts.push({ t: eatW(it0), main: true, run: () => { fp.closeSheet(); fp.use(); } });
+      if (fp.held.id !== 'kinen') acts.push({ t: '投げる', run: () => { fp.closeSheet(); this.toss(); } });
+      acts.push({ t: 'しまう', run: () => { fp.closeSheet(); fp.stow(); } });
+      rows.push({ head: '手に持っている' }, { icon: fp.held.id, label: it0.name, acts, run: () => { fp.closeSheet(); fp.stow(); } });
+    }
+    const inBag = Object.entries(fp.bag).filter(([id, n]) => n > 0 && ITEMS[id]);
+    if (inBag.length) rows.push({ head: '袋の中' });
+    for (const [id, n] of inBag) { const it = ITEMS[id]; rows.push({ icon: id, label: n > 1 ? `${it.name} ×${n}` : it.name, run: () => { fp.closeSheet(); take(id); },
+      acts: isFood(it) ? [{ t: eatW(it), main: true, run: () => { fp.closeSheet(); take(id); fp.use(); } }, { t: '持つ', run: () => { fp.closeSheet(); take(id); } }] : [{ t: '取り出す', main: true, run: () => { fp.closeSheet(); take(id); } }] }); }
+    const goods = Object.keys(ITEMS).filter((id) => ITEMS[id].keep && fp.owned[id] && !(fp.held && fp.held.id === id));
+    if (goods.length) rows.push({ head: 'グッズ' });
+    for (const id of goods) rows.push({ icon: id, label: ITEMS[id].name, acts: [{ t: '取り出す', run: () => { fp.closeSheet(); fp.stow(true); fp.hold(id); } }], run: () => { fp.closeSheet(); fp.stow(true); fp.hold(id); } });
+    if (!rows.length) rows.push({ label: '空です(買った物・拾った物・しまった物が入ります)', tag: '', off: true, run: () => {} });
+    fp.sheet('持ち物', rows);
   }
   // 落ちている物・止まった球を拾う(すっきりの形では前は拾えなかった)
   pickAction(fp) {
@@ -153,6 +194,7 @@ body.photo #mxBtn,body.photo #mxPr,body.replayOn #mxBtn,body.replayOn #mxPr{disp
     const take = (d, t) => { if (d >= 0 && d < bd) { bd = d; best = t; } };
     const S = SO(), G = S && S.inst && S.inst.G;
     if (G && G.state !== 'leave' && G.state !== 'ko' && Math.abs(G.pos.y - p.y) < 1.6) take(this.ahead(G.pos.x, G.pos.z, maxD + 0.4), { kind: 'guard', pos: G.pos });
+    for (const P of (S && S.inst && S.inst.patrol) || []) { if (P.busy || !P.F.root.visible || Math.abs(P.pos.y - p.y) > 1.6) continue; take(this.ahead(P.pos.x, P.pos.z, maxD + 0.4), { kind: 'pguard', pos: P.pos }); }   // 巡回の警備員も殴れる(すぐ気づいて追ってくる)
     const W = fp && fp.walkers();
     if (W && W.agents && W.group && W.group.visible) for (const a of W.agents) { if (!a.p || a.state === 'seated' || Math.abs(a.pos.y - p.y) > 1.3) continue; take(this.ahead(a.pos.x, a.pos.z, maxD), { kind: 'agent', a, pos: a.pos }); }
     for (const c of (fp && fp.clerks) || []) { if (!c.root || !c.root.visible) continue; const q = c.root.getWorldPosition(V()); if (Math.abs(q.y - p.y) > 1.5) continue; take(this.ahead(q.x, q.z, maxD + 0.6), { kind: 'clerk', c, pos: q }); }
@@ -171,7 +213,8 @@ body.photo #mxBtn,body.photo #mxPr,body.replayOn #mxBtn,body.replayOn #mxPr{disp
     const A = app(), fp = fpOf(); if (!A || !A.player || !fp || A.overlay || fp.sheetOn) return null;
     const m = A.ui && A.ui.app ? A.ui.app.mode : null;
     if (!document.body.classList.contains('playing')) return null;
-    if (m === 'fprest') { if (fp.rest && fp.rest.kind === 'sit') return { label: '寝転ぶ', run: () => { fp.rest.kind = 'lie'; A.player.pitch = 0.9; fp.say('寝転んだ'); } }; return null; }
+    // 11/29 夜 持ち主「スマホ版 座り込む要らない 寝転ぶ要らない」: スマホではその場に座る・寝転ぶを出さない(PC は F・C のまま。客席の椅子に座る(E)は今まで通り)
+    if (m === 'fprest') { if (IS_TOUCH) return null; if (fp.rest && fp.rest.kind === 'sit') return { label: '寝転ぶ', run: () => { fp.rest.kind = 'lie'; A.player.pitch = 0.9; fp.say('寝転んだ'); } }; return null; }
     if (m !== 'walk') return null;
     const S = SO(), soc = S && S.inst;
     if (!NOPUNCH) {
@@ -184,12 +227,20 @@ body.photo #mxBtn,body.photo #mxPr,body.replayOn #mxBtn,body.replayOn #mxPr{disp
       if (t) { const bat = fp.held && fp.held.id === 'bat'; return { label: bat ? 'バットで叩く' : '殴る', pu: true, run: () => (bat ? this.swing(false) : this.punch(t)) }; }
       if (THROW && g && g.dist < 26 && g.seen) return { label: 'ボールを投げる', pu: true, run: () => this.throwAt() };
     }
-    if (THROW && fp.held) return { label: '投げる', run: () => this.toss() };
+    // 11/29 夜 持ち主「バットは投げるみたいなのを入れてください 手に入れたものは投げられるように」: 手に物を持っている時だけ「投げる」(記念ボールは投げない)
+    if (fp.held && fp.held.id !== 'kinen') return { label: '投げる', run: () => this.toss() };
     if (soc && soc.chased) return null;   // 追われている間は座らない
+    if (IS_TOUCH) return null;
     return { label: 'その場に座る', run: () => fp.setRest('sit'), quiet: true };
   }
   press() { const c = this.current(); if (!c || this.cool > 0) return; this.cool = 0.35; c.run(); }
   onKey(e) {
+    if ((e.code === 'KeyT' || e.code === 'KeyG') && !e.repeat) {
+      if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+      const A = app(), fp = fpOf(); if (!A || A.overlay || !fp || !fp.held || fp.sheetOn) return;
+      const m = A.ui && A.ui.app ? A.ui.app.mode : null; if (m !== 'walk') return;
+      e.preventDefault(); e.stopImmediatePropagation(); if (e.code === 'KeyT') this.toss(); else this.dropHeld(); return;
+    }
     if (e.code !== 'KeyF' || e.repeat) return;
     if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
     const A = app(); if (!A || A.overlay) return;
@@ -231,6 +282,7 @@ body.photo #mxBtn,body.photo #mxPr,body.replayOn #mxBtn,body.replayOn #mxPr{disp
     }
     if (S) S.thud(kind === 'bat' ? 0.45 : 0.35);
     const say = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    if (t.kind === 'pguard') { if (S && S.inst) S.inst.incident('punch', 0.5); this.hits.push({ k: 'pguard-' + kind, t: Date.now() }); return true; }
     if (t.kind === 'agent') this.reactAgent(t.a, me, kind);
     else if (t.kind === 'clerk') { this.wobble(t.c.root); this.bub(t.pos, '💢'); S && S.toast(`店員「${say(SAY_CLERK)}」`, 'w', 2000); }
     else if (t.kind === 'seat') { this.bub(t.pos.clone().setY(t.pos.y + 0.1), Math.random() < 0.5 ? '💢' : '💫'); S && S.toast(`観客「${say(SAY_HIT)}」`, 'w', 1800); }
@@ -260,10 +312,39 @@ body.photo #mxBtn,body.photo #mxPr,body.replayOn #mxBtn,body.replayOn #mxPr{disp
     if (app().sound && app().sound.sfx) app().sound.sfx('throw_catch', { gain: 0.25, rate: 1.3 });
   }
   toss() {
-    const fp = fpOf(); if (!fp || !fp.held) return;
-    if (fp.held.id === 'ball') fp.throwBall(); else fp.throwHeld();
+    const fp = fpOf(); if (!fp || !fp.held || fp.held.id === 'kinen') return;
+    // 前(±25 度・25 m)に追ってくる警備員・人がいれば、その胸へ山なりで(当たりやすく)。いなければ見ている向きへ
+    const aim = NOPUNCH ? null : this.aimTarget();
+    if (aim) {
+      const h = fp.held, p = fp.handPos(), d = aim.clone().sub(p), L = d.length(), sp = h.id === 'ball' ? 22 : 15, tt = L / sp;
+      const v = d.multiplyScalar(1 / tt); v.y += 0.5 * 9.8 * tt * (h.id === 'ball' ? 1.05 : 1.2);
+      fp.heldRoot.remove(h.mesh); fp.held = null; const it = ITEMS[h.id]; if (it && it.keep) { delete fp.owned[h.id]; try { localStorage.setItem('r4walk.fp.owned', JSON.stringify(fp.owned)); } catch (e) { /* */ } }
+      fp.spawnBall(p, v, 'me', null, h.id === 'ball' ? undefined : h.id); fp.anim = { kind: 'throw', t: 0, dur: 0.5 };
+    } else if (fp.held.id === 'ball') fp.throwBall(); else fp.throwHeld();
     const b = fp.balls[fp.balls.length - 1]; if (b) b._mx = true;
     this.tossed = (this.tossed || 0) + 1;
+  }
+  aimTarget() {
+    const A = app(), pl = A.player, S = SO(), G = S && S.inst && S.inst.G, list = [];
+    if (G && G.state === 'run') list.push(G.pos);
+    const W = fpOf() && fpOf().walkers(); if (W && W.agents) for (const a of W.agents) if (a.p && a.state !== 'seated') list.push(a.pos);
+    let best = null, bd = 26;
+    for (const q of list) { const d = Math.hypot(q.x - pl.pos.x, q.z - pl.pos.z); if (d < 1.5 || d > bd || Math.abs(q.y - pl.pos.y) > 3) continue; let a = Math.atan2(-(q.x - pl.pos.x), -(q.z - pl.pos.z)) - pl.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) > 0.44) continue; bd = d; best = q; }
+    return best ? V(best.x, best.y + 1.25, best.z) : null;
+  }
+  // 捨てる: 足もとに落として手を空に(袋にも入らない)。落ちた物は 90 秒で消える(その間は拾える)。記念ボールは捨てない
+  dropHeld() {
+    const fp = fpOf(), A = app(); if (!fp || !fp.held) return false;
+    const h = fp.held, it = ITEMS[h.id];
+    if (h.id === 'kinen') { fp.say('記念ボールは捨てられません', '「しまう」で持ち物へ', { must: true, ms: 1800 }); return false; }
+    fp.heldRoot.remove(h.mesh); fp.held = null;
+    if (it && it.keep) { delete fp.owned[h.id]; try { localStorage.setItem('r4walk.fp.owned', JSON.stringify(fp.owned)); } catch (e) { /* */ } }
+    const p = A.player.pos, y = A.player.yaw, x = p.x - Math.sin(y) * 0.6, z = p.z - Math.cos(y) * 0.6, g = A.groundAt(x, z, p.y + 1);
+    const o = fp.addLoose(h.id, V(x, (g ?? p.y) + (h.id === 'ball' ? 0.037 : 0.03), z)); o.mx = true; o.dropAt = Date.now();
+    if (h.id !== 'ball' && h.id !== 'bat') o.mesh.rotation.z = Math.PI / 2;
+    fp.say(`${it ? it.name : '物'}を捨てた`, null, { ms: 1100 });
+    this.dropped = (this.dropped || 0) + 1;
+    return true;
   }
   // 投げた物が人・警備員に当たったか(ブラウザ版だけ)
   ballHits() {
@@ -362,19 +443,21 @@ body.photo #mxBtn,body.photo #mxPr,body.replayOn #mxBtn,body.replayOn #mxPr{disp
       if (b.t > 2.0) { this.dropBub(b); this.bubs.splice(i, 1); }
     }
     this.ballHits();
+    { const fp4 = fpOf(); if (fp4 && fp4.loose) for (let i = fp4.loose.length - 1; i >= 0; i--) { const o = fp4.loose[i]; if (o.dropAt && Date.now() - o.dropAt > 90000) { fp4.group.remove(o.mesh); fp4.loose.splice(i, 1); } } }
     this.litter(dt);
     // 盗んだ代金は、追われずに 10 秒たったら(逃げ切ったら)消す
     const S = SO(); if (S && S.inst) { if (S.inst.chased || S.inst._incT) this.owedT = 0; else { this.owedT += dt; if (this.owedT > 10) S.inst.owed = 0; } }
     // ボタンの中身
     const c = this.current(); this.cur = c;
-    const show = !!c && !(c.quiet && !IS_TOUCH);
+    { const A2 = app(), m2 = A2.ui && A2.ui.app ? A2.ui.app.mode : null, fp2 = fpOf(); const st = IS_TOUCH && fp2 && fp2.held && !fp2.sheetOn && !A2.overlay && m2 === 'walk' && document.body.classList.contains('playing'); for (const b of [this.elThrow, this.elStow, this.elDrop]) b.classList.toggle('hide', !st); }
+    const show = !!c && !(c.quiet && !IS_TOUCH) && !(IS_TOUCH && c.label === '投げる');
     if (IS_TOUCH) {
       this.elBtn.classList.toggle('hide', !show); this.elPr.classList.add('hide');
       if (show) { const t = c.label.length > 4 ? c.label.replace('バットで', 'バット\n').replace('ボールを', 'ボール\n').replace('その場に', 'その場に\n') : c.label; if (this.elBtn.textContent !== t) { this.elBtn.textContent = t; this.elBtn.style.whiteSpace = 'pre-line'; } this.elBtn.classList.toggle('pu', !!c.pu); }
     } else {
       this.elBtn.classList.add('hide');
       this.elPr.classList.toggle('hide', !show);
-      if (show) { const h = `<kbd>F</kbd>${c.label}`; if (this.elPr.innerHTML !== h) this.elPr.innerHTML = h; this.elPr.classList.toggle('pu', !!c.pu); }
+      if (show) { const fp3 = fpOf(), h = `<kbd>F</kbd>${c.label}` + (fp3 && fp3.held ? `${c.label === '投げる' ? '' : ' ・ <kbd>T</kbd>投げる'} ・ <kbd>Q</kbd>しまう ・ <kbd>G</kbd>捨てる` : ''); if (this.elPr.innerHTML !== h) this.elPr.innerHTML = h; this.elPr.classList.toggle('pu', !!c.pu); }
     }
   }
 }
@@ -390,7 +473,7 @@ const boot = () => {
     target: (d) => { const t = inst.target(d); return t && { kind: t.kind, x: t.pos.x, z: t.pos.z }; },
     steal: (id) => inst.steal(id, fpOf() && fpOf().nearStall && fpOf().nearStall()), stealFrom: () => { const st = fpOf().nearStall(); return st ? (inst.stealFrom(st), true) : false; },
     climb: () => inst.findClimb(), hits: () => inst.hits.slice(), rec: () => ({ ...inst.rec }), lastReact: () => inst.lastReact,
-    stats: () => ({ climbed: inst.climbed || 0, tossed: inst.tossed || 0, tidy: inst.tidy || 0, stolen: (inst.stolen || []).length, litter: fpOf() ? fpOf().loose.filter((o) => o.mx).length : 0 }),
+    drop: () => inst.dropHeld(), stats: () => ({ dropped: inst.dropped || 0, climbed: inst.climbed || 0, tossed: inst.tossed || 0, tidy: inst.tidy || 0, stolen: (inst.stolen || []).length, litter: fpOf() ? fpOf().loose.filter((o) => o.mx).length : 0 }),
     resetRec: () => { inst.rec = { th: 0, pu: 0, last: 0 }; LS.set(K_MX, inst.rec); },
   };
 };

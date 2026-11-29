@@ -835,6 +835,7 @@ function fenceDist(aDeg) {
 // ---------------------------------------------------------------- 歩く(カプセルの当たり判定)
 const P = { radius: 0.32, height: 1.72, eye: 1.6, walk: 4.3, run: 9.0, jump: 6.4, jumpDef: 5.4, gravity: -22, stepMax: 0.8 };   // 11/20 持ち主「ジャンプをもう少し高く(観戦・歩くだけ)」: 歩く・観戦・自由に遊ぶは 6.4(高さ 0.93 m、空中 0.58 秒)、守備の試合・ノックは 5.4 のまま(0.66 m)
 const fallFrom = { y: 0, t: 0, armed: false }, safeHist = []; let simClock = 0, falls = 0;   // 落ちた時の救い(physicsStep)
+const OLDTOUCH = params.has('oldtouch');
 const BATBOX = params.has('batbox');   // 11/29 夜 持ち主「打席に立つみたいなのは必要ないです現状」「なげるやつも必要ないです現状」: 歩く時の E「打席に立つ」「マウンドに立つ」は出さない(?batbox=1 で出す)
 const FG_ON = !params.has('nofg');   // 11/21 グラウンドへ降りても戻さない・見えない床と柵(js/fallguard.js)。?nofg=1 で前の形
 let fieldFall = null;   // FieldFall(当たり判定ができてから作る)
@@ -1777,6 +1778,9 @@ function onTouchStart(e) {
   for (const t of e.changedTouches) {
     const el = document.elementFromPoint(t.clientX, t.clientY);
     if (el && el.closest(CONTROLS)) continue;
+    // 11/29 夜 持ち主「わかったを押したら反応しない」: ボタン・入力の上の指は、視点を回す・スティックにしない(preventDefault すると click が来ず、押しても反応しなかった。
+    //   例: 観戦のしかた(js/mokuhyo.js の #mkTips)の「わかった」は touchstart を止めていなかった)。?oldtouch=1 で前の形
+    if (el && !OLDTOUCH && el.closest('button, a, input, textarea, select, label, [role="button"]')) continue;
     used = true;
     if (mode === 'bat') { play.onPointer(t.clientX, t.clientY, 'down', 0); continue; }
     // 守備で球を持っている時、指の下に投げられる野手がいれば、スティックにせずに「たたく」の候補にする
