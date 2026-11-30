@@ -3543,7 +3543,19 @@ export class Defense {
       { k: '守備範囲', v: S.hardN ? pct(S.hardOk, S.hardN, 0) : 0, note: S.hardN ? `難しい打球 ${S.hardOk}/${S.hardN}` : '難しい打球なし' },
     ];
     const vs = subs.map((x) => x.v).filter((v) => v != null);
-    let score = n ? Math.round(0.4 * avg + 0.6 * (vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : avg) - 10 * E.miss) : 0;
+    // 11/30: 点の 4 割を占める「1 プレーごとの点」(易しい打球をただ捕ると低い)が棒に出ておらず、「全部 100 なのに B」と見えたので、
+    //   「プレーの中身」の棒として先頭に見せる。点数の出し方そのものは変えない(上の vs はこの棒を含まない)
+    if (n) subs.unshift({ k: 'プレーの中身', v: Math.round(avg), note: `${n} プレー ・ ファイン ${E.fine || 0} ・ 好プレー ${(E.nice || 0) + (E.judge || 0)}(易しい打球は低め)` });
+    const subAvg = vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : avg;
+    // 11/30 持ち主「守備評価はちゃんとその試合の UZR を反映させて」: キャリアの試合(UZR を数えている時)は、その試合の UZR を点の 4 割に入れる。
+    //   UZR 0(平均の野手)で 60(ほかが良ければ評価 B)・+0.5 で 80・+1.0 以上で 100・−1.5 以下で 0。
+    //   UZR を数えない試合(フリーの試合・ノック)は前の形(プレーの中身 4 割+内訳 6 割)のまま。?olduzrev=1 で前の形
+    let uzrG = null;
+    try { const G = this.kind === 'game' && !/[?&]olduzrev=1/.test(location.search) && window.__career && window.__career.game; if (G && G.chances > 0 && Number.isFinite(G.uzr)) uzrG = G.uzr; } catch (e) { uzrG = null; }
+    const uzrV = uzrG == null ? null : Math.max(0, Math.min(100, Math.round(60 + 40 * uzrG)));
+    if (uzrV != null) subs.unshift({ k: 'UZR', v: uzrV, note: `この試合の UZR ${uzrG >= 0 ? '+' : '−'}${Math.abs(uzrG).toFixed(2)}(0 が平均の野手)` });
+    let score = !n ? 0 : uzrV != null ? Math.round(0.4 * uzrV + 0.3 * avg + 0.3 * subAvg - 10 * E.miss)
+      : Math.round(0.4 * avg + 0.6 * subAvg - 10 * E.miss);
     if (S.pickN >= 2 && S.pickOk / S.pickN < 0.6) score = Math.min(score, 69);   // 投げる塁をよく間違えるなら C まで
     if (!S.hardOk) score = Math.min(score, 79);   // 難しい打球を 1 つも捕っていなければ B まで
     if (E.miss || S.hardOk < 2) score = Math.min(score, 91);   // S はミス無しで難しい打球を 2 つ以上
@@ -3555,13 +3567,13 @@ export class Defense {
     // ひとこと: いちばん良い所と、次の課題(いちばん低い内訳)
     const have = subs.filter((x) => x.v != null && x.k !== 'ファイン/ミス');
     const hi = have.slice().sort((a, b) => b.v - a.v)[0], lo = have.filter((x) => x.k !== 'カバー').sort((a, b) => a.v - b.v)[0];   // カバーは課題に挙げない
-    const good = { 捕球: '打球への入りが確実', 送球: '送球が速くて正確', 判断: '走者を見て投げる塁を選べている', カバー: '送球の来る塁に自分で入れている', 守備範囲: '一歩目が速く、難しい打球にも届いている' };
-    const next = { カバー: '送球が来る塁・中継に早く入ることが次の課題', 捕球: '捕れる打球を確実に捕ることが次の課題', 送球: '捕ってから投げるまでを速く、が次の課題', 判断: '投げる塁の判断が次の課題。走者の位置を先に見よう', 守備範囲: '一歩目をもう少し速く。打った瞬間に動き出そう' };
+    const good = { 捕球: '打球への入りが確実', 送球: '送球が速くて正確', 判断: '走者を見て投げる塁を選べている', カバー: '送球の来る塁に自分で入れている', 守備範囲: '一歩目が速く、難しい打球にも届いている', プレーの中身: '難しい打球をいい形でさばけている', UZR: '平均の野手より多くの打球をアウトにできている' };
+    const next = { カバー: '送球が来る塁・中継に早く入ることが次の課題', 捕球: '捕れる打球を確実に捕ることが次の課題', 送球: '捕ってから投げるまでを速く、が次の課題', 判断: '投げる塁の判断が次の課題。走者の位置を先に見よう', 守備範囲: '一歩目をもう少し速く。打った瞬間に動き出そう', プレーの中身: '易しい打球を捕るだけでは点が伸びない。難しい打球やファインプレーで「プレーの中身」を上げよう', UZR: 'UZR を上げることが次の課題。普通の野手なら捕れない打球をアウトにすると伸びる' };
     let word;
     if (!n) word = '守る場面がありませんでした';
     else if (rank === 'S') word = `${good[hi ? hi.k : '捕球']}。難しい打球も落とさなかった`;
     else if (rank === 'A') word = `${good[hi ? hi.k : '捕球']}。ただ${lo && lo.v < 90 ? next[lo.k] : '難しい打球をもう一つ捕りたい'}`;
-    else if (rank === 'B') word = `${lo ? next[lo.k] : '難しい打球を捕れていない'}。${E.miss ? `ミスが ${E.miss} つ` : '易しい打球を捕っただけでは上がらない'}`;
+    else if (rank === 'B') word = `${lo ? next[lo.k] : '難しい打球を捕れていない'}${E.miss ? `。ミスが ${E.miss} つ` : lo && (lo.k === 'プレーの中身' || lo.k === 'UZR') ? '' : '。易しい打球を捕っただけでは上がらない'}`;
     else word = `${E.miss ? `ミスが ${E.miss} つ。` : ''}${lo ? next[lo.k] : '捕れる打球を確実に捕るところから'}`;
     // 前回・自分の最高との比べ(端末に残す。無くても動く)
     const key = `r4walk.evalHist.${this.kind}.${this.my}`;

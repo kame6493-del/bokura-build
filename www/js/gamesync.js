@@ -34,9 +34,29 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 // 11/29 夜 持ち主「ボールを捕る権利を使った場合は試合展開がその通りになるようにして 例えば外野席に居て使った場合はホームランになる」:
 //   券の出来事(打席の番号 k・種類 h = その人の席へのホームラン / f = ファウル)を部屋で共有し(bokura_tk/v1/{部屋}/{k}、先着 1 人)、
 //   球場の時計の試合の打席 k を、h ならホームラン(どちらの打席でも同じ扱い = 打っている側の点)にする。f は打席の結果を変えない(カウントは時計の試合に無い)
-const TK_ROOT = 'bokura_tk/v1';
+const TK_ROOT = 'bokura_tk/v1', FENCE_NEAR = 6;
 class Clock {
   constructor(st) { this.st = st; this.cache = null; this.ov = {}; }
+  // 1 打席を進める(券の上書き ov: h ホームラン・d フェンス直撃の二塁打・f ファウルから・o 乱入して捕ったアウト)
+  stepPA(g, k, rng) {
+    const ov = this.ov[k];
+    if (ov === 'h') { g.pa++; g.balls = 0; g.strikes = 0; R.resolveBIP(g, { type: 'hr', zone: 'CF', hit: true }, rng); try { R.checkWalkoff(g); } catch (e) { /* */ } }
+    else if (ov === 'd') {   // 11/30 フェンス際の席: 外野フェンス直撃の二塁打(走者は二塁・三塁から生還、一塁の走者は 2 アウトなら生還・それ以外は三塁へ)
+      g.pa++; g.balls = 0; g.strikes = 0; const b = g.bases; let runs = (b[2] ? 1 : 0) + (b[1] ? 1 : 0); const nb = [false, true, false];
+      if (b[0]) { if (g.outs === 2) runs++; else nb[2] = true; } g.bases = nb; R.addRuns(g, runs); try { R.checkWalkoff(g); } catch (e) { /* */ }
+    } else if (ov === 'f') {   // 11/30 内野席: 最初の球がその席へのファウル(0-1 から打席を続ける)
+      g.pa++; g.balls = 0; g.strikes = 1; g.hand = rng() < 0.35 ? 'L' : 'R'; const r = R.simulatePA(g, rng, { cont: true }); if (r.kind === 'inplay') R.resolveBIP(g, r.bip, rng);
+    } else if (ov === 'o') {   // 11/30 乱入して捕った(js/interfere.js): 打者アウト・走者はそのまま
+      g.pa++; g.balls = 0; g.strikes = 0; R.addOuts(g, 1);
+    } else { g.pa++; const r = R.simulatePA(g, rng); if (r.kind === 'inplay') R.resolveBIP(g, r.bip, rng); }
+  }
+  // 打席 k を終えた所の場面(3 アウトの交代・試合の終わりの前)。観戦の画面の打席の結果をこれに合わせる
+  paEnd(k) {
+    const C = this.at(k), g = clone(C.g); delete g.log;
+    if (g.over || g.outs >= 3) return null;
+    this.stepPA(g, k, mulberry(seedOf(this.st, k)));
+    return { k, g, gameNo: C.gameNo, teams: C.teams };
+  }
   // 券の上書きを足す(すでに計算した打席より前なら、計算をやり直す)
   setOv(k, kind) { if (this.ov[k] === kind) return false; this.ov[k] = kind; if (this.cache && this.cache.k > k) this.cache = null; return true; }
   teams(anchor, n) {
@@ -54,8 +74,7 @@ class Clock {
       const g = c.g, rng = mulberry(seedOf(this.st, c.k));
       if (g.over) { c.g = R.newGame(); c.n++; continue; }
       if (g.outs >= 3) { R.endHalf(g); if (g.over) { c.g = R.newGame(); c.n++; } continue; }
-      if (this.ov[c.k] === 'h') { g.pa++; g.balls = 0; g.strikes = 0; R.resolveBIP(g, { type: 'hr', zone: 'CF', hit: true }, rng); try { R.checkWalkoff(g); } catch (e) { /* */ } }
-      else { g.pa++; const r = R.simulatePA(g, rng); if (r.kind === 'inplay') R.resolveBIP(g, r.bip, rng); }
+      this.stepPA(g, c.k, rng);
       if (g.outs >= 3 && !g.over) { R.endHalf(g); if (g.over) { c.g = R.newGame(); c.n++; } }
       else if (g.over) { c.g = R.newGame(); c.n++; }
       c.k++;
@@ -97,7 +116,7 @@ class GameSync {
   hookSocial() {
     const S = window.__social; if (!S || S._gsHooked) return; S._gsHooked = true;
     const oe = S.onEmote;
-    S.onEmote = (p, e, o) => { try { const E = O() && O().EMOTES && O().EMOTES[e]; if (E && E.k === 'fcatch' && this.role === 'host') this.remoteOut(p); } catch (er) { /* 試合を止めない */ } return oe(p, e, o); };
+    S.onEmote = (p, e, o) => { try { const E = O() && O().EMOTES && O().EMOTES[e]; if (E && E.k === 'fcatch' && (this.role === 'host' || this.clockOn())) this.remoteOut(p); } catch (er) { /* 試合を止めない */ } return oe(p, e, o); };
   }
   tick() {
     this.hook(); this.hookSocial();
@@ -120,15 +139,36 @@ class GameSync {
       const r = await fetch(`${o.DB}/${TK_ROOT}/${this.room}.json?auth=${a.idToken}&orderBy="$key"&startAt="${anchor}"`);
       if (!r.ok) { this.tkOff = Date.now() + 300000; this.stats.tkDenied = (this.stats.tkDenied || 0) + 1; return; }
       const j = await r.json(); this.stats.tkRead = (this.stats.tkRead || 0) + 1;
-      if (j && typeof j === 'object') for (const [kk, v] of Object.entries(j)) if (v && /^[hf]$/.test(v.kd) && /^\d+$/.test(kk)) this.tixSeen(+kk, v);
+      if (j && typeof j === 'object') for (const [kk, v] of Object.entries(j)) if (v && /^[hfo]$/.test(v.kd) && /^\d+$/.test(kk)) this.tixSeen(+kk, v);
     } catch (e) { /* 次に */ }
   }
+  // 券の種類を打席の結果に: f = ファウル、h = 外野席(フェンスから 6 m 以内の前の列はフェンス直撃の二塁打 d・その奥はホームラン)。席の x/z で全員同じに決まる
+  tixKind(v) {
+    if (v && v.kd === 'o') return 'o';
+    if (!v || v.kd !== 'h') return 'f';
+    const a = A(), deg = Math.atan2(+v.x || 0, -(+v.z || 0)) * 180 / Math.PI, r = Math.hypot(+v.x || 0, +v.z || 0);
+    let fd = 100; try { fd = a && a.fenceDist ? a.fenceDist(Math.max(-45, Math.min(45, deg))) : 100; } catch (e) { /* */ }
+    return Math.abs(deg) <= 45 && r - fd < FENCE_NEAR ? 'd' : 'h';
+  }
+  paNow() { return Math.floor(this.sn() / PA_MS); }
+  // 打席 k の頭の場面にして、時計の打席を k にする(券の球を打席 k で飛ばす時: js/standcatch.js)
+  applyAt(k) { if (!this.clockOn()) return false; this.applyClock(this.clockAt(k)); this.clockK = k; this.paK = k; return true; }
+  // 11/30 乱入して捕ったアウト(js/interfere.js の intruderOut・子から届いた remoteOut): いまの打席を部屋の試合でもアウトに(bokura_tk に kd 'o'。先着)
+  async markOut() {
+    const k = this.clockK; if (k == null || !this.clockOn()) return null;
+    if (this.clock && this.clock.setOv(k, 'o')) this.stats.tk_o = (this.stats.tk_o || 0) + 1;
+    const o = O(); if (!o || !o.inst || !o.inst.uid || !this.room || (this.tix && this.tix[k])) return null;
+    const v = { u: o.inst.uid, kd: 'o', t: { '.sv': 'timestamp' }, x: 0, z: 0 };
+    let a; try { a = await o.token(); } catch (e) { return null; }
+    try { const r = await fetch(`${o.DB}/${TK_ROOT}/${this.room}/${k}.json?auth=${a.idToken}&print=silent`, { method: 'PUT', body: JSON.stringify(v) }); if (r.ok) { (this.tix = this.tix || {})[k] = { ...v, t: this.sn() }; return k; } this.stats.outPutFail = (this.stats.outPutFail || 0) + 1; } catch (e) { /* */ }
+    return null;
+  }
   tixSeen(k, v) {
-    if (!this.clock) this.clockAt(k); const fresh = !(this.tix && this.tix[k]);
-    if (v.kd === 'h' && this.clock.setOv(k, 'h')) this.stats.tkHr = (this.stats.tkHr || 0) + 1; (this.tix = this.tix || {})[k] = v;
+    if (!this.clock) this.clockAt(k); const fresh = !(this.tix && this.tix[k]); const kind = this.tixKind(v);
+    if (this.clock.setOv(k, kind)) this.stats['tk_' + kind] = (this.stats['tk_' + kind] || 0) + 1; (this.tix = this.tix || {})[k] = v;
     // ほかの人の券(いまの打席か次の打席): その人の席へ飛ぶ球を自分の画面でも(js/standcatch.js)
     const o = O(), now = Math.floor(this.sn() / PA_MS);
-    if (fresh && v.kd === 'h' && o && o.inst && v.u !== o.inst.uid && k >= now && k <= now + 1) { try { const S = window.__standCatch; if (S && S.remoteTicket && S.remoteTicket(v)) this.stats.tkRemote = (this.stats.tkRemote || 0) + 1; } catch (e) { /* 見た目だけ */ } }
+    if (fresh && kind !== 'o' && o && o.inst && v.u !== o.inst.uid && k >= now && k <= now + 1) { try { const S = window.__standCatch; if (S && S.remoteTicket && S.remoteTicket(v, k, kind)) this.stats.tkRemote = (this.stats.tkRemote || 0) + 1; } catch (e) { /* 見た目だけ */ } }
   }
   // 券を使った(js/standcatch.js): 次の打席(k+1)に、席の場所で決めた種類を書く。先に誰かが書いていれば(ルールで 1 回だけ)それに従う
   async useTicket(kind, seat, kAt) {   // kAt: 試験用(打席の番号を決めて書く)
@@ -196,23 +236,42 @@ class GameSync {
     } catch (e) { this.stats.fail++; }
   }
   // 決め所(打席の間が終わって、次の球を決める時)
+  // 11/30 持ち主「オンライン上で同じ時間・試合軸を共有、みんな同じのが見えるように」: 観戦の打席が終わったら(自分の画面のプレーの結果でなく)
+  //   球場の時計の試合のその打席の結果(paEnd)に合わせる。回・アウトが自分の画面だけ先に進んで、次の打席で戻って見えることがなくなる。?nosnap=1 で前のまま
+  snapEnd() {
+    const W = this.W(); if (!W || !W.on || params.has('nosnap') || !this.clockOn() || this.paK == null) return false;
+    const k = this.paK; this.paK = null;
+    let E; try { E = this.clock && this.clock.paEnd(k); } catch (e) { return false; } if (!E) return false;
+    const d = W.d, g = d.g, before = { o: g.outs, b: g.bases.slice(), s: { ...g.score } };
+    for (const key of ['outs', 'bases', 'score', 'inning', 'half', 'pa', 'over', 'balls', 'strikes']) if (key in E.g) g[key] = clone(E.g[key]);
+    for (const key of Object.keys(E.g)) if (!(key in g) || key === 'lineup' || key === 'order' || key === 'bat') g[key] = clone(E.g[key]);
+    try { d.layRunners(); d.updateHUD(); } catch (e) { /* 見た目だけ */ }
+    this.stats.snap = (this.stats.snap || 0) + 1;
+    if (before.o !== g.outs || before.s.us !== g.score.us || before.s.them !== g.score.them || before.b.join() !== g.bases.join()) this.stats.snapFix = (this.stats.snapFix || 0) + 1;
+    this.lastSnap = { k, inning: g.inning, half: g.half, outs: g.outs, score: `${g.score.them}-${g.score.us}`, bases: g.bases.map((x) => (x ? 1 : 0)).join(''), gameNo: E.gameNo };
+    (this.snaps = this.snaps || []).push(this.lastSnap); if (this.snaps.length > 60) this.snaps.shift();
+    return true;
+  }
   onDecide(orig) {
     const W = this.W(), d = W && W.d, g = d && d.g;
+    if (W && !W._gsPA) { W._gsPA = true; W.onPAEnd = () => this.snapEnd(); }
+    if (W && W.gapUntil == null && !W.paOpen && this.paK != null && !(d && d.play)) this.snapEnd();   // 打席の終わりの知らせが来なかった時の保険
     const at = W && W.on && g && !g.over && W.gapUntil != null && W.simT >= W.gapUntil && !(W.sei && W.sei.on);
     if (!at || params.has('nosync')) return orig();
-    if (this.role === 'solo' || this.role === 'host') {
+    // 11/30 球場の時計の試合は 全員が同じ時計で計算できるので、親・子に分けず 全員が自分で時計の場面と種を当てる(子が親の書き込みを待って自分の画面のプレーで先に進み、戻って見えるのを無くす)
+    if (this.role === 'solo' || this.role === 'host' || this.clockOn()) {
       let sd = (Math.random() * 2147483647) | 0;
       if (this.clockOn()) {   // 球場の時計の試合: 次の打席の時刻まで待ち、時計の場面と種で投げる
         const k = Math.floor(this.sn() / PA_MS);
         if (this.clockK != null && k <= this.clockK) { d.wait = 0.1; this.stats.clockHold = (this.stats.clockHold || 0) + 1; return; }
-        const C = this.clockAt(k); this.applyClock(C); sd = C.sd; this.clockK = k;
+        const C = this.clockAt(k); this.applyClock(C); sd = C.sd; this.clockK = k; this.paK = k;
       }
-      if (this.role === 'solo') { d.rng = mulberry(sd); const r = orig(); this.note('solo', this.clockK ?? -1, sd); return r; }
+      if (this.role === 'solo' || (this.clockOn() && this.role === 'follower')) { d.rng = mulberry(sd); const r = orig(); this.note(this.role === 'follower' ? 'follower' : 'solo', this.clockK ?? -1, sd); return r; }
       if (!this.gid) this.gid = rid();
       this.sq++;
       this.cur = { sd, g: this.snap() }; d.rng = mulberry(sd);
       this.publish();
-      const r = orig(); this.note('host', this.sq, sd); return r;
+      const r = orig(); this.note('host', this.clockOn() ? this.clockK : this.sq, sd); return r;   // 球場の時計の試合は 打席の番号で(子も同じ番号で記す)
     }
     // 子: 親の新しい書き込みを待つ
     const doc = this.doc, key = doc ? `${doc.h}:${doc.gid}:${doc.sq}` : null;
@@ -262,6 +321,7 @@ class GameSync {
     try { d.umpCall('out', 1); } catch (e) { /* 審判なし */ }
     d.later(1.1, () => { if (d.play === pl && pl.endT == null) d.finishPlay(pl, 'アウト'); });
     this.stats.remoteOuts++;
+    this.markOut().catch(() => {});
     return true;
   }
 }
@@ -298,7 +358,7 @@ const boot = () => {
   inst = new GameSync();
   window.__gamesync = {
     get inst() { return inst; }, get role() { return inst.role; }, stats: () => ({ ...inst.stats }), log: () => inst.log.slice(), doc: () => inst.doc && { ...inst.doc },
-    clockAt: (k) => inst.clockAt(k), useTicket: (kd, seat, kAt) => inst.useTicket(kd, seat, kAt), tixReset: () => { inst.tix = {}; }, tixSeen: (k, v) => inst.tixSeen(k, v), get tix() { return inst.tix; }, get lastClock() { return inst.lastClock; }, PA_MS, roomTime: () => roomTime(inst.sn()),
+    clockAt: (k) => inst.clockAt(k), useTicket: (kd, seat, kAt) => inst.useTicket(kd, seat, kAt), tixKind: (v) => inst.tixKind(v), paNow: () => inst.paNow(), applyAt: (k) => inst.applyAt(k), markOut: () => inst.markOut(), get lastSnap() { return inst.lastSnap; }, snaps: () => (inst.snaps || []).slice(), paEnd: (k) => inst.clock && inst.clock.paEnd(k), clockOn: () => inst.clockOn(), tixReset: () => { inst.tix = {}; }, tixSeen: (k, v) => inst.tixSeen(k, v), get tix() { return inst.tix; }, get lastClock() { return inst.lastClock; }, PA_MS, roomTime: () => roomTime(inst.sn()),
     state: () => { const W = inst.W(), g = W && W.d && W.d.g; return g ? { role: inst.role, inning: g.inning, half: g.half, outs: g.outs, score: { ...g.score }, bases: [...g.bases], balls: g.balls, strikes: g.strikes, pa: g.pa, over: g.over, key: inst.appliedKey, sq: inst.sq, teams: teamsNow() } : null; },
   };
 };

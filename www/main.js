@@ -631,6 +631,25 @@ function depthProxies(objs) {
   }
   return out;
 }
+// 11/30 持ち主「キャリアで試合が終わる→『高校野球 第〇戦』の後に画面がフリーズ」: three の compileAsync は、待っている間に材質が捨てられると
+//   (オンラインのほかの人の姿を片付けた・時間帯の材質の作り直し)、裏のタイマーで currentProgram.isReady() が undefined で例外になり、約束が永久に解けない。
+//   modeWarm はそれを 20 秒待つ間 loadBusy で描くのを止めていた(2 試合目からは読み込みの画面も出さないので、第〇戦の札だけ出て固まって見えた)。
+//   自前で待つ: 捨てられた材質は「済んだ」とみなし、例外でも止まらず、1 回 4 秒で打ち切る。?oldcompile=1 で前の形
+function compileSafe(root, cam, target) {
+  if (params.has('oldcompile')) return renderer.compileAsync(root, cam, target);
+  let mats; try { mats = renderer.compile(root, cam, target); } catch (e) { console.warn('絵の準備', e); return Promise.resolve(); }
+  const t0 = performance.now();
+  return new Promise((res) => {
+    const chk = () => {
+      try {
+        for (const m of mats) { const pr = renderer.properties.get(m); const prog = pr && pr.currentProgram; if (!prog || typeof prog.isReady !== 'function' || prog.isReady()) mats.delete(m); }
+      } catch (e) { res(); return; }
+      if (!mats.size || performance.now() - t0 > 4000) { res(); return; }
+      setTimeout(chk, 10);
+    };
+    setTimeout(chk, 0);
+  });
+}
 async function compileSliced(objs, onFrac) {
   const post = gfx.info && gfx.info().post;
   const rt = post ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) : null;   // 後処理のある画質は、描く先が別の絵(色の変換の無いシェーダー)になるので合わせる
@@ -640,7 +659,7 @@ async function compileSliced(objs, onFrac) {
   while (i < objs.length) {
     const batch = [], sh = i >= shadowN; while (i < objs.length && batch.length < 24 && (i >= shadowN) === sh) batch.push(objs[i++]);
     const prev = renderer.getRenderTarget();
-    try { renderer.setRenderTarget(sh ? srt : rt); waits.push(renderer.compileAsync(_fakeRoot(batch), camera, scene).then(() => { done++; if (onFrac) onFrac(0.5 + 0.5 * done / Math.max(1, waits.length)); })); } catch (e) { console.warn('絵の準備', e); }
+    try { renderer.setRenderTarget(sh ? srt : rt); waits.push(compileSafe(_fakeRoot(batch), camera, scene).then(() => { done++; if (onFrac) onFrac(0.5 + 0.5 * done / Math.max(1, waits.length)); })); } catch (e) { console.warn('絵の準備', e); }
     renderer.setRenderTarget(prev);
     if (onFrac) onFrac(0.5 * i / objs.length);
     if (performance.now() - t > 40) { await breathe(); t = performance.now(); }
@@ -2078,10 +2097,15 @@ async function modeWarm() {
   try {
     // 11/25 重さの直し: 遊び始めてから 1 こまずつ作っていた物(歩く人の道・売店と店員・球場の外の物・ベンチ)を、読み込みの画面の間に済ませる。
     // スタンドで捕る(standcatch.js)は startMode の後で観戦を始めるので、1 度譲ってから見る
-    await null;
-    await prebuildPlay(() => my === modeWarmN);
-    const objs = []; scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && o.visible !== false) objs.push(o); });
-    await compileSliced(objs, (f) => { if (shown && bar) bar.style.width = Math.round(60 + 35 * f) + '%'; });
+    // 11/30 何かが待ったまま解けなくても、遊んでいる最中の準備は 8 秒で打ち切って描き始める(固まって見えない)。?oldcompile=1 で前の形
+    const work = (async () => {
+      await null;
+      await prebuildPlay(() => my === modeWarmN);
+      const objs = []; scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && o.visible !== false) objs.push(o); });
+      await compileSliced(objs, (f) => { if (shown && bar) bar.style.width = Math.round(60 + 35 * f) + '%'; });
+    })();
+    if (params.has('oldcompile')) await work;
+    else await Promise.race([work.catch((e) => console.warn('絵の準備', e)), new Promise((r) => setTimeout(() => { try { (window.__loadMarks || (window.__loadMarks = [])).push(['warmCut', 8000]); } catch (e) { /* 試験の印 */ } r(); }, 8000))]);
   } catch (e) { console.warn('絵の準備', e); }
   clearTimeout(show);
   if (my !== modeWarmN) return;
@@ -2526,7 +2550,12 @@ function renderOnce(dt, still) {
   gfx.render();
 }
 let lastFrameAt = 0;
-function frame() {
+// 11/30 1 こまで例外が出ると、three の描画ループ(setAnimationLoop)は次のこまを頼まずに永久に止まる。例外はここで受けて記し、ループは続ける
+let frameErrN = 0, lastFrameOk = performance.now();
+function frame(...x) {
+  try { frameBody(...x); lastFrameOk = performance.now(); } catch (e) { frameErrN++; if (frameErrN <= 5 || frameErrN % 300 === 0) console.error('frame', e); }
+}
+function frameBody() {
   // 重さを抑える: 隠れている時は描かない。描くのは 1 秒 60 こままで。メニュー・一時停止・始める前は 1 秒 5 こま
   if (document.hidden) return;
   if (replay && replay.on) { const now = performance.now(); if (now - lastFrameAt < 1000 / 61) return; lastFrameAt = now; replay.tick(Math.min(clock.getDelta(), 0.1)); return; }   // 11/23 リプレイの間は世界を止めて、覚えた動きを見せる
@@ -2549,6 +2578,54 @@ function frame() {
   if (fpsT >= 1) { fpsVal = frames / fpsT; frames = 0; fpsT = 0; $('fps').textContent = fpsVal.toFixed(0) + ' fps'; }
 }
 renderer.setAnimationLoop(frame);
+
+// 11/30 進行不可の見張り(持ち主「進行不可になる系は困るので絶対に直して」): 遊んでいる最中(メニューの外・画面が見えている)に
+//   (1) 読み込みの止め(loadBusy)が 10 秒を超えたら外して描き始める、(2) 描画のこまが 4 秒進まなければ描画ループを掛け直す、
+//   (3) それでも 6 秒進まない・守備の試合の時計が 12 秒進まない時は、画面の下に「タイトルへ戻る/読み直す」の逃げ道を出す。?nowatchdog=1 で無し
+const WD = { busySince: 0, rearm: 0, rescue: null, defT: -1, defSince: 0, lastRearm: 0, cuts: 0 };
+function rescueShow(why) {
+  if (WD.rescue) return;
+  try { (window.__loadMarks || (window.__loadMarks = [])).push(['rescue', why]); } catch (e) { /* 試験の印 */ }
+  const el = document.createElement('div'); el.id = 'freezeRescue';
+  el.style.cssText = 'position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100000;background:rgba(12,24,44,.95);color:#fff;border:2px solid #ffd65a;border-radius:14px;padding:12px 14px;font:700 14px/1.5 "Hiragino Sans","Yu Gothic UI",sans-serif;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.5);width:min(340px,calc(100vw - 32px))';
+  el.innerHTML = '<div>画面が止まっているようです</div><div style="display:flex;gap:8px;margin-top:8px"><button type="button" data-k="title" style="flex:1;height:40px;border-radius:10px;border:0;background:#ffd65a;color:#3a2300;font:900 14px sans-serif">タイトルへ戻る</button><button type="button" data-k="reload" style="flex:1;height:40px;border-radius:10px;border:0;background:#cfd8ea;color:#0d1a33;font:900 14px sans-serif">読み直す</button></div>';
+  for (const t of ['pointerdown', 'mousedown', 'touchstart', 'keydown']) el.addEventListener(t, (e) => e.stopPropagation(), t === 'touchstart' ? { passive: true } : undefined);
+  el.addEventListener('click', (e) => {
+    const k = e.target && e.target.dataset && e.target.dataset.k; if (!k) return; e.stopPropagation();
+    rescueHide();
+    if (k === 'reload') { try { location.reload(); } catch (er) { /* */ } return; }
+    try { loadBusy = false; renderer.setAnimationLoop(frame); } catch (er) { /* */ }
+    try { const C = window.__career; if (C && C.ui && C.ui.hide) C.ui.hide(); } catch (er) { /* */ }
+    try { for (const id of ['onlTerms', 'onlNameAsk']) { const w = document.getElementById(id); if (w) w.remove(); } } catch (er) { /* */ }
+    try { window.__app.ui.app.toTitle(); window.__app.ui.show('title', true); } catch (er) { console.warn('タイトルへ', er); try { location.reload(); } catch (e2) { /* */ } }
+  });
+  document.body.appendChild(el); WD.rescue = el;
+}
+function rescueHide() { if (WD.rescue) { WD.rescue.remove(); WD.rescue = null; } }
+if (!params.has('nowatchdog')) setInterval(() => {
+  try {
+    const A = window.__app, now = performance.now();
+    const playing = started && !overlayOn && !document.hidden && !(A && A.manual) && !(replay && replay.on);
+    if (!playing) { WD.busySince = 0; WD.defSince = 0; WD.defT = -1; if (WD.rescue && (overlayOn || !started)) rescueHide(); return; }
+    // (1) 読み込みの止めが長すぎる(最初の読み込み loadAll は started の前なので入らない)
+    if (loadBusy) {
+      if (!WD.busySince) WD.busySince = now;
+      if (now - WD.busySince > 10000) { loadBusy = false; WD.busySince = 0; WD.cuts++; try { (window.__loadMarks || (window.__loadMarks = [])).push(['busyCut', 10000]); } catch (e) { /* */ } const ls = $('loadScreen'); if (ls) ls.classList.add('hide'); }
+      return;
+    }
+    WD.busySince = 0;
+    // (2) 描画のこまが進まない: ループを掛け直す
+    const stale = now - lastFrameOk;
+    if (stale > 4000 && now - WD.lastRearm > 3000) { WD.lastRearm = now; WD.rearm++; try { clock.getDelta(); renderer.setAnimationLoop(null); renderer.setAnimationLoop(frame); } catch (e) { /* */ } }
+    if (stale > 6000) { rescueShow('frame'); return; }
+    // (3) 守備の試合・ノックの時計が進まない
+    const d = defense;
+    if (d && d.active && (d.kind === 'game' || d.kind === 'knock')) {
+      if (d.t !== WD.defT) { WD.defT = d.t; WD.defSince = now; if (WD.rescue) rescueHide(); }
+      else if (WD.defSince && now - WD.defSince > 12000) rescueShow('defense');
+    } else { WD.defT = -1; WD.defSince = 0; if (WD.rescue && stale < 1000) rescueHide(); }
+  } catch (e) { /* 見張り自体は止めない */ }
+}, 1000);
 
 // ---------------------------------------------------------------- 遊びの部品に渡す口
 const ctx = {
@@ -2619,6 +2696,7 @@ window.__app = {
   look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },
   placeAt, groundAt: (x, z, from = 60) => groundAt(x, z, from, 120), surfaceAt, fenceDist,
   pause() { renderer.setAnimationLoop(null); },
+  get watchdog() { return { rearm: WD.rearm, cuts: WD.cuts, rescue: !!WD.rescue, frameErrN, sinceFrame: Math.round(performance.now() - lastFrameOk) }; },   // 11/30 試験で見る
   resume() { clock.getDelta(); renderer.setAnimationLoop(frame); },
   snap() { renderOnce(1 / 60); renderOnce(1 / 60); return canvas.toDataURL('image/jpeg', 0.9); },
   render(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) { updateUI(); renderOnce(dt, true); } },

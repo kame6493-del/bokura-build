@@ -344,7 +344,10 @@ class Peer {
     // 届いた一番新しい位置より先: 前の速さで少し先を読む(0.5 秒まで)
     if (B.length >= 2 && rt > B[B.length - 1].lt) {
       const a = B[B.length - 2], b = B[B.length - 1], dt = (b.lt - a.lt) / 1000, ahead = Math.min(this.d.j != null ? Math.min(1.0, this.gapAvg / 1000 + 0.25) : 0.5, (rt - b.lt) / 1000);   // 先読みは 届く間 + 0.25 秒まで(その先は止まって待つ。次が届けば なめらかにつなぐ)
-      if (dt > 0 && dt < 3.5) {
+      // 11/30 次の行が来るはずの間(届く間の平均の 2 倍+0.5 秒)を過ぎても来ない = 止まった: 先読みをやめて最後の位置へ戻す
+      //   (前は止まった人を先読みの分だけ先に置いたままにしていた。瞬間移動の後に 3 m ずれて止まり、ハイタッチの距離 3 m に届かなかった)
+      const stale = !params.has('nostale') && rt - b.lt > (this.gapAvg || 250) * 2 + 500;   // 遅れて届く時に止まって見えないよう、届く間の 2 倍+0.5 秒まで待つ
+      if (dt > 0 && dt < 3.5 && !stale) {
         const vx = (b.x - a.x) / dt, vz = (b.z - a.z) / dt, v = Math.hypot(vx, vz);
         if (v > 0.3 && v < 12) return { x: b.x + vx * ahead, y: b.y, z: b.z + vz * ahead, h: Math.atan2(-vx, -vz), a: b.a, v };
       }
@@ -430,6 +433,10 @@ class Online {
     if (!document.body.classList.contains('playing')) return false;   // タイトル・結果・選ぶ画面へ戻った(ui.playing(false))
     const title = document.getElementById('title'); if (title && !title.classList.contains('hide')) return false;
     if (A.replay && A.replay.on) return false;
+    // 11/30 キャリアの結果の画面の間も遊ぶ形は walk のままで、ここが通ってオンラインに入って(ほかの人の姿を出し)、決まりの窓まで出ていた。
+    //   次の試合を始めた時にその姿を片付けるのが絵の準備(main.js の modeWarm)と重なり、「第〇戦」の後に 20 秒固まっていた。キャリアの間(試合・結果・キャリアの画面)は出さない
+    try { const C = window.__career; if (C && (C.active || C.booting || (C.ui && C.ui.isOpen && C.ui.isOpen()))) return false; } catch (e) { /* キャリアが無い */ }
+    for (const id of ['carRes', 'carHub', 'result']) { const e = document.getElementById(id); if (e && !e.classList.contains('hide')) return false; }
     const room = ui.app.stadium || 'koshien'; if (!ROOMS.includes(room)) return false;
     return true;
   }

@@ -134,7 +134,7 @@ class Interfere {
     const g = d.g, br = d.batterRunner;
     if (pl.foulCalled) return;   // ファウルの所で跳ねた球に触った(ファウル)
     if (g && br && !br.out && !pl.foulCalled && pl.endT == null && pl.holder === 'me') {
-      br.out = true; br.run = false; br.done = true;
+      br.out = true; br.run = false; br.done = true; try { const G = window.__gamesync; if (G && G.markOut) G.markOut().catch(() => {}); } catch (e) { /* 11/30 部屋の試合(球場の時計の試合)でもこの打席をアウトに */ }
       pl.outs = (pl.outs || 0) + 1;
       for (const r of d.runners || []) { if (r.out || r.scored) continue; if (r.from > r.base) { r.dist += (r.from - r.base) * 27.43; r.from = r.base; r.to = r.base + 1; } if (r.dist > 0.01) { r.returning = true; r.run = false; r.done = false; } else { r.run = false; r.done = true; } r.half = false; }
       try { d.umpCall('out', 1); } catch (e) { /* 審判なし */ }

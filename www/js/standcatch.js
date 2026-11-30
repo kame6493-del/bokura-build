@@ -180,6 +180,24 @@ class StandCatch {
     if (!fair && Math.abs(la2) < 46.5) { this._why = 'line'; return null; }   // 線のすぐ外(フェアかファウルか紛らわしい)は使わない
     return { path, v, w, p0, type: K.type, K, T: V(c.x, floor, c.z), Yc, tHit: fh.t, tCatch: tC, fair, Z };
   }
+  // 11/30 フェンス際の席で使った券: その人の前の外野フェンスに当たるライナー(二塁打。部屋の試合も js/gamesync.js で二塁打)
+  fencePlan(p) {
+    const a = this.a, d = this.d; if (!d) return null;
+    const deg = Math.max(-44, Math.min(44, angOf(p.x, p.z))), R = a.fenceDist(deg) - 0.3, t = deg * D2R;
+    const c = V(Math.sin(t) * R, 1.6, -Math.cos(t) * R);
+    const p0 = P0(), dist = Math.hypot(c.x - p0.x, c.z - p0.z), dir = V(c.x - p0.x, 0, c.z - p0.z).normalize();
+    const w = new THREE.Vector3().crossVectors(dir, V(0, 1, 0)).normalize().multiplyScalar(-1500 * Math.PI / 30);
+    const flat = { bvh: null, surfaceAt: () => 's', groundY: () => -60 };
+    const mk = (ev, la) => { const v = dir.clone().multiplyScalar(ev * Math.cos(la * D2R)); v.y = ev * Math.sin(la * D2R); return v; };
+    const hAt = (v) => { const pr = predict(flat, p0, v, w.clone(), 9, { Cd: 0.35, clScale: 1.0, dt: 1 / 120 }); for (let i = 1; i < pr.n; i++) { const r1 = Math.hypot(pr.pts[i * 4] - p0.x, pr.pts[i * 4 + 2] - p0.z); if (r1 >= dist) return pr.pts[i * 4 + 1]; if (pr.pts[i * 4 + 1] < -20) break; } return -99; };
+    const la = 17 + Math.random() * 5; let lo = 20, hi = 80;   // 低い弾道(17〜22 度)で、フェンスの高さ 1.6 m を通る速さを解く
+    if (hAt(mk(hi, la)) < c.y) { this._why = 'fence-far'; return null; }
+    for (let k = 0; k < 20; k++) { const m = (lo + hi) / 2; if (hAt(mk(m, la)) < c.y) lo = m; else hi = m; }
+    const ev = hi, v = mk(ev, la), path = predict(d.world, p0, v, w.clone(), 10, { Cd: 0.35, clScale: 1.0, dt: 1 / 240 });
+    const fh = path.firstHit; if (!fh || Math.hypot(fh.p.x - c.x, fh.p.z - c.z) > 6) { this._why = 'fence-miss'; return null; }
+    const K = { name: 'フェンス直撃', type: 'liner', solve: 'ev', ev: [ev, ev], rpm: 1500, bonus: 0 };
+    return { path, v, w, p0, type: 'liner', K, T: V(fh.p.x, fh.p.y, fh.p.z), Yc: 1.6, tHit: fh.t, tCatch: fh.t, fair: true, Z: { ...this.zoneByPos(p), fielder: deg < -15 ? 'LF' : deg > 15 ? 'RF' : 'CF' }, fence: true };
+  }
   // 自分のまわりの席を選んで打球を解く。around: 中心(自分の位置)、r: [近い, 遠い]
   planNear(around, Z, r) {
     const S = this.seats; if (!S) return null;
@@ -211,6 +229,14 @@ class StandCatch {
       if (this.simT < this.gapUntil) { d.wait = this.gapUntil - this.simT + 0.05; return; }
       if (!self.want) { if (self.mode) { d.wait = 0.25; return; } return orig.call(this); }   // スタンドで捕る: 次の球の頼みが来るまで試合を止めて待つ
       if (g.outs >= 3) return orig.call(this);
+      // 11/30 券の球の時刻合わせ: 部屋の試合(球場の時計の試合)で券を書いた打席 k になるまでは普通に進め、k になったらその打席の頭の場面にして飛ばす
+      { const w = self.want, G = window.__gamesync;
+        if (w && w.k != null && G && G.clockOn && G.clockOn()) {
+          const now = G.paNow();
+          if (now < w.k) return orig.call(this);
+          if (now > w.k + 1) { if (w.why === 'remote') { self.want = null; return orig.call(this); } }   // 遅れすぎ(ほかの人の券)は飛ばさない
+          else if (!w.applied) { w.applied = true; try { G.applyAt(w.k); } catch (e) { /* 見た目だけ */ } }
+        } }
       const plan = self.makePlan();
       if (!plan) { if (self.want && self.want.why === 'remote') self.want = null; if (self.mode) { d.wait = 0.5; return; } return orig.call(this); }   // 解けない(動いている途中など): 少し待って解き直す
       this.gapUntil = null; this.pcWait = null;
@@ -227,10 +253,10 @@ class StandCatch {
     W.update = function (dt) { const r = upd.call(this, dt); try { self.tick(dt); } catch (e) { console.warn('standcatch', e); } return r; };
   }
   // 11/29 夜 ほかの人が券を使った打席(js/gamesync.js の tixSeen から): その人の席へホームランの球を飛ばす(見た目。点は時計の試合で全員同じ)
-  remoteTicket(v) {
+  remoteTicket(v, k, kind) {
     if (!v || !Number.isFinite(v.x) || !Number.isFinite(v.z) || this.want || this.cur || this.mode) return false;
     const W = this.W; if (!W || !W.on) return false;
-    this.patchWatch(); this.want = { why: 'remote', at: { x: v.x, z: v.z } }; this.stats = this.stats || {}; this.stats.remote = (this.stats.remote || 0) + 1; return true;
+    this.patchWatch(); this.want = { why: 'remote', at: { x: v.x, z: v.z }, k, fence: kind === 'd' }; this.stats = this.stats || {}; this.stats.remote = (this.stats.remote || 0) + 1; return true;
   }
   makePlan() {
     const why = this.want && this.want.why, pp = this.a.player.pos;
@@ -239,8 +265,10 @@ class StandCatch {
       if (S) for (let i = 0; i < S.n; i += 2) { const d = Math.hypot(S.x[i] - at.x, S.z[i] - at.z); if (d < bd) { bd = d; bi = i; } }
       if (bi < 0 || bd > 6) { this.want = null; return null; }
       const c = V(S.x[bi], S.y[bi], S.z[bi]);
+      if (this.want.fence) { const f = this.fencePlan(c); if (f) return f; }
       return this.planNear(c, this.zoneByPos(c), [0, 3]);
     }
+    if (why === 'ticket' && this.want.fence && this.inStands(pp)) { const f = this.fencePlan(pp); if (f) return f; }   // 解けない時は今まで通り席へ
     if (why === 'stand') {
       const M = this.mode, i = M.n;   // 0 から。だんだん遠く
       const r = [Math.max(0.4, i * 0.45), 3.2 + i * 0.8];
@@ -335,7 +363,7 @@ class StandCatch {
     C.res = { caught: false, nice: false, pts: 0, kind: C.plan.K.name };
     if (s.crowd) s.crowd('sigh', 0.45);
     if (this.mode) this.flash(C.plan.fair ? '届かなかった…' : '落とした…', 'ng');
-    if (C.why === 'ticket' && this.fp) this.fp.say('惜しい…', null, { must: true, ms: 1400 });
+    if (C.why === 'ticket' && this.fp) this.fp.say(C.plan.fence ? 'フェンス直撃!' : '惜しい…', C.plan.fence ? '外野フェンスに当たって二塁打' : null, { must: true, ms: 1800 });
   }
   endBall(lost) {
     const C = this.cur; this.cur = null;
@@ -478,7 +506,8 @@ class StandCatch {
     if (this.visitLeft() <= 0) { if (this.fp) this.fp.say('この入場では あと 0 回', '券は 1 回の入場で 2 回まで(球場を出て入り直すと また使えます)', { must: true }); return false; }
     if (!this.canUseTix()) { if (this.fp && this.tixAll() > 0 && this.W && this.W.on && !this.inStands(this.a.player.pos)) this.fp.say('券は客席で使えます', null, { must: true }); return false; }
     // 今いる所に飛ばせるかを先に確かめる(屋根の下・ネットの裏などは飛ばせない。その時は券を減らさない)
-    const pl0 = this.planNear(this.a.player.pos, this.zoneByPos(this.a.player.pos), [0.8, 4.5]);
+    let pl0 = this.planNear(this.a.player.pos, this.zoneByPos(this.a.player.pos), [0.8, 4.5]);
+    { const pp = this.a.player.pos, dg = angOf(pp.x, pp.z); if (!pl0 && Math.abs(dg) <= 45 && Math.hypot(pp.x, pp.z) - this.a.fenceDist(dg) < 6) pl0 = this.fencePlan(pp); }   // 11/30 フェンス際の前の列(席には落とせない所)はフェンス直撃で
     if (!pl0) { if (this.fp) this.fp.say('ここには飛ばせません(屋根やネットの陰)', '少し動いてから使ってください', { must: true }); return false; }
     this.patchWatch();
     let paid = false;
@@ -487,7 +516,10 @@ class StandCatch {
     this.visitN = (this.visitN || 0) + 1;
     // 11/29 夜 持ち主「ボールを捕る権利を使った場合は試合展開がその通りになるように」: 部屋の試合(球場の時計の試合)の次の打席を、
     //   外野席(飛ぶ球がフェア)ならホームラン・それ以外はファウルとして部屋に書く(js/gamesync.js。先着 1 人・全員の試合で同じ点になる)
-    try { const G = window.__gamesync; if (G && G.useTicket) { const w = this.want; G.useTicket(pl0.fair ? 'h' : 'f', this.a.player.pos).then((r) => { w.tk = r; this.lastTk = r; }).catch(() => {}); } } catch (e) { /* 一人の試合のまま */ }
+    try { const G = window.__gamesync; if (G && G.useTicket && G.clockOn && G.clockOn()) {
+      const w = this.want, pp = this.a.player.pos, kd = pl0.fair ? 'h' : 'f', k = G.paNow() + 1;
+      w.k = k; w.fence = G.tixKind({ kd, x: Math.round(pp.x), z: Math.round(pp.z) }) === 'd';
+      G.useTicket(kd, pp, k).then((r) => { w.tk = r; this.lastTk = r; if (!r) w.k = null; }).catch(() => { w.k = null; }); } } catch (e) { /* 一人の試合のまま */ }
     if (this.fp) this.fp.say('券を使った', `次の打球があなたの方へ ・ この入場では あと ${this.visitLeft()} 回`, { must: true, ms: 2400 });
     this.announceTix();
     try { this.a.sound.crowd('chime'); } catch (e) { /* 音なし */ }

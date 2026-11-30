@@ -180,6 +180,7 @@ export class Watch {
       } else if (this.contPA) { /* 打席は続く */ }
       if (g.outs >= 3 || g.over) self.paOpen = false;
       this.contPA = false;
+      if (!self.paOpen && self.onPAEnd) { try { self.onPAEnd(); } catch (e) { /* 11/30 部屋の試合に合わせる(js/gamesync.js) */ } }
     };
   }
   unpatch() {
@@ -255,7 +256,7 @@ export class Watch {
     // 打席の中の球は裏で 1 球ずつ数えて飛ばし、打席を決める 1 球(打球・三振の最後の球・四球・死球)だけを見せる
     for (let n = 0; n < 40; n++) {
       // 盗塁(一塁走者だけ。結果は規則で決めて、走者を置き直す)
-      if (R.stealChance(g) && rng() < 0.03) {
+      if (R.stealChance(g) && rng() < 0.035) {   // 11/30 rules.js の simulatePA と同じ割合(球場の時計の試合と同じ乱数の並びにする)
         const t = R.resolveSteal(g, rng);
         d.layRunners();
         if (d.ctx.ui) d.ctx.ui.callBanner(/成功/.test(t) ? '盗塁成功' : '盗塁失敗', /成功/.test(t) ? 'safe' : 'out');
@@ -358,6 +359,7 @@ export class Watch {
   afterPitch() {
     const d = this.d;
     d.crowdPressure && d.crowdPressure();
+    if (!this.paOpen && this.onPAEnd) { try { this.onPAEnd(); } catch (e) { /* 11/30 部屋の試合に合わせる(js/gamesync.js) */ } }
     if (!this.paOpen) d.afterPA();   // 次の打者の番号・塁の人
     d.updateHUD();
     d.wait = 0.05;   // → next() → nextPitch() が間をとる
