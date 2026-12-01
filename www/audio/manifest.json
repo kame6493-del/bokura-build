@@ -192,6 +192,10 @@
   "hbp": [
    "audio/call/hbp_1.mp3",
    "audio/call/hbp_2.mp3"
+  ],
+  "triple_play": [
+   "audio/call/triple_play_1.mp3",
+   "audio/call/triple_play_2.mp3"
   ]
  },
  "voice": {
@@ -2908,6 +2912,13 @@
    "audio/voice_v3/aida/after_out_4.mp3",
    "audio/voice_v3/aida/after_out_5.mp3",
    "audio/voice_v3/aida/after_out_6.mp3"
+  ],
+  "triple_play": [
+   "audio/voice_v3/aida/triple_play_1.mp3",
+   "audio/voice_v3/aida/triple_play_2.mp3",
+   "audio/voice_v3/aida/triple_play_3.mp3",
+   "audio/voice_v3/aida/triple_play_4.mp3",
+   "audio/voice_v3/aida/triple_play_5.mp3"
   ]
  },
  "gain": {
@@ -3016,5 +3027,27 @@
     "bpm": 150.0
    }
   }
+ },
+ "gacha": {
+  "_note": "12/1 ガチャの演出の音(js/gachasfx.js がガチャを開いた時だけ読む。起動時の sound.init は読まない)。効果音ラボ(CREDITS.md)。bat・catch・cheer は前からの音",
+  "lights": "audio/gacha/gx_lights.mp3",
+  "charge": "audio/gacha/gx_charge.mp3",
+  "roll": "audio/gacha/gx_roll.mp3",
+  "promo": "audio/gacha/gx_promo.mp3",
+  "burst_n": "audio/gacha/gx_burst_n.mp3",
+  "burst_sr": "audio/gacha/gx_burst_sr.mp3",
+  "sparkle": "audio/gacha/gx_sparkle.mp3",
+  "fanfare": "audio/gacha/gx_fanfare.mp3",
+  "shine": "audio/gacha/gx_shine.mp3",
+  "jajan": "audio/gacha/gx_jajan.mp3",
+  "cymbal": "audio/gacha/gx_cymbal.mp3",
+  "flip": "audio/gacha/gx_flip.mp3",
+  "flip_hi": "audio/gacha/gx_flip_hi.mp3",
+  "new": "audio/gacha/gx_new.mp3",
+  "jingle": "audio/gacha/gx_jingle.mp3",
+  "jingle_hi": "audio/gacha/gx_jingle_hi.mp3",
+  "bat": "audio/sfx/bat_barrel_2.mp3",
+  "catch": "audio/sfx/mitt_1.mp3",
+  "cheer": "audio/amb/cheer_big_1.mp3"
  }
 }

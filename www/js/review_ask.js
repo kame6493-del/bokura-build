@@ -52,7 +52,7 @@ const CSS = `#bpRvCard{position:fixed;left:50%;bottom:calc(14px + env(safe-area-
 #bpRvCard .rvLater{flex:0 0 34%;border:2px solid rgba(255,255,255,.55);background:transparent;color:#d1eefd}`;
 const onResult = () => ['result', 'carRes'].some((id) => { const e = document.getElementById(id); return e && !e.classList.contains('hide'); });
 let card = null, watch = 0;
-export function cardText() { return `楽しんでいただけていたら、${isIOS() ? 'App Store' : 'Google Play'} のレビューで教えてもらえるとうれしいです。`; }
+export function cardText() { return `楽しんでいただけていたら、${isIOS() ? 'App Store' : 'Google Play'}のレビューで教えてもらえるとうれしいです。`; }
 function closeCard(act) {
   clearInterval(watch); watch = 0;
   if (!card) return; const c = card; card = null; c.classList.remove('on'); setTimeout(() => c.remove(), 300);

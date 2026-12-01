@@ -98,6 +98,8 @@ const OLDTALK = typeof location !== 'undefined' && /[?&]oldtalk=1/.test(location
 //   球を持っていない時の塁/中継のボタンで自動で走る、内野フライの高さ、三塁・一塁のカメラ席際のファウルフライ。
 //   比べる用: ?oldcam1130=1 視点を前の形 / ?oldpop1130=1 フライの高さを前の形(高さを抑えない) / ?nocamfoul=1 カメラ席際のファウルフライを出さない
 const CAM30_OFF = typeof location !== 'undefined' && /[?&]oldcam1130=1/.test(location.search);
+// 12/1 持ち主「内野手目線 外野に飛んだあと投げ返してきたボールなんですが カメラがぐわんぐわん揺れて気持ち悪くなる」: 外野手が捕った後(返球の間)の内野手・捕手の視点(camCalm)。?oldcam1201=1 で前の形
+const CALM_OFF = typeof location !== 'undefined' && /[?&]oldcam1201=1/.test(location.search);
 const POPCAP_OFF = typeof location !== 'undefined' && /[?&]oldpop1130=1/.test(location.search);
 const CAMFOUL_OFF = typeof location !== 'undefined' && /[?&]nocamfoul=1/.test(location.search);
 const SCOREFIX_OFF = typeof location !== 'undefined' && /[?&]oldscore=1/.test(location.search);
@@ -105,6 +107,9 @@ const UMP0_OFF = typeof location !== 'undefined' && /[?&]oldump=1/.test(location
 // 11/30 持ち主「セカンド周りなんだけど 審判が邪魔すぎてボールとかゲッツー見えないことがある」: 二塁の塁審を二遊間の後ろの芝へ下げ、
 //   それでも自分の視界(球への線・画面のまん中・すぐ近く)をふさぐ塁審だけ半透明にする。?oldump2=1 で前の形
 const UMP2_OFF = typeof location !== 'undefined' && /[?&]oldump2=1/.test(location.search);
+const NOHR_OFF = typeof location !== 'undefined' && /[?&]oldhr=1/.test(location.search);
+const TP_OFF = typeof location !== 'undefined' && /[?&]notp=1/.test(location.search);   // 12/1 比べる用: トリプルプレーの場面(試合・ノック)を出さない・自分で塁を踏んだ後に次の送球を選べない前の形
+const TP_P = 0.12, TP_KNOCK_P = 0.04;   // 12/1 0 アウト一・二塁(満塁)で自分に来る打球をトリプルプレーの起きうる打球にする割合(試合・キャリア)/ノックの 1 本ごとの割合   // 12/1 比べる用: 外野を守る時もフェンスを越える打球(本塁打)を出していた前の形
 const UMP2_AT = V(-3.5, 0, -51);   // 二塁の後ろ約 12 m・遊撃寄りの芝(内野の土の外)。二塁手・遊撃手の定位置(x ±10.6, z -42.7)より後ろ
 const _uf = V(), _ud = V();
 const CAMFOUL_P = 45;   // 三塁・一塁のファウルフライ(種類 foul)のうち、カメラ席際にする割合(%)。foul は全体の約 5% なので、三塁・一塁の打球の 2〜3%
@@ -398,23 +403,57 @@ export class Defense {
     return this.fenceInfo(ang).dist - Math.hypot(me.x, me.z);
   }
   // フェンスの上 hAbove(m、負ならフェンス直撃)を通る大飛球(角度 ang 度)
-  makeFenceBall(ang, hAbove, p0, laDeg = 30) {   // laDeg: 打ち出しの角度(11/20 跳ぶ打球は高く上げて、外野手がフェンスまで走る間を作る)
+  makeFenceBall(ang, hAbove, p0, laDeg = 30, nIt = 24, coarse = false) {   // nIt: 速さを探す回数・coarse: 道筋を粗く(12/1 noHomer の作り直しは 14 回で足り、届き方を確かめる間は粗い道筋で。速くするため)   // laDeg: 打ち出しの角度(11/20 跳ぶ打球は高く上げて、外野手がフェンスまで走る間を作る)
     const f = this.fenceInfo(ang), r = ang * D2R, dir = V(Math.sin(r), 0, -Math.cos(r));
     const want = f.top + hAbove, la = laDeg * D2R;
     const back = new THREE.Vector3().crossVectors(dir, V(0, 1, 0)).normalize().multiplyScalar(-2000 * Math.PI / 30);
     const flat = { bvh: null, surfaceAt: () => 's', groundY: () => 0 };
     const hAt = (ev) => {
       const v = dir.clone().multiplyScalar(ev * Math.cos(la)); v.y = ev * Math.sin(la);
-      const pr = predict(flat, p0, v, back.clone(), 9, { Cd: 0.35, clScale: 1.0, dt: 1 / 120 });
+      const pr = predict(flat, p0, v, back.clone(), 9, { Cd: 0.35, clScale: 1.0, dt: 1 / 120, untilHit: true });   // 12/1 地面に落ちた所で止める(下の探し方は落ちた後の点を見ない。結果は同じで速く)
       for (let i = 0; i < pr.n; i++) { const x = pr.pts[i * 4], y = pr.pts[i * 4 + 1], z = pr.pts[i * 4 + 2]; if (i > 10 && y < 0.05) return -1; if (Math.hypot(x, z) >= this.ctx.fenceDist(Math.atan2(x, -z) / D2R)) return y; }   // 球は打者の所から出るので、本塁から見た角度は狙いの角度と少しずれる(20 度 → 19.2 度)。その角度のフェンスで測る   // フェンスの距離は本塁から測っている。地面に一度落ちたら届かない扱い(低いフェンスで、跳ねた球がフェンスの所で 2 m を超えるのを解にしないように)
       return -1;
     };
     let lo = 25, hi = 75;
-    for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (hAt(m) < want) lo = m; else hi = m; }
+    for (let i = 0; i < nIt; i++) { const m = (lo + hi) / 2; if (hAt(m) < want) lo = m; else hi = m; }
     const ev = (lo + hi) / 2;
     const v = dir.clone().multiplyScalar(ev * Math.cos(la)); v.y = ev * Math.sin(la);
-    const path = predict(this.world, p0, v, back, 9, { Cd: 0.35, clScale: 1.0, dt: DT });
+    const path = predict(this.world, p0, v, back, 9, { Cd: 0.35, clScale: 1.0, dt: coarse ? 1 / 60 : DT });
     return { path, type: 'fly', v, w: back, p0: p0.clone(), fence: { ang, hAbove } };
+  }
+  // 12/1 持ち主「外野手守ってたらホームラン入ることあるけど これ無くして 意味無いから」: 自分が外野(左・中・右)を守る守備の試合・キャリア・ノック・対戦では、
+  //   フェンスを越えてスタンドに入る打球を出さない。越える球は、越える所の向き・打ち出しの角度のまま、フェンスの上の端より 0.12〜0.5 m 下に当たる大飛球に作り直す
+  //   (フェンス際で跳べば捕れる・捕れなければフェンスに当たる)。乱数は引かない(対戦の 2 人で同じ球)。内野を守る時・観戦・ボールパークで過ごすは前のまま。?oldhr=1 で前の形
+  noHROn() { return !NOHR_OFF && !this.watching && !!(POS[this.my] && POS[this.my].of) && (this.kind === 'game' || this.kind === 'knock'); }
+  // 道筋がフェンスを越えてスタンドに入るか(update の本塁打の判定と同じ形)。入るなら { ang, y }(フェンスの所を通る角度と高さ)、入らなければ null
+  pathHR(path) {
+    const P = path && path.pts; if (!P) return null;
+    let cross = null;
+    for (let i = 0; i < path.n; i++) {
+      const x = P[i * 4], y = P[i * 4 + 1], z = P[i * 4 + 2], ang = Math.atan2(x, -z) / D2R;
+      if (Math.abs(ang) > 45) continue;
+      const r = Math.hypot(x, z), fd = this.fenceInfo(ang).dist;
+      if (!cross && r >= fd) cross = { ang, y };
+      if (y > 0.2 && r > fd + 0.6) return cross || { ang, y };
+    }
+    return null;
+  }
+  noHomer(b, p0) {
+    if (!b || !b.path || b.noHR || !this.noHROn()) return b;
+    const hit = this.pathHR(b.path); if (!hit) return b;
+    const q0 = b.p0 || p0, ang = Math.max(-42, Math.min(42, hit.ang)), top = this.fenceInfo(ang).top;
+    const la = b.v ? Math.max(22, Math.min(48, Math.atan2(b.v.y, Math.hypot(b.v.x, b.v.z)) / D2R)) : 34;
+    const fr = (x) => x - Math.floor(x), d0 = 0.12 + 0.38 * fr(Math.abs(hit.y - top) * 3.7 + Math.abs(ang) * 0.91);   // 当たる高さは球から決める(乱数を引かない)
+    // 越えない物が出るまで: 当たる高さを 0.5 m ずつ下げる(地面から 0.8 m より下にはしない) → 角度を中堅の方へ 3°・6° 寄せる(左右の隅はフェンスの形が入り組んでいる)
+    let nb = null;
+    for (const da of [0, 3, 6]) {
+      const a2 = ang - Math.sign(ang) * da, t2 = this.fenceInfo(a2).top;
+      for (let k = 0; k < 4 && !nb; k++) { const c1 = this.makeFenceBall(a2, Math.max(-(d0 + 0.5 * k), 0.8 - t2), q0, la, 14, !!this._coarse); if (!this.pathHR(c1.path)) nb = c1; }
+      if (nb) break;
+    }
+    // それでも越える時は、フェンスの 3・8・14 m 手前に落ちるフライ
+    for (const bk of [3, 8, 14]) { if (nb) break; const a2 = ang - Math.sign(ang) * 4, fd = this.fenceInfo(a2).dist - bk, r = a2 * D2R, c1 = this.makeBall('fly', V(fd * Math.sin(r), 0, -fd * Math.cos(r)), 0.6, q0, { la }); if (!this.pathHR(c1.path) || bk === 14) nb = c1; }
+    return { ...b, ...nb, type: 'fly', noHR: true, hrFrom: { ang: +hit.ang.toFixed(1), y: +hit.y.toFixed(2) } };
   }
   updateAct(dt) {
     const a = this.meAct; if (!a) return;
@@ -473,15 +512,19 @@ export class Defense {
     const stale = !!dl && (dl.ffw || (dl.pl && this.play && this.play !== dl.pl));   // 早送りの中の宣告・もう次のプレーが始まった宣告は字を出さない
     if (!this.ffw && !stale && !this.dg && this.ctx.ui && this.ctx.ui.callBanner) {
       const pl = dl ? dl.pl : this.play, outs = dl ? dl.outs : (pl ? pl.outs || 0 : 0);
-      const txt = key === 'out' ? (pl && outs >= 2 ? 'ダブルプレー' : 'アウト') : key === 'strike_out' ? '三振' : key === 'safe' ? 'セーフ' : key === 'foul' ? 'ファウル' : null;
+      // 12/1 持ち主「トリプルプレーも追加して」: 1 つのプレーで 3 つ目のアウト = トリプルプレー(字は大きく長く・ui.js の callBanner の 'tp')
+      const txt = key === 'out' ? (pl && outs >= 3 ? 'トリプルプレー' : pl && outs >= 2 ? 'ダブルプレー' : 'アウト') : key === 'strike_out' ? '三振' : key === 'safe' ? 'セーフ' : key === 'foul' ? 'ファウル' : null;
       if (txt) this._umpTxt = txt;
-      if (txt && !(this.watching && key === 'foul')) this.ctx.ui.callBanner(txt, key);   // 11/26 ボールパークで過ごす(観戦)は「ファウル」の大きな文字を出さない(持ち主「飛んで来たら変な文字要らない」。球と審判の声で分かる)
+      if (txt && !(this.watching && key === 'foul')) this.ctx.ui.callBanner(txt, txt === 'トリプルプレー' ? 'tp' : key);   // 11/26 ボールパークで過ごす(観戦)は「ファウル」の大きな文字を出さない(持ち主「飛んで来たら変な文字要らない」。球と審判の声で分かる)
     }
     const u = this.ump[base] || this.ump[0];
     // 遠い審判の声も、はっきり聞こえるように聞く人から 12 m より遠くには置かない(向きは審判の方のまま)
     const at = u.root.position.clone().add(V(0, 1.6, 0)), me = this.ctx.player.pos, dd = Math.hypot(at.x - me.x, at.z - me.z);
     if (dd > 12) { at.x = me.x + (at.x - me.x) * 12 / dd; at.z = me.z + (at.z - me.z) * 12 / dd; }
     this.ctx.sound.call(key, at);
+    // 12/1 トリプルプレー: 「アウト」の後に審判が「トリプルプレー!」(audio/call/triple_play_*。VOICEVOX:雀松朱司)
+    { const pl3 = dl ? dl.pl : this.play, o3 = dl ? dl.outs : (pl3 ? pl3.outs || 0 : 0);
+      if (key === 'out' && pl3 && o3 >= 3 && !pl3._tpCall && !this.ffw && !stale) { pl3._tpCall = true; this.later0(0.7, () => this.ctx.sound.call('triple_play', at)); } }
     u.anim = { kind: key, t: 0.9 };
   }
 
@@ -717,14 +760,14 @@ export class Defense {
         for (let i = 0; i < (co ? 11 : 22); i++) {
           const m = (lo + hi) / 2;
           const vv = dir.clone().multiplyScalar(m * Math.cos(la)); vv.y = m * Math.sin(la);
-          const pr = predict(flat, p0, vv, back.clone(), 9, { Cd: 0.35, clScale: 1.0, dt: co ? 1 / 40 : 1 / 120 });
+          const pr = predict(flat, p0, vv, back.clone(), 9, { Cd: 0.35, clScale: 1.0, dt: co ? 1 / 40 : 1 / 120, untilHit: true });   // 12/1 落ちた所だけ使うので、落ちたら止める(同じ値で速く)
           const fh = pr.firstHit ? pr.firstHit.p : pr.end;
           if (Math.hypot(fh.x - p0.x, fh.z - p0.z) < d) lo = m; else hi = m;
         }
         ev = (lo + hi) / 2;
         if (sideW && pass === 0) {
           const vv = dir.clone().multiplyScalar(ev * Math.cos(la)); vv.y = ev * Math.sin(la);
-          const pr = predict(flat, p0, vv, back.clone(), 9, { Cd: 0.35, clScale: 1.0, dt: co ? 1 / 40 : 1 / 120 });
+          const pr = predict(flat, p0, vv, back.clone(), 9, { Cd: 0.35, clScale: 1.0, dt: co ? 1 / 40 : 1 / 120, untilHit: true });   // 12/1 落ちた所だけ使うので、落ちたら止める(同じ値で速く)
           const fh = pr.firstHit ? pr.firstHit.p : pr.end;
           const off = Math.atan2(fh.x - p0.x, -(fh.z - p0.z)) - Math.atan2(T.x - p0.x, -(T.z - p0.z));   // 落ちた所の向き − 狙いの向き
           const a0 = Math.atan2(dir.x, -dir.z) - off;
@@ -737,7 +780,7 @@ export class Defense {
       //   最高点が上限(内野フライは角度で 25〜40 m、ほかは 42 m)を越える時は、角度を下げて同じ所へ落ちるように作り直す(4 回まで)。乱数は引き直さない。?oldpop1130=1 で前の形
       const tries = (o && o._cap) || 0;
       if (!POPCAP_OFF && tries < 4) {
-        const pr = predict(flat, p0, v, w.clone(), 9, { Cd: 0.35, clScale: 1.0, dt: 1 / 40 });
+        const pr = predict(flat, p0, v, w.clone(), 9, { Cd: 0.35, clScale: 1.0, dt: 1 / 40, untilHit: true });   // 12/1 最高点は落ちる前なので、落ちたら止める(同じ値で速く)
         let top = 0; for (let i = 0; i < pr.n; i++) top = Math.max(top, pr.pts[i * 4 + 1]);
         const laD = la / D2R, cap = type === 'pop' ? 25 + 15 * THREE.MathUtils.clamp((laD - 60) / 27, 0, 1) : 42;
         if (top > cap + 0.5) {
@@ -889,12 +932,13 @@ export class Defense {
     this.meAct = null; this.prep = null;
     this._randEV = !!opt.randEV;   // 試合・ノックの打球だけ速さを散らばらせる(試験で直接作る打球は決まった速さ)
     pl.batted = opt.make ? opt.make(p0) : opt.type && FOUL_TYPES.includes(opt.type) ? this.makeFoulCatchable(opt.type, p0) : this.ballFor(opt.fielder, opt.L, p0, opt.type);
+    pl.batted = this.noHomer(pl.batted, p0);   // 12/1 外野を守る時はフェンスを越える打球を出さない(ballFor・ノック・練習の打球もここで)
     this._randEV = false;
     pl.star = opt.star || 0; pl.kb = opt.kb || ''; pl.kind = opt.kind || null;
     pl.fly = pl.batted.type === 'fly' || pl.batted.type === 'pop' || pl.batted.type === 'liner';
     pl.foul = opt.type === 'foulfly';
     pl.isBunt = pl.batted.type === 'bunt';
-    for (const r of this.runners) { r.run = false; r.done = true; r.forced = false; r.half = false; r.returning = false; r.tagLock = null; }
+    for (const r of this.runners) { r.run = false; r.done = true; r.forced = false; r.half = false; r.returning = false; r.tagLock = null; r.mustBack = false; }
     if (this.g) {
       const f = this.runnerFigs[0];
       f.root.visible = false;
@@ -1374,7 +1418,7 @@ export class Defense {
       if (r.turnT > 0) { r.turnT -= dt; continue; }
       if (r.returning) {
         r.dist -= runV(r) * dt;
-        if (r.dist <= 0) { r.dist = 0; r.returning = false; r.run = false; r.done = true; if (r.tagupNext) { r.tagupNext = false; r.run = true; r.done = false; r.startAt = pl.t + 0.05; r.to = r.tagupTo || 4; r.tagup = true; } }
+        if (r.dist <= 0) { r.dist = 0; r.returning = false; r.run = false; r.done = true; r.mustBack = false; if (r.tagupNext) { r.tagupNext = false; r.run = true; r.done = false; r.startAt = pl.t + 0.05; r.to = r.tagupTo || 4; r.tagup = true; } }
         continue;
       }
       if (!r.run || r.done) continue;
@@ -1536,6 +1580,8 @@ export class Defense {
         if (dd > 0.3) { const st = Math.min(dd, this.fullSpeed() * dt); P0.x += dx / dd * st; P0.z += dz / dd * st; } else this.autoRun = null;
       }
     }
+    // 12/1 エンドラン(opt.hitRun。トリプルプレーのライナーの場面だけ): 押し出される走者は投球と同時に次の塁へスタート。ライナーが捕られれば戻る(戻る前に塁へ送球・踏めばアウト)
+    if (pl.opt.hitRun && pl.batted && !pl._hitRun && pl.t >= pl.contactT - 1.5) { pl._hitRun = true; for (const r of this.runners) if (!r.out && !r.isBatter && r.forced) { r.run = true; r.done = false; r.to = r.from + 1; r.startAt = pl.t; r.second = true; r.dist = Math.max(r.dist, 2.5 + Math.min(1.5, Math.max(0, pl.t - (pl.contactT - 1.5))) * (pl.opt.hitRunK || 4)); r.v = runV(r) * 0.9; } pl._hitRunAt = +(pl.t - pl.contactT).toFixed(2); }   // 投球と同時に出た分(リード 2.5 m + 打つまでの 1.5 秒の加速の分)
     if (pl.batted && pl.t >= pl.contactT - 0.5 && pl.t < pl.contactT + 0.1) {
       for (const r of this.runners) {
         if (r.isBatter || r.run || r.second || r.out) continue;
@@ -1716,6 +1762,7 @@ export class Defense {
       const d = res[r.isBatter ? 'B' : this.runners.indexOf(r)]; if (!d) continue;
       const sticky = r.decT != null && pl.t - r.decT < 0.8 && r.decKey === bkey;
       if (d.act === 'go') {
+        if (r.mustBack && !TP_OFF) continue;   // 12/1 捕られたライナーで飛び出した走者(エンドラン)は、塁に戻るまで先の塁へ行かない(前は 12 m 離れた二塁走者が戻らずに三塁へ向かった)
         const to = Math.min(4, d.to || r.from + 1);
         if (to > r.from && this.jammed(pl, r, all)) continue;   // 11/26 次の塁がふさがっていて前の走者が進まない: 行かない
         if (r.returning || !r.run || r.done || r.to !== to || r.half) {
@@ -1954,7 +2001,7 @@ export class Defense {
     for (const r of [this.batterRunner, ...this.runners]) if (r && !r.out) { r.run = false; r.returning = false; r.done = true; }
     pl.choiceOpen = false; pl.aiThinking = true;
     this.finishPlay(pl, null);
-    if (pl.endT != null && this.kind !== 'knock') pl.endT = Math.max(pl.endT, 0.45);   // 3 アウト目の「アウト」を一目見せて、すぐチェンジへ(前は 0.8 秒)
+    if (pl.endT != null && this.kind !== 'knock') pl.endT = Math.max(pl.endT, (pl.outs || 0) >= 3 ? 1.9 : 0.45);   // 12/1 トリプルプレーは字と審判の声を見せてから   // 3 アウト目の「アウト」を一目見せて、すぐチェンジへ(前は 0.8 秒)
     return true;
   }
 
@@ -2003,7 +2050,7 @@ export class Defense {
       r.rdT = (r.rdT || 0) - dt;
       if (r.rdT > 0) continue;
       if (!r.returning && toN < rN && !this.forcedNow(r)) { r.returning = true; r.run = false; r.half = false; r.rdT = 0.8; r.turnT = 0.4; r.rundown = (r.rundown || 0) + 1; }   // 止まって向きを変える 0.4 秒   // 前をふさがれた → 戻る
-      else if (r.returning && toP < rP && (r.rundown || 0) < 4) { r.returning = false; r.run = true; r.done = false; r.to = r.from + 1; r.startAt = pl.t + 0.4; r.rdT = 0.8; r.rundown = (r.rundown || 0) + 1; }   // 戻る先をふさがれた → また進む
+      else if (r.returning && toP < rP && (r.rundown || 0) < 4 && !(r.mustBack && !TP_OFF)) { r.returning = false; r.run = true; r.done = false; r.to = r.from + 1; r.startAt = pl.t + 0.4; r.rdT = 0.8; r.rundown = (r.rundown || 0) + 1; }   // 戻る先をふさがれた → また進む
     }
     // 自動の野手: ボールを持って塁に触れたら(0.9 m 以内)その塁で判定。フォースの塁が近く(8 m 以内)で走者より先に着けるなら、投げずに踏みに行く
     if (who !== 'me') {
@@ -2231,9 +2278,9 @@ export class Defense {
     const rp = this.runnerPos(r);
     let bi = 0, bd = 1e9; for (let i = 0; i < 4; i++) { const d = Math.hypot(BASEP[i].x - rp.x, BASEP[i].z - rp.z); if (d < bd) { bd = d; bi = i; } }
     this.hush('アウト!', 'タッチ', { big: true, ms: 1100 });
-    c.sound.crowdEvent(pl.outs >= 2 ? 'dp' : 'out', 0.6);
+    c.sound.crowdEvent(pl.outs >= 3 ? 'tp' : pl.outs >= 2 ? 'dp' : 'out', 0.6);
     this.umpCall('out', bi);
-    if (this.kind === 'game') this.say('tag_out', { maxWait: 1 });
+    if (this.kind === 'game') { if (pl.outs >= 3 && !pl.said.tp) { pl.said.tp = pl.said.dp = true; this.say('triple_play', { maxWait: 1.2, cut: true }); } else this.say('tag_out', { maxWait: 1 }); }
     // タッチの動き(グラブを下ろして触る「tag」の 0.47 秒が今)
     const prep = { clip: 'tag', start: 0.4, id: (this._prepId = (this._prepId || 0) + 1), until: pl.t + 0.6, path: null, who };
     if (who === 'me') { this.prep = prep; this.stats.outs++; }
@@ -2489,7 +2536,7 @@ export class Defense {
         if (r.out) continue;
         // 11/21 滞空の長いライナー・フライの間に次の塁まで着いていた走者も、元の塁(r.base)へ戻ってから(前は着いた塁に残り、戻ってきた前の走者と同じ塁に 2 人いた)
         if (!r.scored && r.from > r.base) { r.dist += (r.from - r.base) * 27.43; r.from = r.base; r.to = r.base + 1; r.run = false; r.done = false; }
-        if (r.run && !r.done || r.dist > 0.5) { r.half = false; r.run = false; r.returning = r.dist > 0.01; r.done = !r.returning; }
+        if (r.run && !r.done || r.dist > 0.5) { r.half = false; r.run = false; r.returning = r.dist > 0.01; r.done = !r.returning; r.mustBack = r.returning; }   // 12/1 mustBack: 捕られた打球で離れていた走者は、元の塁へ戻って触れるまで先へ行けない
         // タッチアップ: brain.js(プロの判断を高校生の速さと肩で)。捕った所・野手の体の向き(前へ・後ろへ)・肩・アウトの数で決める
         if (!POS[pl.opt.fielder].of || g.outs + pl.outs >= 3) continue;
         const Fk = who === 'me' ? null : this.fig[who];
@@ -2761,6 +2808,39 @@ export class Defense {
   }
   // 見回しの補助: 指で視点を動かしていない間、打球の方へ弱めに向ける
   assist(dt) {
+    const P = this.ctx.player, y0 = P.yaw, p0 = P.pitch;
+    this.assistRaw(dt);
+    this.camCalm(dt, y0, p0);
+    this._camLast = { y: P.yaw, p: P.pitch, dt };
+  }
+  // 12/1 外野手が球を捕った後(返球・中継の間)の内野手・捕手: 自動で回す向きの速さと、回り始め・止まりの速さの変わりに上限を付ける。
+  //   前は、自分の近くを通る送球を 1 秒に 300〜500 度で追い、球を持つ人・受ける人が替わるたびに向きが急に跳び(加速が 1 秒に 6000〜13000 度/秒)、酔った。
+  //   自分あてでない送球は球を細かく追わず、受ける人の方を見る(assistRaw)。自分が捕って投げる先へ向く時だけ少し速く回してよい
+  calmScope(pl) {
+    if (CALM_OFF || CAM30_OFF || this.watching || !pl || pl.phase === 'pre' || !POS[this.my] || POS[this.my].of) return false;
+    const fb = pl.fieldedBy; return !!(fb && POS[fb] && POS[fb].of);
+  }
+  camCalm(dt, y0, p0) {
+    const c = this.ctx, P = c.player, pl = this.play;
+    if (!(dt > 0) || !this.calmScope(pl) || c.fixedView || c.lookIdle() < 0.8 || this.dg) { this._calmV = null; return; }
+    // 入った最初のこまは、1 こま前の回る速さから続ける(いきなり速く回り始めない)
+    if (!this._calmV) { const L = this._camLast; this._calmV = L && L.dt > 0 ? { y: angDiff(y0, L.y) / L.dt, p: (p0 - L.p) / L.dt } : { y: 0, p: 0 }; }
+    const mine = pl.holder === 'me';
+    const wy = angDiff(P.yaw, y0) / dt, wp = (P.pitch - p0) / dt;
+    const lim = (v, want, vMax, acc, dec) => {
+      const w = THREE.MathUtils.clamp(want, -vMax, vMax);
+      const up = v * w >= 0 && Math.abs(w) > Math.abs(v);
+      const a = (up ? acc : dec) * dt;
+      return v + THREE.MathUtils.clamp(w - v, -a, a);
+    };
+    // 横: ふだん 1 秒に 150 度・加速 1 秒に 700 度/秒まで。自分が持って投げる先へ向く時は 250 度・1500 度/秒。止まる方へはすばやく(行きすぎない)
+    const vy = lim(this._calmV.y, wy, mine ? 4.4 : 2.6, mine ? 26 : 12, 60);
+    const vp = lim(this._calmV.p, wp, 1.6, 10, 30);
+    P.yaw = y0 + vy * dt; P.pitch = p0 + vp * dt;
+    if (this._yawV) this._yawV = vy;
+    this._calmV = { y: vy, p: vp };
+  }
+  assistRaw(dt) {
     const c = this.ctx;
     const pl = this.play;
     this.camFovUpdate(dt);
@@ -2810,11 +2890,18 @@ export class Defense {
         const mid = ref + (Math.min(...rel) + Math.max(...rel)) / 2;
         t = pl.assistT = V(P0.x - Math.sin(mid) * 30, 0.8, P0.z - Math.cos(mid) * 30);
       } else t = pl.assistT = V(0, 0.8, -19.4);
+    } else if (pl && this.ball && this.ballPos && pl.thrown && pl.thrown.to && pl.thrown.to !== 'me' && this.fig[pl.thrown.to] && pl.thrown.caughtT == null && this.calmScope(pl)) {
+      // 12/1 返球が自分あてでない時は球を細かく追わず、受ける人と投げた人(どちらも動かない所)が入る向きを見る(球はその間を通る。自分の近くを通る送球を追って大きく振れない)。
+      //   両方入らない時は受ける人を画面の端寄りに入れて、投げた人の方へ寄せる
+      t = this.fig[pl.thrown.to].root.position.clone(); t.y += 1.0;
+      const fk = pl.thrown.from; if (fk && fk !== 'me' && this.fig[fk]) tB = this.fig[fk].root.position.clone().setY(1.0);
     } else if (pl && this.ball && this.ballPos) { t = this.ballPos; const s2 = NEW ? this.camSecond(pl) : null; if (s2) { tB = s2.p; preferB = !!s2.prefer; } }
     else if (NEW && pl && pl.phase !== 'pre' && pl.holder && pl.holder !== 'me' && this.fig[pl.holder] && !pl.endT) {
       // 11/30 持ち主「併殺で 1 塁に投げる際にカメラが追いついてない」: ほかの野手が球を持っている間は、その人と投げる先(決めた先。二塁の併殺なら一塁)が入る向きへ先に回す
       const F = this.fig[pl.holder]; t = F.root.position.clone(); t.y += 1.2;
-      if (F.pointAt && F.pointT > 0) { tB = F.pointAt.clone().setY(1.0); preferB = F.pointT < 0.4; }   // 投げる直前(0.4 秒)は投げる先を先に
+      // 12/1 投げる先が自分(返球を受ける)の時は、自分の足もとを見下ろさない(投げる人の方を見たまま)
+      const meNear = F.pointAt && Math.hypot(F.pointAt.x - c.player.pos.x, F.pointAt.z - c.player.pos.z) < 4 && this.calmScope(pl);
+      if (F.pointAt && F.pointT > 0 && !meNear) { tB = F.pointAt.clone().setY(1.0); preferB = F.pointT < 0.4; }   // 投げる直前(0.4 秒)は投げる先を先に
       else if (this.dpNext(pl) && Math.hypot(t.x - BASEP[2].x, t.z - BASEP[2].z) < 7) tB = V(BASEP[1].x, 1.0, BASEP[1].z);
       quick = true;
     }
@@ -3079,15 +3166,18 @@ export class Defense {
       pl.lastOutForce = how === 'force';
       mark();
       this.hush('アウト!', `${BASE_NAME[bi]}${how === 'force' ? '' : how === 'tag' ? '(タッチ)' : '(帰塁できず)'}`, { big: true, ms: 1100 });
-      c.sound.crowdEvent(pl.outs >= 2 ? 'dp' : 'out', 0.6);
+      c.sound.crowdEvent(pl.outs >= 3 ? 'tp' : pl.outs >= 2 ? 'dp' : 'out', 0.6);
       this.umpCall('out', bi);
       if (this.kind === 'game') {
-        const dp = pl.outs >= 2 && !pl.said.dp;
-        if (dp) { pl.said.dp = true; const k = `dp_${NUM[pl.fieldedBy === 'me' ? this.my : pl.fieldedBy] || 6}${NUM[this.cover[2]] || 4}3`; this.say(this.ctx.sound.hasVoice(k) ? k : 'double_play', { maxWait: 1 }); }
+        const tp = pl.outs >= 3 && !pl.said.tp, dp = !tp && pl.outs >= 2 && !pl.said.dp;
+        if (tp) { pl.said.tp = pl.said.dp = true; this.say('triple_play', { maxWait: 1.2, cut: true }); }   // 12/1 トリプルプレーの実況(audio/voice_v3/aida/triple_play_*)
+        else if (dp) { pl.said.dp = true; const k = `dp_${NUM[pl.fieldedBy === 'me' ? this.my : pl.fieldedBy] || 6}${NUM[this.cover[2]] || 4}3`; this.say(this.ctx.sound.hasVoice(k) ? k : 'double_play', { maxWait: 1 }); }
         else this.say(how === 'tag' ? 'tag_out' : 'out', { maxWait: 1 });
       }
       if (who === 'me' || pl.thrown?.from === 'me') this.stats.outs++;
-      this.thirdOut(pl);
+      const end3 = this.thirdOut(pl);
+      // 12/1 自分で塁を踏んでアウトにした後も、走っている(戻っている)走者がいれば次の送球を選べる(前は踏んだらそこで終わり、三塁を踏んで二塁・一塁へ = 5-4-3 ができなかった)
+      if (!TP_OFF && !end3 && who === 'me' && pl.holder === 'me' && !pl.choiceOpen && !pl.releasing && pl.endT == null && [this.batterRunner, ...this.runners].some((q) => q && !q.out && !q.scored && ((q.run && !q.done) || q.returning))) this.offerChoice(pl);
       return true;
     };
     for (const r of runners) {
@@ -3500,6 +3590,7 @@ export class Defense {
     // ファインプレーは本当に難しい物だけ: ジャンプ・飛び込み・フェンス際、★3 の打球を手の届く端で、横へ大きく動いて端で、強烈な当たり(150 km/h 以上)を端で(11/17 持ち主「普通に捕っただけでファインプレーとか言わせなくていい」)
     else if (caught && outMade && !this.runOnlyReach(pl) && (pl.special || (star >= 3 && (pl.myReach || 0) > 0.9 && (pl.runLat || 0) > (POS[this.my].of ? 15 : 4)) || ((pl.myReach || 0) > 0.95 && (pl.runLat || 0) > (POS[this.my].of ? 25 : 7)) || ((pl.myReach || 0) > 0.9 && pl.batted && pl.batted.v && pl.batted.v.length() > 41.5 && !POS[this.my].of && pl.caughtT - pl.contactT < 0.7))) { kind = 'fine'; text = 'ファインプレー!'; }   // 手の届く端(9 割超)で、横へ大きく動いた・反応ぎりぎりの物だけ。フェンス際の打球でも普通に捕ったら出さない
     else if (pl.tagOut === 'me') { kind = 'nice'; text = 'ナイスタッチ!'; }
+    else if (caught && (pl.outs || 0) >= 3) { kind = 'nice'; text = 'トリプルプレー!'; }   // 12/1
     else if (caught && (pl.outs || 0) >= 2) { kind = 'nice'; text = 'ナイス併殺!'; }
     else if (caught && outMade && lt && !lt.self && lt.transfer < (POS[this.my].of ? 1.25 : 0.95)) { kind = 'nice'; text = 'ナイスプレー'; }
     else if (caught && lt && lt.correct && pl.correctAt && !pl.correctAt.includes(POS[this.my].of ? 2 : 1)) { kind = 'judge'; text = 'ナイス判断'; }
@@ -3535,9 +3626,9 @@ export class Defense {
     pl.evalKind = kind;
     // 実況(commentary)が評価を受け取れるように: window の 'defense-eval' の出来事で { kind, text, special, star, outs } を渡す
     try { window.dispatchEvent(new CustomEvent('defense-eval', { detail: { kind, text, special: pl.special || null, star, outs: pl.outs || 0, fielder: this.my } })); } catch (e) { /* 無くても動く */ }
-    if (text) c.ui && c.ui.evalPop && c.ui.evalPop(text, kind);
+    if (text && text !== 'トリプルプレー!') c.ui && c.ui.evalPop && c.ui.evalPop(text, kind);   // 12/1 トリプルプレーは大きな字(callBanner)と重ねない
     if (kind === 'fine') { c.sound.crowdEvent('fine', 1); if (this.kind === 'game' && !pl.special) this.say('fine_play', { maxWait: 1 }); }
-    else if (kind === 'nice' && this.kind === 'game') this.say(pl.outs >= 2 ? 'double_play' : 'nice_throw', { maxWait: 1 });
+    else if (kind === 'nice' && this.kind === 'game' && !(pl.outs >= 3 && pl.said && pl.said.tp)) this.say(pl.outs >= 3 ? 'triple_play' : pl.outs >= 2 ? 'double_play' : 'nice_throw', { maxWait: 1 });
     else if (kind === 'miss') { c.sound.crowdEvent('miss', 0.7); if (this.kind === 'game' && text === 'ミス(捕球)') st.errors++; }
   }
   // 試合(ノック)の最後のトータルの守備評価: ランク・点数・内訳・名場面・ひとこと・前回との比べ
@@ -3549,16 +3640,16 @@ export class Defense {
     const speed = trAvg == null ? null : Math.max(0, Math.min(100, Math.round(100 - (trAvg - (of ? 0.9 : 0.6)) * 200)));   // 捕って投げるまで: 内野 0.6 秒・外野 0.9 秒で満点、0.5 秒遅いと 0
     const fs = S.fs || [], fsAvg = fs.length ? fs.reduce((a, b) => a + b, 0) / fs.length : null;
     const subs = [
-      { k: 'カバー', v: S.covN ? Math.round(100 * S.covOk / S.covN) : null, note: S.covN ? `${S.covOk} 回` : '—' },
+      { k: 'カバー', v: S.covN ? Math.round(100 * S.covOk / S.covN) : null, note: S.covN ? `${S.covOk}回` : '—' },
       { k: '捕球', v: S.cw ? Math.round(100 * S.cwOk / S.cw) : null, note: S.catchN ? `${S.catchOk}/${S.catchN}` : '—' },
-      { k: '送球', v: S.thrN ? Math.round(0.5 * pct(S.thrOk, S.thrN, 0) + 0.5 * (speed ?? 60)) : null, note: S.thrN ? `正確 ${S.thrOk}/${S.thrN}${trAvg != null ? ` ・ ${trAvg.toFixed(2)}秒` : ''}` : '—' },
-      { k: '判断', v: S.pickN ? Math.round(100 * S.pickOk / S.pickN) : null, note: S.pickN ? `正しい塁 ${Math.round(S.pickOk)}/${S.pickN}` : '—' },
-      { k: '守備範囲', v: S.hardN ? pct(S.hardOk, S.hardN, 0) : 0, note: S.hardN ? `難しい打球 ${S.hardOk}/${S.hardN}` : '難しい打球なし' },
+      { k: '送球', v: S.thrN ? Math.round(0.5 * pct(S.thrOk, S.thrN, 0) + 0.5 * (speed ?? 60)) : null, note: S.thrN ? `正確${S.thrOk}/${S.thrN}${trAvg != null ? `・${trAvg.toFixed(2)}秒` : ''}` : '—' },
+      { k: '判断', v: S.pickN ? Math.round(100 * S.pickOk / S.pickN) : null, note: S.pickN ? `正しい塁${Math.round(S.pickOk)}/${S.pickN}` : '—' },
+      { k: '守備範囲', v: S.hardN ? pct(S.hardOk, S.hardN, 0) : 0, note: S.hardN ? `難しい打球${S.hardOk}/${S.hardN}` : '難しい打球なし' },
     ];
     const vs = subs.map((x) => x.v).filter((v) => v != null);
     // 11/30: 点の 4 割を占める「1 プレーごとの点」(易しい打球をただ捕ると低い)が棒に出ておらず、「全部 100 なのに B」と見えたので、
     //   「プレーの中身」の棒として先頭に見せる。点数の出し方そのものは変えない(上の vs はこの棒を含まない)
-    if (n) subs.unshift({ k: 'プレーの中身', v: Math.round(avg), note: `${n} プレー ・ ファイン ${E.fine || 0} ・ 好プレー ${(E.nice || 0) + (E.judge || 0)}(易しい打球は低め)` });
+    if (n) subs.unshift({ k: 'プレーの中身', v: Math.round(avg), note: `${n}プレー・ファイン${E.fine || 0}・好プレー${(E.nice || 0) + (E.judge || 0)}(易しい打球は低め)` });
     const subAvg = vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : avg;
     // 11/30 持ち主「守備評価はちゃんとその試合の UZR を反映させて」: キャリアの試合(UZR を数えている時)は、その試合の UZR を点の 4 割に入れる。
     //   UZR 0(平均の野手)で 60(ほかが良ければ評価 B)・+0.5 で 80・+1.0 以上で 100・−1.5 以下で 0。
@@ -3566,16 +3657,16 @@ export class Defense {
     let uzrG = null;
     try { const G = this.kind === 'game' && !/[?&]olduzrev=1/.test(location.search) && window.__career && window.__career.game; if (G && G.chances > 0 && Number.isFinite(G.uzr)) uzrG = G.uzr; } catch (e) { uzrG = null; }
     const uzrV = uzrG == null ? null : Math.max(0, Math.min(100, Math.round(60 + 40 * uzrG)));
-    if (uzrV != null) subs.unshift({ k: 'UZR', v: uzrV, note: `この試合の UZR ${uzrG >= 0 ? '+' : '−'}${Math.abs(uzrG).toFixed(2)}(0 が平均の野手)` });
+    if (uzrV != null) subs.unshift({ k: 'UZR', v: uzrV, note: `この試合の UZR ${uzrG >= 0 ? '+' : '−'}${Math.abs(uzrG).toFixed(2)}(0が平均の野手)` });
     let score = !n ? 0 : uzrV != null ? Math.round(0.4 * uzrV + 0.3 * avg + 0.3 * subAvg - 10 * E.miss)
       : Math.round(0.4 * avg + 0.6 * subAvg - 10 * E.miss);
     // 11/30 持ち主「点と表示がずれて見えないように」: ミスの減点と、点の上限に当たった時の理由を、結果の画面の行(adj)として見せる。点の出し方そのものは変えない
     const adj = [];
-    if (n && E.miss) adj.push({ k: 'ミス', t: `−10 × ${E.miss}`, v: -10 * E.miss });
-    const capAt = (c, why) => { if (score > c) { score = c; adj.push({ k: '上限', t: `${why} ${c} まで`, cap: c }); } };
+    if (n && E.miss) adj.push({ k: 'ミス', t: `−10×${E.miss}`, v: -10 * E.miss });
+    const capAt = (c, why) => { if (score > c) { score = c; adj.push({ k: '上限', t: `${why} ${c}まで`, cap: c }); } };
     if (S.pickN >= 2 && S.pickOk / S.pickN < 0.6) capAt(69, '投げる塁の間違いが多い');   // 投げる塁をよく間違えるなら C まで
     if (!S.hardOk) capAt(79, '難しい打球なし');   // 難しい打球を 1 つも捕っていなければ B まで
-    if (E.miss || S.hardOk < 2) capAt(91, E.miss ? 'ミスあり' : '難しい打球が 2 つ未満');   // S はミス無しで難しい打球を 2 つ以上
+    if (E.miss || S.hardOk < 2) capAt(91, E.miss ? 'ミスあり' : '難しい打球が2つ未満');   // S はミス無しで難しい打球を 2 つ以上
     score = Math.max(0, score);
     const rank = !n ? '—' : (score >= 85 && !E.miss && (S.hardOk || 0) >= 2 && E.fine >= 1) ? 'S' : score >= 85 ? 'A' : score >= 70 ? 'B' : score >= 55 ? 'C' : 'D';   // S はノーミス・難しい打球を 2 つ以上・ファインプレーありの A
     const log = E.log || [];
@@ -3590,8 +3681,8 @@ export class Defense {
     if (!n) word = '守る場面がありませんでした';
     else if (rank === 'S') word = `${good[hi ? hi.k : '捕球']}。難しい打球も落とさなかった`;
     else if (rank === 'A') word = `${good[hi ? hi.k : '捕球']}。ただ${lo && lo.v < 90 ? next[lo.k] : '難しい打球をもう一つ捕りたい'}`;
-    else if (rank === 'B') word = `${lo ? next[lo.k] : '難しい打球を捕れていない'}${E.miss ? `。ミスが ${E.miss} つ` : lo && (lo.k === 'プレーの中身' || lo.k === 'UZR') ? '' : '。易しい打球を捕っただけでは上がらない'}`;
-    else word = `${E.miss ? `ミスが ${E.miss} つ。` : ''}${lo ? next[lo.k] : '捕れる打球を確実に捕るところから'}`;
+    else if (rank === 'B') word = `${lo ? next[lo.k] : '難しい打球を捕れていない'}${E.miss ? `。ミスが${E.miss}つ` : lo && (lo.k === 'プレーの中身' || lo.k === 'UZR') ? '' : '。易しい打球を捕っただけでは上がらない'}`;
+    else word = `${E.miss ? `ミスが${E.miss}つ。` : ''}${lo ? next[lo.k] : '捕れる打球を確実に捕るところから'}`;
     // 前回・自分の最高との比べ(端末に残す。無くても動く)
     const key = `r4walk.evalHist.${this.kind}.${this.my}`;
     let hist = null;
@@ -3605,9 +3696,9 @@ export class Defense {
     const lt = pl.lastThrow, c = this.ctx;
     if (!lt || pl.fed) return;
     pl.fed = true;
-    const ms = `捕ってから ${lt.transfer.toFixed(2)} 秒 ・ ${Math.round(lt.speedKmh)} km/h`;
+    const ms = `捕ってから${lt.transfer.toFixed(2)}秒・${Math.round(lt.speedKmh)} km/h`;
     if (lt.correct || POS[this.my].of || !pl.extraBase) this.hush('送球', ms, { ms: 900 });
-    else this.hush(`送球先は ${(pl.correctAt || []).filter((b) => b !== 5).map((b) => BASE_NAME[b]).join('・') || '—'}`, ms, { ms: 1200 });
+    else this.hush(`送球先は${(pl.correctAt || []).filter((b) => b !== 5).map((b) => BASE_NAME[b]).join('・') || '—'}`, ms, { ms: 1200 });
   }
   closePlay(pl) {
     if (pl.watch && this.prevView && this.ctx.setViewQuiet) { this.ctx.setViewQuiet(this.prevView); this.prevView = null; }
@@ -3684,7 +3775,7 @@ export class Defense {
     R.addRuns(g, runs);
     this.saveNums(g.bases.some(Boolean) && on ? on.map((x, i) => (g.bases[i] ? x : null)) : [null, null, null]);
     let msg = pl.label || '';
-    if (!msg || msg === 'ok' || msg === 'ng') msg = pl.outs >= 2 ? 'ダブルプレー' : pl.outs === 1 ? 'アウト' : runs ? `${runs} 点` : 'セーフ';
+    if (!msg || msg === 'ok' || msg === 'ng') msg = pl.outs >= 3 ? 'トリプルプレー' : pl.outs >= 2 ? 'ダブルプレー' : pl.outs === 1 ? 'アウト' : runs ? `${runs} 点` : 'セーフ';
     if (runs && pl.outs && !/点/.test(msg)) msg += ` ・ ${runs} 点`;
     g.log.push(msg);
     this.lastPlay = { msg, outs: pl.outs, runs, runLog: pl.runLog || [] };
@@ -3728,6 +3819,8 @@ export class Defense {
     let r = rng() * 100, bases = S[0][0];
     for (const [b, w] of S) { if ((r -= w) <= 0) { bases = b; break; } }
     g.bases = bases.slice(); g.outs = Math.floor(rng() * 3); g.half = 'top'; g.balls = g.strikes = 0; g.hand = rng() < 0.3 ? 'L' : 'R';
+    const tpK = !TP_OFF && !this.tut && ['3B', 'SS', '2B'].includes(this.my) && rng() < TP_KNOCK_P;   // 12/1 時々 トリプルプレーの場面(0 アウト一・二塁)
+    if (tpK) { g.bases = [true, true, false]; g.outs = 0; bases = g.bases.slice(); }
     this.layRunners();
     // 打球の難しさ(★1〜3)。まぜるは 1 本ごとにばらばら
     this.applyAlignment();   // 守備位置を先に決める(打球の届き方はこの位置から見る)
@@ -3736,6 +3829,7 @@ export class Defense {
     k.scen = R.BASE_NAME && bases.some(Boolean) ? bases.map((b, i) => (b ? ['一', '二', '三'][i] : '')).filter(Boolean).join('') + '塁' : 'なし';
     this.applyAlignment();
     const sitT = Math.min(0.6, this.showSituation());
+    if (tpK && this.tpSit()) { this.startPlay({ ...this.tpOpt('knock'), sitT }); return; }
     this.startPlay({ fielder: this.my, by: 'knock', star, kb: kb.label, kind: kb.kind, make: kb.make, L: kb.L, type: kb.type, sitT, randEV: true });
   }
   // ノックの打球を 1 本作る。★1 は正面、★3 は飛び込みやジャンプが要る物も
@@ -3960,7 +4054,7 @@ export class Defense {
     // 11/20 打球の中の乱数(速さ・角度・回転)を 1 本ごとに決めた種から出す: 種類を確かめた道筋と、本当に飛ぶ道筋を同じにする。
     // 前は確かめる時は決まった速さ、飛ぶ時は散らばらせた速さ(randEV)で別の打球になり、「抜ける」当たりに追いついたり「飛び込む」当たりが正面に来ていた
     const seed = (rng() * 4294967296) >>> 0;
-    const det = (mkx, sd) => (p0) => { const sv = this.rng, sr = this._randEV; this.rng = mulberry(sd); this._randEV = false; try { return mkx(p0); } finally { this.rng = sv; this._randEV = sr; } };
+    const det = (mkx, sd) => (p0) => { const sv = this.rng, sr = this._randEV; this.rng = mulberry(sd); this._randEV = false; try { return this.noHomer(mkx(p0), p0); } finally { this.rng = sv; this._randEV = sr; } };
     // 距離で境目を探す物(C[i][5])は同じ種(距離だけ変える)、ほかは作り直すたびに新しい種
     const f = C[i][5] ? (...a) => det(f0(...a), seed) : (...a) => det(f0(...a), (rng() * 4294967296) >>> 0);
     // 11/30 持ち主「三塁・一塁の打球に、ファウルゾーンのカメラマン席(ベンチ横)あたりへ入りそうなギリギリのファウルフライを少し」:
@@ -4225,6 +4319,7 @@ export class Defense {
     // 守備位置の変更(ゲッツー態勢など)は文字で知らせない。野手が動くのを見れば分かる
     const sitT = this.showSituation();
     if (sc.kind === 'watch') { this.watchScene(sc); return; }
+    if (sc.kind === 'field' && this.kind === 'game' && this.tpSit() && this.rng() < TP_P) { this.applyAlignment(); this.startPlay({ ...this.tpOpt('bat'), sitT }); return; }   // 12/1 トリプルプレーの起きうる打球(時々)
     if (sc.kind === 'field') { this.applyAlignment(); const vb = this.varietyBall(sc.bip.type); this.startPlay({ fielder: this.my, L: vb.L, by: 'bat', type: vb.type, make: vb.make, star: vb.star, kb: vb.label, kind: vb.kind, sitT, randEV: true }); }
     else if (sc.kind === 'cover') this.coverScene(sc);
     else if (this.my === 'C') this.stealSceneC();
@@ -4287,6 +4382,19 @@ export class Defense {
         pl.batted = this.hitSafe(() => this.makeBall('liner', h.clone().add(side).lerp(V(0, 0, -40), 0.12), 0.4, pl.p0), 1);
       }
     }
+  }
+  // 12/1 持ち主「トリプルプレーも追加して」: 0 アウト一・二塁(満塁も)で自分が三塁手・遊撃手・二塁手の時、時々トリプルプレーの起きうる打球にする(試合・キャリア TP_P・ノック TP_KNOCK_P)。
+  //   三塁手: 三塁ベースの近くへのゴロ(自分で三塁を踏み、二塁へ、二塁から一塁へ = 5-4-3)。
+  //   遊撃手・二塁手: 走者がスタートを切った(エンドラン)ライナーを二塁寄りで捕る(二塁を踏む・二塁へ投げる → 一塁へ)。?notp=1 で出さない
+  tpSit() { const g = this.g; return !TP_OFF && !this.watching && !this.tut && !!g && g.outs === 0 && !!g.bases[0] && !!g.bases[1] && ['3B', 'SS', '2B'].includes(this.my); }
+  tpOpt(by) {
+    const my = this.my, rng = this.rng;
+    if (my === '3B') {
+      const tgt = V(BASEP[3].x + 0.15 + rng() * 0.35, 0, BASEP[3].z - 1.2 - rng() * 0.8), ev = 26 + rng() * 4, la = -3 + rng() * 3;
+      return { fielder: my, L: 0.3, by, type: 'grounder', kb: '三塁ベース寄りのゴロ', kind: 'tp', star: 2, make: (p0) => this.makeBall('grounder', tgt, 0.3, p0, { ev, la }) };
+    }
+    const t = this.homeOf(my).setY(0).lerp(BASEP[2], 0.15); t.y = 1.15 + rng() * 0.35;
+    return { fielder: my, L: 0.4, by, type: 'liner', kb: '走者が走ったライナー', kind: 'tp', star: 2, hitRun: true, hitRunK: by === 'knock' ? 5.5 : 4, make: (p0) => this.makeBall('liner', t, 0.4, p0) };
   }
   stealScene() {
     const g = this.g, me = this.my;

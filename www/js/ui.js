@@ -67,7 +67,7 @@ export function diamondSVG(bases) {
 // どちらの点か一目で分かるように: チームの色の帯・名前・先攻後攻・攻撃中の印・点差
 export function teamsHTML(g) {
   const d = g.score.us - g.score.them;
-  const lead = window.__watch && window.__watch.on ? (d > 0 ? `後攻 ${d}点リード` : d < 0 ? `先攻 ${-d}点リード` : '同点') : d > 0 ? `自分 ${d}点リード` : d < 0 ? `自分 ${-d}点ビハインド` : '同点';
+  const lead = window.__watch && window.__watch.on ? (d > 0 ? `後攻${d}点リード` : d < 0 ? `先攻${-d}点リード` : '同点') : d > 0 ? `自分${d}点リード` : d < 0 ? `自分${-d}点ビハインド` : '同点';
   const row = (who, name, pts, bat, me) => `<div class="tm${me ? ' me' : ''}${bat ? ' atk' : ''}"><i class="sw ${who}"></i><span class="nm">${name}</span><b>${pts}</b><span class="bat">${bat ? '▶' : ''}</span></div>`;
   const W = window.__watch && window.__watch.on;   // 観戦(watch.js)では「自分」のチームが無いので 先攻・後攻 で呼ぶ
   return `<div class="sb-teams">${row('away', W ? '先攻' : '相手<small>先攻</small>', g.score.them, g.half === 'top', false)}${row('home', W ? '後攻' : '自分<small>後攻</small>', g.score.us, g.half !== 'top', true)}<div class="sb-diff ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${lead}</div></div>`;
@@ -85,8 +85,8 @@ function evalHTML(e) {
   if (!e) return '';
   const esc = (t) => String(t ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const bar = (x) => `<div class="ev-sub"><span class="ev-k">${x.k}</span><span class="ev-bar"><i style="width:${x.v ?? 0}%"></i></span><b>${x.v ?? '—'}</b><small>${esc(x.note)}</small></div>`;
-  const cmp = e.prev != null ? `<span class="ev-cmp ${e.score >= e.prev ? 'up' : 'dn'}">前回 ${e.prev} → ${e.score >= e.prev ? '+' : ''}${e.score - e.prev}</span>` : '';
-  const best = e.bestScore != null ? `<span class="ev-cmp">自分の最高 ${Math.max(e.bestScore, e.score)}${e.newBest ? '(更新!)' : ''}</span>` : '';
+  const cmp = e.prev != null ? `<span class="ev-cmp ${e.score >= e.prev ? 'up' : 'dn'}">前回${e.prev}→${e.score >= e.prev ? '+' : ''}${e.score - e.prev}</span>` : '';
+  const best = e.bestScore != null ? `<span class="ev-cmp">自分の最高${Math.max(e.bestScore, e.score)}${e.newBest ? '(更新!)' : ''}</span>` : '';
   return `<div class="evalTotal"><div class="ev-head">守備の評価</div>`
     + `<div class="ev-main"><div class="ev-rank r-${e.rank}">${e.rank}</div><div class="ev-score"><b data-to="${e.n ? e.score : 0}">0</b><small>/100</small><div>${cmp}${best}</div></div></div>`
     + `<div class="ev-subs">${(e.subs || []).map(bar).join('')}</div>`
@@ -218,7 +218,7 @@ export class UI {
     document.querySelectorAll('#marks button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); this.sel.mark = b.dataset.v; this.app.store('r4walk.sel', this.sel); if (this.app.defense && this.app.defense.sel) this.app.defense.sel.mark = b.dataset.v; this.refresh(); }));
     $('credBtn').addEventListener('click', (e) => { e.stopPropagation(); this.credits(); });
     $('credBack').addEventListener('click', (e) => { e.stopPropagation(); $('credits').classList.add('hide'); });
-    for (const [id, key] of [['volAll', 'all'], ['volAmb', 'amb'], ['volVoice', 'voice'], ['volSong', 'song'], ['volCrowd', 'crowd'], ['volSfx', 'sfx']]) {
+    for (const [id, key] of [['volAll', 'all'], ['volAmb', 'amb'], ['volVoice', 'voice'], ['volSong', 'song'], ['volCrowd', 'crowd'], ['volSfx', 'sfx'], ['volBgm', 'bgm']]) {   // 12/1 BGM の棒(タイトルの BGM は js/titlebgm.js が r4walk.vol.bgm を見る)
       const v = app.load('r4walk.vol.' + key, null);
       if (v != null) $(id).value = v;
       $(id).addEventListener('input', () => { app.setVolume(key, $(id).value / 100); app.store('r4walk.vol.' + key, +$(id).value); });
@@ -324,9 +324,9 @@ body.photo #callBanner{display:none}@media (max-height:460px){ #callBanner{top:2
   callBanner(text, kind) {
     const el = this.callEl; if (!el) return;
     if (this.hrEl && this.hrEl.classList.contains('show')) return;   // ホームランの札と重ねない
-    el.innerHTML = `<b>${text}</b>`; el.classList.toggle('safe', kind === 'safe');
+    el.innerHTML = `<b>${text}</b>`; el.classList.toggle('safe', kind === 'safe'); el.classList.toggle('tp', kind === 'tp');   // 12/1 トリプルプレー(tp)は大きく・金・長め(ui_renew.css)
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-    clearTimeout(this._callT); this._callT = setTimeout(() => el.classList.remove('show'), 1000);
+    clearTimeout(this._callT); this._callT = setTimeout(() => el.classList.remove('show'), kind === 'tp' ? 1900 : 1000);
   }
   // ------------------------------------------------ 遊んでいる間の札の置き場所(ここ 1 か所で決める)
   // 左上の点数板(#board)とその下の走者の図(#runMap)、右上の丸いボタン(視点・一時停止)を避けて、
@@ -441,7 +441,7 @@ body.photo #callBanner{display:none}@media (max-height:460px){ #callBanner{top:2
     $('setGo').textContent = MODE_GO[s.mode];
     $('setGo').classList.toggle('knock', s.mode === 'knock');
     const best = this.app.knockBest ? this.app.knockBest()[`${s.pos}_${s.count}`] : null;
-    $('setBest').textContent = s.mode === 'knock' ? (best ? `自己ベスト ${best.caught} / ${s.count}` : '') : '';
+    $('setBest').textContent = s.mode === 'knock' ? (best ? `自己ベスト${best.caught} / ${s.count}` : '') : '';
     document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === this.app.view));
     { const mk = this.sel.mark || (this.sel.diff === 'easy' ? 'on' : 'off'); document.querySelectorAll('#marks button').forEach((b) => b.classList.toggle('on', b.dataset.v === mk)); }
     $('voiceBtn').classList.toggle('on', !!this.app.voiceOn);
@@ -557,10 +557,10 @@ body.photo #callBanner{display:none}@media (max-height:460px){ #callBanner{top:2
     const s = r.stats;
     if (r.kind === 'knock') {
       head.innerHTML = `${r.caught} / ${r.done}`;
-      body.innerHTML = `<div class="resSub">ノック ${POS_LABEL[r.pos]} ${r.N}本${r.stopped ? '(途中まで)' : ''}${r.newBest ? ' ・ 自己ベスト' : ''}</div>`;
+      body.innerHTML = `<div class="resSub">ノック${POS_LABEL[r.pos]} ${r.N}本${r.stopped ? '(途中まで)' : ''}${r.newBest ? '・自己ベスト' : ''}</div>`;
       const sr = (k) => (s.star && s.star[k] && s.star[k][1] ? `${s.star[k][0]}/${s.star[k][1]}` : '—');
       body.innerHTML += evalHTML(r.ev);
-      body.innerHTML += `<div class="tiles">${tile(sr(1), '★ の成功')}${tile(sr(2), '★★ の成功')}${tile(sr(3), '★★★ の成功')}${tile(r.streak, '連続で捕れた')}${tile(`${r.correct}/${s.decisions}`, '正しい送球')}${tile(sec(s.transfer), '捕って投げるまで')}${tile(kmh(s.speed), '送球の速さ')}</div>`;
+      body.innerHTML += `<div class="tiles">${tile(sr(1), '★の成功')}${tile(sr(2), '★★の成功')}${tile(sr(3), '★★★の成功')}${tile(r.streak, '連続で捕れた')}${tile(`${r.correct}/${s.decisions}`, '正しい送球')}${tile(sec(s.transfer), '捕って投げるまで')}${tile(kmh(s.speed), '送球の速さ')}</div>`;
     } else {
       const g = r.g;
       const word = r.stopped ? '途中まで' : (g.result || '');
@@ -570,7 +570,7 @@ body.photo #callBanner{display:none}@media (max-height:460px){ #callBanner{top:2
       t += `<tr class="away"><th><i class="sw away"></i>相手<small>先攻</small></th>${Array.from({ length: n }, (_, i) => `<td>${g.line.them[i] ?? ''}</td>`).join('')}<td class="t">${g.score.them}</td></tr>`;
       t += `<tr class="me"><th><i class="sw home"></i>自分<small>後攻</small></th>${Array.from({ length: n }, (_, i) => `<td>${g.line.us[i] ?? (g.over && !r.stopped && i === g.inning - 1 ? 'X' : '')}</td>`).join('')}<td class="t">${g.score.us}</td></tr></table>`;
       const dd = g.score.us - g.score.them;
-      body.innerHTML = `<div class="resSub">相手(先攻) ${g.score.them} - ${g.score.us} 自分(後攻) ・ ${dd > 0 ? dd + '点差で勝ち' : dd < 0 ? -dd + '点差で負け' : '同点'} ・ ${POS_LABEL[r.pos]}</div>` + t + evalHTML(r.ev) + `<div class="tiles">${tile(s.caught, '捕った')}${tile(s.outs, 'アウトにした')}${tile(`${s.correct}/${s.decisions}`, '正しい塁の判断')}${tile(s.cover, 'カバー成功')}${tile(s.errors, 'エラー')}${tile(sec(s.transfer), '捕って投げるまで')}</div>`;
+      body.innerHTML = `<div class="resSub">相手(先攻) ${g.score.them} - ${g.score.us} 自分(後攻)・${dd > 0 ? dd + '点差で勝ち' : dd < 0 ? -dd + '点差で負け' : '同点'}・${POS_LABEL[r.pos]}</div>` + t + evalHTML(r.ev) + `<div class="tiles">${tile(s.caught, '捕った')}${tile(s.outs, 'アウトにした')}${tile(`${s.correct}/${s.decisions}`, '正しい塁の判断')}${tile(s.cover, 'カバー成功')}${tile(s.errors, 'エラー')}${tile(sec(s.transfer), '捕って投げるまで')}</div>`;
     }
     $('resPos').classList.toggle('hide', false);
     this.lastResult = { ...r, posLabel: POS_LABEL[r.pos] };   // 11/27 X でシェアの絵と文(js/share_x.js)

@@ -128,9 +128,9 @@ export class HudPrefs {
     const sig = list.map((x) => x.k).join(',');
     if (seg.dataset.sig !== sig) { seg.dataset.sig = sig; seg.innerHTML = ''; for (const x of list) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = x.k; const m = /^(.+?)((.+))$/.exec(x.t); if (m && x.t.length > 7) { b.textContent = m[1]; const sb = document.createElement('span'); sb.className = 'sub'; sb.textContent = m[2]; b.appendChild(sb); } else b.textContent = x.t; b.classList.toggle('long', x.t.length > 7); seg.appendChild(b); } }   // 11/30 持ち主「プレーの札(UZR など)がスマホ画面で途切れている」: 長い名前は 2 行まで折り返す・少し小さな字
     for (const b of seg.querySelectorAll('button')) { const on = this.get(b.dataset.k); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
-    o.querySelector('small').textContent = w === 'def' ? '押すと 出す/隠す が切り替わります。ガイドは 向き・合図・投げる先、落下点は 地面の輪(出さないと守備のキャリアの経験値 +10%)'
-      : w === 'free' ? (touch ? '押すと 出す/隠す が切り替わります。隠しても 下の「開く」から いつでも見られます' : '押すと 出す/隠す が切り替わります。隠しても I(持ち物)・J(目標)・G(道案内)・M(地図)で いつでも開けます')
-        : '押すと 出す/隠す が切り替わります';
+    o.querySelector('small').textContent = w === 'def' ? '押すと出す/隠すが切り替わります。ガイドは向き・合図・投げる先、落下点は地面の輪(出さないと守備のキャリアの経験値+10%)'
+      : w === 'free' ? (touch ? '押すと出す/隠すが切り替わります。隠しても下の「開く」からいつでも見られます' : '押すと出す/隠すが切り替わります。隠しても I(持ち物)・J(目標)・G(道案内)・M(地図)でいつでも開けます')
+        : '押すと出す/隠すが切り替わります';
     // 11/26 「プレーの札(UZR など)」の UZR の注釈: 守備の時だけ、説明の後ろに小さな「?」(押すと js/career_ui.js の注釈)
     if (w === 'def' && list.some((x) => x.k === 'carPop')) {
       const q = document.createElement('button'); q.type = 'button'; q.className = 'cQ cQw'; q.textContent = 'UZR とは'; q.setAttribute('aria-label', 'UZR とは');

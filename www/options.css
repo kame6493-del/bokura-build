@@ -1,0 +1,162 @@
+/* 12/1 夕 オプションの画面(js/options.js)・一時停止の欄を短く・タイトルのボタンの並び(作業 opt1201)。
+   色は ui_renew.css の紺と金(--u-*)。ui_renew.css の後に読む。前の形はこのファイルを外すだけで戻る(一時停止の「画質」の札は 2 つのまま) */
+
+/* ================================================================ オプションの画面 */
+#optScreen{z-index:31;align-items:flex-start}
+#credits{z-index:33}
+#optScreen .oSheet{width:min(440px,100%);display:flex;flex-direction:column;gap:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
+#optScreen .head{position:relative;display:flex;justify-content:center;padding-top:56px!important;margin:0}
+#optScreen .head .back{top:4px!important;transform:none!important;translate:none!important;margin:0!important}
+#optScreen .opt{display:flex;flex-direction:column;gap:8px}
+#optScreen .opt>.lab{font-size:15px;color:var(--u-gold,#ffd34a)}
+#optScreen .opt{align-items:stretch;text-align:left;margin-top:0;flex-wrap:nowrap}
+#optScreen .opt>.lab{text-align:left;margin:0;justify-content:flex-start;align-self:stretch}
+#optScreen .oRow>.oLab{text-align:left}
+#optScreen .oSnsRow{justify-content:flex-start}
+#optScreen .oHint{text-align:left}
+body.optOn #bpChip{visibility:hidden}
+#optScreen .vol span{background:none;padding:0;border-radius:0;text-align:left;width:auto}
+#optScreen small{font-family:var(--u-body,sans-serif)}
+#optScreen .oHint{display:block;font-size:12px;line-height:1.5;color:#cfe0ff;font-weight:700}
+/* 1 行: 左に名前、右に 2 つの札 */
+#optScreen .oRow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+#optScreen .oLab{flex:1 1 auto;min-width:0;color:#fff;font:800 15px/1.3 var(--u-body,sans-serif);text-shadow:0 1px 0 #000}
+#optScreen .oLab small{display:block;font-size:11.5px;font-weight:700;color:#cfe0ff;line-height:1.4;margin-top:1px}
+#optScreen .oSeg{flex:0 0 auto;display:flex;gap:6px;margin:0}
+#optScreen .oSeg>button{min-width:64px;min-height:40px;padding:0 10px;font-size:14px;margin:0}
+/* 画質: 2 つの大きな札(名前と説明) */
+#optScreen .oQual{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#optScreen .oQual>button b em{display:block;font-style:normal;font-size:.7em;margin-top:1px}
+#optScreen .oQual>button[data-qual="high"]:not(.on) b em{color:#ffb3a0}
+#optScreen .oQual>button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:84px;padding:9px 8px;text-align:left;cursor:pointer;
+  border:2px solid rgba(255,211,74,.55);border-radius:12px;background:linear-gradient(180deg,#22428f,#0c1d52);color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 0 rgba(3,8,28,.7)}
+#optScreen .oQual>button b{font:400 20px/1.1 var(--u-head,sans-serif);-webkit-text-stroke:3px var(--u-ink,#06123a);paint-order:stroke fill;letter-spacing:.04em}
+#optScreen .oQual>button small{font-size:11px;font-weight:700;line-height:1.45;color:#cfe0ff}
+#optScreen .oQual>button.on{border-color:#fff3b0;background:linear-gradient(180deg,#fff0a0,var(--u-gold,#ffd34a) 45%,var(--u-gold2,#f0b323) 70%,var(--u-gold3,#c88a12));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 3px 0 var(--u-gold4,#7a4e05),0 0 12px rgba(255,211,74,.55)}
+#optScreen .oQual>button.on b{color:#fff;-webkit-text-stroke-color:#6a3a00}
+#optScreen .oQual>button.on small{color:#4a2c00}
+#optScreen .oQual>button:active{translate:0 2px}
+#optScreen .oNote:empty{display:none}
+#optScreen .oNote{font:700 12px/1.5 var(--u-body,sans-serif);color:#fff3b0}
+/* 音量の棒(一時停止と同じ形) */
+#optScreen .oVols{display:flex;flex-direction:column;gap:6px;margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,211,74,.25)}
+#optScreen .vol{display:flex;align-items:center;gap:10px;margin:0}
+#optScreen .vol span{flex:0 0 5.2em;color:#fff;font:800 14px/1.2 var(--u-body,sans-serif)}
+#optScreen .vol input[type=range]{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:10px;border-radius:6px;border:1.5px solid var(--u-gold3,#c88a12);
+  background:linear-gradient(90deg,var(--u-gold3,#c88a12),var(--u-gold,#ffd34a));box-shadow:inset 0 2px 3px rgba(0,0,0,.35);accent-color:var(--u-gold,#ffd34a)}
+#optScreen .vol input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:radial-gradient(circle at 38% 30%,#fff5b8,var(--u-gold,#ffd34a) 50%,var(--u-gold3,#c88a12));box-shadow:0 2px 4px rgba(0,0,0,.5)}
+#optScreen .vol input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:var(--u-gold,#ffd34a)}
+/* 画面に出すもの: 印つきの札 */
+#optScreen .oSub{font:800 12px/1.3 var(--u-body,sans-serif);color:#cfe0ff;margin-top:2px}
+#optScreen .oChecks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#optScreen .oChecks>button{position:relative;min-height:42px;padding:4px 8px 4px 34px;text-align:left;cursor:pointer;border:2px solid rgba(255,211,74,.45);border-radius:10px;
+  background:linear-gradient(180deg,#1c3a80,#0c1d52);color:#fff;font:800 13.5px/1.25 var(--u-body,sans-serif);opacity:.7}
+#optScreen .oChecks>button::before{content:"";position:absolute;left:9px;top:50%;width:18px;height:18px;margin-top:-11px;border-radius:5px;border:2px solid rgba(255,255,255,.75);font:900 15px/18px sans-serif;text-align:center;color:#3a2300}
+#optScreen .oChecks>button.on{opacity:1;border-color:var(--u-gold,#ffd34a)}
+#optScreen .oChecks>button.on::before{content:"✓";background:var(--u-gold,#ffd34a);border-color:var(--u-gold,#ffd34a)}
+/* 幅いっぱいの札・小さな札・つなぎ */
+#optScreen .oWide,#optScreen .oSmall,#optScreen .oLinks>button,#optScreen .oSnsB{cursor:pointer;border:2px solid rgba(255,211,74,.55);border-radius:10px;background:linear-gradient(180deg,#22428f,#0c1d52);
+  color:#fff;font:800 14.5px/1.2 var(--u-body,sans-serif);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 0 rgba(3,8,28,.7)}
+#optScreen .oWide{min-height:48px;width:100%}
+#optScreen .oSmall{flex:0 0 auto;min-height:40px;min-width:76px;padding:0 12px}
+#optScreen .oSmall:disabled{opacity:.45}
+#optScreen .oLinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#optScreen .oLinks>button{min-height:46px;padding:4px 8px}
+#optScreen .oSnsRow{display:flex;flex-wrap:wrap;gap:8px}
+#optScreen .oSnsB{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 6px;border-radius:999px}
+#optScreen .oSnsB i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:900 13px/1 "Segoe UI",sans-serif;font-style:normal;border:1px solid rgba(255,255,255,.8)}
+#optScreen button:active{translate:0 2px}
+#optScreen .oBack{margin-top:4px}
+@media (max-width:370px){
+  #optScreen .oSeg>button{min-width:56px;padding:0 8px;font-size:13.5px}
+  #optScreen .oLab{font-size:14px}
+  #optScreen .oChecks>button{font-size:12.5px}
+}
+
+/* ================================================================ 一時停止: 試合中に変える物は残し、ほかは「オプション」へ */
+#pzOpt{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box}
+#pzOpt small{font-family:var(--u-body,sans-serif);font-size:11px;-webkit-text-stroke:0;font-weight:800;color:#e6edff;letter-spacing:0;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+.uiR #pzOpt{border-image-source:url("img/ui/btn_purple.webp?v=1201");-webkit-text-stroke-color:#2e0a5a}
+#panel #credBtn,#panel #pzTut,#panel #snsRow,#panel .sheet>.lab{display:none!important}
+
+/* ================================================================ タイトル(12/1 夕 持ち主「ボールパークで過ごすがちょっと隠れてる」)
+   守備の試合・キャリア・対戦・ノック・ボールパークで過ごす の 5 つを同じ形の大ボタンに。過ごすは紫。下の帯は 4 つ(アプリはショップを足して 5 つ)。帯と重ならないように詰める */
+.uiR #title #modes .mode[data-mode="watch"]{--bh:56px;order:5;width:88%;padding:0 8px;gap:8px;border-style:solid;border-width:0 calc(var(--bh) * .36);border-radius:0;
+  border-image:url("img/ui/btn_purple.webp?v=1201") 0 80 fill / 0 calc(var(--bh) * .36) stretch;background:none;box-shadow:none;
+  font-size:min(calc(var(--bh) * .34),5.4vw);-webkit-text-stroke:calc(var(--bh) * .08) #2e0a5a;letter-spacing:0}
+.uiR #title #modes .mode[data-mode="watch"] b{display:flex;align-items:baseline;white-space:nowrap}
+.uiR #title #modes .mode[data-mode="watch"] small{display:inline!important;font-size:.58em!important;margin:0 0 0 3px!important;opacity:.95;-webkit-text-stroke:2.5px #2e0a5a}
+.uiR #title #modes .mode[data-mode="watch"] .ic{width:calc(var(--bh) * .44);height:calc(var(--bh) * .44)}
+.uiR #title .mode[data-mode="watch"]::after{inset:14% -4%;border-radius:0}
+.uiR #title .titleBox{padding-bottom:calc(env(safe-area-inset-bottom) + 98px)}
+.uiR #title .modes,.uiR #title .modes[data-n]{gap:9px}
+/* 下の帯: 4〜5 つが 360 の幅でも並ぶ */
+.uiR #bpDock{gap:0;justify-content:space-evenly;padding:0 14px 8px}
+.uiR #bpDock button,.uiR body.touch #bpDock button{width:72px;flex:0 0 auto}
+.uiR #bpDock[data-n="5"],.uiR body.touch #bpDock[data-n="5"]{padding:0 6px 8px}
+.uiR #bpDock[data-n="5"] button,.uiR body.touch #bpDock[data-n="5"] button{width:66px;font-size:10.5px;letter-spacing:0}
+#bpDock button[data-act="opt"] i{background:center/22px 22px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%233a2200' d='M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z' transform='translate(-1 0)'/%3E%3C/svg%3E"),
+  radial-gradient(circle at 50% 40%,#fff0a0,var(--u-gold,#ffd34a) 60%,var(--u-gold3,#c88a12))!important}
+/* 縦の小さな画面(360×640・375×667): ロゴを小さく、ボタンの高さと間を詰める */
+@media (max-aspect-ratio:1/1) and (max-height:700px){
+  .uiR #title .titleBox{padding-top:calc(env(safe-area-inset-top) + 66px);padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
+  .uiR #title .logoImg{width:min(66%,250px)}
+  .uiR #title .modes,.uiR #title .modes[data-n]{gap:7px}
+  .uiR #title #modes .mode[data-mode="game"]{--bh:58px}
+  .uiR #title #modes .mode[data-mode="career"]{--bh:52px}
+  .uiR #title #modes .mode[data-mode="versus"]{--bh:50px}
+  .uiR #title #modes .mode[data-mode="knock"]{--bh:48px}
+  .uiR #title #modes .mode[data-mode="watch"]{--bh:48px}
+}
+/* 横の画面: 右の列の大ボタンが右上のガチャ・BP と重ならないよう、列を帯の上に寄せる */
+@media (min-aspect-ratio:1/1) and (max-height:560px){
+  .uiR #title .modes,.uiR #title .modes[data-n]{align-self:end;gap:5px}
+  .uiR #title .titleBox{padding-bottom:calc(env(safe-area-inset-bottom) + 74px)}
+  .uiR #title #modes .mode[data-mode="game"]{--bh:min(48px,10vh)}
+  .uiR #title #modes .mode[data-mode="career"]{--bh:min(44px,9.2vh)}
+  .uiR #title #modes .mode[data-mode="versus"]{--bh:min(42px,8.8vh)}
+  .uiR #title #modes .mode[data-mode="knock"]{--bh:min(40px,8.6vh)}
+  .uiR #title #modes .mode[data-mode="watch"]{--bh:min(40px,8.6vh);font-size:calc(var(--bh) * .36)}
+}
+@media (min-aspect-ratio:1/1) and (max-height:400px){
+  .uiR #title .modes,.uiR #title .modes[data-n]{gap:4px}
+  .uiR #title .titleBox{padding-bottom:calc(env(safe-area-inset-bottom) + 70px)}
+}
+
+/* ================================================================ 12/1 16:50 下の帯を作り直し(持ち主「ロッカーとかコレクションとか遊び方とかそのへんの不自然な配置のものは何とかしてください」)
+   前: 金の飾り(月桂樹)の帯の上に丸を浮かせ、字が帯の金の縁に重なっていた・アイコンの中が四角でばらばら・横と PC は右の列の下に寄っていた。
+   後: 画面の下の端に付けた紺の板(上に金の線 1 本)。丸い紺のボタンを同じ間で並べ、字はその下に。アイコンの中も丸にそろえる。横・PC も同じ形で真ん中に */
+.uiR #title #bpDock{position:absolute;left:0;right:0;bottom:0;top:auto;transform:none;width:auto;height:auto;margin:0;z-index:5;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;justify-content:center;gap:0;
+  padding:7px max(8px,calc((100% - 440px) / 2)) calc(env(safe-area-inset-bottom) + 6px);
+  background:linear-gradient(180deg,rgba(20,44,112,.96),rgba(6,14,44,.98));border-top:2px solid var(--u-gold2,#f0b323);
+  box-shadow:0 -1px 0 rgba(255,243,176,.25),0 -6px 16px rgba(0,0,0,.35)}
+.uiR #title #bpDock[data-n="5"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+.uiR #title #bpDock button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;width:auto;min-width:0;padding:0;margin:0;border:0;background:none;box-shadow:none;
+  font:800 11.5px/1.15 var(--u-body,sans-serif);color:#fff;-webkit-text-stroke:0;text-shadow:0 1px 0 #000;letter-spacing:0;white-space:nowrap}
+.uiR #title #bpDock button::before{content:"";position:absolute;left:50%;top:0;width:46px;height:46px;transform:translateX(-50%);z-index:0;
+  background:url("img/ui/round_navy.webp?v=1201") center/contain no-repeat;filter:drop-shadow(0 2px 0 rgba(0,0,0,.45))}
+.uiR #title #bpDock i{position:relative;z-index:1;display:block;width:28px;height:28px;margin:9px 0 9px;border-radius:50%;background-size:cover;background-position:center;
+  box-shadow:0 0 0 1.5px rgba(255,211,74,.75)}
+.uiR #title #bpDock button[data-act="tut"] i{font-size:16px;line-height:28px}
+.uiR #title #bpDock button:active{translate:0 2px}
+/* 大ボタンの列は板の上に余白をとって終わる */
+.uiR #title .titleBox{padding-bottom:calc(env(safe-area-inset-bottom) + 94px)}
+@media (max-aspect-ratio:1/1) and (max-height:700px){
+  .uiR #title .titleBox{padding-top:calc(env(safe-area-inset-top) + 96px);padding-bottom:calc(env(safe-area-inset-bottom) + 90px)}
+}
+/* 縦: ロゴは右上の BP の札より下から(前は札とロゴの球が重なっていた) */
+@media (max-aspect-ratio:1/1) and (min-height:701px){ .uiR #title .titleBox{padding-top:calc(env(safe-area-inset-top) + 100px)} }
+/* 横の画面: 板を薄く(丸 38) */
+@media (min-aspect-ratio:1/1) and (max-height:560px){
+  .uiR #title #bpDock{padding-top:5px;padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
+  .uiR #title #bpDock button{font-size:10.5px;gap:2px}
+  .uiR #title #bpDock button::before{width:38px;height:38px}
+  .uiR #title #bpDock i{width:24px;height:24px;margin:7px 0 7px}
+  .uiR #title .titleBox{padding-bottom:calc(env(safe-area-inset-bottom) + 70px)}
+}
+@media (min-aspect-ratio:1/1) and (max-height:400px){
+  .uiR #title .titleBox{padding-bottom:calc(env(safe-area-inset-bottom) + 66px)}
+}

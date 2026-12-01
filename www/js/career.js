@@ -3,7 +3,7 @@
 // 守備の試合(defense.js)はそのまま使い、外から包む(begin・startPlay・onCatch・tagBase・tagRunner・evalPlay・makeBall・varietyBall・reachClass)。
 // defense.js に足したのは送球の 1 行(throwMod)だけ。画面は js/career_ui.js、見た目は career.css。
 // 進み具合は localStorage の r4walk.career.v1。
-import { CareerUI } from './career_ui.js?v=1130rk';
+import { CareerUI } from './career_ui.js?v=1201rp';
 import * as Rank from './ranking.js?v=1130rk';   // 11/30 夜 ランキングは UZR だけ(高校・社会人・プロ・守備位置)・選手の詳しい画面・自己紹介
 import * as Gear from './gear.js?v=1130a';
 import * as Points from './points.js?v=1130a';   // 11/30 夜 BP(遊んでたまるポイント。ガチャに使う)
@@ -74,6 +74,7 @@ export const adjUZR = (pos, u, ch) => (u - (POS_BASE[pos] || 0) * (ch ?? POS_CH[
 //  平均を 0 に: 本物の UZR はその位置の平均の野手と比べる数なので、自動の選手(ふつうのうまさ)で位置ごとに出た 1 機会あたりの片寄りを引く(UZR_BASE。tools/uzr_1128.py)
 export const DP_RV = [0.394, 0.214];            // 併殺とひとつのアウトの点の差(0 アウト・1 アウト)
 export const DP_K = 0.87;                       // 普通の野手の併殺の割合の見積もり(outProb)に掛ける(自動の選手で出た本当の割合に合わせる)
+export const TP_RV = 0.224;                    // 12/1 トリプルプレーの 3 つ目のアウトの分: RE24 の 2 アウト一塁(併殺のあと)→ チェンジの点の差(FanGraphs の RE24 表 0.224)
 export const PIV_R = 0.90;                      // 二遊間のピボット: 普通の野手が二塁で受けて併殺にする割合(自動の選手で 13/14)
 export const EAVG_IF = 0.03, EAVG_OF = 0.015;   // 平均の失策の割合(自分の打球 1 つあたり)
 export const UZR_BASE = { P: 0.0222, C: 0.309, '1B': 0.0368, '2B': -0.024, '3B': -0.009, SS: -0.0024, LF: 0.0402, CF: 0.0734, RF: 0.0962 };   // 位置ごとの 1 機会あたりの片寄り(引く)   (11/28 昼の形。?olduzr2=1 とチャレンジの前の版で使う)
@@ -562,8 +563,8 @@ class Career {
     const tag = this.data.stage === 2 ? (n === FINAL_GAMES - 1 ? '優勝のかかった試合' : n >= FINAL_GAMES ? '最終戦' : '') : '';
     this._d = d;
     const fb = this.fallBonus();
-    const xb = (mult > 1 ? ` ・ 経験値 ×${mult}` : '') + (fb > 1 ? ' ・ 落下点なし 経験値+10%' : '');
-    this.ui.intro(`${st.long} 第${n}戦`, (tag ? `${tag} ・ ${POS_NAME[d.my]}` : POS_NAME[d.my]) + xb, tag ? 3400 : 2200);
+    const xb = (mult > 1 ? `・経験値×${mult}` : '') + (fb > 1 ? '・落下点なし経験値+10%' : '');
+    this.ui.intro(`${st.long}第${n}戦`, (tag ? `${tag}・${POS_NAME[d.my]}` : POS_NAME[d.my]) + xb, tag ? 3400 : 2200);
     // 11/30 持ち主「キャリアで選んだ後の『高校野球 第〇戦 三塁手』と、イニングを進める表示が被って変な感じ」: 札が消えるまで最初の場面(途中経過)を待つ。?oldintro=1 で前の形
     if (!(d.ctx && d.ctx.params && d.ctx.params.has && d.ctx.params.has('oldintro'))) d.wait = Math.max(d.wait || 0, (tag ? 3400 : 2200) / 1000 + 0.2);
   }
@@ -646,6 +647,9 @@ class Career {
       // 二遊間のピボット: ほかの野手が捕ったゴロを二塁で受けて封殺した(走者一塁・2 アウト未満)。一塁も刺して併殺なら +、できなければ −
       if (!mine && !err && pl._carPiv && (d.my === '2B' || d.my === 'SS') && ty === 'grounder' && sit.r1 && sit.outs < 2)
         part.dpr += (outs >= 2 ? 1 - PIV_R : -PIV_R) * DP_RV[sit.outs];
+      // 12/1 トリプルプレー(0 アウトから 1 つのプレーで 3 つ): 併殺と同じ考えで、3 つ目のアウトの分(TP_RV)を、打球を捕った人と二塁で受けて投げた人に足す。
+      //   普通の野手がトリプルプレーにする割合はごく小さいので 0 と見る(取れなかった時は引かない)。内野のライナーから取った物も数える
+      if (!err && outs >= 3 && sit.outs === 0 && ((mine && caught) || pl._carPiv)) { part.dpr += TP_RV; G.tp = (G.tp || 0) + 1; this.ui.pop('トリプルプレー!', 'good'); }
       if (pl.stealC) { const cs = (pl.outs || 0) > 0; part.arm += (cs ? 0.43 : -0.18) - uzrStealBase(); G.chances++; }
       else if (pl._carA && of) part.arm += 0.45;
     }
@@ -739,7 +743,8 @@ class Career {
     const res = { stage: D.stage, game: D.stageGames[D.stage], pos: G.pos, po: G.po, a: G.a, e: G.e, tc, uzr: G.uzr, chances: G.chances, rank, score: ev.n ? ev.score : null,
       ups: G.ups, ab: { ...D.ab }, xp: { ...G.xp }, promoted, passed, won, score2: r.g ? { us: r.g.score.us, them: r.g.score.them } : null, need, rankOK, uzrOK, enough, t: Date.now(), parts: { ...G.parts }, uzrOld: G.uzrOld,
       needRank, abAvg: avg, boost: this.boostRes(G) };
-    D.hist.push({ stage: res.stage, pos: res.pos, po: res.po, a: res.a, e: res.e, uzr: Math.round(res.uzr * 100) / 100, rank, won, t: res.t, ch: G.chances, park: G.park || undefined });
+    res.tp = G.tp || 0;   // 12/1 この試合のトリプルプレーの数(結果の画面・記録)
+    D.hist.push({ stage: res.stage, pos: res.pos, po: res.po, a: res.a, e: res.e, uzr: Math.round(res.uzr * 100) / 100, rank, won, t: res.t, ch: G.chances, park: G.park || undefined, tp: res.tp || undefined });
     if (D.hist.length > 60) D.hist.shift();
     if (!promoted && need) res.prog = promoInfo(D);
     // 11/28 案 2: 昇格に届かなかった時、「成長ブースト(持っている人は 特訓チケットを毎試合)なら あと N 試合」(今のままより早い時だけ。案内は career_ui.js の nudge)

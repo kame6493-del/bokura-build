@@ -2,7 +2,7 @@
 // タイトル(と、タイトルから続くモード・球場を選ぶ画面)にいる間だけ BGM を流す。遊び始めたら(メニューが閉じたら)なめらかに消す。
 // 曲は audio/bgm/title_ballpark.mp3(Suno の Premier プランで作った歌なしの曲。出典は CREDITS.md)。
 // ブラウザは画面を一度押すまで音が鳴らないので、最初に押した時に鳴らし始める。
-// 音量: 全体の音量(r4walk.vol.all・設定の「全体」)と「音」の切り替え(sound.enabled)に従う。?mute=1・?nobgm=1・?shot で鳴らさない。
+// 音量: 全体の音量(r4walk.vol.all・設定の「全体」)× BGM の音量(r4walk.vol.bgm・設定の「BGM」)と「音」「BGM」の入・切(sound.enabled・r4walk.bgm.off)に従う。?mute=1・?nobgm=1・?shot で鳴らさない。
 // つなぎ目: 曲は頭と終わりを合わせてあるので、AudioBufferSourceNode の loop で切れ目なく回す(<audio> の loop は mp3 の頭の無音で途切れるため使わない)。
 // スマホ(タッチ)は 22.05kHz で解いて持ち(約 9MB)、タイトルを離れて消し終えたら手放す。戻ったらもう一度読む。
 const Q = new URLSearchParams(location.search);
@@ -25,7 +25,20 @@ function allLevel() {
   try { const v = JSON.parse(localStorage.getItem('r4walk.vol.all')); if (typeof v === 'number') return v / 100; } catch (e) { /* 無ければ既定 */ }
   return 0.8;
 }
-function target() { return soundOn() ? BASE * allLevel() : 0; }
+// 12/1 持ち主「球場のBGM切る感じにも設定できますかね」: 設定の「BGM」の棒(r4walk.vol.bgm・既定 100)と入・切(r4walk.bgm.off)も掛ける
+function bgmLevel() {
+  const s = snd(); if (s && s.levels && typeof s.levels.bgm === 'number') return s.levels.bgm;
+  try { const v = JSON.parse(localStorage.getItem('r4walk.vol.bgm')); if (typeof v === 'number') return v / 100; } catch (e) { /* 無ければ既定 */ }
+  return 1;
+}
+function bgmOn() { try { return localStorage.getItem('r4walk.bgm.off') !== '1'; } catch (e) { return true; } }
+function paintBtn() { const b = $('bgmBtn'); if (b) b.classList.toggle('on', bgmOn()); }
+function target() { return soundOn() && bgmOn() ? BASE * allLevel() * bgmLevel() : 0; }
+{
+  const b = $('bgmBtn');
+  if (b) b.addEventListener('click', (e) => { e.stopPropagation(); try { localStorage.setItem('r4walk.bgm.off', bgmOn() ? '1' : '0'); } catch (er) { /* */ } paintBtn(); lastVol = -1; });
+  paintBtn();
+}
 
 function ensureCtx() {
   if (ctx) return ctx;

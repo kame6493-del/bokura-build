@@ -10,32 +10,28 @@
 //    タイトルに戻っていた。守備(試合・ノック・キャリア)の最中に落ちた時は、読み直した後に、1 段軽い画質で同じ物をもう一度始める
 //    (10 分の内に 2 回まで。3 回目はタイトルのまま「軽量」を勧める札)。iOS のアプリは前の起動が落ちたかをすぐ決める(別のタブが無いので 6.5 秒待たない)。?noresume=1 で前の形。
 // ?nomemguard=1 で 1)2) を入れない。試験は window.__memGuard。
-const K_ALIVE = 'r4walk.alive', K_SAFE = 'r4walk.memSafe', K_PLAY = 'r4walk.inPlay', K_TRY = 'r4walk.resumeTry';
+// 12/1 夕 持ち主「自動化じゃなくて 標準 軽量の2つにしてください デフォルトは標準にしてください」(作業 opt1201):
+//    勝手に画質を下げるのをやめた(記憶の天井 r4walk.memSafe・iOS のアプリを初めから下げる IOS_SAFE0・「標準」を「自動」へ替える、を外した)。
+//    代わりに、落ちた次の起動で「軽量にすると直ることがあります [軽量にする] [このまま]」を出して、人に選んでもらう(iOS のアプリでも出す)。
+//    描く所が失われて戻らない時も「軽い画質で開き直す」「このまま開き直す」を選ぶ。押した人だけ軽量にする。守備の最中に落ちた時に同じ物をもう一度始めるのは前のまま(選んだ後に始める)。
+//    ?nocrashask=1 で案内を出さない・?crashask=1 で落ちていなくても出す(試験)。前の形は _bak_opt1201/js/memguard.js
+const K_ALIVE = 'r4walk.alive', K_PLAY = 'r4walk.inPlay', K_TRY = 'r4walk.resumeTry';
 const DEF_MODES = ['game', 'knock'];
-const CEIL = [4, 3, 2, 1];   // memSafe 0〜3 → 自動の段の天井(gfx.js の AUTO_LV)
-const IOS_SAFE0 = 2, IOS_FLOOR = 1;   // 11/27 iOS のアプリ: 記録が無い時の始まり・戻す下限
 const isIosApp = () => { try { const C = window.Capacitor; return !!(C && C.getPlatform && C.getPlatform() === 'ios'); } catch (e) { return false; } };
+const FONT = "'Hiragino Sans','Yu Gothic',system-ui,sans-serif";
 
-export function memGuard({ renderer, gfx, touch, getSound, getQuality, setQuality, store, load }) {
+// getQuality(): 今の画質('std' | 'lite')/ chooseQuality(q): 人が選んだ画質にして覚える(main.js の setQualPref)/ restoreGfx(): 描く所が戻った時に作り直す
+export function memGuard({ renderer, touch, getSound, getQuality, chooseQuality, restoreGfx }) {
   const off = /[?&]nomemguard=1/.test(location.search);
   const canvas = renderer.domElement;
   const ios = isIosApp();
-  const api = { ios, safe: 0, crashed: false, lost: 0, restored: 0, leaving: false, resumed: null, release, playing, resume, info: () => ({ safe: api.safe, crashed: api.crashed, lost: api.lost, restored: api.restored, ceil: gfx.ceil, lv: gfx.lv, resumed: api.resumed }) };
+  const api = { ios, safe: 0, crashed: false, lost: 0, restored: 0, leaving: false, resumed: null, asked: null, release, playing, resume, ask: (after) => askLite(after), info: () => ({ crashed: api.crashed, lost: api.lost, restored: api.restored, resumed: api.resumed, asked: api.asked, q: getQuality() }) };
   window.__memGuard = api;
+  try { localStorage.removeItem('r4walk.memSafe'); } catch (e) { /* 前の記憶の天井はもう使わない */ }
   if (off) return api;
 
   // ---------------------------------------------------------------- 2) 前の起動が落ちていたか
   const now = () => Date.now();
-  let safe = +load(K_SAFE, 0) || 0;
-  if (ios) { const raw = load(K_SAFE, null); safe = raw == null ? IOS_SAFE0 : Math.min(3, Math.max(IOS_FLOOR, +raw || 0)); }   // 11/27 iOS のアプリは落ちにくい側から
-  api.safe = safe;
-  const applySafe = () => {
-    if ((!touch && !ios) || safe <= 0) return;
-    gfx.setCeil(CEIL[safe]);
-    // 「標準」で落ちた時は「自動」に戻す(自動は記憶の天井の中で動く)
-    if (getQuality() === 'std') setTimeout(() => { try { setQuality('auto'); } catch (e) { /* 前のまま */ } }, 0);
-  };
-  applySafe();
   // 印(r4walk.alive)が残っている = 閉じる・裏へ回す・読み直すをせずに終わった(落ちた)。
   // ただし PC で別のタブが遊んでいると、その印かもしれないので、6.5 秒待って印が書き変わらなければ落ちたと見る(その間は自分の印を書かない)
   const raw0 = (() => { try { return localStorage.getItem(K_ALIVE); } catch (e) { return null; } })();
@@ -43,17 +39,12 @@ export function memGuard({ renderer, gfx, touch, getSound, getQuality, setQualit
   try { localStorage.removeItem(K_PLAY); } catch (e) { }
   let checking = !!raw0 && !ios;   // 11/28 iOS のアプリは別のタブが無いので、印が残っていれば落ちたとすぐ決める
   let onCrash = null;
-  const markCrash = () => { api.crashed = true; safe = Math.min(3, safe + 1); api.safe = safe; store(K_SAFE, safe); applySafe(); if (onCrash) { const f = onCrash; onCrash = null; f(); } };
+  const markCrash = () => { api.crashed = true; if (onCrash) { const f = onCrash; onCrash = null; f(); } };
   if (raw0 && ios) markCrash();
-  const t0 = now();
   let beat = null;
   const alive = () => { try { localStorage.setItem(K_ALIVE, JSON.stringify({ t: now() })); } catch (e) { /* 使えない環境 */ } refreshPlay(); };
   const bye = () => { try { localStorage.removeItem(K_ALIVE); } catch (e) { } };
-  let eased = false;
-  const startBeat = () => { if (beat || api.leaving || checking) return; alive(); beat = setInterval(() => {
-    alive();
-    if (!eased && safe > (ios ? IOS_FLOOR : 0) && now() - t0 > 20 * 60 * 1000) { eased = true; store(K_SAFE, safe - 1); }   // 落ちずに 20 分: 次の起動で 1 つ戻す(今の起動はそのまま)。iOS のアプリは 1 まで
-  }, 5000); };
+  const startBeat = () => { if (beat || api.leaving || checking) return; alive(); beat = setInterval(alive, 5000); };
   const stopBeat = () => { if (beat) { clearInterval(beat); beat = null; } if (!checking) bye(); };
   if (raw0) setTimeout(() => {
     let raw1 = null; try { raw1 = localStorage.getItem(K_ALIVE); } catch (e) { }
@@ -68,6 +59,32 @@ export function memGuard({ renderer, gfx, touch, getSound, getQuality, setQualit
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopBeat(); else startBeat(); });
   if (!document.hidden) startBeat();
 
+  // ---------------------------------------------------------------- 落ちた後の案内(12/1 夕): 軽量にするかを人が選ぶ
+  function askLite(after) {
+    const old = document.getElementById('memAsk'); if (old) old.remove();
+    const hi = getQuality() === 'high';   // 12/1 16:30 高画質の人には「標準」も選べるように
+    const el = document.createElement('div'); el.id = 'memAsk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    const done = (v) => { api.asked = v; try { el.remove(); } catch (e) { } if (after) try { after(v); } catch (e) { console.warn(e); } };
+    el.style.cssText = 'position:fixed;inset:0;z-index:99997;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,8,28,.62)';
+    el.innerHTML = `<div style="width:min(360px,100%);box-sizing:border-box;padding:20px 18px 16px;border-radius:18px;background:linear-gradient(180deg,rgba(20,42,108,.98),rgba(5,12,38,.98));box-shadow:0 0 0 2px #ffd34a,0 0 0 5px rgba(5,12,38,.9),0 12px 30px rgba(0,0,0,.5);color:#fff;text-align:center;font:600 15px/1.65 ${FONT}">`
+      + `<div style="font:800 17px/1.4 ${FONT};color:#ffd34a;margin-bottom:8px">前回、途中で止まったようです</div>`
+      + (hi ? '<div>動きが重い・落ちる時は<br>画質を「標準」か「軽量」にすると直ることがあります。</div>' : '<div>動きが重い・落ちる時は<br>画質を「軽量」にすると直ることがあります。</div>')
+      + '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">'
+      + (hi ? `<button type="button" data-a="std" style="flex:1 1 40%;min-height:48px;border:0;border-radius:12px;background:linear-gradient(180deg,#fff0a0,#ffd34a 45%,#e0a420);color:#3a2200;font:800 16px/1 ${FONT};box-shadow:0 3px 0 #8a5a00;cursor:pointer">標準にする</button>` : '')
+      + `<button type="button" data-a="lite" style="flex:1 1 40%;min-height:48px;border:0;border-radius:12px;background:linear-gradient(180deg,#fff0a0,#ffd34a 45%,#e0a420);color:#3a2200;font:800 16px/1 ${FONT};box-shadow:0 3px 0 #8a5a00;cursor:pointer">軽量にする</button>`
+      + `<button type="button" data-a="keep" style="flex:1 1 ${hi ? '100%' : '40%'};min-height:48px;border:2px solid rgba(255,211,74,.7);border-radius:12px;background:rgba(5,12,38,.6);color:#fff;font:800 16px/1 ${FONT};cursor:pointer">このまま</button></div>`
+      + '<div style="margin-top:10px;font-size:12px;opacity:.8">あとからオプションの「画質」で変えられます</div></div>';
+    for (const ev of ['pointerdown', 'mousedown', 'touchstart']) el.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const b = e.target.closest && e.target.closest('button'); if (!b) return;
+      if (b.dataset.a === 'lite' || b.dataset.a === 'std') { try { chooseQuality(b.dataset.a); } catch (er) { console.warn(er); } done(b.dataset.a); }
+      else done('keep');
+    });
+    document.body.appendChild(el);
+    return el;
+  }
+
   // ---------------------------------------------------------------- 1) 描く所が失われた時
   let box = null, waitT = 0;
   function overlay(kind) {
@@ -80,15 +97,18 @@ export function memGuard({ renderer, gfx, touch, getSound, getQuality, setQualit
     box.style.display = 'flex';
     if (kind === 'wait') box.innerHTML = '<div>画面を作り直しています…</div>';
     else {
-      box.innerHTML = '<div>画面の準備がうまくいきませんでした。<br>軽い画質で開き直します。</div>';
+      box.innerHTML = '<div>画面の準備がうまくいきませんでした。<br>開き直してください。<br>動きが重い時は軽い画質がおすすめです。</div>';   // 12/1 夕 押した人だけ軽量にする
       const b = document.createElement('button'); b.id = 'memReopen'; b.textContent = '軽い画質で開き直す';
       b.style.cssText = 'font:700 18px system-ui,sans-serif;padding:14px 26px;border-radius:14px;border:0;background:#f5c84a;color:#222';
-      b.addEventListener('click', (e) => { e.stopPropagation(); reopenLight(); });
-      box.appendChild(b);
+      b.addEventListener('click', (e) => { e.stopPropagation(); reopen(true); });
+      const b2 = document.createElement('button'); b2.id = 'memReopenKeep'; b2.textContent = 'このまま開き直す';
+      b2.style.cssText = 'font:700 16px system-ui,sans-serif;padding:12px 22px;border-radius:14px;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff';
+      b2.addEventListener('click', (e) => { e.stopPropagation(); reopen(false); });
+      box.appendChild(b); box.appendChild(b2);
     }
   }
-  function reopenLight() {
-    try { store(K_SAFE, Math.max(2, api.safe)); store('r4walk.q2', touch ? 'auto' : 'lite'); store('r4walk.autoLv', 0); } catch (e) { }
+  function reopen(lite) {
+    if (lite) try { chooseQuality('lite'); } catch (e) { }   // 12/1 夕 押した人だけ「軽量」にして覚える
     stopBeat(); api.leaving = true;
     location.reload();
   }
@@ -103,14 +123,9 @@ export function memGuard({ renderer, gfx, touch, getSound, getQuality, setQualit
     if (api.leaving) return;
     clearTimeout(waitT);
     api.restored++;
-    // 記憶が足りなくて失われたと見て、1 段下げる(スマホ)。「標準」は「自動」へ
-    if (touch || ios) {
-      safe = Math.max(safe, 1); api.safe = safe; store(K_SAFE, safe);
-      gfx.setCeil(Math.min(gfx.ceil, Math.max(0, gfx.lv - 1)));
-      if (getQuality() === 'std') try { setQuality('auto'); } catch (e) { }
-    }
+    // 12/1 夕 ここで勝手に画質を下げない(前は記憶が足りないと見て 1 段下げ、「標準」を「自動」へ替えていた)
     // three が絵・形を送り直すのは次に描く時。描いて作る絵(環境の光・後処理)はここで作り直す
-    setTimeout(() => { try { gfx.restore(); overlay('hide'); } catch (err) { overlay('fail'); } }, 0);
+    setTimeout(() => { try { if (restoreGfx) restoreGfx(); overlay('hide'); } catch (err) { overlay('fail'); } }, 0);
   }, false);
   return api;
 
@@ -137,22 +152,25 @@ export function memGuard({ renderer, gfx, touch, getSound, getQuality, setQualit
     el.innerHTML = html; document.body.appendChild(el);
     setTimeout(() => { el.style.transition = 'opacity .5s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 600); }, ms || 4200);
   }
-  // main.js が読み終わった後に呼ぶ(ui = メニューの画面)。落ちていなければ何もしない
+  // main.js が読み終わった後に呼ぶ(ui = メニューの画面)。落ちていなければ何もしない。
+  // 12/1 夕: 落ちていたら、まず「軽量にするか」を聞く(もう軽量なら聞かない)。守備の最中に落ちていた時(スマホ・iOS のアプリ)は、選んだ後にもう一度始める
   function resume(ui) {
-    if (off || /[?&]noresume=1/.test(location.search) || !play0 || (!touch && !ios)) return;
+    if (off) return;
+    const force = /[?&]crashask=1/.test(location.search), noAsk = /[?&]nocrashask=1/.test(location.search);
+    const canResume = () => !/[?&]noresume=1/.test(location.search) && play0 && (touch || ios) && now() - play0.t <= 10 * 60 * 1000
+      && !(play0.stadium && ui.app && ui.app.stadium && play0.stadium !== ui.app.stadium);
     const go = () => {
-      if (now() - play0.t > 10 * 60 * 1000) return;
-      if (play0.stadium && ui.app && ui.app.stadium && play0.stadium !== ui.app.stadium) return;
+      if (!canResume()) return;
       let tr = null; try { tr = JSON.parse(localStorage.getItem(K_TRY) || 'null'); } catch (e) { }
       if (!tr || now() - tr.t > 10 * 60 * 1000) tr = { n: 0, t: now() };
       if (tr.n >= 2) {
         api.resumed = 'gave_up';
-        toast('端末の記憶が足りず、守備の途中で止まってしまいました。<br>一時停止の「画質」を「軽量」にすると遊びやすくなります。', 7000);
+        toast(getQuality() === 'lite' ? '端末の記憶が足りず、守備の途中で止まってしまいました。<br>ほかのアプリを閉じてから遊んでみてください。' : '端末の記憶が足りず、守備の途中で止まってしまいました。<br>オプションの画質を「軽量」にすると遊びやすくなります。', 7000);
         return;
       }
       tr.n++; try { localStorage.setItem(K_TRY, JSON.stringify(tr)); } catch (e) { }
       api.resumed = play0.career ? 'career' : play0.mode;
-      toast('画面の記憶が足りなくなったので、画質を下げてもう一度始めます。');
+      toast('途中で止まったので、もう一度始めます。');
       setTimeout(() => {
         try {
           const C = window.__career;
@@ -163,7 +181,12 @@ export function memGuard({ renderer, gfx, touch, getSound, getQuality, setQualit
         } catch (e) { console.warn('もう一度始める', e); }
       }, 900);
     };
-    if (api.crashed) go(); else if (checking) onCrash = go;
+    const onCrashed = () => {
+      if (noAsk || getQuality() === 'lite') { go(); return; }
+      askLite(() => go());
+    };
+    if (force) { askLite(null); return; }
+    if (api.crashed) onCrashed(); else if (checking) onCrash = onCrashed;
   }
 
   // ---------------------------------------------------------------- 3) 球場を替える前の片付け

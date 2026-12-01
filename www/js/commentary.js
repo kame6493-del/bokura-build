@@ -57,6 +57,7 @@ function runsSoFar(def) {
 function scoreWord(def, pl) {
   const g = def.g;
   if (!g || !g.score) return null;
+  if (window.__vsQuiet) return null;   // 12/1 オンライン対戦の間は点差の実況(同点・勝ち越し・逆転・サヨナラ)を言わない(js/versus.js が立てる)
   // ツーアウトからのフォースアウトで点が消えることがあるので、アウトが 2 つ以上になりうる時は言わない
   if ((g.outs || 0) + ((pl && pl.outs) || 0) >= 2 && !(def.batterRunner && def.batterRunner.from >= 1)) return null;
   const bat = g.half === 'top' ? 'them' : 'us', fld = bat === 'us' ? 'them' : 'us';
@@ -414,7 +415,7 @@ function expand(def, keys, opt = {}) {
     if (k === 'back_back') S.back = true;
     if (k === 'caught') { const w = catchWord(def, pl); if (w) { (def._cmCatch = def._cmCatch || []).push(w); out.push(w); outish = true; continue; } }
     let kk = k;
-    if (k === 'out' || k === 'tag_out' || k === 'double_play' || k.startsWith('dp_')) {
+    if (k === 'out' || k === 'tag_out' || k === 'double_play' || k === 'triple_play' || k.startsWith('dp_')) {
       const info = noteOut(def, pl);
       kk = outWord(def, pl, k, info);
       if (kk !== k) (def._cmOutW = def._cmOutW || []).push({ from: k, to: kk });
@@ -448,7 +449,7 @@ function expand(def, keys, opt = {}) {
       continue;
     }
     out.push(kk);
-    if (/out|double_play|^dp_|caught|_catch/.test(kk)) outish = true;
+    if (/out|double_play|triple_play|^dp_|caught|_catch/.test(kk)) outish = true;
     if (k === 'home_in') {
       if (S.homeIn) { out[out.length - 1] = 'run_more'; }
       S.homeIn = true;
@@ -600,7 +601,8 @@ function preTalk(def, pl) {
   if (tags.includes('前進守備')) C.push(['align', ['pre_in'], 25]);
   else if (tags.includes('ゲッツー態勢')) C.push(['align', ['pre_dp'], 20]);
   else if (tags.includes('長打警戒')) C.push(['align', ['pre_deep'], 18]);
-  if (lead === 0) C.push(['score', ['pre_tie'], 12]);
+  if (window.__vsQuiet) { /* 12/1 オンライン対戦の間は点差の前置き(同点・リード)を言わない */ }
+  else if (lead === 0) C.push(['score', ['pre_tie'], 12]);
   else if (lead > 0) C.push(['score', [lead === 1 ? pickOne(['pre_lead1', 'lead_1']) : lead <= 5 && rnd() < 0.6 ? `lead_${lead}` : 'pre_lead'], 12]);
   else C.push(['score', [-lead <= 5 && rnd() < 0.6 ? `behind_${-lead}` : 'pre_behind'], 12]);
   C.push(['inn', [g.inning >= 10 ? 'pre_extra' : g.inning >= 7 ? 'pre_late' : g.inning >= 4 ? 'pre_mid' : 'pre_early'], 8]);

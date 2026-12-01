@@ -195,6 +195,28 @@ function makeGeo(kind) {
   for (const x of P) x.dispose();
   return g;
 }
+// 12/1 持ち主「現実世界のミット参考にしてちゃんと3dで作ってください」: 一人称のミットは Blender で作った模型(models/fp_mitt_c.glb・fp_mitt_fb.glb、
+//   作り方は tools/mitt_1201_build.py)。座標は上の形と同じ(手首が原点・y 指先・z ポケットの口・親指とウェブは −x)。模型の中身はスキャンのグラブと同じく y を 0.154 下げてあり、
+//   ここで 0.154 上げて置く(着せ替えの柄のシェーダーが同じ座標で使えるように)。閉じる動きは形の変化 close(0 番)。色の絵は茶の革・白い糸・暗い穴で、着せ替えの色・柄・糸の色は
+//   cosmetics の patchGlove がそのまま掛かる。読めない時は上の作った形のまま(main.js の fpMittSet)
+const GLB = {};
+export function loadMittModel(loader, kind) {
+  if (GLB[kind]) return GLB[kind];
+  GLB[kind] = new Promise((res, rej) => loader.load('models/fp_mitt_' + kind + '.glb', (g) => {
+    let mesh = null;
+    g.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
+    if (!mesh) { rej(new Error('fp_mitt: no mesh')); return; }
+    const m = mesh.material; m.metalness = 0; m.roughness = 0.56; m.envMapIntensity = 0.8; m.color.setRGB(1, 1, 1);
+    if (m.map) m.map.anisotropy = 4;
+    mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false; mesh.name = 'fpMittGlb_' + kind;
+    if (mesh.morphTargetInfluences) mesh.morphTargetInfluences.fill(0);
+    const inner = g.scene; inner.position.set(0, 0.154, 0);
+    const root = new THREE.Group(); root.name = 'fpMitt_' + kind; root.add(inner);
+    root.userData.glb = true; root.userData.mesh = mesh; root.userData.tris = (mesh.geometry.index ? mesh.geometry.index.count : mesh.geometry.attributes.position.count) / 3;
+    res(root);
+  }, undefined, (e) => { delete GLB[kind]; rej(e); }));
+  return GLB[kind];
+}
 // 着せ替えのグラブの色(js/cosmetics.js。無ければ茶)
 export function mittColor() {
   try { const C = window.__bpCos, e = C && C.eq(), c = e && C.get && C.get(e.gcolor); if (c && c.c != null) return c.c; } catch (er) { /* なし */ }

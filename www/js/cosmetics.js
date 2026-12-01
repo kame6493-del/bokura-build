@@ -41,7 +41,7 @@ export const CAT = [
   { id: 'gp_check', kind: 'gpat', name: 'チェック', desc: '濃い色との市松', p: 7, pc: -1 },
   // 季節の柄(12 月 冬・1 月 お正月・2 月 春のキャンプ。3 月から先は store/iap_1126.md の作り方で足す)
   { id: 'gp_snow', kind: 'gpat', name: '雪', season: { m: 12, name: '冬' }, desc: '雪の粒', p: 8, pc: 0xffffff },
-  { id: 'gp_kohaku', kind: 'gpat', name: '紅白', season: { m: 1, name: 'お正月' }, desc: '指の側が白の 2 色', p: 9, pc: 0xf6f3ee },
+  { id: 'gp_kohaku', kind: 'gpat', name: '紅白', season: { m: 1, name: 'お正月' }, desc: '指の側が白の2色', p: 9, pc: 0xf6f3ee },
   { id: 'gp_wakaba', kind: 'gpat', name: '若葉', season: { m: 2, name: '春のキャンプ' }, desc: '若葉がちらばる', p: 10, pc: 0x8fd14f },
   // ユニフォーム(自分の選手だけ。選手カードの絵と、試合で見える自分の選手)
   { id: 'uni_home', kind: 'uni', name: 'チームのまま', free: true, desc: '守るチームのユニフォーム' },
@@ -57,17 +57,29 @@ export const CAT = [
   { id: 'frame_gold', kind: 'frame', name: '金', desc: '光る金の枠' },
   { id: 'frame_night', kind: 'frame', name: 'ナイター', desc: '夜の球場の照明' },
   { id: 'frame_field', kind: 'frame', name: '球場の芝と土', desc: '芝の縞と内野の土' },
-  { id: 'frame_rainbow', kind: 'frame', name: '虹', desc: '7 色の虹の枠' },
+  { id: 'frame_rainbow', kind: 'frame', name: '虹', desc: '7色の虹の枠' },
   { id: 'frame_snow', kind: 'frame', name: '冬の夜空', season: { m: 12, name: '冬' }, desc: '雪の降る夜空' },
   { id: 'frame_newyear', kind: 'frame', name: '初日の出', season: { m: 1, name: 'お正月' }, desc: '紅白と金の、初日の出' },
   { id: 'frame_camp', kind: 'frame', name: '春のキャンプ', season: { m: 2, name: '春のキャンプ' }, desc: '若草と青空' },
   { id: 'frame_pass', kind: 'frame', name: 'シーズンパス', pass: true, desc: 'シーズンパスの間だけ使える、紫と金の枠' },
-  { id: 'frame_ball', kind: 'frame', name: 'ボール袋の名人', comp: 'ball', desc: 'ボール袋の 4 種類の球をそろえた人の枠' },
-  { id: 'frame_hof', kind: 'frame', name: '殿堂の常連', comp: 'hof', desc: '殿堂に 5 人の選手を残した人の枠' },
+  { id: 'frame_ball', kind: 'frame', name: 'ボール袋の名人', comp: 'ball', desc: 'ボール袋の4種類の球をそろえた人の枠' },
+  { id: 'frame_hof', kind: 'frame', name: '殿堂の常連', comp: 'hof', desc: '殿堂に5人の選手を残した人の枠' },
+  // 12/1 道具の図鑑の節目・☆5(js/gear.js・js/gachaplus.js)。見た目だけ(ガチャの品・BP・券は付けない。docs/balance_1201.md)
+  { id: 'frame_zk25', kind: 'frame', name: '道具棚', comp: 'zk25', desc: '道具の図鑑で25種を集めた人の枠' },
+  { id: 'frame_zk50', kind: 'frame', name: '銀の陳列棚', comp: 'zk50', desc: '道具の図鑑で50種を集めた人の枠' },
+  { id: 'frame_zk75', kind: 'frame', name: '金の陳列棚', comp: 'zk75', desc: '道具の図鑑で75種を集めた人の枠' },
+  { id: 'frame_zk100', kind: 'frame', name: '道具博物館', comp: 'zk100', desc: '道具の図鑑で100種を集めた人の枠' },
+  { id: 'frame_st5', kind: 'frame', name: '星屑', comp: 'st5', desc: 'どれか1つの道具を☆5にした人の枠' },
   // 称号(選手カードの名前の下)
   { id: 'title_none', kind: 'title', name: 'なし', free: true, desc: '称号を出さない' },
-  { id: 'title_ball', kind: 'title', name: '客席の名手', comp: 'ball', desc: 'ボール袋の 4 種類の球をそろえた' },
-  { id: 'title_hof', kind: 'title', name: '殿堂の常連', comp: 'hof', desc: '殿堂に 5 人の選手を残した' },
+  { id: 'title_ball', kind: 'title', name: '客席の名手', comp: 'ball', desc: 'ボール袋の4種類の球をそろえた' },
+  { id: 'title_hof', kind: 'title', name: '殿堂の常連', comp: 'hof', desc: '殿堂に5人の選手を残した' },
+  { id: 'title_zk10', kind: 'title', name: '道具集めの一歩', comp: 'zk10', desc: '道具の図鑑で10種を集めた' },
+  { id: 'title_zk25', kind: 'title', name: '道具通', comp: 'zk25', desc: '道具の図鑑で25種を集めた' },
+  { id: 'title_zk50', kind: 'title', name: '道具の目利き', comp: 'zk50', desc: '道具の図鑑で50種を集めた' },
+  { id: 'title_zk100', kind: 'title', name: '道具博物館の館長', comp: 'zk100', desc: '道具の図鑑で100種を集めた' },
+  { id: 'title_st5', kind: 'title', name: '☆5の守り神', comp: 'st5', desc: 'どれか1つの道具を☆5にした' },
+  { id: 'title_wk4', kind: 'title', name: '皆勤の守備職人', comp: 'wk4', desc: '毎週の課題を3つ全部終えた週が4回' },
 ];
 const BY = Object.fromEntries(CAT.map((c) => [c.id, c]));
 export const KINDS = [['glove', 'グラブ'], ['uni', 'ユニフォーム'], ['frame', 'カードの枠']];   // ロッカーのタブ(グラブは色と柄)。称号はコレクションで選ぶ
@@ -80,9 +92,18 @@ export const HOF_BASE = 50, HOF_PASS = 300;   // 殿堂に残せる選手の数(
 const store = () => window.__bpStore || null;   // アプリ版だけ(shop/shop.js)
 const ballBag = () => LS.get('r4walk.ballbag', []);
 const hofN = () => { const a = LS.get('r4walk.career.hof.v1', []); return Array.isArray(a) ? a.length : 0; };
+// 12/1 道具の図鑑の節目(集めた種類の数)・☆5(どれか 1 つの道具)・毎週の課題(3 つ全部の週が 4 回)。gear.js の保存を直に読む(読み込みの輪を作らない)
+//   ZK_REWARD を false にすると、図鑑の節目の枠と称号を出さない(景品の決まりの確かめで止める時のためのスイッチ。docs/balance_1201.md)
+export const ZK_REWARD = false;   // 12/1 BP を課金で売るので、「N 種類集めたら枠・称号」はコンプガチャ(景品表示法)に当たるおそれがあり止めた
+export const ZK_STEPS = [10, 25, 50, 75, 100];
+const gearOwn = () => { const g = LS.get('r4walk.gear.v1', null); return g && g.own && typeof g.own === 'object' ? g.own : {}; };
+export const gearKinds = () => Object.keys(gearOwn()).length;
 export function compDone(what) {
   if (what === 'ball') { const b = ballBag(); return BALL_KINDS.every(([k, h]) => b.some((x) => x.kind === k && x.how === h)); }
   if (what === 'hof') return hofN() >= HOF_NEED;
+  const m = /^zk(\d+)$/.exec(what || ''); if (m) return ZK_REWARD && gearKinds() >= +m[1];
+  if (what === 'st5') return Object.values(gearOwn()).some((o) => o && (+o.x || 0) >= 15);
+  if (what === 'wk4') { const p = LS.get('r4walk.bp.v1', null); return !!(p && p.wk && (+p.wk.full || 0) >= 4); }
   return false;
 }
 export const passOn = () => { const s = store(); return !!(s && s.passActive && s.passActive()); };

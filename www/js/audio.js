@@ -30,6 +30,7 @@ export class Sound {
     this.pressure = 0;      // 得点圏に走者がいると上がる(攻める側の応援が高まる)
     this.attackSide = -1;   // 攻める側の応援の聞こえる向き(-1 三塁側=左、+1 一塁側=右)
     this.taikoT = 0; this.taikoI = 0;
+    this.atTitle = false; this._live = new Set();   // 12/1 タイトルに戻った時に球場の音を全部止める(titleQuiet)。_live = play で鳴らした・予約した音
   }
   async init() {
     if (this.ctx) { if (this.ctx.state === 'suspended' && !this.bgHidden) try { await this.ctx.resume(); } catch (e) { } return; }
@@ -90,6 +91,7 @@ export class Sound {
     this.ready = true;
     this.vPrime();
     try { if (this.bgHidden) await c.suspend(); else if (c.state === 'suspended') await c.resume(); } catch (e) { }
+    if (!this._tqI) this._tqI = setInterval(() => { try { if (!this.atTitle && this._titleShown()) this.titleQuiet(); } catch (e) { } }, 100);   // 12/1 どの道でもタイトルが出たら止める
   }
   // 11/28 22.05kHz で解く台を 1 つだけ作って使い回す(前は実況の声・応援歌のファイルごとに OfflineAudioContext を作っていた)
   _lowDC() {
@@ -122,8 +124,8 @@ export class Sound {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     if (key === 'all') this.master.gain.setTargetAtTime(v, t, 0.05);
-    if (key === 'amb') this.ambBus.gain.setTargetAtTime(v, t, 0.05);
-    if (key === 'voice') this.voiceBus.gain.setTargetAtTime(v, t, 0.05);
+    if (key === 'amb' && !this.atTitle) this.ambBus.gain.setTargetAtTime(v, t, 0.05);
+    if (key === 'voice' && !this.atTitle) this.voiceBus.gain.setTargetAtTime(v, t, 0.05);
     if (key === 'song' && this.songBus) this.songBus.gain.setTargetAtTime(v, t, 0.05);
     if (key === 'crowd' && this.crowdVol) this.crowdVol.gain.setTargetAtTime(v, t, 0.05);
     if (key === 'sfx') this.sfxBus.gain.setTargetAtTime(v, t, 0.05);
@@ -151,6 +153,7 @@ export class Sound {
   play(name, { gain = 1, rate = 1, at = 0, offset = 0, dur, bus, pos, always } = {}) {
     if (name === 'tick') return null;   // (sfx の none_pon も鳴らない: 一覧に無い名前) 11/29 夜 持ち主「ポン!って音おかしいから全部なくして」: 「ポン」と鳴る tick(座る・塁を踏む・買う・券・目標・ガイド等)は全部鳴らさない
     if (this.log) this.log.push({ name, gain, rate, at });
+    if (this.atTitle && !this._wakeIf()) return null;   // 12/1 タイトルに戻った後に遅れて来た音(setTimeout の予約など)は鳴らさない
     if (!always && this.isSkipping()) return null;
     if (!this.ready || !this.enabled || !this.buf[name]) return null;
     const c = this.ctx;
@@ -172,10 +175,66 @@ export class Sound {
     out.connect(bus || this.sfxBus);
     const t = c.currentTime + at;
     if (dur) s.start(t, offset, dur); else s.start(t, offset);
+    this.track(s, g);
     // 応援(太鼓・吹奏楽・掛け声)は先の拍まで予約するので、打った瞬間に重なる物を止められるよう覚えておく(_contactQuiet)
     // 得点の時の攻める側の太鼓・掛け声(sidePan)も
     if (bus && (bus === this.supBus || bus === this.sidePan)) { const q =(this._supSrc || (this._supSrc = [])).filter((x) => x.t > c.currentTime - 0.5); q.push({ s, g, t }); this._supSrc = q; }
     return { src: s, gain: g, dur: (dur || s.buffer.duration) / rate };
+  }
+  // ------------------------------------------------ タイトルに戻った時(12/1 持ち主「球場からホーム画面戻ったら歓声とか応援歌が引き継がれてホーム画面にあったままになることもあるのでそれ治して」)
+  // 球場の音を 1 か所で全部止める: 歓声・応援歌・観客と場所のループ・実況(鳴っている声と待ち行列)・効果音・先の時刻に予約した音を 0.25 秒で下げて止める。
+  // 止めた後に遅れて来た音(setTimeout の予約・実況の待ち)は play・voice・tick が鳴らさない。タイトルの BGM(js/titlebgm.js)は別の音の台なので残る。
+  // 呼ぶ所: main.js の toTitle と、タイトルの画面が出たのを 0.1 秒ごとに見る見張り(init。toTitle を通らない道: 対戦の画面の「戻る」など)。
+  // 戻す: main.js の startMode が wake を呼ぶ(遊び始めた時。念のため、遊んでいる最中に音が来た時も戻す: _wakeIf)。
+  // gacha の音(js/gachasfx.js)は効果音の道(sfxBus)を直に使うので、タイトルからガチャを開いても鳴る
+  track(src, g) {
+    if (!src) return;
+    const rec = { s: src, g }; this._live.add(rec);
+    try { src.addEventListener('ended', () => this._live.delete(rec)); } catch (e) { }
+  }
+  _titleShown() { const e = typeof document !== 'undefined' && document.getElementById('title'); return !!(e && !e.classList.contains('hide')); }
+  // 遊んでいる最中(メニューの外・タイトルが出ていない)なら戻して true
+  _wakeIf() {
+    if (!this.atTitle) return true;
+    const A = globalThis.__app;
+    if (!(A && A.overlay === false && !this._titleShown())) return false;
+    this.wake(); return true;
+  }
+  titleQuiet(sec = 0.25) {
+    this.atTitle = true;
+    if (!this.ctx) return;
+    const c = this.ctx, t = c.currentTime, end = t + sec;
+    const fade = (p) => { if (!p) return; try { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, end); } catch (e) { } };
+    const kill = (s) => { if (!s) return; try { s.stop(end + 0.02); } catch (e) { } };
+    // 球場の音(観客・応援・応援歌・場内放送・売り子・合成のサイレン)と実況の道を下げる。効果音の道はガチャが使うので下げず、鳴っている物を 1 つずつ止める
+    if (this.ambBus) fade(this.ambBus.gain);
+    if (this.voiceBus) fade(this.voiceBus.gain);
+    for (const x of this._live) { fade(x.g && x.g.gain); kill(x.s); }
+    this._live.clear();
+    for (const k of Object.keys(this.loops)) { const L = this.loops[k]; fade(L.g.gain); kill(L.s); delete this.loops[k]; }
+    if (this.place) for (const k of Object.keys(this.place)) { const L = this.place[k]; fade(L.g.gain); kill(L.s); delete this.place[k]; }
+    for (const S of [this._song, this._songPrev]) if (S) { fade(S.g.gain); kill(S.s); }
+    if (this.fly && this.fly.src) { fade(this.fly.src.gain.gain); kill(this.fly.src.src); }
+    if (this.vCur) { fade(this.vCur.gain.gain); kill(this.vCur.src); }
+    // 待っている物・続きの印を捨てる(次に球場へ入った時は頭から)
+    this.vq.length = 0; clearTimeout(this.vTimer); this.vTimer = 0; this.vBusyUntil = 0; this.vCur = null; this.lastVoice = null;
+    this._supSrc = []; this._song = null; this._songPrev = null; this._songPos = null; this._songLast = null; this._songLastSide = null; this._songOn = false; this._songScoreUntil = 0; this._songAt = 0; this._songT = 0;
+    if (this.fly) this.fly.done = true;
+    this.fly = null; this.pressure = 0; this.taikoT = 0; this._cheerQuietUntil = 0; this._hornQuietUntil = 0; this._wasSkip = undefined;
+    this.ambSrc = null; this.ambGain = null;
+    for (const p of [this.bedBus && this.bedBus.gain, this.supBus && this.supBus.gain]) if (p) { try { p.cancelScheduledValues(t); } catch (e) { } }
+    if (this.log) this.log.push({ name: 'titleQuiet', t: +t.toFixed(3) });
+  }
+  wake() {
+    if (!this.atTitle) return;
+    this.atTitle = false;
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (const [bus, v] of [[this.ambBus, this.levels.amb], [this.voiceBus, this.levels.voice]]) if (bus) { try { const p = bus.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(v, t + 0.3); } catch (e) { } }
+    try { this.bedBus.gain.setTargetAtTime(this.fill * this.timeK, t, 0.1); } catch (e) { }
+    this._applyCrowdLevel();
+    if (this._ambArgs && this.ready) this.ambience(...this._ambArgs);
+    if (this.log) this.log.push({ name: 'wake', t: +t.toFixed(3) });
   }
   // 聞く人の位置(カメラ)を毎フレーム渡す
   setListener(cam) {
@@ -201,6 +260,8 @@ export class Sound {
   // ------------------------------------------------ 球場の音(ループ)
   ambience(on, level = 0.55) {
     if (!this.ready) return;
+    this._ambArgs = [on, level];
+    if (this.atTitle) { this._wakeIf(); return; }   // 12/1 タイトルの間(音の入・切を押した時など)は球場のループを鳴らさない
     const c = this.ctx;
     const A = this.man?.amb || {};
     const want = [['crowd', A.crowd_loop || 'amb', level, 'bed'], ['buzz', A.buzz_loop, level * 0.5, 'bed'],
@@ -314,6 +375,7 @@ export class Sound {
   // ラッパは得点圏の応援の中だけ・小さく・まれに(打った・点が入った後の 14 秒は鳴らさない、1 回鳴ったら 20 秒あける)
   tick(dt) {
     if (!this.ready || !this.enabled) return;
+    if (this.atTitle && !this._wakeIf()) return;   // 12/1 タイトルの間は応援・応援歌・大飛球の客席を進めない
     // 早送りが始まった・終わった時に応援の大きさを合わせ直す。早送り中は拍子を鳴らさない
     const skip = this.isSkipping(); if (skip !== this._wasSkip) { this._wasSkip = skip; this._applyCrowdLevel(); }
     this._flyTick(dt, skip);   // 11/21 大飛球の「おおーっ」(打球が飛んでいる間、フェンスに近づくほど上がる)
@@ -577,6 +639,8 @@ export class Sound {
       swell(1.6 + 0.4 * big, 3.5);
       return;
     }
+    // 12/1 トリプルプレー: どよめき → 大歓声を 2 回 → 長い拍手(ダブルプレーより大きく長く。素材は今ある stir・cheer_big・applause)
+    if (name === 'tp') { swell(2.3, 6); P('stir', { gain: 0.9 }); P('cheer_big', { gain: 0.95, at: 0.2 }); P('cheer_big', { gain: 0.7, at: 1.6 }); P('applause', { gain: 0.85, at: 1.0, dur: 6 }); P('applause', { gain: 0.6, at: 3.2, dur: 5 }); return; }
     if (name === 'dp' || name === 'strikeout' || name === 'escape') { swell(1.7, 3.5); P('cheer_big', { gain: 0.75 }); P('applause', { gain: 0.7, at: 0.8, dur: 4 }); return; }
     if (name === 'sayonara') {
       this._scoreCheck(false);
@@ -954,6 +1018,7 @@ export class Sound {
     if (this.vFiles(key).length > 1) setTimeout(() => { if (!this.vPool[key] || this.vPool[key].ready !== u) delete this.buf[u]; }, 8000);
   }
   voice(keys, opt = {}) {
+    if (this.atTitle && !this._wakeIf()) return;   // 12/1 タイトルの間は実況を待ち行列にも入れない
     keys = [].concat(keys).filter(Boolean);
     if (!keys.length) return;
     const now = this.ctx ? this.ctx.currentTime : (performance.now() / 1000);

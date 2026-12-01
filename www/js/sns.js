@@ -30,7 +30,7 @@ function mount() {
   const title = document.getElementById('title');
   if (title && !document.getElementById('snsBar')) {
     const bar = document.createElement('div'); bar.id = 'snsBar';
-    bar.innerHTML = `<small>公式<br>SNS</small>` + SNS.map((s) => `<button type="button" class="snsB" data-sns="${s.k}" aria-label="${s.name} を開く" title="${s.name}" style="background:${s.bg};color:${s.fg}${s.ring ? `;box-shadow:-2px 0 0 ${s.ring},0 2px 6px rgba(0,0,0,.45)` : ''}">${s.t}</button>`).join('');
+    bar.innerHTML = `<small>公式<br>SNS</small>` + SNS.map((s) => `<button type="button" class="snsB" data-sns="${s.k}" aria-label="${s.name}を開く" title="${s.name}" style="background:${s.bg};color:${s.fg}${s.ring ? `;box-shadow:-2px 0 0 ${s.ring},0 2px 6px rgba(0,0,0,.45)` : ''}">${s.t}</button>`).join('');
     title.appendChild(bar);
   }
   const cred = document.getElementById('credBtn');

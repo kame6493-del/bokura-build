@@ -200,6 +200,7 @@ function motorSiren(S, sec = 16, gain = 0.32) {
     o.start(t0); o.stop(t0 + sec + 0.2); oscs.push(o);
   }
   const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5.5; lg.gain.value = 6; lfo.connect(lg); for (const o of oscs) lg.connect(o.frequency); lfo.start(t0); lfo.stop(t0 + sec + 0.2);
+  if (S.track) { for (const o of oscs) S.track(o, out); S.track(lfo, out); }   // 12/1 タイトルへ戻った時に止められるように(audio.js の titleQuiet)
   const G = out.gain; G.setValueAtTime(0, t0); G.linearRampToValueAtTime(gain, t0 + 1.2); G.setValueAtTime(gain, t0 + up + hold); G.linearRampToValueAtTime(0, t0 + sec);
 }
 // 打ち上げ花火の音(どん・ぱらぱら)。合成
@@ -208,6 +209,7 @@ function boom(S, at = 0, gain = 0.5) {
   for (let i = 0; i < n; i++) { const t = i / c.sampleRate; d[i] = (Math.random() * 2 - 1) * (Math.exp(-t * 7) + 0.25 * Math.exp(-t * 2) * (Math.random() < 0.02 ? 3 : 0.3)); }
   const s = c.createBufferSource(); s.buffer = b; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; const g = c.createGain(); g.gain.value = gain;
   s.connect(lp); lp.connect(g); g.connect(S.ambBus || S.sfxBus); s.start(t0);
+  if (S.track) S.track(s, g);   // 12/1 同上
 }
 
 // 丸い粒の絵(1 つを使い回す)

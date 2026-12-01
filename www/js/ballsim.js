@@ -16,6 +16,8 @@ export const SURF = {
 
 const _a = new THREE.Vector3(), _c = new THREE.Vector3(), _wp = new THREE.Vector3();
 const _ray = new THREE.Ray();
+// 12/1 ガクつきの直し(持ち主「重くてガクつく」): 飛んでいる間の 1 歩ごとに作っていた Vector3 4 つ(打球 1 本の作りで約 10 万個のごみ)を、使い回しの入れ物にした。計算の式と順番は同じ(結果は変わらない)
+const _A1 = new THREE.Vector3(), _A2 = new THREE.Vector3(), _VM = new THREE.Vector3(), _D = new THREE.Vector3();
 
 export class BallSim {
   // world: { bvh, surfaceAt(x,z) -> 's'|'g'|'t'|'x', groundY(x,z) }
@@ -66,10 +68,10 @@ export class BallSim {
         if (rh != null && this.p.y >= rh - 0.1) { this.v.y = -Math.abs(this.v.y) * 0.2; this.v.x *= 0.7; this.v.z *= 0.7; this.events.push({ type: 'roof', t: this.t, p: this.p.clone() }); }
       }
       // 半分の刻みで速度を進める(中点法)
-      const a1 = this._accel(this.v, new THREE.Vector3());
-      const vm = this.v.clone().addScaledVector(a1, dt / 2);
-      const a2 = this._accel(vm, new THREE.Vector3());
-      const d = vm.clone().multiplyScalar(dt);
+      const a1 = this._accel(this.v, _A1);
+      const vm = _VM.copy(this.v).addScaledVector(a1, dt / 2);
+      const a2 = this._accel(vm, _A2);
+      const d = _D.copy(vm).multiplyScalar(dt);
       const len = d.length();
       if (len > 1e-6 && bvh) {
         _ray.origin.copy(this.p); _ray.direction.copy(d).divideScalar(len);
@@ -98,7 +100,7 @@ export class BallSim {
       const nsp = Math.max(0, sp - dec * dt);
       if (nsp < 0.05) { this.v.set(0, 0, 0); this.state = 'stop'; this.events.push({ type: 'stop', t: this.t, p: this.p.clone() }); return; }
       this.v.x *= nsp / sp; this.v.z *= nsp / sp; this.v.y = 0;
-      const d = this.v.clone().multiplyScalar(dt);
+      const d = _D.copy(this.v).multiplyScalar(dt);   // 12/1 使い回し(上と同じ)
       const len = d.length();
       if (bvh && len > 1e-6) {
         _ray.origin.copy(this.p); _ray.direction.copy(d).divideScalar(len);
@@ -147,6 +149,9 @@ export function predict(world, p, v, w, sec, opt = {}) {
     pts.push(b.p.x, b.p.y, b.p.z, b.state === 'fly' ? 1 : b.state === 'roll' ? 2 : 3);
     b.step(dt);
     if (b.state === 'stop') { pts.push(b.p.x, b.p.y, b.p.z, 3); break; }
+    // 12/1 ガクつきの直し: untilHit は、最初に何かに当たった所(firstHit)と、その直後の 1 点までで止める(打球を作る時の二分法は落ちた所しか使わない。
+    //   9 秒ぶん転がりまで回していた)。止めるまでの点・firstHit は最後まで回した時と同じ
+    if (opt.untilHit && b.firstHit) { pts.push(b.p.x, b.p.y, b.p.z, b.state === 'fly' ? 1 : b.state === 'roll' ? 2 : 3); break; }
   }
   return { dt, pts: new Float32Array(pts), n: pts.length / 4, events: b.events, firstHit: b.firstHit, end: b.p.clone() };
 }

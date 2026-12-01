@@ -505,3 +505,11 @@ a.cNudgeGo{display:inline-flex;align-items:center;justify-content:center;text-de
   .carSheet.pf{display:flex;max-width:620px}
   .carSheet.rk>*,.carSheet.pf>*{align-self:stretch}
 }
+/* 12/1 通算成績を横の表に(UZR を刺殺・補殺・失策の横に) */
+.cStatSide{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.cStatT{width:100%;min-width:320px;border-collapse:collapse;font-size:13px}
+.cStatT th,.cStatT td{padding:5px 4px;text-align:center;white-space:nowrap}
+.cStatT tr:first-child th{font-size:11.5px;opacity:.85}
+.cStatT td.pos{color:#1f9b3a;font-weight:900}.cStatT td.neg{color:#d23b3b;font-weight:900}
+.cStatT tr.cStatTot{font-weight:900;border-top:2px solid rgba(0,0,0,.25)}
+.cStatU150{margin-top:6px;font-size:13px;font-weight:800;text-align:right}.cStatU150 b.pos{color:#1f9b3a}.cStatU150 b.neg{color:#d23b3b}

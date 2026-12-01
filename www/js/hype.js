@@ -8,7 +8,11 @@ const Q = new URLSearchParams(location.search);
 const OFF = Q.has('nohype');
 const $ = (id) => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
-const COLORS = ['#ffd23a', '#ffffff', '#3fb6ff', '#7dff6a', '#ff5fc8'];
+let COLORS = ['#ffd23a', '#ffffff', '#3fb6ff', '#7dff6a', '#ff5fc8'];
+// 12/1 演出の統一(持ち主「新しいUIですが演出にも統一性持たせてください」): 紙吹雪と花火の色は ui_renew.css の --fx-conf を読む(無ければ上の前の色)
+const fxColors = () => { try { const v = getComputedStyle(document.documentElement).getPropertyValue('--fx-conf').split(',').map((s) => s.trim()).filter(Boolean); if (v.length >= 3) COLORS = v; } catch (e) { /* 前の色 */ } };
+// 「動きを減らす」の設定: 紙吹雪・花火・画面のゆれは出さない(大きな文字・縁の光は出す)。決まりは ui_renew.css の「演出の統一」の節と同じ
+const REDUCE = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
 // ---------------------------------------------------------------- 花火(2D canvas。粒は線で描くだけ。何も無い時は止まる)
 class Fireworks {
@@ -129,8 +133,8 @@ function setupTitle() {
       shown = true;
       T.classList.remove('hyIn'); void T.offsetWidth; T.classList.add('hyIn');
       placeRays(); setTimeout(placeRays, 120); setTimeout(placeRays, 900);
-      fw.auto = 1500; fw.nextAuto = performance.now() + 500; fw.start();
-      fw.launch(0.25, 0.2, 60, 0.15); fw.launch(0.75, 0.16, 60, 0.45);
+      if (!REDUCE()) { fw.auto = 1500; fw.nextAuto = performance.now() + 500; fw.start();
+      fw.launch(0.25, 0.2, 60, 0.15); fw.launch(0.75, 0.16, 60, 0.45); }
     } else if (!vis && shown) { shown = false; fw.stopAuto(); }
   };
   new MutationObserver(onShow).observe(T, { attributes: true, attributeFilter: ['class'] });
@@ -199,10 +203,21 @@ function fielding() {
 }
 
 let lastHR = -9;
+// 12/1 持ち主「オンライン対戦ですが なんか勝ち越し!とか出て変な感じになる」: 対戦の間(js/versus.js が window.__vsQuiet を立てる)は、
+//   試合の点の動き(勝ち越し・逆転・得点・本塁打・サヨナラ・勝利)の演出を出さない。守備のプレー(ファイン・併殺など)は残す。ふつうの試合・キャリアは今のまま
+const VS_QUIET = () => !!window.__vsQuiet;
 function onEvent(name, k = 1) {
   if (OFF || quietNow()) return;
+  if (VS_QUIET() && /^(score|hr|sayonara|longhit|hit)$/.test(name)) return;
   const now = performance.now() / 1000;
   const L = gameLayer();
+  if (REDUCE()) {   // 12/1 動きを減らす: 縁の光と大きな文字だけ
+    if (name === 'sayonara' && now - lastHR >= 3) { lastHR = now; big('サヨナラ!', '', 'gold'); }
+    else if (name === 'score' || name === 'longhit' || name === 'fine') edge(name === 'fine' ? 'green' : 'gold');
+    else if (name === 'tp') edge('gold');   // 12/1 トリプルプレー
+    else if (name === 'dp' || name === 'strikeout' || name === 'escape') edge('blue');
+    return;
+  }
   switch (name) {
     case 'hr': case 'sayonara': {
       if (now - lastHR < 3) return; lastHR = now;
@@ -228,6 +243,11 @@ function onEvent(name, k = 1) {
     case 'dp': case 'strikeout': case 'escape':
       edge('blue'); flash('soft');
       break;
+    case 'tp':   // 12/1 トリプルプレー: 金の縁・光・紙吹雪(ファインプレーより多く、両側から2回)
+      edge('gold'); flash('soft'); shake();
+      confetti(L.conf, 70, { from: 'sides', life: 2.8 });
+      setTimeout(() => confetti(L.conf, 40, { life: 2.6 }), 700);
+      break;
     default: break;
   }
 }
@@ -249,6 +269,7 @@ function watchGame() {
   if (!g || !d.active || d.kind !== 'game') { prev.g = null; return; }
   if (prev.g !== g) { prev = { g, lead: g.score.us - g.score.them, full: false, over: !!g.over }; return; }
   const lead = g.score.us - g.score.them;
+  if (VS_QUIET()) { prev.lead = lead; prev.over = !!g.over; return; }   // 対戦の間は点差の札(勝ち越し!・逆転!・勝利!)を出さない
   const W = A.watch && A.watch.on;
   if (!quietNow()) {
     if (!W && prev.lead <= 0 && lead > 0 && !g.over) { if (prev.lead < 0) big('逆転!', '', 'gold'); else big('勝ち越し!', '', 'gold'); }
@@ -259,7 +280,8 @@ function watchGame() {
   if (g.over && !prev.over) {
     prev.over = true;
     const L = gameLayer();
-    if (W || lead > 0) {
+    if ((W || lead > 0) && REDUCE()) { if (!W) big('勝利!', 'ゲームセット', 'gold'); }   // 12/1 動きを減らす: 花火・紙吹雪なし
+    else if (W || lead > 0) {
       for (let i = 0; i < 8; i++) L.fw.launch(rnd(0.12, 0.88), rnd(0.1, 0.35), 56, i * 0.3);
       confetti(L.conf, 110, { life: 3.4 });   // 11/23 画面の光・光の筋は出さない
       if (!W) setTimeout(() => big('勝利!', 'ゲームセット', 'gold'), 400);
@@ -288,6 +310,7 @@ function attach() {
 { const t = document.getElementById('title'); if (t && OFF) t.classList.add('fxSet'); }   // 11/30 飾りなしの時もタイトルを出す(load.css)
 if (!OFF) {
   const boot = () => {
+    fxColors();
     setupTitle();
     { const t = document.getElementById('title'); if (t) t.classList.add('fxSet'); }   // 11/30 飾りが付いた(load.css: それまでタイトルの中身を隠す)
     const iv = setInterval(() => { if (attach()) clearInterval(iv); }, 500);

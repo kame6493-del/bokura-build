@@ -355,6 +355,7 @@ function bentPlate(geo, slotIdx, y, w, h, dir, off) {
 // 動きを左右反転して使う時(athletes.js の model.scale.x = -1)は字が鏡文字になるので、その時だけ絵の左右を戻す
 function pullForward(m) {
   m.side = THREE.DoubleSide;   // 左右反転すると面の表裏も入れ替わる
+  if (!(typeof location !== 'undefined' && /[?&]noparkperf=/.test(location.search))) m.forceSinglePass = true;   // ?noparkperf=1 で前の形。12/1 軽量化: 透明で両面の材質を three は裏・表の 2 回に分けて描き、そのたびに描き方を選び直していた(背番号などの板 1 枚ごとに毎こま 2 回描き・2 回選び直し)。体に貼った板は自分に重ならないので 1 回で同じ絵
   m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
 #ifdef USE_MAP
 if (determinant(mat3(modelMatrix)) < 0.0) vMapUv.x = 1.0 - vMapUv.x;

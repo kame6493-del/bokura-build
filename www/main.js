@@ -13,9 +13,9 @@ import { Replay } from './js/replay.js';
 import { KIT } from './js/figures.js';
 import { Crowd, fixSeatsGen, fixSeatsVisualGen, fixSeatsSideGen, seatDownhillGen } from './js/crowd.js';   // 11/21 席の直しは読み込みの間に少しずつ(固まりの直し)
 import { Athlete as Person, loadAthletes, updateAthletes, setAthleteLod, setAthleteDetail } from './js/athletes.js';
-import { createGfx, QUALS, QUAL_ORDER, TOUCH_ORDER } from './js/gfx.js';   // 見た目の作り(画質の段・空・影・後処理・材質。docs/画質の引き継ぎ.md)
+import { createGfx, QUALS, QUAL_ORDER } from './js/gfx.js';   // 見た目の作り(画質の段・空・影・後処理・材質。docs/画質の引き継ぎ.md)
 import { Defense } from './js/defense.js';
-import { buildMitt, mittColor } from './js/fpmitt.js';   // 11/28 夜 一人称のミット(捕手・一塁)
+import { buildMitt, mittColor, loadMittModel } from './js/fpmitt.js';   // 11/28 夜 一人称のミット(捕手・一塁)
 import { Play } from './js/play.js';
 import { CursorGame } from './js/cursorplay.js';   // 11/20 夜 カーソルで打つ・投げる(打席・マウンド。docs/カーソルで打つ・投げる.md。?oldbat=1 で前の打席・マウンドに戻る)
 import { UI } from './js/ui.js';
@@ -43,7 +43,10 @@ const params = new URLSearchParams(location.search);
 if (params.has('debug')) document.body.classList.add('debug');   // 計測の字(一時停止の fps など)は ?debug の時だけ
 // 球場: koshien(浜風の球場)/ dome(屋根の球場)
 // 球場の名前(ゲームの中の名前はここだけで決める。実在の名前は出さない)
-const STADIUM = (() => { const ok = (v) => (STADIUMS.some((x) => x.id === v) ? v : 'koshien'); const q = params.get('stadium'); if (q) return ok(q); try { const s = JSON.parse(localStorage.getItem('r4walk.sel') || '{}'); return ok(s.stadium); } catch (e) { return 'koshien'; } })();
+// 12/1 昼 持ち主「全部甲子園になってる」: オンライン対戦の今日の球場へ移る読み直し(js/versus.js が sessionStorage の r4walk.vsGo に { t, id } を残す。3 分以内)は、
+//   鍵(shop/gate.js。ブラウザ版は浜風だけ)が URL の ?stadium= を外していても、その球場で開く(持ち主「課金しなくてもオンライン対戦なら」)。対戦を終えると versus.js が前の球場へ戻す
+const VS_GO_PARK = (() => { try { const g = JSON.parse(sessionStorage.getItem('r4walk.vsGo') || 'null'); return g && g.id && Date.now() - (g.t || 0) < 180000 && STADIUMS.some((x) => x.id === g.id) ? g.id : null; } catch (e) { return null; } })();
+const STADIUM = (() => { const ok = (v) => (STADIUMS.some((x) => x.id === v) ? v : 'koshien'); if (VS_GO_PARK) return VS_GO_PARK; const q = params.get('stadium'); if (q) return ok(q); try { const s = JSON.parse(localStorage.getItem('r4walk.sel') || '{}'); return ok(s.stadium); } catch (e) { return 'koshien'; } })();
 const PARK = STADIUM === 'park';   // 3 つ目の球場(野外・人工芝。素材は models/jingu_r*_*、版は PARK_PRE だけ替える)
 const PARK_PRE = params.has('park_r21') ? 'jingu_r21_' : params.has('park_r6') ? 'jingu_r6_' : params.has('park_r5') ? 'jingu_r5_' : params.has('park_r4') ? 'jingu_r4_' : params.has('park_r3') ? 'jingu_r3_' : params.has('park_r9') ? 'jingu_r9_' : params.has('park_r11') ? 'jingu_r11_' : params.has('park_r12') ? 'jingu_r12_' : params.has('park_r13') ? 'jingu_r13_' : params.has('park_r14') ? 'jingu_r14_' : params.has('park_r15') ? 'jingu_r15_' : params.has('park_r16') ? 'jingu_r16_' : params.has('park_r17') ? 'jingu_r17_' : params.has('park_r18') ? 'jingu_r18_' : params.has('park_r19') ? 'jingu_r19_' : params.has('park_r20') ? 'jingu_r20_' : 'jingu_r22_';   // 11/21 昼 R22(持ち主「甲子園以外の球場良い感じに作りこんで もっと詳細に」): コンコースの天井と壁を写真の白〜クリームに・スタンドの梁と配管・蛍光灯・入口の内側の青い縦の幕と吊りの案内と画面・壁の扇風機と自販機と消火栓と係の扉・外野の下の通路の壁・外の大きな幕と案内図と植え込み・外の壁の切れ目のない当たり判定・スマホは材質をまとめた lite_interior.glb。?park_r21=1 で前の R21。   // 11/21 夜 R21: 入口 1〜18 を本物の位置(公式の図)に・中のコンコースを歩ける(天井と内の壁を当たり判定に)・外野の下の売店・入口の列の柵と手荷物の机。?park_r19=1 で前の R19。   // 11/19 作り込みC: R19(ベンチを開けて中を作り込み・売店 1 店ずつ)。?park_r18=1 で前の R18。 // 杜ノ丘 R16(11/18 夜 コンコースと席の作り込み)。?park_r15=1 で前の R15。   // ?park_r14=1・?park_r13=1・?park_r12=1・?park_r11=1・?park_r9=1・?park_r6=1(・r5・r4・r3)で前の版(interior.glb は守備では読まない)
 const DOME = STADIUM === 'dome';
@@ -74,10 +77,26 @@ const load = (k, d) => { try { const s = localStorage.getItem(k); return s ? JSO
 
 // ---------------------------------------------------------------- 描画の土台
 const canvas = $('view');
-// 画質(最高/高画質/標準/軽量)。初めは PC が高画質・スマホが軽量。選んだ物は覚える。?q= で決められる
-let quality = (() => { const q = params.get('q') || load('r4walk.q2', null); if (!params.has('q') && (IS_TOUCH ? !TOUCH_ORDER.includes(q) : q === 'auto')) return IS_TOUCH ? 'auto' : 'std'; return QUALS[q] ? q : (IS_TOUCH ? 'auto' : 'std'); })();   // 11/19 スマホ対応: スマホの初めは「自動」。前に最高・高画質を選んで覚えていても、スマホでは自動に戻す(docs/スマホ対応の引き継ぎ.md)
-const LITEQ = (q) => q === 'lite' || q === 'auto' || (q === 'std' && IS_TOUCH && !params.has('touchfull'));   // 11/26 記憶: スマホの「標準」も lite の模型(重い模型と 4096 の影で 1.4GB を超え、iOS で落ちる。?touchfull=1 で前の形)
+// 12/1 夕 持ち主「オプション設定を追加してください あと自動化じゃなくて 標準 軽量の2つにしてください デフォルトは標準にしてください」(作業 opt1201):
+//   画質は PC もスマホも「標準」「軽量」の 2 つだけ(r4walk.q4 に覚える)。初めは「標準」。標準 = 前の「普通」、軽量 = 前の「軽量版」(PC は lite・スマホは自動の段 2 で止めた形。js/gfx.js)。
+//   自動(重さで上げ下げ)・最高・高画質の札は出さない。落ちた時も勝手に下げない(js/memguard.js が「軽量にする / このまま」を聞く)。
+//   前の保存からの引き継ぎ: 軽量版を入れていた(r4walk.lite が入)・それより前の r4walk.q2 が軽量 → 「軽量」。それ以外(最高・高画質・普通・自動)は「標準」。
+//   ?q=lite・?q=std(試験では ?q=high なども)・?lite=0/1 は覚えない。前の形(12/1 昼 qual1201)は _bak_opt1201/main.js
+const QUAL_TIERS = QUAL_ORDER;   // 12/1 16:30 ['lite', 'std', 'high'](軽量・標準・高画質(重め))。前に PC で最高・高画質を選んでいた人は高画質へ引き継ぐ
+const QUAL_PINNED = params.has('q') || params.has('lite');
+let quality = (() => {
+  const pq = params.get('q'); if (pq && QUALS[pq]) return pq;
+  if (params.has('lite')) return params.get('lite') !== '0' ? 'lite' : 'std';
+  const q4 = load('r4walk.q4', null); if (QUAL_TIERS.includes(q4)) return q4;
+  const lv = load('r4walk.lite', null);
+  const q2 = load('r4walk.q2', null), q3 = load('r4walk.q3', null), HI = ['ultra', 'high'];
+  const q = (lv != null ? !!lv : q2 === 'lite') ? 'lite' : !IS_TOUCH && (HI.includes(q3) || (q3 == null && HI.includes(q2))) ? 'high' : 'std';
+  store('r4walk.q4', q);   // 引き継いだ値を新しい置き場に(前の r4walk.q2・q3・lite は消さない)
+  return q;
+})();
+const LITEQ = (q) => q === 'lite' || q === 'auto' || ((q === 'std' || q === 'high') && IS_TOUCH && !params.has('touchfull'));   // 12/1 16:30 スマホの「高画質(重め)」も模型は lite の glb(重い模型は iOS で落ちた。細かさ・影・距離で一段上げる。js/gfx.js の TOUCH_HIGH)   // 11/26 記憶: スマホの「標準」も lite の模型(重い模型と 4096 の影で 1.4GB を超え、iOS で落ちる。?touchfull=1 で前の形)
 //   // 自動も模型は軽量と同じ lite の glb(中の建物は読まない)   // PC の初めは「標準」(11/18 持ち主「Chrome ちょっと重い」。高画質・最高は選んだ人だけ、選んだ段は覚える)
+const MODEL_LITE = LITEQ(quality);   // 12/1 読んだ模型が lite か(PC で軽量版を切り替えた時、模型は次に開いた時から)
 const NO_IN = (q) => LITEQ(q) && params.has('nolitein');   // 11/21 共通: スマホ(軽量・自動)でも中の建物 interior.glb を読む(コンコース・売店・トイレの道)。?nolitein=1 で前の形(読まない)
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') });
 renderer.setPixelRatio(QUALS[quality].pr(devicePixelRatio || 1, IS_TOUCH));
@@ -701,7 +720,7 @@ async function loadIvy(which) {
 function setQuality(q, first) {
   if (!QUALS[q]) q = 'std';
   quality = q;
-  if (!first && !params.has('q')) store('r4walk.q2', q);
+  // 12/1 ここでは覚えない(12/1 夕 押した時だけ setQualPref が覚える。前は読み込みの途中や memguard の切り替えでも r4walk.q2 に書いていた)
   const std = !LITEQ(q);
   gfx.setQuality(q);   // 画面の細かさ・影・後処理・地面の細かさ
   gfx.setTime(TIMES[timeKey], timeKey);
@@ -715,7 +734,23 @@ function setQuality(q, first) {
   }
   if (crowd) setCrowd(crowdOn);
   if (gimmicks) gimmicks.setLite(!std);
-  document.querySelectorAll('#quals .btn').forEach((b) => b.classList.toggle('on', b.dataset.k === q));
+  syncQualUI();
+}
+// 12/1 夕 画質を選んだ(オプション・一時停止の「画質」・タイトルの案内・落ちた後の案内)。選んだ時だけ覚える(作業 opt1201)
+function setQualPref(k) {
+  if (!QUAL_TIERS.includes(k)) k = 'std';
+  if (!QUAL_PINNED) store('r4walk.q4', k);
+  setQuality(k);
+}
+const setLiteMode = (on) => setQualPref(on ? 'lite' : 'std');   // 前の呼び名(外から呼ぶ物のために残す)
+// PC で模型を読み替えるのは次に開いた時から(画面の細かさと影はすぐ変わる)
+function qualNote() {
+  return !IS_TOUCH && LITEQ(quality) !== MODEL_LITE ? (quality === 'lite' ? '画面の細かさと影はすぐ軽くなります。球場の模型は次に開いた時から軽い物になります。' : '画面の細かさと影はすぐ戻ります。球場の模型は次に開いた時から元の物になります。') : '';
+}
+function syncQualUI() {
+  document.querySelectorAll('#quals .btn,[data-qual]').forEach((b) => { const on = (b.dataset.qual || b.dataset.k) === quality; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  const nt = $('liteNote'); if (nt) nt.textContent = qualNote();
+  for (const el of document.querySelectorAll('[data-qualnote]')) el.textContent = qualNote();
 }
 
 // ---------------------------------------------------------------- 観客(js/crowd.js。近くは人の形・遠くは板。引き継ぎは docs/観客の引き継ぎ.md)
@@ -1990,10 +2025,10 @@ for (const [v, label] of [[1, '満員'], [0.7, 'ふつう'], [0.4, '空いてい
   b.addEventListener('click', (e) => { e.stopPropagation(); sound.setFill(v); store('r4walk.fill', v); document.querySelectorAll('#fills button').forEach((x) => x.classList.toggle('on', +x.dataset.v === v)); });
   $('fills').appendChild(b);
 }
-for (const k of (IS_TOUCH ? TOUCH_ORDER : QUAL_ORDER)) {   // 11/19 スマホは 自動・標準・軽量(最高・高画質は出さない)
+for (const k of QUAL_TIERS) {   // 12/1 夕 画質は 標準・軽量 の 2 つ(PC もスマホも。作業 opt1201)
   const b = document.createElement('button');
   b.dataset.k = k; b.textContent = QUALS[k].label;
-  b.addEventListener('click', (e) => { e.stopPropagation(); setQuality(k); });
+  b.addEventListener('click', (e) => { e.stopPropagation(); setQualPref(k); });
   $('quals').appendChild(b);
 }
 let soundOn = !params.has('mute');
@@ -2008,7 +2043,30 @@ function setSound(on) {
 document.querySelectorAll('#times button,#quals button').forEach((b) => b.classList.add('btn'));
 
 const sound = new Sound();
-const memg = memGuard({ renderer, gfx, touch: IS_TOUCH, getSound: () => sound, getQuality: () => quality, setQuality: (q) => setQuality(q), store, load });   // 11/26 記憶の見張り(js/memguard.js)
+const memg = memGuard({ renderer, touch: IS_TOUCH, getSound: () => sound, getQuality: () => quality, chooseQuality: (q) => setQualPref(q), restoreGfx: () => gfx.restore() });   // 11/26 記憶の見張り(js/memguard.js)。12/1 夕 勝手に画質を下げない・落ちた後は「軽量にする / このまま」を聞く
+// 12/1 タイトルの小さな案内「重い時は軽量版へ」(作業 qual1201): 前に遊んだ時に動きが重かった(遊んでいる間の 1 秒 35 こま未満が 20 秒のうち半分以上)・落ちた時だけ出す。
+//   押すと軽量版を入れる。× で閉じると、その後にまた重かった時まで出さない(落ちた印での案内は 14 日出さない)。軽量版が入っている時・?q= ?lite= ?nolitehint=1 では出さない
+const SLOW = { play: 0, slow: 0, saved: false };
+function slowTick(f) {
+  if (quality === 'lite' || QUAL_PINNED || window.__app.manual) return;
+  SLOW.play++; if (f < 35) SLOW.slow++;
+  if (!SLOW.saved && SLOW.play >= 20 && SLOW.slow * 2 >= SLOW.play) { SLOW.saved = true; store('r4walk.slowSeen', { t: Date.now(), fps: Math.round(f), q: quality }); }
+}
+function wantLiteHint() {   // 12/1 夕 重かった時だけ(落ちた時は js/memguard.js の案内が聞く)
+  if (quality === 'lite' || QUAL_PINNED) return false;
+  const off = +load('r4walk.liteHintOff', 0) || 0, s = load('r4walk.slowSeen', null), now = Date.now();
+  return !!(s && s.t && now - s.t < 14 * 864e5 && s.t > off);
+}
+const liteHint = (() => {
+  const t = $('loadtxt'); if (!t || params.has('nolitehint')) return null;
+  const el = document.createElement('div'); el.id = 'liteHint'; el.className = 'liteHint hide';
+  el.innerHTML = '<span class="lhTx">重い時は画質を<b>軽量</b>へ</span><button type="button" class="lhOn">軽量にする</button><button type="button" class="lhX" aria-label="閉じる">×</button>';
+  t.after(el);
+  el.querySelector('.lhOn').addEventListener('click', (e) => { e.stopPropagation(); setQualPref('lite'); el.classList.add('hide'); toast('画質を軽量にしました', 'オプションの「画質」でいつでも戻せます', { ms: 2600 }); });
+  el.querySelector('.lhX').addEventListener('click', (e) => { e.stopPropagation(); store('r4walk.liteHintOff', Date.now()); el.classList.add('hide'); });
+  setInterval(() => { const tt = $('title'), show = !!(tt && !tt.classList.contains('hide') && window.__app && window.__app.ready && wantLiteHint()); if (el.classList.contains('hide') === show) el.classList.toggle('hide', !show); }, 1000);
+  return el;
+})();
 sound.windK = stadiumInfo(STADIUM).wind || 1;   // 球場の風の強さで風の音を大きく(stadiums.js の wind、海鳴りは 1.8)
 sound.enabled = soundOn;
 // 11/23 持ち主「アプリ落とした後音楽流れ続けるのは辞めさせて」: アプリが裏へ回った・閉じた時は音を全部止める(戻ったら続きから)。
@@ -2054,6 +2112,7 @@ function applyVolumes() {
 function startMode(sel) {
   try { memg.playing(sel); } catch (e) { /* 11/28 守備の最中に落ちた時にもう一度始めるための印(js/memguard.js) */ }
   start();
+  if (sound.wake) sound.wake();   // 12/1 タイトルで止めた球場の音を戻す(js/audio.js)
   lap.state = 'idle';   // 前のモードで測りかけの一周は持ち越さない
   leaveMode();
   if (watch && watch.on) watch.stop();   // 観戦はワープ(leaveMode)では止めない。モードを替える時・タイトルへ戻る時だけ止める
@@ -2152,6 +2211,7 @@ function toTitle() {
   hud(null); releasePointer();
   if (mokuhyo) mokuhyo.onTitle();
   warp(0, true);
+  if (sound.titleQuiet) sound.titleQuiet();   // 12/1 球場の音(歓声・応援歌・ループ・実況・予約の音)を 0.25 秒で全部止める(js/audio.js)。タイトルの BGM は残る
 }
 
 // ---------------------------------------------------------------- ループ
@@ -2336,13 +2396,36 @@ function fpPocket(amt) {
 //   形は js/fpmitt.js で新しく作った物(捕手 = 丸く厚いキャッチャーミット・一塁 = 縦長で親指が分かれたファーストミット)。スキャンのグラブと同じ座標(手首が原点)なので、
 //   出し方・動き(fpGlovePose)・球を置く所(FPG.pocket)はそのまま。替えるのはグラブを隠してミットを出すことと、画面の広がりを測る点(FPG.samp)だけ。
 //   ミットはその位置で初めて捕った時に 1 回だけ作る(ほかの位置では作らない = 重さは増えない)。色は着せ替えのグラブの色。?nomitt=1 で前の形(どの位置もグラブ)
-const FPM = { kind: 'g', meshes: {}, samp: {}, base: null };
+// 12/1 持ち主「もっとリアルにして 現実世界のミット参考にしてちゃんと3dで作ってください」: Blender で作った模型(models/fp_mitt_c.glb・fp_mitt_fb.glb、js/fpmitt.js の loadMittModel)に替える。
+//   捕手・一塁を守って一人称になったら読み始め、読めたら次に出す時から使う(読めるまで・読めない時は上の作った形)。閉じる動きは模型の形の変化 close、
+//   色・柄・糸の色はスキャンのグラブと同じ着せ替えのシェーダー(cosmetics の patchGlove)。?oldmitt=1 で 11/28 の作った形
+const FPM = { kind: 'g', meshes: {}, samp: {}, base: null, glb: {}, ready: {}, U: {}, cosKey: {} };
 function fpMittKind() { if (params.has('nomitt')) return 'g'; const my = defense && defense.my; return my === 'C' ? 'c' : my === '1B' ? 'fb' : 'g'; }
 function fpMittSet() {
   if (!fpGloveMesh || !fpGlove) return;
   const kind = fpMittKind();
-  if (kind !== 'g') { const m = FPM.meshes[kind]; if (m) m.material.color.setHex(mittColor()); }
-  if (kind === FPM.kind) return;
+  if (kind !== 'g' && !params.has('oldmitt') && !FPM.glb[kind]) {
+    FPM.glb[kind] = 'loading';
+    loadMittModel(gltfLoader, kind).then((root) => { FPM.ready[kind] = root; }).catch((e) => { console.warn('fp_mitt', e); FPM.glb[kind] = 'fail'; });
+  }
+  let swap = false;
+  if (kind !== 'g' && FPM.ready[kind]) {
+    const root = FPM.ready[kind]; FPM.ready[kind] = null; FPM.glb[kind] = 'ok';
+    const old = FPM.meshes[kind]; if (old) { fpGlove.remove(old); old.material.dispose(); }   // 作った形は三人称と共有なので、形は捨てない
+    root.visible = false; fpGlove.add(root); FPM.meshes[kind] = root;
+    const C = window.__bpCos, mat = root.userData.mesh.material;
+    try { if (C && C.patchGlove && C.gloveUniforms) { FPM.U[kind] = C.gloveUniforms(); C.patchGlove(mat, FPM.U[kind]); } } catch (e) { FPM.U[kind] = null; }
+    const pa = root.userData.mesh.geometry.attributes.position, Q = []; for (let i = 0; i < pa.count; i += 37) Q.push(new THREE.Vector3(pa.getX(i), pa.getY(i) + 0.154, pa.getZ(i))); FPM.samp[kind] = Q;
+    swap = kind === FPM.kind;
+  }
+  if (kind !== 'g') {
+    const m = FPM.meshes[kind];
+    if (m && m.userData.glb) {
+      if (FPM.U[kind]) { try { const C = window.__bpCos, e = C.eq(), key = e.gcolor + '|' + e.gpat; if (FPM.cosKey[kind] !== key) { FPM.cosKey[kind] = key; C.setGlove(FPM.U[kind], m.userData.mesh.material); } } catch (er) { /* 着せ替えなし: 絵の色のまま */ } }
+    } else if (m) m.material.color.setHex(mittColor());
+  }
+  window.__app.fpMittReady = (k) => !!(FPM.meshes[k] && (FPM.meshes[k].userData.glb || FPM.glb[k] === 'fail' || params.has('oldmitt')));
+  if (kind === FPM.kind && !swap) return;
   if (!FPM.base) FPM.base = FPG.samp;
   if (kind !== 'g' && !FPM.meshes[kind]) {
     const m = buildMitt(kind); m.material.color.setHex(mittColor()); m.visible = false; fpGlove.add(m); FPM.meshes[kind] = m;
@@ -2490,6 +2573,7 @@ function updateFpGlove(dt = 1 / 60) {
   fpGlove.position.copy(_pose.pos).applyQuaternion(camera.quaternion).add(camera.position);
   fpGlove.quaternion.copy(camera.quaternion).multiply(_pose.q);
   if (fpGloveMesh && fpGloveMesh.morphTargetInfluences) fpGloveMesh.morphTargetInfluences[0] = _pose.close;
+  { const mm = FPM.kind !== 'g' && FPM.meshes[FPM.kind], mt = mm && mm.userData.mesh; if (mt && mt.morphTargetInfluences) mt.morphTargetInfluences[0] = _pose.close; }   // 12/1 ミットの模型も閉じる
   fpPocket(u < 0.55 ? 1 : 1 - sm(Math.min(1, (u - 0.55) / 0.2)));   // 球を持ちかえたら、くぼみを戻す
   // 球はポケットの奥に(手が下がり始めたら右手へ持ちかえる: 元の所へ寄せる)。大きさは本物の比(グラブと同じ倍率)
   if (FPG.hold != null && d && d.ballView && !d.ballView.mesh.visible) { d.ballView.mesh.visible = true; d.holderFig = 'me'; }   // 調整用: 球も置く
@@ -2542,6 +2626,7 @@ function renderOnce(dt, still) {
   updateFpGlove(dt);
   updateCatchFx(dt);
   if (freeplay) freeplay.afterCamera(dt || 1 / 60);
+  gfx.setPark(started && ((watch && watch.on) || mode === 'walk' || mode === 'sit') && !(cursor && cursor.on));   // 12/1 ボールパークで過ごす・球場を歩くの間の軽量化(js/gfx.js の park)
   gfx.update(dt);
   if (sound.ready) { sound.setListener(camera); sound.tick(dt || 1 / 60); }
   if (bench) bench.update(camera, dt);   // ベンチの人(js/bench.js)
@@ -2575,7 +2660,7 @@ function frameBody() {
   gfx.autoTick(now, idle || !!window.__app.manual || !!(watch && watch.walkers && watch.walkers.building && watch.walkers.group.visible));   // 11/25 道作りの途中は測らない   // スマホの「自動」: fps を測って段を替える(gfx.js)
   { const wk = watch && watch.walkers, wq = gfx.Q.walk; if (wq && wk && wk.built) { const k = Math.min(wq, wk.pool.length); if (wk.K !== k) wk.K = k; } }   // 自動の段の、歩く人の形の数
   frames++; fpsT += dt;
-  if (fpsT >= 1) { fpsVal = frames / fpsT; frames = 0; fpsT = 0; $('fps').textContent = fpsVal.toFixed(0) + ' fps'; }
+  if (fpsT >= 1) { fpsVal = frames / fpsT; frames = 0; fpsT = 0; $('fps').textContent = fpsVal.toFixed(0) + ' fps'; if (!idle) slowTick(fpsVal); }   // 12/1 重かったかを覚える(タイトルの軽量版の案内)
 }
 renderer.setAnimationLoop(frame);
 
@@ -2680,7 +2765,7 @@ $('pzReplay').addEventListener('click', (e) => { e.stopPropagation(); const R = 
 // ---------------------------------------------------------------- 試験用の入口(自動テストと撮影で使う)
 window.__app = {
   ready: false, manual: false, get warming() { return loadBusy; }, WARPS, TIMES, P, DOORS, VIEWS, get solids() { return propSolids; },   // 11/22 夜 置いた物の当たり判定(試験で見る)
-  warp, setTime, setQuality, setPhoto, athleteLod: (v) => setAthleteLod(v), start, simulate, setCrowd, sit, standUp, doAction, nearestSeat, seatY: (i) => seats.y[i],
+  warp, setTime, setQuality, setLiteMode, setQualPref, qualNote, qualTiers: QUAL_TIERS, get qual() { return { q: quality, lite: quality === 'lite', pinned: QUAL_PINNED }; }, setPhoto, athleteLod: (v) => setAthleteLod(v), start, simulate, setCrowd, sit, standUp, doAction, nearestSeat, seatY: (i) => seats.y[i],
   setView, cycleView, startMode, toTitle, get ui() { return ui; }, get overlay() { return overlayOn; },
   get fps() { return fpsVal; }, soilMats, gfx, get renderer() { return renderer; }, get scene() { return scene; },
   get bvh() { return bvh; }, get places() { return places; }, THREE, get falls() { return falls; }, player, get fieldFall() { return fieldFall; }, wayState: () => wayState(), get wayfind() { return wayfind; },   // 通路口の点検用(tools/probe_layers.py)
@@ -2707,17 +2792,37 @@ window.__app = {
     return (performance.now() - t0) / n;
   },
   info() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; },
+  warmObjs: (objs) => compileSliced(objs),   // 12/1 オンライン対戦の VS の札の間に、隠れている物のシェーダーも先に作る(js/versus.js。守備の途中で作って止まっていた)
   camera, scene, renderer, sound,
 };
 window.__app.seatView = SEATVIEW;   // 11/21 試験で前後を比べる(on を切ると前のまま)
 
 setTime(params.get('time') && TIMES[params.get('time')] ? params.get('time') : (ui.sel.time || 'day'));
+// 12/1 ガクつきの直し(持ち主「重くてガクつく」): 外野のフェンスの高さ(defense.fenceInfo。角度 1° ごとに光線を最大 170 本)を、タイトルで待っている間に少しずつ先に測っておく。
+//   前は打球を作る時(外野を守る時のホームランを出さない直し・フェンス際の判定)に初めての角度を測っていて、場面の始めが止まる元の 1 つだった。測る値は同じ。?nofencewarm=1 で前の形
+const FENCE_WARM = { a: -50 };
+// 12/1 タイトルの止まり(スマホ相当で 1.4 秒)の直し: 歩く人の道作りの終わり(walkers.finish → freeplay.visClear)が 1 こまで光線を何百本も見た目の模型に当て、
+//   大きい形はその場で BVH を作り、小さい形(三角 1,000 未満)は three の総当たりで当てていた。タイトルで待っている間に、動かない模型(球場・通路)の形の BVH を
+//   1 回 6 ms までずつ先に作っておく(小さい形も。BVH がある形は main.js の THREE.Mesh.raycast が速い当て方を使う。当たる所は同じ)。?norawwarm=1 で前の形
+const RAY_WARM = { list: null, i: 0, done: params.has('norawwarm') };
+function rayWarmStep(ms) {
+  if (!RAY_WARM.list) {
+    const L = new Set(), skip = /sky|glow|ivy|ground|terrain|paving|asphalt|grass|floor/i;   // freeplay.visClear が当てない形は作らない
+    for (const c of scene.children) if (c.name === 'StadiumDigitalModel' || c.name === 'passages') c.traverse((o) => { const g = o.geometry; if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && g && g.attributes.position && !g.morphAttributes.position && !g.boundsTree && !skip.test((o.name || '') + ' ' + ((o.material && o.material.name) || ''))) L.add(g); });
+    RAY_WARM.list = [...L];
+  }
+  const L = RAY_WARM.list, t0 = performance.now();
+  while (RAY_WARM.i < L.length && performance.now() - t0 < ms) { const g = L[RAY_WARM.i++]; if (!g.boundsTree && (g.index ? g.index.count : g.attributes.position.count) >= 24) { try { g.boundsTree = new MeshBVH(g, { maxLeafTris: 10 }); } catch (e) { /* 作れない形は今までどおり */ } } }
+  return RAY_WARM.i >= L.length;
+}
 function idleBuild() {
   if (params.has('noidlebuild')) return;
   const idle = !started || overlayOn;
   if (!idle || loadBusy || document.hidden) { setTimeout(idleBuild, 400); return; }
+  if (!RAY_WARM.done) { RAY_WARM.done = rayWarmStep(6); if (!RAY_WARM.done) { setTimeout(idleBuild, 30); return; } }
   const g = warpGen();
   if (g && !g.ready) { g.step(12); setTimeout(idleBuild, 30); return; }
+  if (defense && defense.fenceInfo && FENCE_WARM.a <= 50 && !params.has('nofencewarm')) { const t0 = performance.now(); try { while (FENCE_WARM.a <= 50 && performance.now() - t0 < 6) defense.fenceInfo(FENCE_WARM.a++); } catch (e) { FENCE_WARM.a = 99; } setTimeout(idleBuild, 30); return; }
   if (watch && !params.has('nowalkers')) {
     if (!watch.walkers) { try { watch.prepWalkers(); } catch (e) { console.warn('歩く人の準備', e); return; } }
     const W = watch.walkers;

@@ -502,6 +502,7 @@ export class Bench {
       case 'contact': case 'flyup': case 'ooh': this.U.uLeanT.value = t; break;
       case 'hit': case 'longhit': case 'walk': this.fire(S, name === 'walk' ? 0.4 : 1, 4, name === 'walk' ? 1 : 2); break;
       case 'hr': case 'sayonara': case 'score': this.fire(S, 1, name === 'score' ? 6 : 7, 3); break;
+      case 'tp': this.fire(D, 1, 5, 2); break;   // 12/1 トリプルプレー: 守る側のベンチが立ち上がる
       case 'out': case 'dp': case 'strikeout': case 'escape': case 'fine': this.fire(D, name === 'out' ? 0.6 : 0.9, 3, 1); break;   // 守る側は座ったまま拍手。攻める側は座ったまま
       case 'change': this.fire(D, 0.5, 3, 1); break;
       default: break;

@@ -1,0 +1,718 @@
+/* ================================================================ UI 一新(12/1 持ち主「ホーム画面のUI一新」「ガチャ画面も完全に一新」「モードのUIも一新」「文字の感じとかも一新」「全部作ってください良い感じに」)
+   設計は site の外の ui_renew_1201\plan.md。絵は ChatGPT(12/1)を切り分けた img/ui/*.webp。字体は fonts/ui_head.woff2(Dela Gothic One)・ui_body.woff2(M PLUS Rounded 1c ExtraBold)。
+   夜のナイター球場 × 深い紺の板 × 金の縁。働き(ボタンの行き先・確率・BP・ルール)は変えず、見た目だけをここで上書きする。
+   全部の選択子は html.uiR の下に書く(index.html の <html class="uiR">。外せば前の見た目に戻る)。最後に読む。
+   選んだ時の演出(hype.js・load.css)は持ち主「今のままでもいい」のでそのまま。ガチャを引いた後の演出(.gcRes .gx*)は別の作業役が受け持つので触らない。 */
+
+@font-face{font-family:"UiHead";src:url("fonts/ui_head.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"UiBody";src:url("fonts/ui_body.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+/* 前の CSS が名前で呼んでいる Dela Gothic One も手元の字体で(外の Google Fonts は読まない) */
+@font-face{font-family:"Dela Gothic One";src:url("fonts/ui_head.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+
+.uiR{
+  --u-navy0:#050c26; --u-navy1:#0a1638; --u-navy2:#11245a; --u-navy3:#1b3a86;
+  --u-gold:#ffd34a; --u-gold2:#f0b323; --u-gold3:#c88a12; --u-gold4:#7a4e05;
+  --u-ink:#06123a; --u-red:#e0322b; --u-blue:#2a7bff; --u-green:#22b04a; --u-purple:#8a4bff;
+  --u-head:"UiHead","Dela Gothic One","Hiragino Sans","Yu Gothic UI",sans-serif;
+  --u-body:"UiBody","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;
+  --v5-head:var(--u-head); --font-head:var(--u-head);
+  --u-panel:linear-gradient(180deg,rgba(22,48,118,.94),rgba(9,22,62,.95));
+  --u-edge:0 0 0 2px var(--u-gold2),0 0 0 4px rgba(5,12,38,.9),inset 0 1px 0 rgba(255,255,255,.18),0 8px 20px rgba(0,0,0,.45);
+  /* ---- 12/1 演出の共通の決まり(fxunify。持ち主「新しいUIですが演出にも統一性持たせてください」)。演出はここの --fx-* だけを使う(節は最後の「演出の統一」) ---- */
+  /* 字: 大きな文字は見出しと同じ Dela Gothic One・白・紺の縁・下に色の厚み。大きい物だけ上から白→金 */
+  --fx-head:var(--u-head); --fx-body:var(--u-body);
+  --fx-fill:#fff; --fx-fill-gold:linear-gradient(180deg,#fff 0%,#fff3b0 40%,var(--u-gold) 68%,var(--u-gold2) 100%);
+  --fx-stroke:var(--u-ink); --fx-stroke-l:8px; --fx-stroke-m:6px; --fx-stroke-s:3px;
+  /* 字の下の厚みの色の役: よい=金・ナイス=緑・失敗=赤・セーフ(相手によい)=青・ふつう=紺 */
+  --fx-under:var(--u-gold3); --fx-under-nice:#0f7a33; --fx-under-bad:#9a1418; --fx-under-safe:#1450c8; --fx-under-cool:#1b3a86;
+  --fx-halo:rgba(255,211,74,.75); --fx-drop:0 8px 16px rgba(0,0,0,.45); --fx-tilt:-4deg;
+  /* 札(評価・プレーの札・数えの帯): 紺の板に金の縁。よい物は金の板・ナイスは緑・失敗は赤 */
+  --fx-plate:var(--u-panel); --fx-plate-gold:linear-gradient(180deg,#fff0a0,var(--u-gold) 45%,var(--u-gold2) 70%,var(--u-gold3));
+  --fx-plate-green:linear-gradient(180deg,#5fe06a,#1a9a32 55%,#0f7a2c); --fx-plate-red:linear-gradient(180deg,#ff6a55,var(--u-red) 55%,#8a1010);
+  --fx-plate-edge:0 0 0 2px var(--u-gold2),0 0 0 3.5px rgba(5,12,38,.85),0 3px 0 rgba(0,0,0,.35);
+  --fx-plate-edge-gold:0 0 0 2px #fff3b0,0 0 0 3.5px var(--u-gold4),0 3px 0 rgba(0,0,0,.35),0 0 14px rgba(255,211,74,.6);
+  /* 動き: 速さは前と同じくらい(テンポを落とさない)。出る=弾む、画面=すっと止まる、消える=すっと */
+  --fx-fast:.14s; --fx-dur:.22s; --fx-slow:.38s; --fx-stagger:45ms;
+  --fx-ease:cubic-bezier(.2,1.5,.4,1); --fx-ease-out:cubic-bezier(.22,.8,.3,1); --fx-ease-in:cubic-bezier(.5,0,.75,.2);
+  /* 紙吹雪・光(hype.js・career_ui.js・gear.js が読む。順は 金・白・青・赤・緑・薄い金) */
+  --fx-conf:#ffd34a,#ffffff,#4a9bff,#ff4b3e,#3ddc6a,#fff3b0;
+  --fx-conf-SR:#b45cff,#e7c8ff,#ffffff,#8a4bff,#ffd34a; --fx-conf-SSR:#ffd34a,#fff3b0,#f0b323,#ffffff,#ff8a1a; --fx-conf-ST:#ff4d6d,#ffb21a,#3ddc84,#3fa9ff,#b45cff,#ffffff;
+  --fx-ray:rgba(255,214,90,.55); --fx-flash:rgba(255,246,210,.95);
+}
+.uiR body{font-family:var(--u-body);font-synthesis:none}
+.uiR button,.uiR input,.uiR select{font-family:inherit}
+
+/* ---------------------------------------------------------------- 見出し・数字の字の飾り */
+.uiR .uHead,
+.uiR .screen .head h2,.uiR .cLogo,.uiR .bpTitle h1,.uiR .gcTop h1,.uiR #result .resHead{
+  font-family:var(--u-head);font-weight:400;font-style:normal;letter-spacing:.03em;color:#fff;
+  -webkit-text-stroke:5px var(--u-ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--u-gold3),0 5px 10px rgba(0,0,0,.45)}
+/* 数字は等幅 */
+.uiR .gcBp,.uiR #bpChip,.uiR .cScore b,.uiR .cTable td,.uiR .vsRankT td,.uiR .vsTbl td,.uiR .vsRec,.uiR .vsUz,.uiR #board,.uiR .tiles b,.uiR #result .line td,
+.uiR .cRankT td,.uiR .gcPity span,.uiR .cAbV{font-variant-numeric:tabular-nums}
+
+/* ---------------------------------------------------------------- 地の絵(どの画面も同じ球場の夜。タイトル以外は暗くぼかす) */
+.uiR .bgArt{background:url("img/ui/bg_wide.webp?v=1201") center 40%/cover no-repeat,#050c26}
+@media (max-aspect-ratio:1/1){ .uiR .bgArt{background:url("img/ui/bg_tall.webp?v=1201") center top/cover no-repeat,#050c26} }
+.uiR .bgArt::before{background:linear-gradient(180deg,rgba(5,12,38,.15),rgba(5,12,38,0) 35%,rgba(5,12,38,.15) 62%,rgba(5,12,38,.72))}
+.uiR .screen:not(#title) .bgArt{filter:brightness(.55) saturate(1.05) blur(1.5px);transform:scale(1.03)}
+.uiR .carBg{background:linear-gradient(180deg,rgba(5,12,38,.55),rgba(5,12,38,.35) 40%,rgba(5,12,38,.78)),url("img/ui/bg_tall.webp?v=1201") center top/cover no-repeat,#050c26}
+@media (min-aspect-ratio:1/1){ .uiR .carBg{background:linear-gradient(180deg,rgba(5,12,38,.55),rgba(5,12,38,.35) 40%,rgba(5,12,38,.78)),url("img/ui/bg_wide.webp?v=1201") center 40%/cover no-repeat,#050c26} }
+.uiR .carBg i,.uiR .carBg .fwL,.uiR .carBg .fwR{opacity:.55}
+
+/* ================================================================ ホーム(タイトル) */
+.uiR #title .titleBox{max-width:440px;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  padding:calc(env(safe-area-inset-top) + 92px) 14px calc(env(safe-area-inset-bottom) + 96px)}
+.uiR #title .logoImg{width:min(88%,370px)}
+.uiR #title .bar{width:min(300px,80%);height:12px;margin-top:8px;border:2px solid var(--u-gold2);background:rgba(5,12,38,.85);box-shadow:0 0 0 2px rgba(5,12,38,.8)}
+.uiR #title .bar i{background:linear-gradient(180deg,#fff3b0,var(--u-gold) 45%,var(--u-gold3))}
+.uiR #title .loadtxt{font-family:var(--u-body);font-size:14px;-webkit-text-stroke:3px var(--u-ink);text-shadow:0 0 10px rgba(255,200,60,.6)}
+
+/* 大ボタン: 上から 金(守備の試合)・赤(キャリア)・青(対戦)・緑(ノック)、少しずつ小さく。下に紺の細い「ボールパークで過ごす」 */
+.uiR #title .modes,.uiR #title .modes[data-n]{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(370px,94vw);margin:auto 0 0}
+.uiR #title .mode,.uiR #title .mode.big,.uiR #title .modes[data-n] .mode,.uiR #title .modes[data-n] .mode.big{
+  --bh:56px; position:relative;width:100%;height:var(--bh);min-height:0;max-width:none;flex:0 0 auto;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;
+  padding:0 8px;margin:0;border-style:solid;border-width:0 calc(var(--bh) * .36);border-radius:0;background:none;
+  border-image:url("img/ui/btn_green.webp?v=1201") 0 80 fill / 0 calc(var(--bh) * .36) stretch;
+  font-family:var(--u-head);font-weight:400;font-size:calc(var(--bh) * .4);letter-spacing:.04em;white-space:nowrap;color:#fff;
+  -webkit-text-stroke:calc(var(--bh) * .085) #08380f;paint-order:stroke fill;text-shadow:0 3px 0 rgba(0,0,0,.35);
+  filter:drop-shadow(0 5px 0 rgba(3,8,28,.55)) drop-shadow(0 0 10px rgba(0,0,0,.35));transition:translate .08s,filter .08s}
+.uiR #title .mode b{font-weight:400}
+.uiR #title .mode small{-webkit-text-stroke:3px var(--u-ink)}
+.uiR #title .mode .ic,.uiR #title .mode.big .ic,.uiR #title .modes[data-n] .mode .ic,.uiR #title .modes[data-n] .mode.big .ic{width:calc(var(--bh) * .58);height:calc(var(--bh) * .58);flex:0 0 auto;filter:drop-shadow(0 2px 0 rgba(0,0,0,.4))}
+.uiR #title #modes .mode[data-mode="game"]{--bh:76px;order:1;width:100%;border-image-source:url("img/ui/btn_gold.webp?v=1201");-webkit-text-stroke-color:#6a3a00;color:#fff}
+.uiR #title #modes .mode[data-mode="career"]{--bh:64px;order:2;width:96%;border-image-source:url("img/ui/btn_red.webp?v=1201");-webkit-text-stroke-color:#5a0808}
+.uiR #title #modes .mode[data-mode="versus"]{--bh:60px;order:3;width:92%;border-image-source:url("img/ui/btn_blue.webp?v=1201");-webkit-text-stroke-color:#061a56}
+.uiR #title #modes .mode[data-mode="knock"]{--bh:56px;order:4;width:88%;border-image-source:url("img/ui/btn_green.webp?v=1201");-webkit-text-stroke-color:#08380f}
+.uiR #title #modes .mode[data-mode="bat"],.uiR #title #modes .mode[data-mode="mound"],.uiR #title #modes .mode[data-mode="walk"]{order:6;width:84%}
+.uiR #title #modes .mode[data-mode="watch"],.uiR #title #modes .mode[data-mode="watch"]{--bh:46px;order:5;width:84%;border:2px solid var(--u-gold2);border-image:none;border-radius:12px;padding:0 12px;gap:8px;
+  background:linear-gradient(180deg,rgba(40,74,160,.95),rgba(10,26,76,.95));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 0 2px rgba(5,12,38,.85);
+  font-size:17px;-webkit-text-stroke:4px var(--u-ink);letter-spacing:0}
+.uiR #title #modes .mode[data-mode="watch"] small{display:inline!important;font-size:.72em!important;margin:0 0 0 6px!important;opacity:.85}
+.uiR #title #modes .mode[data-mode="watch"] .ic{width:26px;height:26px}
+/* 押すと沈む(入場の animation の transform とぶつからないよう translate で) */
+.uiR #title .mode:active{translate:0 3px;filter:drop-shadow(0 2px 0 rgba(3,8,28,.55)) brightness(.93)}
+/* 光が流れる(4 秒おき)。守備の試合はゆっくり明るさが脈打つ */
+.uiR #title .mode::after{content:"";position:absolute;inset:14% -4%;border-radius:0;pointer-events:none;opacity:1;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.55) 50%,transparent 62%) no-repeat;background-size:260% 100%;background-position:130% 0;
+  mix-blend-mode:screen;animation:uRSweep 4.2s ease-in-out 1.6s infinite;transform:none}
+.uiR #title .mode[data-mode="watch"]::after{inset:0;border-radius:10px}
+.uiR #title #modes .mode[data-mode="career"]::after{animation-delay:2.1s}.uiR #title #modes .mode[data-mode="versus"]::after{animation-delay:2.5s}
+.uiR #title #modes .mode[data-mode="knock"]::after{animation-delay:2.9s}.uiR #title #modes .mode[data-mode="watch"]::after{animation-delay:3.3s}
+@keyframes uRSweep{0%,55%{background-position:130% 0}85%,100%{background-position:-30% 0}}
+.uiR #title.hyIn #modes .mode[data-mode="game"]{animation:hyBtnIn .5s cubic-bezier(.2,1.4,.4,1) .7s both,uRGlow 2.4s ease-in-out 1.4s infinite}
+@keyframes uRGlow{0%,100%{filter:drop-shadow(0 5px 0 rgba(3,8,28,.55)) drop-shadow(0 0 8px rgba(255,200,60,.35))}50%{filter:drop-shadow(0 5px 0 rgba(3,8,28,.55)) drop-shadow(0 0 20px rgba(255,214,90,.85))}}
+
+/* 下の帯: ロッカー・コレクション・ショップ(丸い小ボタン) */
+.uiR #bpDock{left:50%;right:auto;transform:translateX(-50%);bottom:max(4px,env(safe-area-inset-bottom));width:min(430px,100vw);height:84px;
+  display:flex;justify-content:center;align-items:flex-end;gap:clamp(10px,5vw,34px);padding:0 24px 8px;
+  background:url("img/ui/menu_band.webp?v=1201") center bottom/100% 64px no-repeat}
+.uiR #bpDock button,.uiR body.touch #bpDock button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;width:78px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;
+  font:800 12px/1.1 var(--u-body);color:#fff;-webkit-text-stroke:0;text-shadow:0 1px 0 #000,0 0 4px #000;letter-spacing:.02em;white-space:nowrap}
+.uiR #bpDock button::before{content:"";position:absolute;left:50%;top:0;width:54px;height:54px;transform:translateX(-50%);background:url("img/ui/round_navy.webp?v=1201") center/contain no-repeat;z-index:0;
+  filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
+.uiR #bpDock i,.uiR body.touch #bpDock i{position:relative;z-index:1;width:30px;height:28px;margin:12px 0 9px;border-radius:7px;box-shadow:0 0 0 1.5px rgba(255,211,74,.7)}
+.uiR #bpDock button:active{translate:0 2px}
+
+/* 右上: ガチャの入口(宝箱)と BP の札 */
+.uiR #bpChip{border:0;border-radius:0;box-shadow:none;animation:none;min-height:34px;height:34px;padding:0 14px 0 40px;gap:0;
+  background:url("img/ui/bp_plate.webp?v=1201") center/100% 100% no-repeat;font-family:var(--u-head);font-weight:400;font-size:15px;color:#fff;
+  -webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill;filter:drop-shadow(0 3px 0 rgba(0,0,0,.4))}
+.uiR #bpChip .bcN{gap:0}
+.uiR #bpChip .bcN i{position:absolute;left:5px;top:50%;transform:translateY(-50%);width:26px;height:26px;padding:0;display:grid;place-items:center;border-radius:50%;
+  background:transparent;color:#5a3300;font:400 9.5px/1 var(--u-head);-webkit-text-stroke:0;letter-spacing:0}
+.uiR #bpChip.ttl{flex-direction:column;align-items:center;gap:0;height:auto;min-height:0;padding:0;background:none;border:0;box-shadow:none;animation:none;filter:drop-shadow(0 4px 0 rgba(0,0,0,.45))}
+.uiR #bpChip.ttl .bcG{display:flex;align-items:flex-end;justify-content:center;width:112px;height:66px;padding-bottom:2px;background:url("img/ui/chest.webp?v=1201") center top/auto 54px no-repeat;
+  font:400 17px/1 var(--u-head);font-style:normal;color:#fff;-webkit-text-stroke:4px #5a0a08;paint-order:stroke fill;letter-spacing:.06em;animation:uRChest 2.8s ease-in-out infinite}
+.uiR #bpChip.ttl .bcN{position:relative;height:32px;min-width:128px;margin-top:2px;padding:0 14px 0 38px;border-radius:0;background:url("img/ui/bp_plate.webp?v=1201") center/100% 100% no-repeat;font-size:14.5px}
+@keyframes uRChest{0%,100%{background-position:center 0}50%{background-position:center -3px}}
+.uiR #bpChip.bump{animation:uRBump .6s ease-out}
+@keyframes uRBump{0%{filter:drop-shadow(0 0 0 #ffd34a)}40%{filter:drop-shadow(0 0 14px #ffd34a)}100%{filter:drop-shadow(0 3px 0 rgba(0,0,0,.4))}}
+
+/* 左上: 公式 SNS */
+.uiR #snsBar small{font-family:var(--u-head);-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill}
+.uiR #snsBar .snsB{box-shadow:0 0 0 2px var(--u-gold2),0 0 0 4px rgba(5,12,38,.85),0 3px 6px rgba(0,0,0,.45)!important}
+
+/* 横の画面: 左にロゴ、右に大ボタンの列、帯は右の列の下 */
+@media (min-aspect-ratio:1/1){
+  .uiR #title .titleBox{max-width:1240px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);grid-template-rows:1fr auto auto;column-gap:4vw;align-items:center;
+    padding:calc(env(safe-area-inset-top) + 18px) max(24px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 92px) max(24px,env(safe-area-inset-left))}
+  .uiR #title .logoWrap{grid-column:1;grid-row:1;align-self:center;justify-self:center}
+  .uiR #title .logoImg{width:min(44vw,600px)}
+  .uiR #title .bar{grid-column:1;grid-row:2;justify-self:center}
+  .uiR #title .loadtxt{grid-column:1;grid-row:3;justify-self:center}
+  .uiR #title .modes,.uiR #title .modes[data-n]{grid-column:2;grid-row:1 / span 3;width:min(400px,38vw);margin:0;align-self:center;justify-self:center}
+  .uiR #title .modes[data-n] .mode,.uiR #title .modes[data-n] .mode.big{max-width:none}
+  .uiR #bpDock{left:auto;right:calc(max(24px,env(safe-area-inset-right)) + (100vw - min(1240px,100vw)) / 2);transform:none;width:min(430px,46vw)}
+}
+@media (min-aspect-ratio:1/1) and (max-height:560px){
+  .uiR #title .titleBox{padding-bottom:calc(env(safe-area-inset-bottom) + 70px)}
+  .uiR #title .modes,.uiR #title .modes[data-n]{gap:6px}
+  .uiR #title #modes .mode[data-mode="game"]{--bh:min(62px,12.5vh)}
+  .uiR #title #modes .mode[data-mode="career"]{--bh:min(54px,11vh)}
+  .uiR #title #modes .mode[data-mode="versus"]{--bh:min(50px,10.5vh)}
+  .uiR #title #modes .mode[data-mode="knock"]{--bh:min(48px,10vh)}
+  .uiR #title #modes .mode[data-mode="watch"]{--bh:min(40px,9vh);font-size:15px}
+  .uiR #title .logoImg{width:min(40vw,64vh * 1.6)}
+  .uiR #bpDock{height:68px;background-size:100% 52px}
+  .uiR #bpDock button::before{width:44px;height:44px}
+  .uiR #bpDock i{width:24px;height:22px;margin:10px 0 8px}
+}
+@media (max-aspect-ratio:1/1) and (max-height:700px){
+  .uiR #title .titleBox{padding-top:calc(env(safe-area-inset-top) + 74px)}
+  .uiR #title #modes .mode[data-mode="game"]{--bh:64px}
+  .uiR #title #modes .mode[data-mode="career"]{--bh:56px}
+  .uiR #title #modes .mode[data-mode="versus"]{--bh:52px}
+  .uiR #title #modes .mode[data-mode="knock"]{--bh:50px}
+  .uiR #title #modes .mode[data-mode="watch"]{--bh:42px}
+  .uiR #title .logoImg{width:min(80%,320px)}
+}
+
+/* ================================================================ モードの画面の共通の型(守る位置・本数・球場・一時停止・結果・クレジット) */
+.uiR .screen .sheet{max-width:440px}
+.uiR .screen .head{padding-top:54px}
+.uiR .screen .head .back,.uiR #credits .head .back{position:absolute;left:0;top:0;width:54px;min-width:0;height:46px;min-height:0;padding:0;border:0;border-radius:0;
+  background:url("img/ui/back_btn.webp?v=1201") center/contain no-repeat;color:transparent;font-size:0;-webkit-text-stroke:0;text-shadow:none;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
+.uiR .screen .head .back:active{translate:0 2px}
+.uiR .screen .head h2{min-width:240px;padding:12px 58px 16px;font-size:clamp(22px,6.4vw,28px);border:0;
+  border-image:url("img/ui/head_ribbon.webp?v=1201") 0 140 fill / 0 52px stretch;background:none;filter:drop-shadow(0 4px 0 rgba(0,0,0,.4))}
+.uiR #panel .head h2,.uiR #credits .head h2{min-width:220px}
+/* 本体の板 */
+.uiR .screen .opt{background:var(--u-panel);border:0;border-radius:14px;box-shadow:var(--u-edge);padding:10px 12px 12px}
+.uiR .screen .opt>.lab{font-family:var(--u-body);font-weight:800;color:var(--u-gold);-webkit-text-stroke:0;text-shadow:0 1px 0 #000,0 0 6px rgba(0,0,0,.6);letter-spacing:.04em}
+/* 選ぶ物: 紺 → 選ぶと金 */
+.uiR .screen .seg>button,.uiR .screen .grid>button{border:2px solid rgba(255,211,74,.55);border-radius:10px;background:linear-gradient(180deg,#22428f,#0c1d52);color:#fff;
+  font-family:var(--u-body);font-weight:800;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 0 rgba(3,8,28,.7);text-shadow:0 1px 0 rgba(0,0,0,.5)}
+.uiR .screen .seg>button.on,.uiR .screen .grid>button.on{border-color:#fff3b0;background:linear-gradient(180deg,#fff0a0,var(--u-gold) 45%,var(--u-gold2) 70%,var(--u-gold3));color:#3a2200;text-shadow:0 1px 0 rgba(255,255,255,.5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 3px 0 var(--u-gold4),0 0 12px rgba(255,211,74,.55)}
+.uiR .screen .seg>button:active,.uiR .screen .grid>button:active{translate:0 2px}
+/* 決定(.go)は金の大ボタン、ほかは紺に金の縁 */
+.uiR .screen .go{min-height:64px;height:64px;padding:0 6px;border-style:solid;border-width:0 24px;border-radius:0;background:none;
+  border-image:url("img/ui/btn_gold.webp?v=1201") 0 80 fill / 0 24px stretch;font-family:var(--u-head);font-weight:400;font-size:clamp(22px,6.4vw,27px);
+  color:#fff;-webkit-text-stroke:5px #6a3a00;paint-order:stroke fill;text-shadow:0 3px 0 rgba(0,0,0,.3);filter:drop-shadow(0 5px 0 rgba(3,8,28,.55));box-shadow:none}
+.uiR .screen .go:active{translate:0 3px;filter:drop-shadow(0 2px 0 rgba(3,8,28,.55)) brightness(.94)}
+.uiR .screen .btn{min-height:50px;border-style:solid;border-width:0 20px;border-radius:0;background:none;border-image:url("img/ui/btn_blue.webp?v=1201") 0 80 fill / 0 20px stretch;
+  font-family:var(--u-head);font-weight:400;font-size:17px;color:#fff;-webkit-text-stroke:4px #061a56;paint-order:stroke fill;filter:drop-shadow(0 4px 0 rgba(3,8,28,.55));box-shadow:none}
+.uiR #pzTitle,.uiR #resClose{border-image-source:url("img/ui/btn_red.webp?v=1201");-webkit-text-stroke-color:#5a0808}
+.uiR #pzResume{border-image-source:url("img/ui/btn_green.webp?v=1201");-webkit-text-stroke-color:#08380f}
+.uiR .screen .btn:active{translate:0 2px;filter:drop-shadow(0 2px 0 rgba(3,8,28,.55)) brightness(.94)}
+.uiR .screen .btn.xShareBtn{border-image:none;border:2px solid #fff;border-radius:999px;background:#0b0f17;-webkit-text-stroke:0;font-family:var(--u-body);font-size:15px;min-height:42px}
+.uiR .screen .best{font-family:var(--u-body)}
+.uiR .screen .best b{font-family:var(--u-head);font-weight:400;color:var(--u-gold)}
+/* 守る位置 */
+.uiR #posScreen .posbtn{border:3px solid var(--u-gold2);background:radial-gradient(circle at 38% 30%,#4f7be0,#14307a 60%,#0a1a4c);color:#fff;font-family:var(--u-head);font-weight:400;
+  -webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill;box-shadow:0 0 0 2px rgba(5,12,38,.85),0 4px 0 rgba(0,0,0,.45)}
+.uiR #posScreen .posbtn.on{border-color:#fff;background:radial-gradient(circle at 38% 30%,#fff5b8,var(--u-gold) 45%,var(--u-gold3));color:#fff;-webkit-text-stroke-color:#6a3a00;
+  box-shadow:0 0 0 2px var(--u-gold4),0 0 18px rgba(255,211,74,.8),0 4px 0 rgba(0,0,0,.45)}
+.uiR #posScreen .posdesc{background:var(--u-panel);box-shadow:var(--u-edge);border-radius:12px;color:#fff;font-family:var(--u-body)}
+.uiR #posScreen .field{filter:drop-shadow(0 0 0 2px var(--u-gold2)) drop-shadow(0 8px 16px rgba(0,0,0,.5))}
+/* 球場を選ぶ(本数の画面の行) */
+.uiR #optStadium .stPickBtn{border:2px solid var(--u-gold2);border-radius:12px;background:linear-gradient(180deg,#22428f,#0c1d52);box-shadow:0 3px 0 rgba(3,8,28,.7)}
+.uiR #optStadium .stPickBtn .stPickName{color:#fff;font-family:var(--u-body)}
+.uiR #optStadium .stPickBtn b{color:var(--u-gold)}
+
+/* 一時停止・設定・クレジット */
+.uiR #panel .sheet,.uiR #credits .sheet{background:linear-gradient(180deg,rgba(14,32,86,.9),rgba(5,12,38,.92));border-radius:18px;box-shadow:var(--u-edge);padding:14px}
+.uiR #panel .opt{background:rgba(10,24,66,.88);border:0;border-image:none;border-radius:14px}
+.uiR #panel .opt small,.uiR #panel #hudOpt small,.uiR #panel #onlOpt small,.uiR #panel #chatOpt small{color:#cfe0ff}
+.uiR #panel #hudOpt small .cQw{color:#cfe0ff;border-color:#cfe0ff;background:rgba(255,255,255,.08)}
+.uiR #panel #onlOpt .list:empty::before{color:#cfe0ff}
+.uiR #panel .opt>.lab{color:var(--u-gold);font-size:14px}
+.uiR #panel .vol span{color:#fff;font-family:var(--u-body);font-weight:800}
+.uiR #panel .vol input{accent-color:var(--u-gold)}
+.uiR #panel .vol input[type=range]{-webkit-appearance:none;appearance:none;height:10px;border-radius:6px;border:1.5px solid var(--u-gold3);background:linear-gradient(90deg,var(--u-gold3),var(--u-gold));box-shadow:inset 0 2px 3px rgba(0,0,0,.35)}
+.uiR #panel .vol input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:radial-gradient(circle at 38% 30%,#fff5b8,var(--u-gold) 50%,var(--u-gold3));box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.uiR #panel .vol input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:var(--u-gold)}
+.uiR #panel .link{color:#cfe0ff;font-family:var(--u-body)}
+.uiR #credits .cred{font-family:var(--u-body);font-weight:500;color:#e8eefc;background:rgba(5,12,38,.55);border-radius:10px;padding:10px;box-shadow:inset 0 0 0 1px rgba(255,211,74,.35)}
+
+/* 結果 */
+.uiR .evalTotal{border:0;border-image:none;border-radius:14px;background:var(--u-panel);box-shadow:var(--u-edge);color:#fff}
+.uiR #result .sheet.res{background:linear-gradient(180deg,rgba(14,32,86,.88),rgba(5,12,38,.92));border-radius:18px;box-shadow:var(--u-edge);padding:14px 14px 16px}
+.uiR #result .resHead{font-size:clamp(30px,9vw,42px);background:linear-gradient(180deg,#fff 0%,#fff3b0 45%,var(--u-gold) 70%,var(--u-gold2));-webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-stroke:0;filter:drop-shadow(0 0 0 #000) drop-shadow(2px 2px 0 var(--u-ink)) drop-shadow(-2px -2px 0 var(--u-ink)) drop-shadow(2px -2px 0 var(--u-ink)) drop-shadow(-2px 2px 0 var(--u-ink)) drop-shadow(0 4px 0 var(--u-gold4));text-shadow:none}
+.uiR #result .line{background:rgba(5,12,38,.75);border:1.5px solid var(--u-gold2);border-radius:10px;overflow:hidden}
+.uiR #result .line td.t{color:var(--u-gold);font-family:var(--u-head);font-weight:400}
+.uiR #result .resSub{font-family:var(--u-body)}
+.uiR #result .tiles .tile{background:var(--u-panel);box-shadow:0 0 0 1.5px var(--u-gold2),0 4px 10px rgba(0,0,0,.35);border:0;border-radius:12px}
+.uiR #result .tiles .tile b{font-family:var(--u-head);font-weight:400;color:var(--u-gold);-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill}
+.uiR #result .tiles .tile span{color:#dfe8ff;font-family:var(--u-body)}
+
+/* ================================================================ キャリア・ランキング・対戦(career.css・versus.css の型) */
+.uiR .carScreen{font-family:var(--u-body)}
+.uiR .cTop{min-height:60px}
+.uiR .cBack,.uiR .gcBack,.uiR .bpBack{width:54px;min-width:0;height:46px;min-height:0;padding:0;border:0;border-radius:0;box-shadow:none;
+  background:url("img/ui/back_btn.webp?v=1201") center/contain no-repeat;color:transparent;font-size:0;-webkit-text-stroke:0;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
+.uiR .bpBack b,.uiR .bpBack *{display:none}
+.uiR .cBack:active,.uiR .gcBack:active,.uiR .bpBack:active{translate:0 2px}
+.uiR .cTop .cLogo,.uiR .cLogo{font-size:clamp(19px,5.6vw,28px);white-space:nowrap;padding:12px 40px 16px;margin:2px auto 0;width:max-content;max-width:calc(100% - 120px);
+  border:0;border-image:url("img/ui/head_ribbon.webp?v=1201") 0 140 fill / 0 48px stretch;filter:drop-shadow(0 4px 0 rgba(0,0,0,.4))}
+.uiR .cDark{background:var(--u-panel);border:0;box-shadow:var(--u-edge)}
+.uiR .cLight{background:linear-gradient(180deg,rgba(28,58,134,.95),rgba(10,24,66,.96));border:0;box-shadow:var(--u-edge);color:#fff}
+.uiR .cLight .cNote,.uiR .cLight small{color:#cfe0ff}
+.uiR .cRibbon{font-family:var(--u-head);font-weight:400;font-size:18px;-webkit-text-stroke:4px var(--u-ink);
+  background:linear-gradient(180deg,#fff0a0,var(--u-gold) 45%,var(--u-gold2) 70%,var(--u-gold3));color:#fff}
+.uiR .cRibbon.green{background:linear-gradient(180deg,#8ff09a,#22b04a 50%,#0f7a2c)}
+.uiR .cGo{min-height:64px;height:64px;padding:0 6px;border-style:solid;border-width:0 24px;border-radius:0;background:none;box-shadow:none;
+  border-image:url("img/ui/btn_gold.webp?v=1201") 0 80 fill / 0 24px stretch;font-family:var(--u-head);font-weight:400;font-size:clamp(22px,6.4vw,27px);
+  color:#fff;-webkit-text-stroke:5px #6a3a00;paint-order:stroke fill;filter:drop-shadow(0 5px 0 rgba(3,8,28,.55))}
+.uiR .cGo.blue{border-image-source:url("img/ui/btn_blue.webp?v=1201");-webkit-text-stroke-color:#061a56}
+.uiR .cGo:active{translate:0 3px;filter:drop-shadow(0 2px 0 rgba(3,8,28,.55)) brightness(.94)}
+.uiR .cGo:disabled{filter:grayscale(.8) brightness(.7)}
+.uiR .cBtn{border:2px solid var(--u-gold2);border-radius:12px;background:linear-gradient(180deg,#2c55b8,#0e2468);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 0 rgba(3,8,28,.7);
+  font-family:var(--u-body);font-weight:800}
+.uiR .cBtn:active{translate:0 2px}
+.uiR .cBtn.vsGray{background:linear-gradient(180deg,#4a5674,#262f48);border-color:rgba(255,211,74,.4)}
+.uiR .cTable,.uiR .pcTable,.uiR .vsTbl{background:rgba(5,12,38,.55);border-radius:10px}
+.uiR .cTable th,.uiR .cTable td{border-color:rgba(255,211,74,.28)}
+.uiR .cScore b,.uiR .vsRec b,.uiR .vsUz,.uiR .vsBig{font-family:var(--u-head);font-weight:400}
+.uiR .cScore b{background:linear-gradient(180deg,#fff,#fff3b0 45%,var(--u-gold) 75%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:0;
+  filter:drop-shadow(1.5px 1.5px 0 var(--u-ink)) drop-shadow(-1.5px -1.5px 0 var(--u-ink)) drop-shadow(1.5px -1.5px 0 var(--u-ink)) drop-shadow(-1.5px 1.5px 0 var(--u-ink))}
+.uiR .cBand{border-radius:12px;box-shadow:0 0 0 2px var(--u-gold2),0 6px 14px rgba(0,0,0,.4)}
+.uiR .cPosBtns button{border:2px solid var(--u-gold2);background:radial-gradient(circle at 38% 30%,#4f7be0,#14307a 60%,#0a1a4c);font-family:var(--u-head);font-weight:400}
+.uiR .cPosBtns button.on{background:radial-gradient(circle at 38% 30%,#fff5b8,var(--u-gold) 45%,var(--u-gold3));color:#3a2200;border-color:#fff}
+.uiR .pcCard{box-shadow:0 0 0 3px var(--u-gold2),0 0 0 5px rgba(5,12,38,.9),0 10px 22px rgba(0,0,0,.5)}
+.uiR .pcHead,.uiR .pcTag{font-family:var(--u-head);font-weight:400}
+.uiR .pcBox{border-color:var(--u-gold2)}
+/* ランキング(career_ui.js の cRankT)・対戦の一覧 */
+.uiR .cTabs button,.uiR .cChips button{border:2px solid rgba(255,211,74,.55);border-radius:10px;background:linear-gradient(180deg,#22428f,#0c1d52);font-family:var(--u-head);font-weight:400;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 0 rgba(3,8,28,.7)}
+.uiR .cTabs button.on,.uiR .cChips button.on{border-color:#fff3b0;background:linear-gradient(180deg,#fff0a0,var(--u-gold) 45%,var(--u-gold2) 70%,var(--u-gold3));color:#3a2200;box-shadow:0 3px 0 var(--u-gold4),0 0 12px rgba(255,211,74,.55)}
+.uiR .cRankT{background:linear-gradient(180deg,rgba(22,48,118,.95),rgba(9,22,62,.96));box-shadow:0 0 0 1.5px var(--u-gold2)}
+.uiR .cRankT td.n,.uiR .cRankT td.u,.uiR .cRankT td.pts{font-family:var(--u-head);font-weight:400}
+.uiR .vsPark,.uiR .vsRule,.uiR .vsMsg,.uiR .vsTop{border-radius:14px}
+.uiR .vsPos button{border:2px solid var(--u-gold2);background:radial-gradient(circle at 38% 30%,#4f7be0,#14307a 60%,#0a1a4c);font-family:var(--u-head);font-weight:400}
+.uiR .vsPos button.on{background:radial-gradient(circle at 38% 30%,#fff5b8,var(--u-gold) 45%,var(--u-gold3));color:#3a2200;border-color:#fff}
+.uiR .vsBp,.uiR .carSheet>.vsBp{font-family:var(--u-head)}
+
+/* ================================================================ ロッカー・コレクション・ショップ(locker.css の bpSheet の型・アプリ版の shop) */
+.uiR .bpScreen{background:linear-gradient(180deg,rgba(5,12,38,.55),rgba(5,12,38,.35) 40%,rgba(5,12,38,.8)),url("img/ui/bg_tall.webp?v=1201") center top/cover no-repeat,#050c26}
+@media (min-aspect-ratio:1/1){ .uiR .bpScreen{background:linear-gradient(180deg,rgba(5,12,38,.55),rgba(5,12,38,.35) 40%,rgba(5,12,38,.8)),url("img/ui/bg_wide.webp?v=1201") center 40%/cover no-repeat,#050c26} }
+.uiR .bpTitle small{font-family:var(--u-body);color:var(--u-gold);-webkit-text-stroke:0;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.uiR .bpTitle h1{font-size:clamp(24px,7vw,32px);padding:10px 54px 14px;border:0;border-image:url("img/ui/head_ribbon.webp?v=1201") 0 140 fill / 0 48px stretch;filter:drop-shadow(0 4px 0 rgba(0,0,0,.4))}
+.uiR .bpLaur,.uiR .bpFw{opacity:.6}
+.uiR .bpShelf{background:var(--u-panel);border:0;border-radius:16px;box-shadow:var(--u-edge)}
+.uiR .bpShelfHead{border:0;background:linear-gradient(180deg,#fff0a0,var(--u-gold) 45%,var(--u-gold2) 70%,var(--u-gold3));box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.uiR .bpShelfHead b{font-family:var(--u-head);font-weight:400;color:#fff;-webkit-text-stroke:3px #5a3300;paint-order:stroke fill}
+.uiR .bpCnt{font-family:var(--u-head);font-weight:400}
+.uiR .lkTabs button{border:2px solid rgba(255,211,74,.55);border-radius:10px;background:linear-gradient(180deg,#22428f,#0c1d52);font-family:var(--u-head)}
+.uiR .lkTabs button.on{border-color:#fff3b0;background:linear-gradient(180deg,#fff0a0,var(--u-gold) 45%,var(--u-gold2) 70%,var(--u-gold3));color:#fff;-webkit-text-stroke:3px #5a3300;paint-order:stroke fill;
+  box-shadow:0 3px 0 var(--u-gold4),0 0 12px rgba(255,211,74,.55)}
+.uiR .lkTry{background:linear-gradient(180deg,#3b78e8,#13348e);border:2px solid var(--u-gold2);box-shadow:0 4px 0 rgba(3,8,28,.7)}
+.uiR .lkTry.on{background:linear-gradient(180deg,#fff0a0,var(--u-gold) 45%,var(--u-gold3));color:#3a2200}
+.uiR .lkBuy,.uiR .shBuy{border:2px solid #fff3b0;background:linear-gradient(180deg,#5fe06a,#1a9a32 55%,#0f7a2c);box-shadow:0 4px 0 #0b4a18,0 0 0 2px rgba(5,12,38,.6)}
+.uiR .bpShopBtn{border:2px solid #fff3b0;border-radius:999px;background:linear-gradient(180deg,#5fe06a,#1a9a32 55%,#0f7a2c);font-family:var(--u-head);font-weight:400;box-shadow:0 3px 0 #0b4a18}
+.uiR .shBanner,.uiR .shTier,.uiR .shSet{border-radius:14px}
+.uiR .clBanner{border:0;box-shadow:0 0 0 2px var(--u-gold2),0 0 0 4px rgba(5,12,38,.85),0 6px 14px rgba(0,0,0,.4)}
+
+/* ================================================================ ガチャ(gear.js の render の並びは変えず、CSS の order で並べ替える) */
+.uiR .gcScreen{background:linear-gradient(180deg,rgba(5,12,38,.6),rgba(5,12,38,.3) 40%,rgba(5,12,38,.82)),url("img/ui/bg_tall.webp?v=1201") center top/cover no-repeat,#050c26}
+@media (min-aspect-ratio:1/1){ .uiR .gcScreen{background:linear-gradient(180deg,rgba(5,12,38,.6),rgba(5,12,38,.3) 40%,rgba(5,12,38,.82)),url("img/ui/bg_wide.webp?v=1201") center 40%/cover no-repeat,#050c26} }
+.uiR .gcSheet{font-family:var(--u-body);gap:12px}
+.uiR .gcSheet>.gcTop{order:0}.uiR .gcSheet>.gcToast{order:1}.uiR .gcSheet>.gcHero{order:2}.uiR .gcSheet>.gcRates{order:3}.uiR .gcSheet>.gcPulls{order:4}
+.uiR .gcSheet>.gcPity{order:5}.uiR .gcSheet>.gcEvs{order:6}.uiR .gcSheet>.gcMis{order:7}.uiR .gcSheet>.gcH{order:8}.uiR .gcSheet>.gcSlots{order:9}.uiR .gcSheet>.gcNote{order:10}.uiR .gcSheet>.gcRes{order:11}
+.uiR .gcTop h1{font-size:clamp(24px,7vw,30px);padding:10px 56px 14px;margin:0 auto;border:0;border-image:url("img/ui/head_ribbon.webp?v=1201") 0 140 fill / 0 48px stretch;filter:drop-shadow(0 4px 0 rgba(0,0,0,.4))}
+.uiR .gcBp{position:absolute;right:0;top:12px;height:34px;padding:0 14px 0 40px;border:0;border-radius:0;background:url("img/ui/bp_plate.webp?v=1201") center/100% 100% no-repeat;box-shadow:none;
+  display:flex;align-items:center;font-family:var(--u-head);font-weight:400;font-size:15px;color:#fff;-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill;filter:drop-shadow(0 3px 0 rgba(0,0,0,.4))}
+.uiR .gcBp i{position:absolute;left:5px;top:50%;transform:translateY(-50%);width:26px;height:26px;padding:0;display:grid;place-items:center;border-radius:50%;background:transparent;color:#5a3300;font:400 9.5px/1 var(--u-head);font-style:normal;-webkit-text-stroke:0}
+@media (max-width:420px){ .uiR .gcTop h1{padding:8px 40px 12px;max-width:calc(100% - 200px);font-size:22px} .uiR .gcBp{top:10px} }
+.uiR .gcHero{min-height:clamp(170px,46vw,230px);border:0;border-radius:16px;box-shadow:0 0 0 3px var(--u-gold2),0 0 0 5px rgba(5,12,38,.9),0 10px 24px rgba(0,0,0,.5);
+  background:linear-gradient(90deg,rgba(5,12,38,.88) 0%,rgba(5,12,38,.55) 42%,rgba(5,12,38,0) 70%),url("img/ui/gacha_banner.webp?v=1201") right center/cover no-repeat,#0a1638}
+.uiR .gcHero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.28) 50%,transparent 60%) no-repeat;background-size:260% 100%;
+  animation:uRSweep 5s ease-in-out 1s infinite}
+.uiR .gcHeroTx{max-width:60%;position:relative;z-index:1}
+.uiR .gcHeroTx b{display:block;white-space:nowrap;font-family:var(--u-head);font-weight:400;font-size:clamp(18px,5vw,24px);color:#fff;-webkit-text-stroke:5px var(--u-ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--u-gold3)}
+.uiR .gcHeroTx small{font-size:12px;line-height:1.45;color:#e8eefc;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.uiR .gcRates{align-items:center}
+.uiR .gcRates span{height:30px;min-width:68px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:0;
+  background:url("img/ui/chip_N.webp?v=1201") center/100% 100% no-repeat;font-family:var(--u-head);font-weight:400;font-size:13px;color:#fff;-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill}
+.uiR .gcRates .rR{background-image:url("img/ui/chip_R.webp?v=1201")}
+.uiR .gcRates .rSR{background-image:url("img/ui/chip_SR.webp?v=1201")}
+.uiR .gcRates .rSSR{background:linear-gradient(180deg,#fff3b0,var(--u-gold) 45%,var(--u-gold2) 70%,var(--u-gold3));clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%);-webkit-text-stroke-color:#5a3300}
+.uiR .gcRates .rST{background:url("img/ui/chip_SSR.webp?v=1201") center/100% 100% no-repeat;border:0;border-radius:0;box-shadow:none;filter:none}
+.uiR .gcLink{color:var(--u-gold);font-family:var(--u-body);font-weight:800;text-decoration-color:rgba(255,211,74,.6)}
+.uiR .gcPulls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.uiR .gcPulls .gcPull.free{grid-column:1 / -1}
+.uiR .gcPull{min-height:88px;padding:4px 4px 6px;border-style:solid;border-width:0 22px;border-radius:0;background:none;box-shadow:none;
+  border-image:url("img/ui/pull1.webp?v=1201") 0 70 fill / 0 22px stretch;font-family:var(--u-head);font-weight:400;font-size:clamp(20px,5.8vw,26px);line-height:1.1;
+  color:#fff;-webkit-text-stroke:5px #061a56;paint-order:stroke fill;text-shadow:0 3px 0 rgba(0,0,0,.3);filter:drop-shadow(0 5px 0 rgba(3,8,28,.55))}
+.uiR .gcPull small{display:block;font-family:var(--u-head);font-size:.6em;-webkit-text-stroke:3px #061a56}
+.uiR .gcPull em{display:block;font-style:normal;font-family:var(--u-body);font-weight:800;font-size:11px;-webkit-text-stroke:0;color:#fff3b0;text-shadow:0 1px 2px rgba(0,0,0,.9)}
+.uiR .gcPull.ten{border-image-source:url("img/ui/pull10.webp?v=1201");-webkit-text-stroke-color:#5a0808}
+.uiR .gcPull.ten small{-webkit-text-stroke-color:#5a0808}
+.uiR .gcPull.free{min-height:58px;border-image-source:url("img/ui/btn_green.webp?v=1201");border-image-slice:0 80 fill;-webkit-text-stroke-color:#08380f;font-size:19px}
+.uiR .gcPull.free small{-webkit-text-stroke-color:#08380f}
+.uiR .gcPull.sm{min-height:40px;border-width:0 16px;border-image:url("img/ui/btn_gold.webp?v=1201") 0 80 fill / 0 16px stretch;font-size:15px;-webkit-text-stroke:4px #6a3a00}
+.uiR .gcPull:active{translate:0 3px;filter:drop-shadow(0 2px 0 rgba(3,8,28,.55)) brightness(.94)}
+.uiR .gcPull:disabled{filter:grayscale(.85) brightness(.6);opacity:1}
+.uiR .gcPity{position:relative;padding:12px 12px 10px;border-radius:14px;background:var(--u-panel);box-shadow:var(--u-edge)}
+.uiR .gcPity span{font-family:var(--u-body);font-weight:800;color:#fff;text-shadow:0 1px 0 #000}
+.uiR .gcPity small{color:#cfe0ff}
+.uiR .gcBar{height:22px;border-radius:0;overflow:visible;position:relative;background:url("img/ui/bar_pity.webp?v=1201") center/100% 100% no-repeat}
+.uiR .gcPity.st .gcBar{background-image:url("img/ui/bar_medal.webp?v=1201")}
+.uiR .gcBar i{position:absolute;left:11%;top:32%;height:36%;max-width:86%;border-radius:6px;background:url("img/ui/bar_fill.webp?v=1201") left center/auto 100% repeat-x,linear-gradient(90deg,#fff3b0,var(--u-gold));
+  box-shadow:0 0 8px rgba(255,211,74,.75)}
+.uiR .gcPity.st .gcBar i{background:linear-gradient(90deg,#e8c6ff,#a66bff);box-shadow:0 0 8px rgba(170,110,255,.75)}
+.uiR .gcBar i[style*="width:0%"]{box-shadow:none}
+.uiR .gcEv{border:0;border-radius:14px;background:linear-gradient(135deg,rgba(120,26,74,.92),rgba(44,18,96,.92));box-shadow:0 0 0 2px var(--u-gold2),0 0 0 4px rgba(5,12,38,.85),0 6px 14px rgba(0,0,0,.4)}
+.uiR .gcEv.next{background:rgba(10,24,66,.85);box-shadow:0 0 0 1.5px rgba(255,211,74,.45);border:0}
+.uiR .gcEvH b{font-family:var(--u-head);font-weight:400;color:#fff;-webkit-text-stroke:4px #4a0a2a;paint-order:stroke fill}
+.uiR .gcEvLg i{border:1.5px solid rgba(255,211,74,.5);background:linear-gradient(180deg,#22428f,#0c1d52);font-family:var(--u-head);font-style:normal}
+.uiR .gcEvLg i.on{border-color:#fff3b0;background:linear-gradient(180deg,#fff0a0,var(--u-gold) 45%,var(--u-gold3));color:#3a2200}
+.uiR .gcMis{background:var(--u-panel);box-shadow:var(--u-edge);border-radius:14px}
+.uiR .gcMis>b,.uiR .gcH{font-family:var(--u-head);font-weight:400;color:var(--u-gold);-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill}
+.uiR .gcSlot,.uiR .gcPickB{border:2px solid rgba(255,211,74,.55);background:linear-gradient(180deg,#22428f,#0c1d52);box-shadow:0 3px 0 rgba(3,8,28,.7)}
+.uiR .gcPickB.on{border-color:#fff3b0;box-shadow:0 0 12px rgba(255,211,74,.55),0 3px 0 rgba(3,8,28,.7)}
+.uiR .gcNote{color:#cfe0ff}
+.uiR .gcT{background:rgba(5,12,38,.6);border-radius:10px}
+/* 12/1 BP を買う入口(BP の札の「＋」・足りない時の「BP を買う」)と有償の BP の行。12/1 球場の札(持ち主「球場が当たる説明はありますかね」) */
+.uiR .gcTop:has(.gcBpPlus) .gcBp{right:42px}
+.uiR .gcBpPlus{position:absolute;right:0;top:11px;width:36px;height:36px;padding:0;border:2px solid #fff3b0;border-radius:50%;cursor:pointer;
+  background:radial-gradient(circle at 38% 30%,#fff5b8,var(--u-gold) 50%,var(--u-gold3));color:#fff;font:400 22px/1 var(--u-head);-webkit-text-stroke:3px #6a3a00;paint-order:stroke fill;
+  box-shadow:0 0 0 2px rgba(5,12,38,.85),0 3px 0 rgba(0,0,0,.45)}
+.uiR .gcBpPlus:active{translate:0 2px}
+@media (max-width:420px){ .uiR .gcBpPlus{top:9px} .uiR .gcTop:has(.gcBpPlus){justify-content:flex-start} .uiR .gcTop:has(.gcBpPlus) h1{margin:0 0 0 56px} }
+.uiR .gcSheet>.gcPaidL{order:1}
+.uiR .gcPaidL{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;padding:8px 12px;border-radius:12px;background:rgba(5,12,38,.72);box-shadow:inset 0 0 0 1.5px rgba(255,211,74,.55)}
+.uiR .gcPaidL span{font-weight:800;color:#fff}
+.uiR .gcPaidL b{font-family:var(--u-head);font-weight:400;color:var(--u-gold);font-variant-numeric:tabular-nums}
+.uiR .gcPaidL small{font-size:12px;font-weight:700;color:#ffe58a}
+.uiR .gcBuyBp{grid-column:1 / -1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:54px;padding:6px 10px;border:2px solid #fff3b0;border-radius:14px;cursor:pointer;
+  background:linear-gradient(180deg,#5fe06a,#1a9a32 55%,#0f7a2c);box-shadow:0 4px 0 #0b4a18,0 0 0 2px rgba(5,12,38,.6);color:#fff}
+.uiR .gcBuyBp b{font:400 19px/1.1 var(--u-head);-webkit-text-stroke:4px #08380f;paint-order:stroke fill}
+.uiR .gcBuyBp small{font-size:11.5px;font-weight:800;color:#f2ffe8;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.uiR .gcBuyBp:active{translate:0 2px}
+.uiR .gcSheet>.gcStBan,.uiR .gcSheet>.gcStWeb{order:2}
+.uiR .gcStBan{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;padding:10px 12px 10px;border:0;border-radius:14px;cursor:pointer;text-align:left;color:#fff;font-family:var(--u-body);
+  background:radial-gradient(ellipse at 85% 0%,rgba(255,211,74,.28),transparent 55%),var(--u-panel);box-shadow:var(--u-edge)}
+.uiR .gcStBan:active{translate:0 2px}
+.uiR .gcStH{display:flex;align-items:center;gap:8px}
+.uiR .gcStH b{font:400 clamp(19px,5.6vw,23px)/1.1 var(--u-head);color:var(--u-gold);-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.uiR .gcStH em{margin-left:auto;padding:4px 14px;font:400 15px/1 var(--u-head);font-style:normal;color:#fff;-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill;
+  background:url("img/ui/chip_SSR.webp?v=1201") center/100% 100% no-repeat}
+.uiR .gcStBan>small{font-size:12px;font-weight:800;color:#e8eefc;line-height:1.4}
+.uiR .gcStStrip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.uiR .gcStStrip i{display:block;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1.5px rgba(255,211,74,.7)}
+.uiR .gcStStrip img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.uiR .gcStGo{align-self:flex-end;font-size:12.5px;font-weight:800;color:var(--u-gold)}
+.uiR .gcStBall{flex:0 0 auto;position:relative;display:inline-block;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#eceff4 55%,#b9c0cc);box-shadow:0 0 0 2px var(--u-ink),0 2px 0 rgba(0,0,0,.4);overflow:hidden}
+.uiR .gcStBall::before,.uiR .gcStBall::after{content:"";position:absolute;top:-4px;width:18px;height:30px;border-radius:50%;border:2px dashed #d8322a}
+.uiR .gcStBall::before{left:-12px}.uiR .gcStBall::after{right:-12px}
+.uiR .gcStWeb{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:var(--u-panel);box-shadow:var(--u-edge)}
+.uiR .gcStWeb span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.uiR .gcStWeb b{font-weight:800;color:var(--u-gold);font-size:14px}
+.uiR .gcStWeb small{font-size:11.5px;font-weight:700;color:#cfe0ff}
+.uiR .gcStWeb a{flex:0 0 auto;padding:7px 12px;border-radius:999px;border:2px solid #fff3b0;background:linear-gradient(180deg,#2c55b8,#0e2468);color:#fff;font-weight:800;font-size:13px;text-decoration:none;white-space:nowrap}
+.uiR .gcT tr.stIntro td{padding:6px 8px;font-size:12px;font-weight:700;line-height:1.5;color:#ffe58a;text-align:left}
+.uiR .gcPaidNote{color:#ffe58a}
+
+/* ================================================================ プレー中の札(見やすさとプレーの邪魔にならないことが一番。大きさ・置き場所は今のまま、色と縁だけ) */
+.uiR #board,.uiR #runMap{background:linear-gradient(180deg,rgba(14,30,80,.78),rgba(5,12,38,.78));border:1.5px solid rgba(255,211,74,.75);box-shadow:0 0 0 1.5px rgba(5,12,38,.6),0 3px 8px rgba(0,0,0,.35)}
+.uiR #board{font-family:var(--u-body)}
+.uiR #board .sb-inn,.uiR #board .sb-teams .tm b{font-family:var(--u-head);font-weight:400}
+.uiR .corner{border-radius:50%;border:2px solid var(--u-gold2);background:radial-gradient(circle at 40% 30%,#2d4fa8,#0c1d52 70%);box-shadow:0 0 0 2px rgba(5,12,38,.7),0 3px 0 rgba(0,0,0,.4);
+  font-family:var(--u-body);font-weight:800}
+.uiR #pauseBtn i{background:var(--u-gold);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.uiR #acts .actbtn{border:2.5px solid var(--u-gold);font-family:var(--u-head);font-weight:400;-webkit-text-stroke:3px rgba(0,0,0,.55);paint-order:stroke fill;
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.35),inset 0 -4px 6px rgba(0,0,0,.3),0 0 0 2px rgba(5,12,38,.6),0 4px 0 rgba(0,0,0,.35)}
+.uiR #btnJump{background:radial-gradient(circle at 40% 30%,#8ff09a,#22b04a 55%,#0f6a28)}
+.uiR #btnDive{background:radial-gradient(circle at 40% 30%,#ff9a8a,#e0322b 55%,#7a1010)}
+.uiR #btnCall{background:radial-gradient(circle at 40% 30%,#9ac2ff,#2a7bff 55%,#0b3a9c)}
+.uiR .basebtn{border:2.5px solid #fff3b0;background:radial-gradient(circle at 40% 30%,#fff5b8,var(--u-gold) 50%,var(--u-gold3));color:#3a2200;font-family:var(--u-head);font-weight:400;
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.45),0 0 0 2px rgba(5,12,38,.6),0 4px 0 rgba(0,0,0,.35)}
+.uiR .basebtn.cut{background:radial-gradient(circle at 40% 30%,#ff9a8a,#e0322b 55%,#7a1010);color:#fff}
+.uiR #throwBtn{font-family:var(--u-head);font-weight:400}
+.uiR #skipBtn{font-family:var(--u-head);font-weight:400;border:2.5px solid var(--u-gold);background:linear-gradient(180deg,#2c55b8,#0e2468);box-shadow:0 0 0 2px rgba(5,12,38,.6),0 4px 0 rgba(0,0,0,.4)}
+.uiR #stick{border-color:rgba(255,211,74,.6);background:rgba(5,12,38,.3)}
+.uiR #knob{background:radial-gradient(circle at 40% 35%,#fff,#fff3b0 55%,var(--u-gold2))}
+
+@media (prefers-reduced-motion:reduce){
+  .uiR #title .mode::after,.uiR .gcHero::after,.uiR #bpChip.ttl .bcG{animation:none!important}
+  .uiR #title.hyIn #modes .mode[data-mode="game"]{animation:hyBtnIn .5s cubic-bezier(.2,1.4,.4,1) .7s both}
+}
+.uiR .evalTotal .ev-score b{color:var(--u-gold);font-family:var(--u-head);font-weight:400}
+.uiR .evalTotal .ev-head{background:linear-gradient(180deg,#fff0a0,var(--u-gold) 45%,var(--u-gold3));color:#fff;-webkit-text-stroke:4px #5a3300;paint-order:stroke fill}
+/* 12/1 撮って直した所: 選ぶ物の字は縁取りなし・「そのほか」は 5 つを 1 列・結果の 2 つのボタンは字を小さく・表の行の名前 */
+.uiR .screen .seg>button,.uiR .screen .grid>button{-webkit-text-stroke:0;paint-order:normal}
+.uiR #panel .seg.wrap:has(#bgmBtn){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.uiR #panel .seg.wrap:has(#bgmBtn)>button{min-width:0;padding:0 2px;font-size:14px}
+.uiR #result .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.uiR .screen .row2 .btn{min-width:0;padding:0;border-width:0 16px;border-image-width:0 16px;font-size:clamp(13px,3.8vw,16px);white-space:nowrap;-webkit-text-stroke-width:3.5px}
+.uiR #result .line th{-webkit-text-stroke:0;font-family:var(--u-body);font-weight:800;text-shadow:0 1px 0 #000}
+.uiR #result .tile b{font-size:clamp(18px,5.4vw,24px);line-height:1.15}
+/* 12/1 play/ だけにある「配信・プレスの方へ」(../press/)が下の金の帯に隠れないよう、帯より上・手前に出す */
+.uiR a[href$="press/"]{bottom:auto!important;top:max(56px,calc(env(safe-area-inset-top) + 48px))!important;right:auto!important;left:max(10px,env(safe-area-inset-left))!important;z-index:30!important;background:rgba(6,19,63,.55);padding:3px 8px;border-radius:999px}
+/* 12/1 持ち主「オンライン対戦 途切れてる」「名前が途切れてますね」: 狭いスマホ(〜420px)で、見出しの帯と右上の BP の札が重なる・ユーザーネームが2行に割れるのを直す */
+.uiR .vsName>b{white-space:nowrap;overflow:visible;font-size:clamp(13px,4.4vw,17px);letter-spacing:0}
+.uiR .vsName{flex-wrap:nowrap}
+.uiR .vsName>span{white-space:nowrap;flex:0 0 auto}
+@media (max-width:420px){
+  .uiR #bpChip:not(.ttl){transform:scale(.8);transform-origin:top right}
+  .uiR .carSheet .cTop h1.cLogo,.uiR .gcSheet .gcTop h1{max-width:calc(100% - 150px);font-size:clamp(15px,5vw,22px);letter-spacing:0;white-space:nowrap}
+}
+.uiR .vsNameBtn{white-space:nowrap;flex:0 0 auto;padding:0 12px}
+.uiR .vsName>b{flex:1 1 auto;min-width:0}
+/* ---------------------------------------------------------------- 12/1 13:20 文の折れ方(持ち主「スマホ版ですが キャリアの説明みたいなのが説明で改行とかされて変な感じ… ほかなくしてください 見づらい」)
+   日本語は文節で折る(word-break:auto-phrase、対応していないブラウザは今のまま)・行頭に「、。)」を置かない(line-break:strict)・最後の行に 1〜2 字だけ残さない(text-wrap:pretty)。
+   文節より狭い所では折れるように overflow-wrap:break-word。日本語と英数字の間は text-autospace で少しあける(文の中の半角の空白は js の文から消した)。
+   見出し・ボタン・札の短い文は行の長さをそろえる(text-wrap-style:balance。text-wrap は white-space:nowrap を打ち消すので、折り方だけの longhand を使う)。 */
+.uiR body{line-break:strict;word-break:auto-phrase;overflow-wrap:break-word;text-wrap-style:pretty;text-autospace:normal}
+.uiR h1,.uiR h2,.uiR h3,.uiR button,.uiR .btn,.uiR .cBtn,.uiR .cGoal b,.uiR .cBand b,.uiR .cBand small,.uiR .cNudgeH,.uiR .gcPull,.uiR .gcPull small,.uiR .gcPull em,
+.uiR .gcSlot small,.uiR .gcPickB small,.uiR .cRibbon,.uiR .cSubHead,.uiR .vsLab,.uiR .resSub,.uiR .tile span,.uiR th{text-wrap-style:balance}
+
+/* ================================================================ 演出の統一(12/1 持ち主 13:10「あと新しいUIですが演出にも統一性持たせてください」)
+   決まりは この CSS の頭の .uiR の --fx-*。各演出はそれだけを使う。
+   ・大きな文字(アウト・ダブルプレー・三振・セーフ・ホームラン・逆転・勝利・プレイボール・○○確定・昇格・球場が当たった):
+       見出しと同じ Dela Gothic One・白・紺の縁(--fx-stroke)・下に色の厚み(--fx-under: 金=よい/緑=ナイス/赤=失敗/青=セーフ)・少し傾ける(--fx-tilt)。大きい物だけ白→金。
+   ・札(ファインプレー等の評価・UZR +0.4 等・状況・結果の数え): 紺の板に金の縁(--fx-plate・--fx-plate-edge)。よい物は金の板・ナイスは緑・失敗は赤。
+   ・判子(評価の S〜D): 紺の玉に金の輪、字は Dela Gothic One(S 金・A 赤・B 橙・C 青・D 灰)。
+   ・ボタン: 画面と同じ絵のボタン(btn_*.webp)。紙吹雪と光: --fx-conf・--fx-ray。
+   ・画面の出入り: ふっと出て板が少し上がる(--fx-dur・--fx-slow)・すっと消える(--fx-fast)。
+   ・時間は前と同じくらい。中身・確率・仕組みは変えない(見た目と動きだけ)。最後に「動きを減らす」の時の扱い。
+   オンライン対戦(versus.css・#vsScreen)は別の作業役が直している最中なので、ここでは触らない(合わせ方の案は報告に)。 */
+
+/* ---------------------------------------------------------------- 大きな文字 */
+.uiR #callBanner b,.uiR #hrBanner b,.uiR #hrBanner small,.uiR #hyGame .hyBig b,.uiR #hyGame .hyBig small,.uiR .hyWipe b,.uiR #carIntro b,
+.uiR .gxBan,.uiR .gxScene h3,.uiR .gxSName,.uiR .cBand b{
+  font-family:var(--fx-head);font-weight:400;font-style:normal;letter-spacing:.03em;color:var(--fx-fill);
+  -webkit-text-stroke:var(--fx-stroke-l) var(--fx-stroke);paint-order:stroke fill;
+  text-shadow:0 4px 0 var(--fx-under),0 0 22px var(--fx-halo-c,transparent),var(--fx-drop)}
+/* 大きい物だけ 上から白→金(字の中だけ。縁と厚みは同じ) */
+.uiR #hrBanner b,.uiR #hyGame .hyBig b,.uiR .gcRes.gSSR .gxBan{
+  background:var(--fx-fill-gold);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* アウト・ダブルプレー・三振(よい=金)・セーフ(青)。出方は 弾んで出て 1 秒(ui.js の callBanner の時間のまま) */
+.uiR #callBanner{transform:translate(-50%,-50%) scale(.6) rotate(var(--fx-tilt));transition:transform var(--fx-dur) var(--fx-ease),opacity var(--fx-fast) linear}
+.uiR #callBanner.show{transform:translate(-50%,-50%) scale(1) rotate(var(--fx-tilt))}
+.uiR #callBanner b{font-size:clamp(36px,8.6vw,68px);line-height:1.12}
+.uiR #callBanner.safe b{-webkit-text-stroke-color:var(--fx-stroke);--fx-under:var(--fx-under-safe)}
+@media (max-height:460px){ .uiR #callBanner b{font-size:44px} }
+/* 12/1 トリプルプレー: ホームランの札と同じ 白→金の字・光の輪・飛び込んで弾む出方(fxHr を 1.9 秒で)。ダブルプレーより大きく */
+#callBanner.tp b{font-size:clamp(44px,10.5vw,84px)}
+.uiR #callBanner.tp.show{animation:fxHr 1.9s var(--fx-ease) both}
+.uiR #callBanner.tp b{font-size:clamp(44px,10.5vw,84px);padding:0 .12em .06em;background:var(--fx-fill-gold);-webkit-background-clip:text;background-clip:text;color:transparent;--fx-halo-c:var(--fx-halo)}
+@media (max-height:460px){ #callBanner.tp b,.uiR #callBanner.tp b{font-size:54px} }
+/* ホームラン(1.7 秒)・逆転/勝利/サヨナラ(1.5 秒)・プレイボール(1.05 秒): 前と同じ長さで、傾きと弾み方をそろえる */
+.uiR #hrBanner{transform:translate(-50%,-50%) scale(.6) rotate(var(--fx-tilt))}
+.uiR #hrBanner.show{animation:fxHr 1.7s var(--fx-ease) both}
+.uiR #hrBanner b{font-size:clamp(46px,12vw,92px);line-height:1.1;padding:0 .12em .06em;--fx-halo-c:rgba(255,190,40,.8)}
+.uiR #hrBanner small{font-size:clamp(24px,6.2vw,48px);color:var(--u-gold);-webkit-text-stroke-width:var(--fx-stroke-m)}
+@keyframes fxHr{0%{transform:translate(-50%,-50%) scale(3) rotate(var(--fx-tilt));opacity:0}16%{transform:translate(-50%,-50%) scale(.92) rotate(var(--fx-tilt));opacity:1}24%{transform:translate(-50%,-50%) scale(1.06) rotate(var(--fx-tilt))}32%,100%{transform:translate(-50%,-50%) scale(1) rotate(var(--fx-tilt));opacity:1}}
+.uiR #hyGame .hyBig{transform:translate(-50%,-50%) rotate(var(--fx-tilt))}
+.uiR #hyGame .hyBig.on{animation:fxBig 1.5s var(--fx-ease) forwards}
+.uiR #hyGame .hyBig b{font-size:clamp(50px,13vw,112px);line-height:1.1;-webkit-text-stroke-width:9px;--fx-halo-c:rgba(255,190,40,.85)}
+.uiR #hyGame .hyBig small{font-size:clamp(22px,5.6vw,44px);color:var(--u-gold);-webkit-text-stroke-width:var(--fx-stroke-m)}
+.uiR #hyGame .hyBig[data-tone="red"] b{--fx-under:var(--fx-under-bad);--fx-halo-c:rgba(255,80,60,.8)}
+@keyframes fxBig{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--fx-tilt)) scale(2.4)}18%{opacity:1;transform:translate(-50%,-50%) rotate(var(--fx-tilt)) scale(1)}82%{opacity:1;transform:translate(-50%,-50%) rotate(var(--fx-tilt)) scale(1.04)}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--fx-tilt)) scale(1.12)}}
+@media (max-height:460px){ .uiR #hyGame .hyBig b{font-size:60px} }
+.uiR .hyWipe b{font-size:clamp(40px,11vw,96px);animation-name:fxWord;--fx-halo-c:rgba(255,190,40,.8)}
+@keyframes fxWord{0%{transform:translate(-50%,-50%) rotate(var(--fx-tilt)) scale(2.4);opacity:0}25%{transform:translate(-50%,-50%) rotate(var(--fx-tilt)) scale(1);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-50%) rotate(var(--fx-tilt)) scale(1.08);opacity:0}}
+.uiR .hyWipe .ring{background:radial-gradient(circle,#fff 0,#fff6c8 30%,var(--u-gold) 55%,rgba(255,211,74,.9) 70%,rgba(255,211,74,0) 72%)}
+.uiR .hyWipe.blue .ring{background:radial-gradient(circle,#fff 0,#d8e8ff 30%,var(--u-blue) 55%,rgba(42,123,255,.9) 70%,rgba(42,123,255,0) 72%)}
+/* キャリアの試合の始めの札(高校 1 試合目 等) */
+.uiR #carIntro{transition:opacity var(--fx-dur) linear,transform var(--fx-slow) var(--fx-ease)}
+.uiR #carIntro b{font-size:clamp(28px,7vw,46px);line-height:1.15;-webkit-text-stroke-width:var(--fx-stroke-m)}
+.uiR #carIntro span{font-family:var(--fx-head);font-weight:400;padding:4px 16px 5px;background:var(--fx-plate-gold);box-shadow:var(--fx-plate-edge-gold);color:#fff;-webkit-text-stroke:3px #6a3a00;paint-order:stroke fill}
+
+/* ---------------------------------------------------------------- 光・紙吹雪・縁の光(色は --fx-ray・--fx-conf・金) */
+.uiR .hyT .hyRays{background:repeating-conic-gradient(from 0deg,var(--fx-ray) 0deg 7deg,rgba(255,214,90,0) 7deg 22deg)}
+.uiR #hyGame .hyBurst{background:repeating-conic-gradient(from 0deg,var(--fx-ray) 0 6deg,rgba(255,214,90,0) 6deg 18deg)}
+.uiR #hyGame .hyFlash{background:radial-gradient(circle at 50% 40%,var(--fx-flash),rgba(255,238,180,.45) 45%,rgba(255,245,210,0) 80%)}
+.uiR #hyGame .hyEdge[data-tone="orange"],.uiR #hyGame .hyEdge[data-tone="gold"],.uiR #hyGame .hyEdge[data-tone="red"]{--ec:255,211,74}
+.uiR #hyGame .hyEdge[data-tone="green"]{--ec:61,220,106}.uiR #hyGame .hyEdge[data-tone="blue"]{--ec:74,155,255}
+.uiR .hyConf i,.uiR .cConf i,.uiR .gxCf{border-radius:2px}
+.uiR .cConf i{width:9px;height:14px}
+.uiR .cShine{background:repeating-conic-gradient(from 0deg,var(--fx-ray) 0 6deg,transparent 6deg 18deg)}
+
+/* ---------------------------------------------------------------- 札(1 プレーの評価・プレーの札・状況の札) */
+.uiR #evalPop{font-family:var(--fx-head);font-weight:400;font-size:19px;letter-spacing:.02em;padding:5px 16px 6px;border-radius:999px;color:#fff;
+  background:var(--fx-plate);box-shadow:var(--fx-plate-edge);-webkit-text-stroke:var(--fx-stroke-s) var(--fx-stroke);paint-order:stroke fill;text-shadow:none;
+  transform:translateX(-50%) translateY(-6px) scale(.86);transition:opacity var(--fx-fast) linear,transform var(--fx-dur) var(--fx-ease)}
+.uiR #evalPop.show{transform:translateX(-50%) translateY(0) scale(1)}
+.uiR #evalPop.k-fine{background:var(--fx-plate-gold);box-shadow:var(--fx-plate-edge-gold);-webkit-text-stroke-color:#6a3a00;color:#fff;font-size:21px}
+.uiR #evalPop.k-nice,.uiR #evalPop.k-judge{background:var(--fx-plate-green);-webkit-text-stroke-color:#08380f}
+.uiR #evalPop.k-miss{background:var(--fx-plate-red);-webkit-text-stroke-color:#5a0808}
+.uiR #evalPop.k-ok,.uiR #evalPop.k-hit{font-size:15px;background:rgba(9,22,62,.84)}
+@media (max-width:600px){ .uiR #evalPop{font-size:17px} .uiR #evalPop.k-fine{font-size:19px} }
+.uiR .cPop{font-family:var(--fx-head);font-weight:400;font-size:14px;letter-spacing:.02em;padding:4px 12px 5px;border:0;border-radius:999px;color:#fff;
+  background:var(--fx-plate);box-shadow:var(--fx-plate-edge);-webkit-text-stroke:var(--fx-stroke-s) var(--fx-stroke);paint-order:stroke fill;
+  animation:fxPopIn var(--fx-dur) var(--fx-ease) backwards;transition:opacity var(--fx-slow) var(--fx-ease-in),transform var(--fx-slow) var(--fx-ease-in)}
+.uiR .cPop.good{background:var(--fx-plate-green);-webkit-text-stroke-color:#08380f;color:#fff}
+.uiR .cPop.bad{background:var(--fx-plate-red);-webkit-text-stroke-color:#5a0808;color:#fff}
+.uiR .cPop.up{background:var(--fx-plate-gold);box-shadow:var(--fx-plate-edge-gold);-webkit-text-stroke-color:#6a3a00;color:#fff;font-size:16px}
+@keyframes fxPopIn{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.uiR #sit{background:var(--fx-plate);border:0;box-shadow:var(--fx-plate-edge);transition:opacity var(--fx-dur) linear,transform var(--fx-slow) var(--fx-ease-out)}
+.uiR #sit .st b{font-family:var(--fx-head);font-weight:400;-webkit-text-stroke:var(--fx-stroke-s) var(--fx-stroke);paint-order:stroke fill}
+.uiR #sit .st span{font-family:var(--fx-body);font-weight:800}
+.uiR #sit .so i.on{background:var(--u-red)}
+
+/* ---------------------------------------------------------------- 判子(試合の評価 S〜D・キャリアの評価) */
+.uiR .evalTotal .ev-rank,.uiR .cStamp{border:0;border-radius:50%;background:radial-gradient(circle at 50% 34%,#3d68cc,#14307a 56%,#0a1a4c)!important;
+  box-shadow:0 0 0 4px var(--u-gold2),0 0 0 7px var(--u-ink),0 0 0 9px var(--u-gold3),inset 0 0 0 3px rgba(255,243,176,.5),inset 0 -10px 16px rgba(0,0,0,.35),0 8px 16px rgba(0,0,0,.45)}
+.uiR .evalTotal .ev-rank{font:400 54px/1 var(--fx-head);color:#fff;-webkit-text-stroke:5px var(--fx-stroke);paint-order:stroke fill;text-shadow:0 4px 0 var(--fx-under);
+  transform:scale(1.8) rotate(-12deg);transition:transform var(--fx-slow) var(--fx-ease),opacity var(--fx-fast) linear}
+.uiR .evalTotal .ev-rank.stamp{transform:scale(1) rotate(var(--fx-tilt))}
+/* 評価が無い時(—)は判子を出さない(前の絵の判子と同じ。場所だけ空ける) */
+.uiR .evalTotal .ev-rank:not(.r-S):not(.r-A):not(.r-B):not(.r-C):not(.r-D){visibility:hidden}
+@media (orientation:landscape) and (max-height:600px){ .uiR .evalTotal .ev-rank{font-size:38px;-webkit-text-stroke-width:4px} }
+.uiR .cStamp span{font:400 88px/1 var(--fx-head);color:#fff;-webkit-text-stroke:6px var(--fx-stroke);paint-order:stroke fill;text-shadow:0 5px 0 var(--fx-under)}
+.uiR .cStamp.stamp{animation:fxStamp var(--fx-slow) var(--fx-ease) forwards}
+@keyframes fxStamp{to{opacity:1;transform:scale(1) rotate(var(--fx-tilt))}}
+.uiR .cStamp.sm{transform:rotate(var(--fx-tilt));box-shadow:0 0 0 3px var(--u-gold2),0 0 0 5px var(--u-ink),0 0 0 6px var(--u-gold3),inset 0 0 0 2px rgba(255,243,176,.5),inset 0 -6px 10px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.4)}
+.uiR .cStamp.sm span{font-size:40px;-webkit-text-stroke-width:4px;text-shadow:0 3px 0 var(--fx-under)}
+@media (min-width:900px) and (min-aspect-ratio:4/3){ .uiR .cStamp:not(.sm) span{font-size:66px} }
+/* 字の色(S 金・A 赤・B 橙・C 青・D 灰)。S は輪も光る */
+.uiR .evalTotal .ev-rank.r-S,.uiR .cStamp.rS span{color:#ffe27a;--fx-under:var(--u-gold3)}
+.uiR .evalTotal .ev-rank.r-A,.uiR .cStamp.rA span{color:#ff7a66;--fx-under:var(--fx-under-bad)}
+.uiR .evalTotal .ev-rank.r-B,.uiR .cStamp.rB span{color:#ffb547;--fx-under:#9a4a08}
+.uiR .evalTotal .ev-rank.r-C,.uiR .cStamp.rC span{color:#8cc4ff;--fx-under:var(--fx-under-safe)}
+.uiR .evalTotal .ev-rank.r-D,.uiR .cStamp.rD span{color:#c9d3e6;--fx-under:#4a5878}
+.uiR .evalTotal .ev-rank.r-S,.uiR .cStamp.rS{box-shadow:0 0 0 4px var(--u-gold),0 0 0 7px var(--u-ink),0 0 0 9px var(--u-gold3),inset 0 0 0 3px rgba(255,243,176,.7),inset 0 -10px 16px rgba(0,0,0,.3),0 0 26px rgba(255,211,74,.85)}
+.uiR .cStamp.sm.rS{box-shadow:0 0 0 3px var(--u-gold),0 0 0 5px var(--u-ink),0 0 0 6px var(--u-gold3),0 0 14px rgba(255,211,74,.85)}
+
+/* ---------------------------------------------------------------- キャリアの昇格・完了 */
+.uiR .cBand b{font-size:clamp(28px,8.4vw,42px);line-height:1.15;--fx-halo-c:rgba(255,190,40,.6)}
+.uiR .cBand small{font-family:var(--fx-body);font-weight:800}
+.uiR .cBand.promo{background:var(--fx-plate-red);box-shadow:0 0 0 3px var(--u-gold2) inset,0 0 0 5px rgba(5,12,38,.85) inset}
+.uiR .cBand.promo::after{background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.55) 50%,transparent 62%)}
+/* 赤い帯の上は 白→金だと縁に食われて濁るので、薄い金の一色(12/1 撮って直した) */
+.uiR .cBand.promo b{color:#fff3b0;-webkit-text-stroke-width:var(--fx-stroke-m)}
+.uiR .cBand.stay{background:var(--fx-plate);box-shadow:0 0 0 2px var(--u-gold2) inset}
+.uiR .cBand.stay b{font-size:clamp(23px,6.6vw,31px);-webkit-text-stroke-width:var(--fx-stroke-m);--fx-under:var(--fx-under-cool)}
+.uiR .cDoneHead{font-family:var(--fx-head);font-weight:400;font-size:22px;color:var(--u-gold);-webkit-text-stroke:4px var(--fx-stroke);text-shadow:0 3px 0 var(--u-gold4)}
+.uiR .cStep.on{background:var(--fx-plate-gold);color:#fff;-webkit-text-stroke:3px #6a3a00;paint-order:stroke fill}
+@keyframes cLit{0%,100%{filter:none}50%{background:linear-gradient(180deg,#fff7c8,var(--u-gold));color:#fff;filter:drop-shadow(0 0 14px rgba(255,211,74,.95))}}
+/* 結果の板は 上から順に すっと出る(キャリアの結果の画面だけ。出し直しのたびに 1 回) */
+.uiR #carRes:not(.hide) .carSheet>.cPanel,.uiR #carRes:not(.hide) .carSheet>.cMain{animation:fxRise var(--fx-dur) var(--fx-ease-out) backwards}
+.uiR #carRes:not(.hide) .carSheet>:nth-child(3){animation-delay:calc(var(--fx-stagger) * 1)}
+.uiR #carRes:not(.hide) .carSheet>:nth-child(4){animation-delay:calc(var(--fx-stagger) * 2)}
+.uiR #carRes:not(.hide) .carSheet>:nth-child(5){animation-delay:calc(var(--fx-stagger) * 3)}
+@keyframes fxRise{from{opacity:0;transform:translateY(14px)}}
+
+/* ---------------------------------------------------------------- ガチャを引いた後(3D の上に重ねる 2D の札。中身・確率・流れはそのまま) */
+.uiR .gxBan{font-size:clamp(34px,10.5vw,56px);--fx-under:var(--gxc);--fx-halo-c:var(--gxc2)}
+.uiR .gcRes.gSR .gxBan{--fx-under:#6a1fc8}
+.uiR .gcRes.burst .gxBan{animation-name:fxBanA}
+@keyframes fxBanA{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--fx-tilt)) scale(.3)}25%{opacity:1;transform:translate(-50%,-50%) rotate(var(--fx-tilt)) scale(1.2)}40%{transform:translate(-50%,-50%) rotate(var(--fx-tilt)) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--fx-tilt)) scale(1.06)}}
+/* 結果の見出しは 画面の見出しと同じ帯(head_ribbon) */
+.uiR .gxBoard h2{font-family:var(--fx-head);font-weight:400;font-size:20px;letter-spacing:.03em;color:#fff;padding:8px 44px 12px;border:0;
+  border-image:url("img/ui/head_ribbon.webp?v=1201") 0 140 fill / 0 40px stretch;-webkit-text-stroke:4px var(--fx-stroke);paint-order:stroke fill;text-shadow:0 3px 0 var(--u-gold3);filter:drop-shadow(0 4px 0 rgba(0,0,0,.4))}
+/* 札の裏: 紺に金の縁と金のコイン(SR 以上の縁の色は前のまま) */
+.uiR .gxBack{background:var(--gx-back) center/cover no-repeat,radial-gradient(circle at 50% 42%,rgba(255,211,74,.2),transparent 62%),repeating-linear-gradient(45deg,rgba(255,211,74,.07) 0 5px,transparent 5px 10px),linear-gradient(160deg,#1b3a86 0%,#0a1638 60%,#050c26 100%)}
+.uiR .gxCard:not(.bSR):not(.bSSR):not(.bST) .gxBack{border-color:var(--u-gold2)}
+.uiR .gxEmb{background:radial-gradient(circle at 38% 30%,#fff5b8,var(--u-gold) 50%,var(--u-gold3));color:#fff;font-family:var(--fx-head);font-weight:400;-webkit-text-stroke:3px #6a3a00;paint-order:stroke fill;
+  box-shadow:0 0 0 2px var(--u-ink),0 2px 6px rgba(0,0,0,.5)}
+.uiR .gxFace.rN{border-color:#c9d3e6;background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.2),transparent 60%),linear-gradient(180deg,#1b3a86,#0a1638)}
+.uiR .gxFace b{font-family:var(--fx-body);font-weight:800}
+.uiR .gxTag{font-family:var(--fx-body);font-weight:800}
+.uiR .gxHint{font-family:var(--fx-body)}
+/* 数えの帯(SSR ×1 等): ガチャの画面の確率の札と同じ形 */
+.uiR .gxSum span{height:28px;min-width:62px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:0;
+  background:url("img/ui/chip_N.webp?v=1201") center/100% 100% no-repeat;font-family:var(--fx-head);font-weight:400;font-size:13px;color:#fff;-webkit-text-stroke:3px var(--fx-stroke);paint-order:stroke fill;text-shadow:none}
+.uiR .gxSum .sR{background-image:url("img/ui/chip_R.webp?v=1201")}
+.uiR .gxSum .sSR{background-image:url("img/ui/chip_SR.webp?v=1201");color:#fff}
+.uiR .gxSum .sSSR{background:var(--fx-plate-gold);clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%);color:#fff;-webkit-text-stroke-color:#5a3300}
+.uiR .gxSum .sST{background:url("img/ui/chip_SSR.webp?v=1201") center/100% 100% no-repeat;text-shadow:none}
+.uiR .gxSum .sNew{background:var(--fx-plate-red);border-radius:999px;color:#fff;-webkit-text-stroke-color:#5a0808}
+.uiR .gxSum .sLv{background:var(--fx-plate-green);border-radius:999px;color:#fff;-webkit-text-stroke-color:#08380f}
+.uiR .gxSum .sStar{background:var(--fx-plate-gold);border-radius:999px;color:#fff;-webkit-text-stroke-color:#6a3a00}
+/* ボタン: 画面と同じ絵のボタン(全部めくる = 青・OK = 金)。押すと沈む */
+.uiR .gxAll,.uiR .gxOk{min-height:56px;min-width:176px;padding:0 6px;border-style:solid;border-width:0 22px;border-radius:0;background:none;box-shadow:none;
+  border-image:url("img/ui/btn_blue.webp?v=1201") 0 80 fill / 0 22px stretch;font-family:var(--fx-head);font-weight:400;font-size:19px;letter-spacing:.04em;color:#fff;
+  -webkit-text-stroke:4px #061a56;paint-order:stroke fill;filter:drop-shadow(0 4px 0 rgba(3,8,28,.55))}
+.uiR .gxAll{animation:uRGlow 1.8s ease-in-out infinite}
+.uiR .gxOk{border-image-source:url("img/ui/btn_gold.webp?v=1201");-webkit-text-stroke-color:#6a3a00}
+.uiR .gxAll:active,.uiR .gxOk:active{translate:0 3px;filter:drop-shadow(0 2px 0 rgba(3,8,28,.55)) brightness(.93)}
+.uiR .gpShare{font-family:var(--fx-body);font-weight:800}
+.uiR .gcSkip{border:2px solid var(--u-gold2);background:linear-gradient(180deg,rgba(44,85,184,.92),rgba(14,36,104,.92));font-family:var(--fx-body);font-weight:800;
+  box-shadow:0 0 0 2px rgba(5,12,38,.7),0 3px 0 rgba(0,0,0,.4)}
+.uiR .gcSkip:active{translate:0 2px}
+/* 球場が当たった場面 */
+.uiR .gxScene h3{font-size:clamp(30px,9.4vw,50px);--fx-under:#7a1a8c;--fx-halo-c:rgba(255,122,217,.8);animation-timing-function:var(--fx-ease)}
+.uiR .gxSName{font-size:24px;-webkit-text-stroke-width:5px;--fx-under:var(--u-gold3)}
+.uiR .gxScene small{font-family:var(--fx-body);font-weight:800}
+/* 引く前の画面に足された板(半額・ステップアップ・ピックアップ・図鑑の入口)も 紺の板に金の縁 */
+.uiR .gpHalf{border:0;background:linear-gradient(90deg,rgba(255,211,74,.22),rgba(255,211,74,.04)),var(--fx-plate);box-shadow:var(--u-edge)}
+.uiR .gpHalf b,.uiR .gpStepH b,.uiR .gpPk b,.uiR .gpZkBtn b{font-family:var(--fx-head);font-weight:400;-webkit-text-stroke:3px var(--fx-stroke);paint-order:stroke fill}
+.uiR .gpHalf b,.uiR .gpPk b{color:var(--u-gold)}
+.uiR .gpStep{border:0;background:var(--fx-plate);box-shadow:var(--u-edge)}
+.uiR .gpDots li.last i{border-color:var(--u-gold)}
+.uiR .gpPk,.uiR .gpZkBtn{border:0;background:var(--fx-plate);box-shadow:var(--u-edge)}
+.uiR .gpZk{background:linear-gradient(180deg,rgba(5,12,38,.7),rgba(5,12,38,.5) 40%,rgba(5,12,38,.88)),url("img/ui/bg_tall.webp?v=1201") center top/cover no-repeat,#050c26}
+.uiR .gpTitles span.on{border:0;background:linear-gradient(90deg,rgba(255,211,74,.3),rgba(255,211,74,.06)),var(--fx-plate);box-shadow:0 0 0 2px var(--u-gold2)}
+
+/* ---------------------------------------------------------------- 試合の結果の画面(ui.js の result): 見出しが弾んで出て、札が順に上がる(押せるボタンは待たせない) */
+.uiR #result:not(.hide) .resHead{animation:fxHeadIn var(--fx-slow) var(--fx-ease) backwards}
+@keyframes fxHeadIn{from{opacity:0;transform:scale(1.5)}}
+.uiR #result:not(.hide) .evalTotal,.uiR #result:not(.hide) .line,.uiR #result:not(.hide) .tiles .tile{animation:fxRise var(--fx-dur) var(--fx-ease-out) backwards}
+.uiR #result:not(.hide) .line{animation-delay:calc(var(--fx-stagger) * 1)}
+.uiR #result:not(.hide) .evalTotal{animation-delay:calc(var(--fx-stagger) * 2)}
+.uiR #result:not(.hide) .tiles .tile:nth-child(1){animation-delay:calc(var(--fx-stagger) * 3)}
+.uiR #result:not(.hide) .tiles .tile:nth-child(2){animation-delay:calc(var(--fx-stagger) * 4)}
+.uiR #result:not(.hide) .tiles .tile:nth-child(3){animation-delay:calc(var(--fx-stagger) * 5)}
+.uiR #result:not(.hide) .tiles .tile:nth-child(n+4){animation-delay:calc(var(--fx-stagger) * 6)}
+
+/* ---------------------------------------------------------------- 画面の出入り(モードの画面・キャリア・ガチャ・ロッカー)。タイトルは hype.js の光の輪のまま。対戦(#vsScreen)は 12/1 から地のふっと出るのだけ合わせる(板が上がる動きは外す: 対戦の画面は戦績・ランキングを読むたびに中身を書き直すので、そのたびに板が動いてしまう)
+   出る: 地がふっと出て(--fx-dur)、板が少し下から上がる(--fx-slow)。消える: すっと消える(--fx-fast)。消えていく間は押せない */
+.uiR .screen:not(#title),.uiR .carScreen,.uiR .gcScreen,.uiR .bpScreen{
+  transition:opacity var(--fx-fast) var(--fx-ease-in),display var(--fx-fast) allow-discrete,visibility var(--fx-fast) allow-discrete}
+.uiR .screen:not(#title).hide,.uiR .carScreen.hide,.uiR .gcScreen.hide,.uiR .bpScreen.hide{opacity:0;pointer-events:none}
+.uiR .screen:not(#title):not(.hide),.uiR .carScreen:not(.hide),.uiR .gcScreen:not(.hide),.uiR .bpScreen:not(.hide){animation:fxScrIn var(--fx-dur) var(--fx-ease-out) backwards}
+.uiR .screen:not(#title):not(.hide)>.sheet,.uiR .carScreen:not(#vsScreen):not(.hide)>.carSheet,.uiR .bpScreen:not(.hide)>.bpSheet{animation:fxSheetIn var(--fx-slow) var(--fx-ease-out) backwards}
+@keyframes fxScrIn{from{opacity:0}}
+@keyframes fxSheetIn{from{transform:translateY(16px) scale(.985)}}
+
+/* ---------------------------------------------------------------- 「動きを減らす」の設定(prefers-reduced-motion)。決まり:
+   飾りの動き(回る光・光の筋・紙吹雪・花火・画面のゆれ・脈打ち)は止める(紙吹雪・花火は出さない。hype.js も同じ)。
+   文字・札・判子・画面は 動かさず(大きさ・位置を変えず)、同じ長さで ふっと出して ふっと消す */
+@media (prefers-reduced-motion:reduce){
+  .uiR .hyT .hyConf,.uiR #hyGame .hyConf,.uiR #hyGame .hyBurst,.uiR .hyWipe .ring,.uiR .hyWipe .streak,.uiR .cConf,.uiR .gxFx,.uiR .gxSFx{display:none!important}
+  .uiR .hyT .hyRays,.uiR .hyT .hyGlow,.uiR .cShine,.uiR .gxSRays,.uiR .gxRays,.uiR .cBand.promo::after,.uiR .gxAll,.uiR .gxCard .gxAura,.uiR .cStep.lit,
+  .uiR #view.hyShake,.uiR .gcRes.shk .gxStage,.uiR .gcRes.shk2 .gxCards{animation:none!important}
+  .uiR #callBanner,.uiR #callBanner.show{transform:translate(-50%,-50%) rotate(var(--fx-tilt));transition:opacity var(--fx-fast) linear}
+  .uiR #callBanner.tp.show{animation:none}
+  .uiR #hrBanner,.uiR #hrBanner.show{transform:translate(-50%,-50%) rotate(var(--fx-tilt))}
+  .uiR #hrBanner.show{animation:fxFadeHold 1.7s linear both}
+  .uiR #hyGame .hyBig.on{animation:fxFadeHold 1.5s linear forwards}
+  .uiR .hyWipe b{animation:fxFadeHold 1.05s linear forwards;transform:translate(-50%,-50%) rotate(var(--fx-tilt))}
+  .uiR .gcRes.burst .gxBan{animation:fxFadeHold 1s linear forwards!important;transform:translate(-50%,-50%) rotate(var(--fx-tilt))}
+  .uiR .gcRes.deal .gxBan{display:none}
+  .uiR .gxScene h3,.uiR .gxSName,.uiR .gxSFrame{animation:fxFadeIn var(--fx-dur) linear both!important}
+  .uiR #evalPop,.uiR #evalPop.show{transform:translateX(-50%);transition:opacity var(--fx-fast) linear}
+  .uiR .cPop{animation:fxFadeIn var(--fx-fast) linear backwards;transition:opacity var(--fx-fast) linear}
+  .uiR .cPop.out{transform:none}
+  .uiR #sit,.uiR #sit.out{transform:translateX(-50%);transition:opacity var(--fx-fast) linear}
+  .uiR #carIntro,.uiR #carIntro.show{transform:translate(-50%,-50%);transition:opacity var(--fx-fast) linear}
+  .uiR .evalTotal .ev-rank,.uiR .evalTotal .ev-rank.stamp{transform:rotate(var(--fx-tilt));transition:opacity var(--fx-fast) linear}
+  .uiR .cStamp:not(.sm){transform:rotate(var(--fx-tilt))}
+  .uiR .cStamp.stamp{animation:fxFadeIn var(--fx-fast) linear forwards}
+  .uiR .cBand.promo{animation:fxFadeIn var(--fx-dur) linear 1.3s both}
+  .uiR .screen:not(#title):not(.hide),.uiR .carScreen:not(.hide),.uiR .gcScreen:not(.hide),.uiR .bpScreen:not(.hide){animation:fxFadeIn var(--fx-fast) linear backwards}
+  .uiR .screen:not(#title):not(.hide)>.sheet,.uiR .carScreen:not(#vsScreen):not(.hide)>.carSheet,.uiR .bpScreen:not(.hide)>.bpSheet,
+  .uiR #result:not(.hide) .resHead,.uiR #result:not(.hide) .evalTotal,.uiR #result:not(.hide) .line,.uiR #result:not(.hide) .tiles .tile,
+  .uiR #carRes:not(.hide) .carSheet>.cPanel,.uiR #carRes:not(.hide) .carSheet>.cMain{animation:none}
+}
+@keyframes fxFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fxFadeHold{0%{opacity:0}10%{opacity:1}85%{opacity:1}100%{opacity:0}}
+/* ---------------------------------------------------------------- 12/1 画質の「軽量版」の入・切と、タイトルの小さな案内(作業 qual1201。main.js の setLiteMode・liteHint) */
+.uiR #quals.qDim>button{opacity:.55}
+.uiR .screen .liteSw{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:8px 10px 8px 14px;border:2px solid rgba(255,211,74,.55);border-radius:12px;
+  background:linear-gradient(180deg,#1a3577,#0b1a4a);color:#fff;font-family:var(--u-body);text-align:left;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 3px 0 rgba(3,8,28,.7)}
+.uiR .screen .liteSw:active{translate:0 2px}
+.uiR .screen .liteSw .lsT{display:flex;flex-direction:column;gap:3px;min-width:0}
+.uiR .screen .liteSw .lsT b{font-weight:800;font-size:15px;letter-spacing:.03em;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+.uiR .screen .liteSw .lsT small{font-weight:700;font-size:12px;line-height:1.4;color:#c9d6ff}
+.uiR .screen .liteSw .lsK{position:relative;flex:0 0 auto;width:76px;height:32px;border-radius:999px;background:#06123a;border:2px solid rgba(255,211,74,.45);box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
+.uiR .screen .liteSw .lsK i{position:absolute;top:2px;left:2px;width:34px;height:24px;border-radius:999px;background:linear-gradient(180deg,#6a7cab,#34446f);transition:left .18s,background .18s}
+.uiR .screen .liteSw .lsState{position:absolute;top:0;bottom:0;right:11px;display:flex;align-items:center;font:800 13px/1 var(--u-body);color:#9fb0dd}
+.uiR .screen .liteSw.on{border-color:#fff3b0;background:linear-gradient(180deg,#24418c,#0e2160);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 0 var(--u-gold4),0 0 10px rgba(255,211,74,.35)}
+.uiR .screen .liteSw.on .lsK{border-color:var(--u-gold)}
+.uiR .screen .liteSw.on .lsK i{left:38px;background:linear-gradient(180deg,#fff0a0,var(--u-gold) 45%,var(--u-gold3))}
+.uiR .screen .liteSw.on .lsState{right:auto;left:11px;color:var(--u-gold)}
+.uiR .screen .liteNote{margin-top:7px;font:700 12px/1.45 var(--u-body);color:#c9d6ff}
+.uiR .screen .liteNote:empty{display:none}
+.uiR #title .liteHint{display:flex;align-items:center;gap:6px;width:max-content;max-width:92%;margin:6px auto 0;padding:3px 3px 3px 12px;border-radius:999px;background:rgba(5,12,38,.82);
+  border:1.5px solid rgba(255,211,74,.7);font:700 12.5px/1.2 var(--u-body);color:#fff;-webkit-text-stroke:0;text-shadow:none;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.uiR #title .liteHint b{color:var(--u-gold);margin:0 1px}
+.uiR #title .liteHint .lhOn{border:0;border-radius:999px;padding:6px 11px;background:linear-gradient(180deg,#fff0a0,var(--u-gold) 45%,var(--u-gold2));color:#3a2200;font:800 12px/1 var(--u-body);cursor:pointer}
+.uiR #title .liteHint .lhX{border:0;background:none;color:#9fb0dd;font:700 16px/1 var(--u-body);padding:2px 7px 2px 2px;cursor:pointer}
+.liteHint.hide{display:none!important}

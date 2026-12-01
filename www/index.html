@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" class="uiR"><!-- 12/1 UI 一新(ui_renew.css)。class を外すと前の見た目 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ぼくらのボールパーク</title>
 <meta name="description" content="守って、歩いて、球場まるごと">
 <link rel="icon" type="image/png" sizes="48x48" href="./img/hade_icon_48.png"><link rel="apple-touch-icon" href="./img/hade_icon_180.png"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#0a1030">
-<link rel="stylesheet" href="./shop/shop.css">
+<link rel="preload" href="./fonts/ui_head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./fonts/ui_body.woff2" as="font" type="font/woff2" crossorigin><!-- 12/1 字体は手元(fonts/ui_*.woff2)。外の Google Fonts は読まない -->
 <link rel="stylesheet" href="./ui.css?v=202611231530">
 <link rel="stylesheet" href="./ui_v3.css?v=202611231530">
 <link rel="stylesheet" href="./ui_v4.css">
@@ -17,10 +17,15 @@
 <link rel="stylesheet" href="./hype.css?v=1130g">
 <link rel="stylesheet" href="./load.css?v=202611301930">
 <link rel="stylesheet" href="./standcatch.css?v=1129t"><!-- 11/25 スタンドで捕る -->
-<link rel="stylesheet" href="./career.css?v=1130rk"><!-- 11/25 守備のキャリア -->
-<link rel="stylesheet" href="./gear.css?v=1130gx"><!-- 11/28 夜 道具ガチャ(js/gear.js) -->
-<link rel="stylesheet" href="./locker.css?v=1126s"><!-- 11/26 着せ替え(ロッカー・コレクション・選手カードの枠) -->
-<link rel="stylesheet" href="./versus.css?v=1201g1"><!-- 11/30 夜 オンライン対戦(js/versus.js) -->
+<link rel="stylesheet" href="./career.css?v=1201uz"><!-- 11/25 守備のキャリア -->
+<link rel="stylesheet" href="./gear.css?v=1201bal"><!-- 11/28 夜 道具ガチャ(js/gear.js)。12/1 ☆・月パスの 1 行・図鑑の節目 -->
+<link rel="stylesheet" href="./gacha3d.css?v=1201g3"><!-- 12/1 ガチャの 3D の演出・半額・ステップアップ・図鑑(js/gacha3d.js・js/gachaplus.js・js/gachasfx.js) -->
+<link rel="stylesheet" href="./locker.css?v=1201bal"><!-- 11/26 着せ替え(ロッカー・コレクション・選手カードの枠) -->
+<link rel="stylesheet" href="./versus.css?v=1201vsrank"><!-- 11/30 夜 オンライン対戦(js/versus.js) -->
+<link rel="stylesheet" href="./ui_renew.css?v=1201fx3vstp"><!-- 12/1 UI 一新(持ち主「ホーム・ガチャ・モード・文字・全部」)。設計は site の外の ui_renew_1201\plan.md。12/1 13:10 演出の統一(--fx-* の決まり・最後の節) -->
+<link rel="stylesheet" href="./tutorial.css?v=1201tut2"><!-- 12/1 はじめての人むけのチュートリアル(js/tutorial.js) -->
+<link rel="stylesheet" href="./options.css?v=1201opt5"><!-- 12/1 夕 オプションの画面・一時停止を短く・タイトルの大ボタン 5 つ(js/options.js。作業 opt1201) -->
+<link rel="stylesheet" href="./shop/shop.css">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -100,10 +105,11 @@
       <label class="vol"><span>応援歌</span><input type="range" id="volSong" min="0" max="150" value="100"></label>
       <label class="vol"><span>歓声</span><input type="range" id="volCrowd" min="0" max="150" value="100"></label>
       <label class="vol"><span>効果音</span><input type="range" id="volSfx" min="0" max="150" value="100"></label>
+      <label class="vol"><span>BGM</span><input type="range" id="volBgm" min="0" max="150" value="100"></label><!-- 12/1 持ち主「球場のBGM切る感じにも設定できますかね」(js/titlebgm.js) -->
     </div>
-    <div class="opt"><div class="lab"><i class="li li-mic"></i>そのほか</div><div class="seg wrap"><button id="voiceBtn">実況</button><button id="soundBtn">音</button><button id="crowdBtn">観客</button><button id="photoBtn">写真</button></div></div>
+    <div class="opt"><div class="lab"><i class="li li-mic"></i>そのほか</div><div class="seg wrap"><button id="voiceBtn">実況</button><button id="soundBtn">音</button><button id="crowdBtn">観客</button><button id="photoBtn">写真</button><button id="bgmBtn" type="button">BGM</button></div></div>
     <div class="opt"><div class="lab"><i class="li li-cheer"></i>観客の入り</div><div class="seg" id="fills"></div></div>
-    <div class="opt"><div class="lab"><i class="li li-eye"></i>画質</div><div class="seg" id="quals"></div></div>
+    <div class="opt"><div class="lab"><i class="li li-eye"></i>画質</div><div class="seg" id="quals"></div><div id="liteNote" class="liteNote"></div></div><!-- 12/1 夕 画質は 標準・軽量 の 2 つ(main.js の setQualPref。作業 opt1201)。前の「軽量版」の入・切の行は外した -->
     <div class="opt walkOnly"><div class="lab">ワープ</div><div class="grid" id="warps"></div></div>
     <button id="credBtn" class="link">クレジット</button>
     <button id="supportLink" class="link" type="button">不具合・要望を送る</button><!-- 11/27 js/review_ask.js(https://yurustudio.github.io/support/) -->
@@ -162,36 +168,41 @@
   "three": "./vendor/three/build/three.module.js",
   "three/addons/": "./vendor/three/examples/jsm/",
   "three-mesh-bvh": "./vendor/three-mesh-bvh/build/index.module.js",
-  "./js/gear.js?v=1130a": "./js/gear.js?v=1130gx",
+  "./js/gear.js?v=1130a": "./js/gear.js?v=1201qj",
+  "./js/points.js?v=1130a": "./js/points.js?v=1201wrap",
+  "./js/gachaplus.js?v=1201a": "./js/gachaplus.js?v=1201wrap",
+  "./js/events.js?v=1130a": "./js/events.js?v=1201wrap",
+  "./js/career_ui.js?v=1201rp": "./js/career_ui.js?v=1201fx",
+  "./js/ugc_report.js?v=1201rp": "./js/ugc_report.js?v=1201wrap",
   "./js/adfix.js": "./js/adfix.js?v=5221b800",
   "./js/athletes.js": "./js/athletes.js?v=4aefbd62",
-  "./js/audio.js": "./js/audio.js?v=0c13a5fb",
+  "./js/audio.js": "./js/audio.js?v=1201sndleak",
   "./js/ball.js": "./js/ball.js?v=05d2685c",
-  "./js/ballsim.js": "./js/ballsim.js?v=9d8a9d62",
+  "./js/ballsim.js": "./js/ballsim.js?v=1201qj",
   "./js/batter.js": "./js/batter.js?v=bcb40cb6",
   "./js/bench.js": "./js/bench.js?v=a2dde455",
   "./js/brain.js": "./js/brain.js?v=a174c0e1",
   "./js/breakfix.js": "./js/breakfix.js?v=8a855cef",
-  "./js/commentary.js": "./js/commentary.js?v=cf5f8e50",
+  "./js/commentary.js": "./js/commentary.js?v=1201vq",
   "./js/concprops.js": "./js/concprops.js?v=6093bc61",
-  "./js/cosmetics.js": "./js/cosmetics.js?v=5147c2c2",
+  "./js/cosmetics.js": "./js/cosmetics.js?v=1201wrap",
   "./js/crowd.js": "./js/crowd.js?v=4e7771dd",
   "./js/cursorplay.js": "./js/cursorplay.js?v=5c1bb7aa",
-  "./js/defense.js": "./js/defense.js?v=c10f68a9",
+  "./js/defense.js": "./js/defense.js?v=1201qj",
   "./js/fallguard.js": "./js/fallguard.js?v=a22e0354",
   "./js/figures.js": "./js/figures.js?v=5a5227fb",
   "./js/food_icons.js": "./js/food_icons.js?v=9ab923a3",
-  "./js/fpmitt.js": "./js/fpmitt.js?v=95b374e4",
+  "./js/fpmitt.js": "./js/fpmitt.js?v=1201mitt",
   "./js/freeplay.js": "./js/freeplay.js?v=4d5ba7dc",
-  "./js/gfx.js": "./js/gfx.js?v=9b4a58a1",
-  "./js/gimmicks.js": "./js/gimmicks.js?v=138585c8",
+  "./js/gfx.js": "./js/gfx.js?v=1201opt3",
+  "./js/gimmicks.js": "./js/gimmicks.js?v=1201sndleak",
   "./js/guide.js": "./js/guide.js?v=8723ca24",
   "./js/hidskip.js": "./js/hidskip.js?v=ec3c5957",
-  "./js/hudprefs.js": "./js/hudprefs.js?v=2fd86a0c",
+  "./js/hudprefs.js": "./js/hudprefs.js?v=1201wrap",
   "./js/kanban.js": "./js/kanban.js?v=7b84e027",
   "./js/kanban_atlas.js": "./js/kanban_atlas.js?v=ba38264a",
   "./js/litesplit.js": "./js/litesplit.js?v=44b77daa",
-  "./js/memguard.js": "./js/memguard.js?v=0a9818eb",
+  "./js/memguard.js": "./js/memguard.js?v=1201opt3",
   "./js/menufix.js": "./js/menufix.js?v=aa4e3e37",
   "./js/menus_real.js": "./js/menus_real.js?v=0bced62f",
   "./js/mocap.js": "./js/mocap.js?v=c75e608b",
@@ -213,8 +224,8 @@
   "./js/stadium.js": "./js/stadium.js?v=088d54fe",
   "./js/stadium_picker.js": "./js/stadium_picker.js?v=6078eb8d",
   "./js/stadiums.js": "./js/stadiums.js?v=9efc2c56",
-  "./js/ui.js": "./js/ui.js?v=a710ca79",
-  "./js/uniform.js": "./js/uniform.js?v=7ef9b3bf",
+  "./js/ui.js": "./js/ui.js?v=1201wrap",
+  "./js/uniform.js": "./js/uniform.js?v=1201park",
   "./js/util.js": "./js/util.js?v=fbd2e730",
   "./js/walkers.js": "./js/walkers.js?v=24a52a8e",
   "./js/warpgen.js": "./js/warpgen.js?v=6fc4ea84",
@@ -223,22 +234,24 @@
 } }
 </script>
 <script src="./shop/config.js"></script><script src="./shop/gate.js"></script>
-<script type="module" src="./main.js?v=202611301300"></script>
+<script type="module" src="./main.js?v=202612011900vsperf_opt3_snd"></script>
 <script type="module" src="./shop/shop.js"></script>
-<script type="module" src="./js/hype.js?v=202611301930"></script>
+<script type="module" src="./js/hype.js?v=1201vq"></script><!-- 12/1 演出の統一: 紙吹雪の色は ui_renew.css の --fx-conf・動きを減らす時は紙吹雪と花火なし -->
 <script type="module" src="./js/standcatch.js?v=1130n"></script><!-- 11/25 スタンドで捕る・ボールが飛んでくる券(js/standcatch.js) -->
-<script type="module" src="./js/career.js?v=1130rk"></script><!-- 11/25 守備のキャリア(js/career.js・js/career_ui.js) -->
-<script type="module" src="./js/locker.js?v=1128u"></script><!-- 11/26 着せ替え(js/cosmetics.js・js/locker.js) -->
+<script type="module" src="./js/career.js?v=1201wrap"></script><!-- 11/25 守備のキャリア(js/career.js・js/career_ui.js) -->
+<script type="module" src="./js/locker.js?v=1201wrap"></script><!-- 11/26 着せ替え(js/cosmetics.js・js/locker.js) -->
 <script type="module" src="./js/share_x.js?v=1128n"></script><!-- 11/27 X でシェア(結果・キャリア完了・リプレイの絵と動画) -->
-<script type="module" src="./js/review_ask.js?v=1128rv"></script><!-- 11/28 夜 レビューのお願いの札(rvcard1128)。11/27 アプリだけ OS 標準のレビューの窓(昇格・キャリア完了・ファインプレーのある勝ち)・不具合・要望を送る -->
+<script type="module" src="./js/review_ask.js?v=1201wrap"></script><!-- 11/28 夜 レビューのお願いの札(rvcard1128)。11/27 アプリだけ OS 標準のレビューの窓(昇格・キャリア完了・ファインプレーのある勝ち)・不具合・要望を送る -->
 <script type="module" src="./js/online.js?v=1130gc"></script><!-- 11/28 球場にほかの人がいる(歩く・客席・観戦だけ。見た目・スタンプ・手を振る。Realtime Database) -->
 <script type="module" src="./js/chat.js?v=1130h"></script><!-- 11/29 球場ごとのチャット(自由な文字・通報・見えなくする・伏せ字。js/chat.js) -->
 <script type="module" src="./js/social.js?v=1130i"></script><!-- 11/29 身ぶりの輪・殴る→警備員・グラウンドの立ち入り・捕った球を周りへ(js/social.js) -->
 <script type="module" src="./js/interfere.js?v=1130p"></script><!-- 11/29 夜 ぶつかり(人・打球・野手)・乱入して捕ったらアウト・ホームランボールの記念(js/interfere.js) -->
 <script type="module" src="./js/mischief.js?v=1130j"></script><!-- 11/29 夜 やんちゃ(叩く・殴る・投げて当てる・奪う)と自由度(拾う・捨てる・よじ登る・ジャンプ)。アプリ版(noPunch)は暴力と奪うを出さない(js/mischief.js) -->
 <script type="module" src="./js/gamesync.js?v=1130r"></script><script type="module" src="./js/whereis.js?v=1130i"></script><!-- 11/29 夜 誰がどこにいるか(地図の点・一覧・端の矢印) --><!-- 11/29 夜 同じ部屋で観戦の試合を同じにする(親が 1 球ごとに状態と乱数の種を書く。js/gamesync.js) -->
-<script type="module" src="./js/versus.js?v=1201g1"></script><!-- 11/30 夜 オンライン対戦「同じ打球で対決」(5 球の UZR で勝負・日替わりの球場・勝ち越しランキング。js/versus.js) -->
-<script type="module" src="./js/sns.js?v=1201a"></script><!-- 12/1 公式 SNS の入口(タイトルの左上・設定のクレジットの上) -->
-<script type="module" src="./js/titlebgm.js?v=1201b"></script><!-- 12/1 タイトルの BGM(Suno で作った歌なしの曲。タイトルとモード・球場を選ぶ画面の間だけ。js/titlebgm.js) -->
+<script type="module" src="./js/versus.js?v=1201vsrank"></script><!-- 11/30 夜 オンライン対戦「同じ打球で対決」(5 球の UZR で勝負・日替わりの球場・勝ち越しランキング。js/versus.js) -->
+<script type="module" src="./js/sns.js?v=1201wrap"></script><!-- 12/1 公式 SNS の入口(タイトルの左上・設定のクレジットの上) -->
+<script type="module" src="./js/titlebgm.js?v=1201u1"></script><!-- 12/1 タイトルの BGM(Suno で作った歌なしの曲。タイトルとモード・球場を選ぶ画面の間だけ。js/titlebgm.js) -->
+<script type="module" src="./js/tutorial.js?v=1201tut2"></script><!-- 12/1 持ち主「初心者でも分かるようにチュートリアル入れてください チュートリアルはスキップしますか?みたいなのも入れて下さい」(初めの「やりますか?」・一時停止の「もう一度見る」・タイトルの「あそびかた」。js/tutorial.js・tutorial.css・img/tut) -->
+<script type="module" src="./js/options.js?v=1201opt3"></script><!-- 12/1 夕 持ち主「オプション設定を追加してください」: 今ある設定を 1 か所に(タイトルの下の帯・一時停止から。js/options.js・options.css) -->
 </body>
 </html>

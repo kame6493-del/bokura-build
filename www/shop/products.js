@@ -40,6 +40,25 @@ export const GACHA = { bp_gacha_1: 1, bp_gacha_10: 10 };
 //   はじめてパック: 買い切り(1 回だけ)。特訓チケット 3 枚・成長ブースト 3 日分・ユニフォーム「紺の縦じま」。
 //   ユニフォームは権利 cos_uni_pin。チケットとブーストの日は購入の記録(transactionIdentifier)ごとに 1 回だけ足す(新しい端末では前の記録を足さない)
 export const FIRST = { id: 'bp_first_pack', name: 'はじめてパック', items: ['uni_pin'], train: 3, boostDays: 3, hours: 48 };
+// 12/1 10:40 持ち主「ガチャですけどこれ課金して追加ポイント買える追加できるようにして」(年齢区分が上がるのを承知で「BP を売る」を選んだ)。
+//   BP のパック: 消耗型。権利なし・購入の記録(transactionIdentifier)ごとに 1 回だけ、site の js/points.js の有償の BP(paid)に足す。
+//   有償の BP は買った日から 180 日で消える。ガチャは今まで通り BP で引く(無料の BP から先に使う)。値段はストアから読む(案: 表は store/iap_bp_1201.md)
+//   はじめての BP パック(bp_bp_first): 1 回だけ。ストアでは消耗型なので、買った記録があればショップに出さない(端末を替えても allPurchasedProductIdentifiers で分かる)
+export const BPPACK = { bp_bp_1000: 1000, bp_bp_3300: 3300, bp_bp_7000: 7000, bp_bp_15000: 15000, bp_bp_40000: 40000 };
+export const BPFIRST = { id: 'bp_bp_first', bp: 3000 };
+// 12/1 11 時 持ち主「長く楽しめるようなバランスにして下さい 課金圧も良い感じであるようにして」(表は store/iap_bp_1201.md の「12/1 昼の足し」、数は site の外の docs/balance_1201.md)
+//   BP 月パス: 自動更新(1 か月)・権利 bokura_bppass。入った日(更新の日も)に 1,000 BP、入っている間 毎日 アプリを開くと 300 BP(30 日で最大 10,000 BP)。
+//     どちらも有償の BP(180 日で消える)。購入の記録ごとではなく「入った日の印(latestPurchaseDate)」と「日付」ごとに 1 回だけ足す(shop.js の grantBpPass)。
+//     値段の案 ¥480 = 1,000 BP あたり ¥48(BP のパックで一番安い 40,000 BP は ¥122.5)= 一番お得。開かなかった日の分は足さない(パスの説明に書く)。
+//   期間限定のパック: 消耗型・1 人 1 回(はじめての BP パックと同じ止め方)。その期間だけ棚に出る。中身は確定(BP + 季節の着せ替え 2 つ)。
+//     値段の案 ¥980 = 6,000 BP(BP のパックの ¥980 は 7,000 BP)+ 季節のセット(単品で ¥400)。着せ替えは productsFor で開く(権利 cos_<id> にもこの商品を付ける)
+export const BPPASS = { id: 'bp_bppass_monthly', ent: 'bokura_bppass', start: 1000, daily: 300, days: 30 };
+export const EVPACK = {
+  bp_evpack_winter: { name: '冬のナイター パック', bp: 6000, items: ['gp_snow', 'frame_snow'], from: '2026-12-22T00:00', to: '2026-12-31T23:59' },
+  bp_evpack_newyear: { name: 'お正月パック', bp: 6000, items: ['gp_kohaku', 'frame_newyear'], from: '2027-01-01T00:00', to: '2027-01-07T23:59' },
+  bp_evpack_camp: { name: '春のキャンプ パック', bp: 6000, items: ['gp_wakaba', 'frame_camp'], from: '2027-02-01T00:00', to: '2027-02-14T23:59' },
+};
+export const BP_N = { ...BPPACK, [BPFIRST.id]: BPFIRST.bp, ...Object.fromEntries(Object.entries(EVPACK).map(([k, v]) => [k, v.bp])) };
 export const single = (id) => 'bp_' + id;
 export const ent = (id) => 'cos_' + id;
 // 着せ替え 1 つを開く商品(単品・セット・まとめ・はじめてパック)
@@ -49,6 +68,7 @@ export function productsFor(id) {
   if (ALL.items.includes(id)) out.push(ALL.id);
   if (STARTER.items.includes(id)) out.push(STARTER.id);
   if (FIRST.items.includes(id)) out.push(FIRST.id);
+  for (const [p, s] of Object.entries(EVPACK)) if (s.items.includes(id)) out.push(p);   // 12/1 期間限定のパック
   return out;
 }
-export const ALL_IDS = [...SINGLE.map(single), ...Object.keys(SETS), ALL.id, STARTER.id, FIRST.id, PASS.id, ...Object.keys(TIX), GROW.boost.id, ...Object.keys(GROW.train), ...Object.keys(GROW.abup), ...Object.keys(GACHA)];
+export const ALL_IDS = [...SINGLE.map(single), ...Object.keys(SETS), ALL.id, STARTER.id, FIRST.id, PASS.id, ...Object.keys(TIX), GROW.boost.id, ...Object.keys(GROW.train), ...Object.keys(GROW.abup), ...Object.keys(GACHA), ...Object.keys(BP_N), BPPASS.id];

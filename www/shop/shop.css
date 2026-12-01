@@ -151,3 +151,46 @@
 #bpShop .wkTh img{display:block;width:100%;height:100%;object-fit:cover}
 #bpShop .wkCard b{display:block;font-size:14px}#bpShop .wkCard small{display:block;font-size:11px;opacity:.85;line-height:1.35;margin-top:2px}
 #bpShop .wkCard .shBuy{min-width:84px}
+
+/* 12/1 BP を買う(ショップの「BP」の棚・ガチャの画面から開く #bpBuy)。紺と金(site の ui_renew.css の系統) */
+#bpBuy{position:fixed;inset:0;z-index:9990;display:flex;align-items:center;justify-content:center;padding:56px 16px 16px;background:rgba(3,8,28,.72)}
+#bpBuy.hide{display:none}
+#bpBuy .bbBox{position:relative;width:min(440px,100%);max-height:calc(100% - 8px);overflow-y:auto;overscroll-behavior:contain;padding:52px 12px 14px;border-radius:20px;color:#fff;text-align:center;
+  background:linear-gradient(180deg,rgba(22,48,118,.97),rgba(9,22,62,.98));box-shadow:0 0 0 3px #f0b323,0 0 0 6px rgba(5,12,38,.9),0 12px 30px rgba(0,0,0,.55)}
+#bpBuy .ofTitle{top:10px}
+#bpBuy .ofTitle b{font-size:clamp(24px,7vw,30px);-webkit-text-stroke:5px #06123a;text-shadow:0 3px 0 #c88a12}
+#bpBuy .ofX{right:6px;top:6px;border-color:#ffd34a}
+#bpBuy .ofLater{margin-top:10px}
+.bbBal{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0 0 10px;padding:8px 10px;border-radius:12px;background:rgba(5,12,38,.6);box-shadow:inset 0 0 0 1.5px rgba(255,211,74,.55)}
+.bbBal span{display:inline-flex;align-items:center;gap:6px;font:400 22px/1.1 var(--u-head,var(--v5-head,"Dela Gothic One")),sans-serif;color:#fff;-webkit-text-stroke:4px #06123a;paint-order:stroke fill;font-variant-numeric:tabular-nums}
+.bbBal span i{font-style:normal;font-size:11px;padding:3px 6px;border-radius:6px;background:linear-gradient(180deg,#fff3b0,#ffd34a 50%,#c88a12);color:#5a3300;-webkit-text-stroke:0}
+.bbBal small{font-size:11.5px;font-weight:700;color:#cfe0ff;line-height:1.4}
+.bbBal .bbExp{color:#ffe58a}
+.bbFirst{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px;border-radius:14px;text-align:left;background:linear-gradient(135deg,rgba(120,26,74,.92),rgba(44,18,96,.92));box-shadow:0 0 0 2px #f0b323,0 0 0 4px rgba(5,12,38,.85)}
+.bbFirst>div{flex:1;min-width:0}
+.bbFirst b{display:block;font:400 18px/1.2 var(--u-head,var(--v5-head,"Dela Gothic One")),sans-serif;color:#ffe08a;-webkit-text-stroke:3px #3a0a2a;paint-order:stroke fill}
+.bbFirst b em{display:inline-block;white-space:nowrap;font-style:normal;font-size:.6em;margin-left:6px;padding:2px 8px;border-radius:999px;background:#e8323c;color:#fff;-webkit-text-stroke:0;vertical-align:middle}
+.bbFirst small{display:block;margin-top:2px;font-size:11.5px;font-weight:700;line-height:1.4}
+.bbFirst .shBuy{flex:0 0 auto;min-width:96px}
+/* 12/1 BP 月パス・期間限定のパック(BP を買う画面・ショップの BP の棚) */
+.bbPass,.bbEv{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px;border-radius:14px;text-align:left;background:linear-gradient(135deg,rgba(75,31,122,.94),rgba(22,8,40,.94));box-shadow:0 0 0 2px #b48cff,0 0 0 4px rgba(5,12,38,.85)}
+.bbEv{background:linear-gradient(135deg,rgba(14,35,72,.94),rgba(6,20,48,.94));box-shadow:0 0 0 2px #bcd7ff,0 0 0 4px rgba(5,12,38,.85)}
+.bbPass>div,.bbEv>div{flex:1;min-width:0}
+.bbPass b,.bbEv b{display:block;font:400 17px/1.2 var(--u-head,var(--v5-head,"Dela Gothic One")),sans-serif;color:#efe2ff;-webkit-text-stroke:3px #1c0a36;paint-order:stroke fill}
+.bbEv b{color:#e6f1ff;-webkit-text-stroke-color:#061430}
+.bbPass b em,.bbEv b em{display:inline-block;white-space:nowrap;font-style:normal;font-size:.6em;margin-left:6px;padding:2px 8px;border-radius:999px;background:#6a3cff;color:#fff;-webkit-text-stroke:0;vertical-align:middle}
+.bbEv b em{background:#2f6fd0}
+.bbPass.on b em{background:#1f9a4a}
+.bbPass small,.bbEv small{display:block;margin-top:2px;font-size:11.5px;font-weight:700;line-height:1.4;color:#fff}
+.bbPass .bbPassSub,.bbEv .bbPassSub{font-size:10.5px;color:#d9ccf2}
+.bbPass .shBuy,.bbEv .shBuy{flex:0 0 auto;min-width:96px}
+.shShelf[class*="bpN"]{grid-template-columns:repeat(3,1fr);gap:14px 6px;margin-top:14px}
+.shShelf.bpN1{grid-template-columns:1fr}.shShelf.bpN2,.shShelf.bpN4{grid-template-columns:repeat(2,1fr)}
+#bpShop .shShelf[class*="bpN"] .shGlyph,#bpBuy .shShelf[class*="bpN"] .shGlyph{display:flex;align-items:center;justify-content:center;aspect-ratio:auto;min-height:34px;font:400 20px/1 var(--u-head,var(--v5-head,"Dela Gothic One")),sans-serif;color:#ffd34a;-webkit-text-stroke:3px #06123a;paint-order:stroke fill;background:none}
+.shShelf[class*="bpN"] .shTier>b{font-size:clamp(11.5px,3.4vw,14px);white-space:nowrap;letter-spacing:-.02em}
+.shShelf[class*="bpN"] .shTier{border-color:#f0b323;background:linear-gradient(180deg,#fff3c0 0 24px,#22428f 24px,#0c1d52)}
+.shShelf[class*="bpN"] .shTier.best{background:linear-gradient(180deg,#fff3c0 0 24px,#f0b829 24px,#a86e08)}
+.bbRules{margin:12px 0 4px;padding:10px 12px 10px 26px;border-radius:12px;text-align:left;background:rgba(5,12,38,.55);box-shadow:inset 0 0 0 1px rgba(255,211,74,.35);font-size:11.5px;font-weight:700;line-height:1.55;color:#e8eefc}
+.bbRules li{margin:2px 0}
+.bbRules li:first-child,.bbRules li:last-child{color:#ffe58a}
+.bbMsg{min-height:1.2em;margin:8px 0 0;font-size:13px;color:#d8f23a;font-weight:700}

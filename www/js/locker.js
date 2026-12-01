@@ -208,10 +208,10 @@ const L = {
       if (c.comp) { main = '<button class="lkBuy" data-act="coll">コレクションで</button>'; note = `${esc(c.name)}: ${esc(c.desc)}(コレクションのごほうび)`; }
       else if (!S) { main = `<a class="lkBuy" href="${APPSTORE}" target="_blank" rel="noopener">アプリ版で選べます</a>`; note = `ためしています: ${locked.map((id) => esc(COS.get(id).name)).join('・')}。アプリ版で選べます(ブラウザ版は、はじめから使える物だけ)`; }
       else if (c.pass) { main = '<button class="lkBuy" data-act="shop" data-f="pass">シーズンパス</button>'; note = 'シーズンパスの間だけ使える枠です'; }
-      else if (c.season && !COS.inSeason(c)) { main = '<button class="lkBuy" data-act="shop" data-f="pass">シーズンパス</button>'; note = `${c.season.m}月の着せ替え。シーズンパスの間は使えます。毎年 ${c.season.m}月にショップへ戻ります`; }
+      else if (c.season && !COS.inSeason(c)) { main = '<button class="lkBuy" data-act="shop" data-f="pass">シーズンパス</button>'; note = `${c.season.m}月の着せ替え。シーズンパスの間は使えます。毎年${c.season.m}月にショップへ戻ります`; }
       else {
         const ps = locked.map((id) => S.priceOf && S.priceOf(id));
-        main = ps.every(Boolean) ? `<button class="lkBuy" data-act="buy">買う ${ps.map(esc).join(' + ')}</button>` : '<button class="lkBuy" disabled>準備中</button>';
+        main = ps.every(Boolean) ? `<button class="lkBuy" data-act="buy">買う${ps.map(esc).join(' + ')}</button>` : '<button class="lkBuy" disabled>準備中</button>';
         note = `ためしています: ${locked.map((id) => esc(COS.get(id).name)).join('・')}${locked.length > 1 ? '(色と柄を両方買います)' : ''}。<button class="lkLink" data-act="shop" data-f="cos">セット・まとめを見る</button>`;
       }
     }
@@ -281,11 +281,11 @@ const Coll = {
     const total = gl.length + un.length + fr.length + BALL_KINDS.length + HOF_NEED;
     const have = cnt(gl) + cnt(un) + cnt(fr) + bn + hn;
     const rw = (what) => { const f = CAT.find((c) => c.comp === what && c.kind === 'frame'), t = CAT.find((c) => c.comp === what && c.kind === 'title'); const done = COS.compDone(what);
-      return `<div class="clRw">${done ? 'コンプリート!' : 'そろえると'} 枠「${esc(f.name)}」と称号「${esc(t.name)}」${done ? ` <button class="bpMini" data-use="${f.id}">枠を使う</button><button class="bpMini" data-use="${t.id}">称号を使う</button>` : ''}</div>`; };
+      return `<div class="clRw">${done ? 'コンプリート!' : 'そろえると'}枠「${esc(f.name)}」と称号「${esc(t.name)}」${done ? ` <button class="bpMini" data-use="${f.id}">枠を使う</button><button class="bpMini" data-use="${t.id}">称号を使う</button>` : ''}</div>`; };
     const gcells = gl.map((c) => cell(COS.owned(c.id), c.kind === 'gcolor' ? `<i class="clGl" style="--c:${hex(c.c)}"></i>` : `<i class="lkPat sm" style="background-image:url('${patSwatch(COS.eq().gcolor, c.id, 72, 48)}')"></i>`, c.name)).join('');
     const ucells = un.map((c) => cell(COS.owned(c.id), swatch(c), c.name)).join('');
     const fcells = fr.map((c) => cell(COS.owned(c.id), swatch(c), c.name)).join('');
-    const bcells = BALL_KINDS.map(([k, h, t]) => { const n = bag.filter((x) => x.kind === k && x.how === h).length; return cell(n > 0, `<i class="clBall ${k}"></i>`, `${t} ×${n}`); }).join('');
+    const bcells = BALL_KINDS.map(([k, h, t]) => { const n = bag.filter((x) => x.kind === k && x.how === h).length; return cell(n > 0, `<i class="clBall ${k}"></i>`, `${t}×${n}`); }).join('');
     const hcells = Array.from({ length: HOF_NEED }, (_, i) => { const c = H[i]; return c ? cell(true, `<i class="clMini ${COS.frameClass(c.fr)}"><span>${esc(c.num)}</span></i>`, `${c.name || ''} ${c.grade || ''}`) : cell(false, '<i class="clMini"><span></span></i>', ''); }).join('');
     const sc = ($('.bpSheet', this.el) || {}).scrollTop || 0;
     this.el.innerHTML = `<div class="bpSheet cl">${head('コレクション', 'ぼくらのボールパーク')}
@@ -293,10 +293,10 @@ const Coll = {
       ${shelf('グラブ', 'i_gl', `${cnt(gl)} / ${gl.length}`, `<div class="clRow">${gcells}</div>`)}
       ${shelf('ユニフォーム', '', `${cnt(un)} / ${un.length}`, `<div class="clRow">${ucells}</div>`)}
       ${shelf('カードの枠', 'i_fr', `${cnt(fr)} / ${fr.length}`, `<div class="clRow">${fcells}</div>`)}
-      ${shelf('ボール袋の球', 'i_bag', `${bn} / ${BALL_KINDS.length}`, `<div class="clRow">${bcells}</div><p class="clHint">ボールパークで過ごす中で、客席に飛んできた球を捕るとボール袋に入ります(球を捕った球場 ${STADIUMS.filter((s) => bag.some((x) => x.st === s.id)).length} / ${STADIUMS.length})</p>${rw('ball')}`)}
-      ${shelf('殿堂の選手', 'i_crown', `${hn} / ${HOF_NEED}`, `<div class="clRow">${hcells}</div><p class="clHint">守備のキャリアのプロで 5 試合を終えた選手が、殿堂に残ります</p>${rw('hof')}`)}
+      ${shelf('ボール袋の球', 'i_bag', `${bn} / ${BALL_KINDS.length}`, `<div class="clRow">${bcells}</div><p class="clHint">ボールパークで過ごす中で、客席に飛んできた球を捕るとボール袋に入ります(球を捕った球場${STADIUMS.filter((s) => bag.some((x) => x.st === s.id)).length} / ${STADIUMS.length})</p>${rw('ball')}`)}
+      ${shelf('殿堂の選手', 'i_crown', `${hn} / ${HOF_NEED}`, `<div class="clRow">${hcells}</div><p class="clHint">守備のキャリアのプロで5試合を終えた選手が、殿堂に残ります</p>${rw('hof')}`)}
       <div class="clFoot"><button class="lkTry" data-act="locker">ロッカーへ</button></div>
-      <p class="lkNote">ごほうびは見た目(枠と称号)だけで、ボール袋と殿堂だけに付きます。くじ引きや、買った物をそろえると何かが当たる仕組みはありません。</p></div>`;
+      <p class="lkNote">ごほうびは見た目(枠と称号)だけです。ボール袋・殿堂のほか、道具の図鑑の節目(集めた種類の数)・☆5・毎週の課題に付きます(ガチャの画面の「図鑑」で見られます)。道具・BP・券がもらえる仕組みはありません。</p></div>`;   // 12/1
     const sh = $('.bpSheet', this.el); if (sh) sh.scrollTop = sc;
   },
 };
@@ -373,7 +373,7 @@ setInterval(() => {
   const t = $('#title'); if (!t || t.classList.contains('hide')) return;
   const n = COS.newlyUnlocked(); if (!n.length) return;
   let el = $('#bpToast'); if (!el) { el = document.createElement('div'); el.id = 'bpToast'; document.body.appendChild(el); }
-  el.textContent = `コレクションのごほうび: ${n.map((c) => c.name).join('・')} が使えます(ロッカー)`; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 4200);
+  el.textContent = `コレクションのごほうび: ${n.map((c) => c.name).join('・')}が使えます(ロッカー)`; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 4200);
 }, 3000);
 
 window.__bpLocker = { open: (t, after) => L.open(t, after), close: () => L.close(), coll: () => Coll.open(), share: shareCard, drawCard, artNow, head, shelf, patSwatch, GloveView,

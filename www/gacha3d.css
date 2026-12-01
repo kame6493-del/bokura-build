@@ -1,0 +1,60 @@
+/* 12/1 ガチャの 3D の演出(js/gacha3d.js)と 毎回引きたくなる仕組み(js/gachaplus.js)。gear.css の画面の作りには手を入れない */
+/* 3D の canvas: 結果の箱(.gcRes)のいちばん後ろ。2D の演出のうち 背景・光の玉・輪・筋 は隠し、白い光・「確定」の札・札の一覧は上に残す */
+.gcRes .g3cv,.gxScene .g3cv{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none;background:#02040c}
+.gcRes.g3:not(.skip) .gxDark,.gcRes.g3:not(.skip) .gxRays,.gcRes.g3:not(.skip) .gxGlow,.gcRes.g3:not(.skip) .gxDot,.gcRes.g3:not(.skip) .gxOrb,.gcRes.g3:not(.skip) .gxRing{display:none}
+.gcRes.g3 .gxBan{top:24%}
+.gcRes.g3.burst .gxFlash{animation-name:gxFlS;animation-duration:.5s}
+.gcRes.g3.deal .g3cv{filter:brightness(.5) saturate(1.15);transition:filter .45s}
+.gcRes.g3 .gcSkip{z-index:6}
+.gxScene.g3{background:#05001a}
+.gxScene.g3 .gxSRays,.gxScene.g3 .gxSFx{display:none}
+.gxScene.g3 .gxSFrame{visibility:hidden}
+.gxScene.g3 h3,.gxScene.g3 .gxSName,.gxScene.g3 small{z-index:1}
+
+/* ガチャの画面に足す板(半額・ステップアップ・今日のピックアップ・図鑑) */
+.gpPanel{display:flex;flex-direction:column;gap:10px}
+.gpHalf{display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:14px;border:2px solid #ffd23a;background:linear-gradient(90deg,rgba(255,178,26,.28),rgba(255,178,26,.06))}
+.gpHalf b{font-size:15px;font-weight:900;color:#ffe58a}
+.gpHalf small{font-size:12px;font-weight:700;color:#fff3cf}
+.gcPull.gpHalfOn small s{opacity:.7;margin-right:4px}
+.gpStep{display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;border-radius:16px;background:rgba(0,0,0,.32);border:2px solid rgba(200,110,255,.55)}
+.gpStepH{display:flex;align-items:baseline;justify-content:space-between}
+.gpStepH b{font-size:16px;font-weight:900}.gpStepH small{font-size:12.5px;font-weight:800;color:#e7c8ff}
+.gpDots{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:0;padding:0;list-style:none}
+.gpDots li{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.gpDots i{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;font-style:normal;font-weight:900;font-size:14px;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35)}
+.gpDots small{font-size:9.5px;font-weight:800;line-height:1.2;color:#cfd8ef}
+.gpDots li.gone i{background:#6a1fc8;border-color:#c86bff;opacity:.75}
+.gpDots li.now i{background:linear-gradient(180deg,#c86bff,#6a1fc8);border-color:#fff;box-shadow:0 0 10px rgba(200,110,255,.9)}
+.gpDots li.now small{color:#fff}
+.gpDots li.last i{border-color:#ffd23a}.gpDots li.last small{color:#ffe58a}
+.gcPull.gpStepBtn{background:linear-gradient(180deg,#c86bff,#6a1fc8);box-shadow:0 5px 0 #34106a,0 0 18px rgba(200,110,255,.45)}
+.gpPk{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:rgba(0,0,0,.3);border:2px solid rgba(255,194,26,.6)}
+.gpPk span{display:flex;flex-direction:column;min-width:0}.gpPk b{font-size:14px;font-weight:900;color:#ffe58a}.gpPk small{font-size:12px;font-weight:700;color:#fff}
+.gpZkBtn{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;border-radius:14px;border:2px solid rgba(255,255,255,.55);background:rgba(10,47,124,.75);color:#fff;font-family:inherit;text-align:left;cursor:pointer}
+.gpZkBtn b{font-size:16px;font-weight:900}.gpZkBtn small{font-size:12.5px;font-weight:800;color:#cfe0ff}.gpZkBtn em{margin-left:auto;font-style:normal;font-size:12px;font-weight:800;color:#ffe58a}
+/* 図鑑 */
+.gpZk{position:fixed;inset:0;z-index:72;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(180deg,#06133f 0%,#0b2a78 60%,#0a3f2a 100%);
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.gpZkN{position:absolute;right:0;top:18px;font-weight:900;font-size:14px;color:#ffe58a}
+.gpTitles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gpTitles span{display:flex;flex-direction:column;padding:7px 10px;border-radius:12px;background:rgba(0,0,0,.3);border:2px dashed rgba(255,255,255,.3)}
+.gpTitles span.on{border:2px solid #ffd23a;background:linear-gradient(90deg,rgba(255,194,26,.3),rgba(255,194,26,.08))}
+.gpTitles b{font-size:14px;font-weight:900}.gpTitles small{font-size:11.5px;font-weight:700;color:#cfe0ff}
+.gpZkRar{display:flex;gap:6px;flex-wrap:wrap}
+.gpZkRar span{padding:2px 8px;border-radius:8px;font-size:12px;font-weight:900;background:rgba(0,0,0,.35)}
+.gpZkRar .rSSR{color:#ffd23a}.gpZkRar .rSR{color:#d6a4ff}.gpZkRar .rR{color:#8cc0ff}
+.gpZkGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.gpZkI{display:flex;align-items:center;justify-content:center;font-style:normal}
+.gpZkI.no{width:40px;height:40px;border-radius:10px;border:2px dashed rgba(255,255,255,.3);background:rgba(0,0,0,.35)}
+.gpZkI.no em{font-style:normal;font-size:10px;font-weight:900;color:rgba(255,255,255,.45)}
+.gpZkI.no.rSSR{border-color:rgba(255,194,26,.5)}.gpZkI.no.rSR{border-color:rgba(180,92,255,.5)}
+/* 確率の画面に足す表 */
+.gpRates{display:flex;flex-direction:column;gap:8px}
+.gpDet{background:rgba(6,26,70,.5);border-radius:12px;padding:6px 8px}
+.gpDet summary{cursor:pointer;font-weight:900;font-size:13px;padding:4px 0}
+/* 10 回のシェア */
+.gpShare{min-height:52px;min-width:120px;border-radius:999px;border:2px solid #fff;background:#000;color:#fff;font:900 16px/1 inherit;font-family:inherit;cursor:pointer;display:none}
+.gcRes.done .gpShare{display:inline-block}
+.gcRes.done .gxBtns{flex-wrap:wrap}
+.gcSheet>.gpPanel{order:4}   /* ui_renew.css の並べ替え(order)の中で「1 回・10 回」のすぐ下 */

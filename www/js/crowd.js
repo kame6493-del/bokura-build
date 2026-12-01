@@ -1146,6 +1146,7 @@ export class Crowd {
       case 'fine': fire(D, 1, 5.5, 2); fire(0, 0.8, 5.5, 2); fire(S, 0.3, 3, 1); break;
       case 'out': fire(D, 0.7, 3, 1); fire(0, 0.4, 3, 1); break;
       case 'dp': case 'strikeout': case 'escape': fire(D, 1, 4.5, 2); fire(0, 0.65, 4, 2); break;
+      case 'tp': fire(D, 1, 7, 3); fire(0, 0.95, 6, 3); fire(S, 0.3, 3, 1); break;   // 12/1 トリプルプレー: 守る側も一般の客も立って長く
       case 'miss': fire(S, 0.7, 3.5, 2); break;
       case 'change': fire(0, 0.4, 3, 1); fire(-1, 0.5, 3, 1); fire(1, 0.5, 3, 1); break;
       default: break;

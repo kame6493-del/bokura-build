@@ -15,16 +15,25 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // pr: 画面の細かさ(端末の倍率 d から)/ shadow: 影の地図の大きさ(0 = 影なし)と範囲(半分の幅 m)/ ao: SSAO / bloom / detail: 地面の細かさの絵
 export const QUALS = {
   ultra: { label: '最高', pr: (d, touch) => (touch ? Math.min(d, 3) : Math.min(Math.max(d, 2), 3)), shadow: 4096, S: 105, ao: { half: false, n: 16, k: 1.0, r: 0.75 }, bloom: true, detail: '2k', aniso: 16, post: true, msaa: 4, crowd: 'ultra', lod: 150, clouds: 6 },
-  high: { label: '高画質', pr: (d, touch) => (touch ? Math.min(d, 2) : Math.min(Math.max(d, 1.5), 2)), shadow: 4096, S: 140, ao: { half: true, n: 10, k: 0.8, r: 0.6 }, bloom: true, detail: '1k', aniso: 16, post: true, msaa: 4, crowd: 'std', lod: 120, clouds: 5 },
+  high: { label: '高画質(重め)', pr: (d, touch) => (touch ? Math.min(d, 2) : Math.min(Math.max(d, 1.5), 2)), shadow: 4096, S: 140, ao: { half: true, n: 10, k: 0.8, r: 0.6 }, bloom: true, detail: '1k', aniso: 16, post: true, msaa: 4, crowd: 'std', lod: 120, clouds: 5 },
   std: { label: '標準', pr: (d, touch) => (touch ? Math.min(d, 1.5) : Math.min(d, 2)), shadow: 4096, S: 170, ao: null, bloom: false, detail: '1k', aniso: 8, post: false, msaa: 0, crowd: 'std', lod: 110, clouds: 4 },
   lite: { label: '軽量', pr: (d) => Math.min(d, 1.25), shadow: 0, S: 170, ao: null, bloom: false, detail: '1k', aniso: 4, post: false, msaa: 0, crowd: 'lite', lod: 60, clouds: 3 },
 };
-export const QUAL_ORDER = ['ultra', 'high', 'std', 'lite'];
+export const QUAL_ORDER = ['lite', 'std', 'high'];   // 12/1 16:30 持ち主「オプションで高画質も入れてください ただし重めと付けてください デフォルトは標準でいいです」: 軽量・標準・高画質(重め) の 3 つ(標準が真ん中・初めは標準)。下の行は 15 時の 2 つの形
+// export const QUAL_ORDER_2 = ['std', 'lite'];   // 12/1 夕 持ち主「自動化じゃなくて 標準 軽量の2つにしてください デフォルトは標準」(作業 opt1201): PC もスマホも 標準・軽量 の 2 つだけ。最高・高画質・自動は札に出さない(?q= の試験では使える)
+//   (前の行: 12/1 昼 段は 最高・高画質・普通 と「軽量版」の入・切)
+// export const QUAL_ORDER_OLD = ['ultra', 'high', 'std'];   // 12/1 持ち主「デフォルトで普通にして 軽量版は違う感じで選べるように」: 段は 最高・高画質・普通。「軽量」(lite)は段から外し、設定の「軽量版」の入・切で使う(main.js の setLiteMode)
 
 // ---------------------------------------------------------------- スマホ(11/19 午後 持ち主「スマホで最高画質だとめっちゃ重かった。要らない」。docs/スマホ対応の引き継ぎ.md)
 // スマホ(タッチ)の札は 自動・標準・軽量 だけ(最高・高画質の後処理と 4096 の影はスマホでは重い)。初めは「自動」。
 // 自動: 模型は軽量と同じ lite の glb。遊んでいる間の fps を 2 秒ずつ測り、落ちたら段を下げ、余裕が続けば 1 段上げる(下の AUTO_LV)。
-export const TOUCH_ORDER = ['auto', 'std', 'lite'];
+export const TOUCH_ORDER = ['lite', 'std', 'high'];   // 12/1 16:30 スマホも 3 つ。高画質はスマホでは下の TOUCH_HIGH(標準より一段上。後処理は入れない)
+// export const TOUCH_ORDER_2 = ['std', 'lite'];   // 12/1 夕 スマホも 標準・軽量。軽量は前の「軽量版」と同じ形(自動の段 2 = 細かさ 1.25・影なし・観客を軽く)で止めたまま(重さで上げ下げしない。下の TOUCH_LITE_LV)
+export const TOUCH_LITE_LV = 2;
+// 12/1 16:30 スマホの「高画質(重め)」: 標準(細かさ 1.5・影 2048・骨入り 110m)より一段上。細かさ 2.0(端末の倍率まで)・影の地図 4096・骨入り 150m・近くの観客を細かく・雲を細かく。
+//   SSAO・ブルーム・MSAA(PC の高画質の後処理)はスマホでは重すぎるので入れない。記憶の天井(memguard)は使わない
+export const TOUCH_HIGH = { pr: (d) => Math.min(d, 2), shadow: 4096, shMax: 4096, S: 150, lod: 150, aniso: 16, crowd: 'std', clouds: 5 };
+// (前の行: 12/1 昼) export const TOUCH_ORDER = ['std', 'auto'];   // 12/1 スマホの段は 普通・自動。初めは「普通」。軽量版は別の入・切(入れると「自動」を段 2 = 前の「軽量」の細かさまでに抑える。setLiteCap)
 QUALS.auto = { label: '自動', pr: (d) => Math.min(d, 1.25), shadow: 0, S: 70, ao: null, bloom: false, detail: '1k', aniso: 4, post: false, msaa: 0, crowd: 'lite', lod: 45, clouds: 3, auto: true };
 // 自動の段。pr: 画面の細かさの上限 / crowd: 近くの観客の人の形(lite 7m・std 15m)/ lod: 選手を骨入りの体で描く距離 / walk: 歩く人の形の数 /
 // cull: 小さい物(半径 2.5m まで)を描く距離(0 = 全部)/ indoor: 屋内の物(コンコース・売店・裏の部屋)を描く距離 [席・グラウンドにいる時(壁の向こう), コンコースにいる時] / detail: 芝・土の細かさの絵 / shadow: 太陽の影(上の段だけ。入れ切りは止まっている間に)
@@ -395,7 +404,7 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
   function shadowOn(t) { return Q.shadow > 0 && (t.shadow || dome || timeKey === 'night'); }
   // 11/26 記憶(iOS で「重くて落ちる」): スマホの影の地図は 2048 まで(標準の 4096 は色と深さで 128MB → 32MB)。?fullshadow=1 で前の形
   const SH_MAX = touch && !/[?&]fullshadow=/.test(location.search) ? 2048 : 1e9;
-  const shSize = () => Math.min(Q.shadow, SH_MAX);
+  const shSize = () => Math.min(Q.shadow, Q.shMax || SH_MAX);   // 12/1 16:30 スマホの高画質は 4096 まで
   let curT = null, shadowMute = false;
   function applyShadow(t) {
     curT = t;
@@ -413,6 +422,7 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
 
   // ---------------------------------------------------------------- 自動(スマホ)
   let autoLv = AUTO_START, autoCeil = AUTO_LV.length - 1, autoUpAt = -1e9, autoFps = 0;
+  let liteCap = AUTO_LV.length - 1;   // 12/1 軽量版の天井(スマホで軽量版を入れた時は 2。main.js の setLiteMode)
   let memCeil = AUTO_LV.length - 1;   // 11/26 記憶の天井(前の起動が落ちた・描く所が失われた時に下げる。js/memguard.js)
   const aw = { t0: 0, last: 0, n: 0, sum: 0, good: 0, bad: 0, settle: 1, play: 0, keep: -1 }, autoLog = [];
   // 11/25 覚える段: 遊び始めて 15 秒の内に下げた段は、その場では使うが次の起動には残さない(始めの重さ・作りの引っかかりで下がった段を持ち越さない)。
@@ -477,6 +487,55 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
       if (++aw.good >= 3 && autoLv < autoCeil) { setLv(autoLv + 1, 'up'); autoUpAt = now; aw.good = 0; aw.settle = 1; }
     } else { aw.good = 0; aw.bad = 0; }
   }
+  // 12/1 ボールパークで過ごす・球場を歩くの軽量化(持ち主「重くてガクつくことあるのでそれ良い感じに軽量化してください」)。
+  //   スマホの大きさ・CPU 4 倍遅くで 1 こま約 75 ms のうち、太陽の影の地図を描く処理が 4 割近く、ふつうに描く処理が 3 割だった。park(main.js が毎こま渡す)の間だけ:
+  //   (1) 影の地図を 2 こまに 1 回描く(スマホ・PC とも)。影の地図と、それを貼る時の行列は同じこまで一緒に作るので、影の位置はずれない(動く人の影が 1 こま遅れるだけ)
+  //   (2) 動かない小物(球場の模型・通路・売店の小物・歩く人。半径 2.5 m まで)の影は、カメラから SHD m より遠いと落とさない(スマホ 45 m・PC 90 m。2048 の影の地図では 1 画素が 17 cm で、遠くの小物の影はほぼ見えない)。
+  //       選手・審判・観客(試合の人)は今までどおり全部の影を落とす
+  //   (3) スマホの「普通」も、自動の段 3 と同じく小さい物を 150 m・屋内の物(壁の向こうの店の中)を 55〜140 m より遠くでは描かない(上の cullTick)
+  //   ?noparkperf=1 で前の形
+  const PARK_ON = typeof location === 'undefined' || !/[?&]noparkperf=/.test(location.search);
+  const SHD = touch ? 45 : 90, SH_ROOTS = /^(StadiumDigitalModel|passages|freeplay|walkers)$/;
+  let park = false, shN = 0, shScanT = -1e9, shFarOn = false, shT = 0;
+  const shc = [];
+  function addShc(o, dyn) {
+    const g = o.geometry; if (!g || !g.attributes || !g.attributes.position) return;
+    if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingSphere || !(g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() <= 2.5)) return;
+    if (!o.castShadow) return;   // 影を落とす物だけ(castShadow は値のまま触る。get/set に替えると three の毎こまの処理が遅くなった)
+    const c = { o, x: 0, y: 0, z: 0, far: false, dyn };
+    _s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); c.x = _s.center.x; c.y = _s.center.y; c.z = _s.center.z;
+    shc.push(c);
+  }
+  function shScan() {   // 2 秒ごとに、後から足された物も見る(印 shcK を付けた物は 2 度は見ない)
+    for (const r of scene.children) {
+      if (!SH_ROOTS.test(r.name)) continue;
+      const dyn = r.name !== 'StadiumDigitalModel' && r.name !== 'passages';   // 売店の小物・歩く人は動くことがある
+      r.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.userData.shcK !== 1 && !o.userData.noCull) { o.userData.shcK = 1; if (!o.isSkinnedMesh || r.name === 'walkers') addShc(o, dyn); } });
+    }
+  }
+  function shadowTick() {
+    const on = PARK_ON && park && sun.castShadow;
+    // (1) 影の地図を 2 こまに 1 回
+    if (on) { sun.shadow.autoUpdate = false; if (++shN % 2 === 0 || !sun.shadow.map) sun.shadow.needsUpdate = true; }
+    else if (!sun.shadow.autoUpdate) { sun.shadow.autoUpdate = true; sun.shadow.needsUpdate = true; }
+    // (2) 遠くの小物の影(0.25 秒ごとに cullTick と同じ時に)
+    if (!on) { if (shFarOn) { for (const c of shc) shFar(c, false); shFarOn = false; } return; }
+    const now = performance.now();
+    if (now - shScanT > 2000) { shScanT = now; shScan(); }
+    if (shFarOn && now - shT < 250) return;
+    shT = now; shFarOn = true;
+    const p = camera.position, R2 = SHD * SHD;
+    for (const c of shc) {
+      if (c.dyn) { const g = c.o.geometry; if (g && g.boundingSphere) { _s.copy(g.boundingSphere).applyMatrix4(c.o.matrixWorld); c.x = _s.center.x; c.y = _s.center.y; c.z = _s.center.z; } }
+      const dx = c.x - p.x, dy = c.y - p.y, dz = c.z - p.z; shFar(c, dx * dx + dy * dy + dz * dz > R2);
+    }
+  }
+  // 遠い間だけ castShadow を切る。戻す時は、遠い間にほかの所が castShadow を入れ直していなければ元へ(ほかの所が切った物はそのまま)
+  function shFar(c, far) {
+    if (far === c.far) return;
+    c.far = far;
+    if (far) { c.was = c.o.castShadow; c.o.castShadow = false; } else if (c.was && c.o.castShadow === false) c.o.castShadow = true;
+  }
   // 小さい物を遠くで描かない(自動の時だけ。0.25 秒ごと)
   let cullT = 0, cullOn = false;
   function cullTick(force) {
@@ -484,7 +543,7 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
     if (!force && now - cullT < 250) return;
     cullT = now;
     // 自動は段ごと。スマホで選んだ「軽量」は自動の段 1 と同じ距離
-    const L = qk === 'auto' ? Q : touch && qk === 'lite' ? AUTO_LV[1] : null;
+    const L = Q.auto ? Q /* 12/1 夕 スマホの軽量も(段 2 の距離) */ : touch && qk === 'lite' ? AUTO_LV[1] : touch && qk === 'std' && park && PARK_ON ? AUTO_LV[3] : null;   // 12/1 過ごす・歩くの間のスマホの「普通」は自動の段 3 と同じ距離(下の park)
     const D = L ? (L.cull || 0) : 0, DI = L && L.indoor ? L.indoor[openView && openView() ? 0 : 1] : 0;   // openView: 席・グラウンドにいる(main.js)
     if (!D && !DI) { if (cullOn) { for (const c of culls) c.far = false; cullOn = false; } return; }
     cullOn = true;
@@ -495,9 +554,11 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
 
   function setQuality(q) {
     qk = QUALS[q] ? q : 'std'; Q = QUALS[qk];
+    if (qk === 'lite' && touch) Q = Object.assign(autoQ(TOUCH_LITE_LV), { label: QUALS.lite.label, fixed: true });
+    if (qk === 'high' && touch) Q = Object.assign({}, QUALS.std, TOUCH_HIGH, { label: QUALS.high.label, touchHigh: true });   // 12/1 16:30   // 12/1 夕 スマホの「軽量」= 前の軽量版(自動の段 2 の中身)。autoTick は qk が auto の時だけ動くので、ここでは段は動かない
     if (qk === 'auto') {
       let s0 = AUTO_START; if (autoStore) try { const v = autoStore.get(); if (Number.isFinite(v)) s0 = Math.max(OLDAUTO ? 0 : 2, Math.min(3, v)); } catch (e) { /* 使えない環境 */ }
-      s0 = Math.min(s0, memCeil); autoLv = s0; autoCeil = memCeil; Q = autoQ(autoLv); aw.settle = 1;
+      const cap = Math.min(memCeil, liteCap); s0 = Math.min(s0, cap); autoLv = s0; autoCeil = cap; Q = autoQ(autoLv); aw.settle = 1;   // 12/1 軽量版の天井も見る
     }
     loadDetail(Q.detail);
     if (Q.detail) for (const kind of ['soil', 'grass']) if (loaded[kind + Q.detail]) GU[kind].tex.value = loaded[kind + Q.detail];
@@ -535,6 +596,7 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
     sky.position.copy(camera.position);
     if (!shot) { skyT += dt || 0; skyMat.uniforms.uTime.value = skyT; }
     cullTick(false);
+    shadowTick();
     if (!sun.castShadow) return;
     camera.getWorldDirection(_f); _f.y = 0; if (_f.lengthSq() < 1e-6) _f.set(0, 0, -1); _f.normalize();
     const S = shadowMute ? 0.02 : Q.S;   // 自動で影を消す途中(作り直しを待つ間): 描く範囲を 0 に
@@ -573,9 +635,12 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
   }
   return {
     sky, setQuality, setTime, update, render, patchModel, resize, autoTick, setLv, restore, setCeil,
+    setLiteCap: (n) => { liteCap = n == null ? AUTO_LV.length - 1 : Math.max(0, Math.min(AUTO_LV.length - 1, n | 0)); },   // 12/1 軽量版(次の setQuality から効く)
     get lv() { return autoLv; }, get ceil() { return memCeil; },
     // 11/26 サクサク: 後から足す小さな物(ボールパークで過ごすの売店・看板・ごみ箱など。半径 2.5m まで)も、球場の模型の小物と同じ決まりで遠くでは描かない(スマホの「自動」だけ。PC・ほかの画質は前のまま)
     cullDyn: (root) => { if (!touch || !root) return 0; let n = 0; root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry && !o.userData.cullK && !o.userData.noCull) { o.userData.cullK = 1; addCull(o, false, true); n++; } }); if (n) cullTick(true); return n; },
+    setPark: (on) => { on = !!on; if (on !== park) { park = on; cullTick(true); } },   // 12/1 ボールパークで過ごす・球場を歩くの間(main.js の renderOnce)
+    parkInfo: () => ({ park, on: PARK_ON, shc: shc.length, shFar: shc.reduce((n, c) => n + (c.far ? 1 : 0), 0), culls: culls.length, culled: culls.reduce((n, c) => n + (c.far ? 1 : 0), 0), shadowAuto: sun.shadow.autoUpdate }),
     cullIndoor: (list) => { if (!touch) return; for (const o of list) if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry) addCull(o, true); cullTick(true); },
     autoInfo: () => (qk === 'auto' ? { lv: autoLv, ceil: autoCeil, memCeil, fps: Math.round(autoFps), log: autoLog.slice(-8), culled: culls.reduce((n, c) => n + (c.far ? 1 : 0), 0), culls: culls.length, mute: shadowMute } : null),
     texInfo: () => ({ max: TEX_MAX, savedMB: Math.round(texSaved * 4 * 1.33 / 1048576) }),

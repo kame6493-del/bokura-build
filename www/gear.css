@@ -313,3 +313,36 @@
 #bpChip.ttl .bcN{font-size:12.5px;padding:2px 8px;border-radius:999px;background:rgba(6,19,63,.78)}
 @keyframes bcGlow{to{box-shadow:0 4px 0 #7a2c00,0 0 30px rgba(255,220,80,1)}}
 @media (prefers-reduced-motion:reduce){#bpChip.ttl{animation:none}}
+/* 12/1 長く楽しめる釣り合い(js/gear.js・js/gachaplus.js。docs/balance_1201.md) */
+/* 限界突破の星(☆1〜☆5。見た目だけ): 札の縁が段ごとに強く光り、下に ★ */
+.gcIc .gcStar{position:absolute;right:-4px;top:-8px;padding:0 4px;border-radius:8px;font:900 9px/1.3 sans-serif;font-style:normal;letter-spacing:-1px;color:#ffe58a;background:rgba(6,19,63,.92);white-space:nowrap;pointer-events:none;text-shadow:0 0 4px rgba(255,210,60,.9)}
+.gcIc.sm .gcStar,.gcIc.xs .gcStar{font-size:7px;top:-6px;right:-3px}
+.gcIc.st4 .gcStar,.gcIc.st5 .gcStar{font-size:8px;letter-spacing:-1.5px}.gcIc.sm.st4 .gcStar,.gcIc.sm.st5 .gcStar{font-size:6.5px}
+.gcIc.st1{box-shadow:0 0 0 2px rgba(255,229,138,.55),0 0 10px rgba(255,210,60,.5)}
+.gcIc.st2{box-shadow:0 0 0 2px rgba(255,229,138,.75),0 0 14px rgba(255,210,60,.65)}
+.gcIc.st3{box-shadow:0 0 0 2px #ffe58a,0 0 18px rgba(255,210,60,.8)}
+.gcIc.st4{box-shadow:0 0 0 2px #fff3b0,0 0 20px rgba(255,210,60,.9),0 0 34px rgba(255,120,220,.45)}
+.gcIc.st5{box-shadow:0 0 0 2px #fff,0 0 22px rgba(255,220,90,1),0 0 40px rgba(140,200,255,.7);animation:gcStar5 2.4s ease-in-out infinite alternate}
+.gcIc.st5::after{content:"";position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;background:conic-gradient(from var(--a,0deg),transparent 0 70%,rgba(255,255,255,.85) 80%,transparent 90%);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);padding:3px}
+@keyframes gcStar5{to{box-shadow:0 0 0 2px #fff,0 0 30px rgba(255,230,120,1),0 0 52px rgba(255,140,230,.8)}}
+@media (prefers-reduced-motion:reduce){.gcIc.st5{animation:none}}
+.gxTag.star{background:linear-gradient(90deg,#ffe58a,#ffb21a);color:#3a2200}
+.gxSum .sStar{background:linear-gradient(90deg,#ffe58a,#ffb21a);color:#3a2200}
+/* 毎週の課題・新しい道具の行 */
+.gcMis>b.gcMisW{margin-top:6px}
+.gcEvNew{display:block;margin-top:4px;font-weight:800;color:#7dffa0}
+/* BP 月パスの 1 行の案内(BP が足りない時の「BP を買う」の下だけ)・入っている時の行 */
+.gcPassHint{grid-column:1 / -1;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 8px;padding:6px 10px;border:1.5px solid rgba(180,140,255,.8);border-radius:12px;cursor:pointer;color:#fff;background:linear-gradient(180deg,rgba(75,31,122,.85),rgba(30,10,60,.85))}
+.gcPassHint b{font-size:14px;font-weight:900;color:#e7d2ff}.gcPassHint small{font-size:11.5px;font-weight:700;color:#f3eaff}
+.gcPassOn{flex-basis:100%;font-weight:800;color:#e7d2ff}
+/* 図鑑の節目 */
+.gpMs{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.32)}
+.gpMs>b{font-size:15px}.gpMs>b small{font-size:11px;color:#ffe58a;margin-left:6px}
+.gpMsR{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.06);font-size:12.5px}
+.gpMsR em{font-style:normal;font-weight:900;font-size:16px;text-align:center;color:#cfe0ff}
+.gpMsR small{font-weight:800;color:#cfe0ff;white-space:nowrap}
+.gpMsR.on{background:rgba(255,210,60,.16);box-shadow:inset 0 0 0 1.5px rgba(255,210,60,.6)}.gpMsR.on em,.gpMsR.on small{color:#ffe58a}
+.gpRw{display:inline-flex;align-items:center;gap:4px;margin-right:8px;font-weight:800}
+.gpRw .lkSw.frame{display:inline-block;width:18px;height:24px;border-radius:5px;border:3px solid transparent}
+.gpMsN{font-size:11px;opacity:.85}
+.gpZkSub{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 2px 8px;font-size:12px;font-weight:800;color:#ffe58a}
