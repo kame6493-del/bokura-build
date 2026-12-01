@@ -21,6 +21,16 @@ import { SINGLE, SETS, ALL as LOCKER_ALL, STARTER, FIRST, PASS, TIX, GROW, GACHA
 //   BP のパック(消耗型 bp_bp_*)を買うと、site の js/points.js の有償の BP に足す(購入の記録ごとに 1 回だけ・180 日で消える・無料の BP から先に使う)。
 //   入口: ガチャの画面の BP の札の「＋」・BP が足りない時の「BP を買う」・ショップの「BP」の棚。どれも openBpBuy の画面(消える日・払い戻しなし・確率の場所・未成年の方へ)を通す。
 //   ストアに BP の品が無い時(ブラウザ版・登録の前)は、どこにも出さない(__bpStore.bp が false)。
+// 12/1 夜 持ち主「課金圧ですが良い感じになるようにしてください」: 得を数で(BP の段に「10 回あたり ¥」・月パスに「ガチャ 3 回分」「10 回あたり ¥」)。
+//   ガチャの画面の案内(site の js/gear.js の offerHtml)へ 月パスの通貨(bppassOffer の cur)と 期間限定のパック(evpackOffer)を渡す。
+//   足りない時に開いた BP を買う画面には「あと ○ BP で引けます」(openBpBuy の need)。球場を開く画面にガチャ・球場メダルの道も 1 行(買う前に知れるように)。
+//   シーズンパスの「受け取りそびれ」の札は × で 3 日出さない(前は次の日にまた出た)
+// 12/1 20:05 持ち主「じゃあこれやって」(4 つの案):
+//   1. 未成年の月の上限: はじめて買う時に年齢の区分を 1 回だけ聞く(15 歳以下・16〜19 歳・20 歳以上)。月(日本時間)の合計が 15 歳以下 5,000 円・16〜19 歳 10,000 円を
+//      超える買い物は、買う前に止める(ageGate)。区分は上の年齢には変えられない(下げるのはできる。オプションの「データ」から)。localStorage の bp.age.v1 と RevenueCat の属性 age_band。
+//   2. 期間限定のパック: 7,000 BP + 着せ替え(products.js)。「いちばんお得」の札は 1 円あたりを比べて本当の時だけ(evpackDeal)。
+//   3. BP 月パスの初月の値引き(ストアのはじめての人向けの値引き): RevenueCat の introPrice があれば「初月 ¥160 → 2か月目から ¥480」(bppassHtml)。無ければ前のまま。
+//   4. 欲しくなる物: 第7弾の着せ替え(site の js/cosmetics.js の W7・js/gear.js)。ショップに「BP で買える着せ替え」の棚(w7Html)。強さは増やさない。
 
 const C = window.IPPOME_APP || { mode: 'koshien_only' };
 // 11/25 持ち主「甲子園だけでいい それ以外課金開放」: 無料は浜風(koshien)だけ。屋根の球場を含む 11 球場が 1 つずつ、全部パック
@@ -51,6 +61,83 @@ const wonSt = () => { try { const a = JSON.parse(localStorage.getItem('bp.won') 
 const isOpen = (k) => !!(owned.all || owned[k] || wonSt().includes(k));
 const passActive = () => (cos.pass || 0) > Date.now();
 const bppassActive = () => (cos.bppass || 0) > Date.now();   // 12/1 BP 月パス
+
+// ================================================================ 12/1 夜 未成年の月の上限(日本の業界の指針に合わせた形)
+//   区分: u15 = 15 歳以下(月 5,000 円まで)・u19 = 16〜19 歳(月 10,000 円まで)・adult = 20 歳以上(上限なし)
+//   数えるのは この端末で このアプリの中から買った物(ストアの値段)。日本時間の月ごと。自動更新の 2 か月目からの請求はストアが行うので数えない(買う画面の文に書く)。
+//   円でない通貨は、だいたいの換算(YEN。多めに見積もる)で円にして数える。表に無い通貨は数えない(上限の確かめを外す)。
+const AGE_KEY = 'bp.age.v1';
+const AGE = { u15: { name: '15歳以下', cap: 5000 }, u19: { name: '16〜19歳', cap: 10000 }, adult: { name: '20歳以上', cap: 0 } };
+const AGE_ORDER = ['u15', 'u19', 'adult'];
+const YEN = { JPY: 1, USD: 160, EUR: 170, GBP: 200, AUD: 105, CAD: 115, NZD: 95, CHF: 180, KRW: 0.12, TWD: 5, HKD: 21, CNY: 22, SGD: 120, THB: 4.6, PHP: 2.8, IDR: 0.01, INR: 1.9, MYR: 35, VND: 0.0065, MXN: 9, BRL: 29, SEK: 15, NOK: 15, DKK: 23, PLN: 40, TRY: 4.8, ZAR: 9, SAR: 43, AED: 44, ILS: 44, CZK: 7, HUF: 0.45, CLP: 0.17, COP: 0.04, PEN: 43, EGP: 3.3, PKR: 0.58, NGN: 0.11, KZT: 0.32, QAR: 44, RON: 35 };
+const ageNow = () => { const a = LS.get(AGE_KEY, null); return a && AGE[a.band] ? a : null; };
+const jstMonth = (t) => { const d = new Date((t || Date.now()) + 9 * 3600000); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
+const ageCap = () => { const a = ageNow(); return a ? AGE[a.band].cap : 0; };
+const spentNow = () => { const a = ageNow(); return a && a.spent ? Math.round(+a.spent[jstMonth()] || 0) : 0; };
+const yenFmt = (n) => `${Math.round(n).toLocaleString('ja-JP')}円`;
+// 1 回の購入の円(p は pp・plans の 1 つ。useIntro はじめての人向けの値段で数える時)
+function yenOf(p, useIntro) {
+  if (!p) return null;
+  const v = useIntro && p.intro && p.intro.value > 0 ? p.intro.value : +p.value; if (!(v > 0)) return null;
+  const cur = String(p.cur || (p.pkg && p.pkg.product && p.pkg.product.currencyCode) || 'JPY').toUpperCase(), r = YEN[cur];
+  return r ? Math.ceil(v * r) : null;
+}
+function setBand(band) {
+  if (!AGE[band]) return false;
+  const a = ageNow();
+  if (a && AGE_ORDER.indexOf(band) > AGE_ORDER.indexOf(a.band)) return false;   // 上の年齢には変えられない
+  LS.set(AGE_KEY, { band, at: (a && a.at) || Date.now(), ch: a && a.band !== band ? Date.now() : (a && a.ch) || 0, spent: (a && a.spent) || {} });
+  try { const pl = plugin(); if (pl && pl.setAttributes) Promise.resolve(pl.setAttributes({ age_band: band })).catch(() => {}); } catch (e) { /* 属性が送れなくても端末には残る */ }
+  return true;
+}
+function addSpent(yen) {
+  const a = ageNow(); if (!a || !(yen > 0)) return;
+  const m = jstMonth(); a.spent = a.spent || {}; a.spent[m] = Math.round((+a.spent[m] || 0) + yen);
+  const ks = Object.keys(a.spent).sort(); for (const k of ks.slice(0, Math.max(0, ks.length - 13))) delete a.spent[k];
+  LS.set(AGE_KEY, a);
+}
+// 年齢を聞く窓・上限の窓(どちらも閉じられる。押した答えを返す)
+function ageBox(html, wire) {
+  let el = $('#bpAge'); if (!el) { el = document.createElement('div'); el.id = 'bpAge'; el.className = 'hide'; document.body.appendChild(el); guard(el); }
+  el.innerHTML = `<div class="agBox">${html}</div>`; el.classList.remove('hide');
+  return new Promise((res) => {
+    const done = (v) => { el.classList.add('hide'); el.onclick = null; res(v); };
+    el.onclick = (e) => { if (e.target === el) { done(null); return; } const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (wire) wire(b, done); else done(b.dataset.v || null); };
+  });
+}
+const ageNote = '<p class="agNote">未成年の方は、保護者の方の同意を得てから購入してください。</p>';
+function askAge(only) {
+  const cur = ageNow(), lim = cur ? AGE_ORDER.indexOf(cur.band) : AGE_ORDER.length - 1;
+  const row = (k, i) => `<button class="agBand${cur && cur.band === k ? ' on' : ''}" data-v="${k}"${only && i > lim ? ' disabled' : ''}><b>${AGE[k].name}</b><small>${AGE[k].cap ? `1か月 ${yenFmt(AGE[k].cap)}まで` : '上限なし'}${only && i > lim ? '・上の年齢には変えられません' : ''}</small></button>`;
+  return ageBox(`<b class="agHead">${only ? '購入の年齢の区分を変える' : 'はじめての購入の前に'}</b>
+    <p>${only ? '下の年齢へは変えられます。上の年齢へは変えられません。' : '年齢にあわせて、1か月に使える金額の上限を決めます。あてはまる物を選んでください。あとから上の年齢には変えられません。'}</p>
+    <div class="agBands">${AGE_ORDER.map(row).join('')}</div>${ageNote}<button class="ofLater" data-v="">やめる</button>`);
+}
+function capBox(cap, spent, yen) {
+  return ageBox(`<b class="agHead">今月の上限(${yenFmt(cap)})に達しました。来月またお使いください</b>
+    <p>今月の購入は ${yenFmt(spent)}(${esc(AGE[ageNow().band].name)}の上限 ${yenFmt(cap)})。${yen ? `この品(${yenFmt(yen)})を買うと上限をこえます。` : ''}${spent < cap ? `今月はあと ${yenFmt(cap - spent)}まで使えます。` : ''}</p>
+    <p class="agSmall">上限は日本時間の 1 日に元に戻ります。区分はオプションの「データ」で見られます。</p>${ageNote}<button class="ofLater" data-v="">閉じる</button>`);
+}
+// 買う前に必ず通す。true = 買ってよい。止めた時は msg・hubMsg に同じ文
+async function ageGate(p, useIntro) {
+  if (!ageNow()) { const b = await askAge(false); if (!b || !setBand(b)) return false; }
+  const cap = ageCap(); if (!cap) return true;
+  const yen = yenOf(p, useIntro); if (yen == null) return true;
+  const spent = spentNow();
+  if (spent + yen > cap) { const t = `今月の上限(${yenFmt(cap)})に達しました。来月またお使いください`; hubMsg = t; msg = t; await capBox(cap, spent, yen); return false; }
+  return true;
+}
+// オプションの「データ」の行(site の js/options.js の paint から)
+function agePaint(box) {
+  if (!box) return;
+  let r = box.querySelector('.agRow'); if (!r) { r = document.createElement('div'); r.className = 'oRow agRow'; box.appendChild(r); }
+  const a = ageNow(), cap = ageCap();
+  const txt = a ? `${AGE[a.band].name}・今月 ${yenFmt(spentNow())}${cap ? ` / ${yenFmt(cap)}` : '(上限なし)'}` : 'まだ決めていません(はじめて買う時に聞きます)';
+  const html = `<div class="oLab">購入の年齢の区分<small>${esc(txt)}</small></div>${a && a.band !== 'u15' ? '<button type="button" class="oSmall" data-age="1">下げる</button>' : ''}`;
+  if (r.dataset.h !== html) { r.innerHTML = html; r.dataset.h = html; const b = r.querySelector('[data-age]'); if (b) b.addEventListener('click', async (e) => { e.stopPropagation(); const v = await askAge(true); if (v) setBand(v); r.dataset.h = ''; agePaint(box); }); }
+}
+// サブスクに入ったことがあるか(はじめての人向けの値段で数えるかの見当)
+const hadSub = (id) => (id === BPPASS.id ? !!(cos.bppStart || cos.bppass) : id === PASS.id ? !!cos.pass : false);
 
 function plugin() {
   if (window.__IPPOME_PURCHASES) return window.__IPPOME_PURCHASES;
@@ -250,27 +337,58 @@ function grantBpPass() {
   return n;
 }
 const bppassInfo = () => { if (!bppassActive()) return null; const L = LS.get('bp.bppass.v1', null) || {}; return { until: cos.bppass, daily: BPPASS.daily, start: BPPASS.start, today: !!(L.days && L.days[bppDay()]) }; };
-const bppassOffer = () => { const p = pp[BPPASS.id]; return p ? { price: p.price, value: p.value, start: BPPASS.start, daily: BPPASS.daily, days: BPPASS.days } : null; };
+const bppassOffer = () => { const p = pp[BPPASS.id]; return p ? { price: p.price, value: p.value, cur: p.cur || '', start: BPPASS.start, daily: BPPASS.daily, days: BPPASS.days, intro: bppIntro() } : null; };
+// 12/1 夜 月パスの初月の値引き(ストアのはじめての人向けの値引き)。RevenueCat の introPrice がある時だけ・この端末で入ったことのある人には出さない
+const bppIntro = () => { const p = pp[BPPASS.id]; return p && p.intro && !NOPRICE && !hadSub(BPPASS.id) && p.intro.unit === 'MONTH' && p.intro.n === 1 ? { price: p.intro.price, value: p.intro.value, cycles: p.intro.cycles, after: p.price } : null; };
 const bppassMax = () => BPPASS.start + BPPASS.daily * BPPASS.days;
 function bppassHtml() {
   const p = pp[BPPASS.id], I = bppassInfo(); if (!p && !I) return '';
-  if (I) return `<div class="bbPass on" id="bbPass"><div><b>BP 月パス<em>加入中</em></b><small>${I.today ? `今日の ${I.daily} BP は受け取り済み` : `今日の ${I.daily} BP は アプリを開くと届きます`} ・ ${ymd(I.until)} まで(自動更新)</small></div></div>`;
+  if (I) return `<div class="bbPass on" id="bbPass"><div><b>BP 月パス<em>加入中</em></b><small>${I.today ? `今日の ${I.daily} BP は受け取り済み` : `今日の ${I.daily} BP は アプリを開くと届きます`} ・ ${ymd(I.until)} まで(自動更新)</small></div></div>`;   // 加入中は値引きの行を出さない
   const per = p.value ? p.value / bppassMax() : null, packs = Object.keys(BPPACK).filter((id) => pp[id] && pp[id].value).map((id) => pp[id].value / BPPACK[id]);
   const best = per != null && packs.length && per < Math.min(...packs);
-  return `<div class="bbPass" id="bbPass"><div><b>BP 月パス${best ? '<em>1 BP あたり いちばん安い</em>' : ''}</b>
-    <small>入った日に ${BPPASS.start.toLocaleString()} BP ・ 30 日のあいだ 毎日 アプリを開くと ${BPPASS.daily} BP(合わせて最大 ${bppassMax().toLocaleString()} BP${per && !NOPRICE ? ` ・ 1,000 BP あたり ${esc(fmt(per * 1000, p))}` : ''})</small>
-    <small class="bbPassSub">1 か月ごとの自動更新です(更新の日にも ${BPPASS.start.toLocaleString()} BP)。開かなかった日の分は届きません。やめる時は ${platform() === 'ios' ? 'App Store' : 'Google Play'} の「サブスクリプション」から(次の更新の 24 時間前まで)。BP は有償の BP として 180 日で消えます。</small></div>${btn(BPPASS.id, NOPRICE ? () => '加入する' : (pr) => `${pr.price} / 月`)}</div>`;
+  const IN = bppIntro();   // 12/1 夜 初月の値引き
+  return `<div class="bbPass" id="bbPass"><div><b>BP 月パス${best ? '<em>1 BP あたり いちばん安い</em>' : ''}</b>${IN ? `<span class="bbIntro">はじめての方は 初月 ${esc(IN.price)} → 2か月目から ${esc(IN.after)}</span>` : ''}
+    <small>入った日に ${BPPASS.start.toLocaleString()} BP ・ 30 日のあいだ 毎日 アプリを開くと ${BPPASS.daily} BP(ガチャ ${Math.floor(BPPASS.daily / 100)} 回分。合わせて最大 ${bppassMax().toLocaleString()} BP${per && !NOPRICE ? ` ・ 1,000 BP あたり ${esc(fmt(per * 1000, p).replace('￥', '¥'))} ・ ガチャ 10 回あたり ${esc(yen10(per, p))}` : ''})</small>
+    <small class="bbPassSub">1 か月ごとの自動更新です(更新の日にも ${BPPASS.start.toLocaleString()} BP)。${IN ? `初月の値引きは はじめて加入する方だけで(ストアが決めます)、2か月目からは ${esc(IN.after)} / 月 で自動で更新されます。` : ''}開かなかった日の分は届きません。やめる時は ${platform() === 'ios' ? 'App Store' : 'Google Play'} の「サブスクリプション」から(次の更新の 24 時間前まで)。BP は有償の BP として 180 日で消えます。</small></div>${btn(BPPASS.id, NOPRICE ? () => '加入する' : (pr) => (IN ? `初月 ${IN.price}` : `${pr.price} / 月`))}</div>`;
 }
 // 12/1 期間限定のパック(その期間だけ・1 回だけ・中身は決まっている)。期間は日本時間。?evnow= の試験は site の js/events.js の nowT を見る
 const evNow = () => { try { const E = window.__bpEvents; return E && E.nowT ? E.nowT() : Date.now(); } catch (e) { return Date.now(); } };
 const jstT = (s) => Date.parse(s + ':00+09:00');
 const evpackDone = (id) => !!(((LS.get('bp.bp.ledger', null) || {}).ev || {})[id] || (cos.bought || []).includes(id));
 const evpackLive = () => { const t = evNow(); return Object.keys(EVPACK).filter((id) => pp[id] && jstT(EVPACK[id].from) <= t && t <= jstT(EVPACK[id].to) && !evpackDone(id)); };
+// 12/1 夜 「いちばんお得」は本当の時だけ(持ち主 12/1 20:05)。1 円あたりの BP で比べる:
+//   期間限定のパックの着せ替えは、同じ着せ替えのセット(無ければ単品の合計)のストアの値段の分として引き、残りの値段を BP の数で割る。
+//   ・BP のパック(bp_bp_*)のどれより安く、いま買える はじめての BP パック・月パス(30 日毎日開いた時)よりも安い時だけ「いちばんお得」
+//   ・BP のパックより安いが、はじめての BP パックか月パスの方が安い時は「BP のパックの中でいちばんお得」
+//   ・どれより安くもない時(着せ替えの値段が分からない時など)は札なし。値段が分からない時(ストアの答えが無い)も札なし
+function evpackDeal(id) {
+  const P = EVPACK[id], p = pp[id]; if (!P || !p || !(p.value > 0) || NOPRICE) return null;
+  const set = Object.keys(SETS).find((k) => SETS[k].items.length === P.items.length && P.items.every((x) => SETS[k].items.includes(x)));
+  const cosVal = set && pp[set] && pp[set].value > 0 ? pp[set].value : sumOf(P.items);
+  if (!(cosVal > 0) || cosVal >= p.value) return null;
+  const per = (p.value - cosVal) / P.bp;
+  const tiers = Object.keys(BPPACK).filter((k) => pp[k] && pp[k].value > 0 && (pp[k].cur || '') === (p.cur || '')).map((k) => ({ k, per: pp[k].value / BPPACK[k] }));
+  if (!tiers.length) return null;
+  const tMin = tiers.reduce((a, b) => (b.per < a.per ? b : a));
+  if (!(per < tMin.per)) return null;
+  const others = [];
+  if (pp[BPFIRST.id] && pp[BPFIRST.id].value > 0 && !bpFirstDone()) others.push({ name: 'はじめての BP パック', per: pp[BPFIRST.id].value / BPFIRST.bp });
+  if (pp[BPPASS.id] && pp[BPPASS.id].value > 0 && !bppassActive()) others.push({ name: 'BP 月パス', per: pp[BPPASS.id].value / bppassMax() });
+  const cheaper = others.filter((o) => o.per <= per);
+  const k1000 = (v) => esc(fmt(v * 1000, p).replace('￥', '¥'));
+  return { best: !cheaper.length, label: cheaper.length ? 'BP のパックの中でいちばんお得' : 'いちばんお得', per, cosVal, tier: tMin,
+    why: `着せ替え ${P.items.length} つ(単品の値段で ${esc(fmt(cosVal, p).replace('￥', '¥'))})の分を引くと 1,000 BP あたり ${k1000(per)}。BP のパックでいちばん安い ${BPPACK[tMin.k].toLocaleString()} BP は ${k1000(tMin.per)}${cheaper.length ? `(${cheaper.map((o) => `${o.name}は ${k1000(o.per)}`).join('・')}でもっと安い)` : ''}` };
+}
 function evpackHtml() {
   return evpackLive().map((id) => { const P = EVPACK[id], end = new Date(jstT(P.to)), set = Object.keys(SETS).find((k) => SETS[k].items.length === P.items.length && P.items.every((x) => SETS[k].items.includes(x)));
-    return `<div class="bbEv"><div><b>${esc(P.name)}<em>期間限定・1 回だけ</em></b><small>${P.bp.toLocaleString()} BP(有償の BP)と 着せ替え ${P.items.map((x) => `「${esc(nameOf(x))}」`).join('')}</small>
+    const D = evpackDeal(id), w7 = w7Note(P.bp);
+    return `<div class="bbEv${D ? ' deal' : ''}">${D ? `<i class="bbBest">${esc(D.label)}</i>` : ''}<div><b>${esc(P.name)}<em>期間限定・1 回だけ</em></b><small>${P.bp.toLocaleString()} BP(有償の BP)と 着せ替え ${P.items.map((x) => `「${esc(nameOf(x))}」`).join('')}</small>${D ? `<small class="bbDeal">${D.why}</small>` : ''}${w7 ? `<small class="bbDeal">${esc(w7)}</small>` : ''}
       <small class="bbPassSub">${end.getMonth() + 1}/${end.getDate()} まで ・ 中身は決まっています${set && pp[set] && !NOPRICE ? `(着せ替えのセットは単品で ${esc(pp[set].price)})` : ''}${P.items.every(ownsItem) ? ' ・ 着せ替えは持っています' : ''}</small></div>${btn(id)}</div>`; }).join('');
 }
+// 12/1 夜 ガチャの画面の 1 行の案内に渡す(本当の期間の中・まだ買っていない物だけ)
+const evpackOffer = () => evpackLive().map((id) => { const P = EVPACK[id], end = new Date(jstT(P.to)); return { id, name: P.name, bp: P.bp, items: P.items.map(nameOf), end: `${end.getMonth() + 1}/${end.getDate()}`, price: NOPRICE ? '' : (pp[id] && pp[id].price) || '' }; });
+// 12/1 夜 ガチャ 10 回(900 BP)あたりの値段。per は 1 BP あたり
+const yen10 = (per, ref) => fmt(per * 900, ref).replace('￥', '¥');
 const bpFirstDone = () => !!((LS.get('bp.bp.ledger', null) || {}).first || (cos.bought || []).includes(BPFIRST.id));
 const P0 = () => window.__bpPoints || null;
 const bpNow = () => { const P = P0(); if (P) return { free: P.freeBalance(), paid: P.paidBalance(), lots: P.paidLots() }; const S = LS.get('r4walk.bp.v1', {}) || {}; const lots = (Array.isArray(S.paid) ? S.paid : []).filter((o) => o.exp > Date.now() && o.n > 0).sort((a, b) => a.exp - b.exp); return { free: +S.bp || 0, paid: lots.reduce((a, o) => a + o.n, 0), lots }; };
@@ -287,17 +405,18 @@ function bpRulesHtml() {
     <li>払い戻しはできません。</li>
     <li>ガチャの出る物と確率は、ガチャの画面の「出る物と確率」で見られます。有償の BP で引いても、確率・中身・天井・半額・ステップアップは同じです。</li>
     <li>引く時は、遊んでたまった BP から先に使います。</li>
-    <li>未成年の方は 保護者の同意を得てから購入してください。</li></ul>
+    <li>未成年の方は 保護者の同意を得てから購入してください。1か月に使える金額は 15歳以下 5,000円・16〜19歳 10,000円までです(はじめて買う時に年齢をうかがいます)。</li></ul>
     <div class="shLinks"><a href="${platform() === 'ios' ? EULA : TERMS}" target="_blank" rel="noopener">利用規約</a>|<a href="${PRIVACY}" target="_blank" rel="noopener">プライバシーポリシー</a>|<button data-act="restore">購入を復元</button></div>`;
 }
 function bpTiers() {
   const ids = Object.keys(BPPACK).filter((id) => pp[id]);
-  const T = ids.map((id) => ({ key: id, name: `${BPPACK[id].toLocaleString()} BP`, glyph: 'BP', per: pp[id].value ? pp[id].value / BPPACK[id] : null, note: `ガチャ ${Math.floor(BPPACK[id] / 100)} 回分`, btn: btn(id, NOPRICE ? () => '買う' : null) }));
-  return `<div class="shShelf bpN${T.length}">${T.map((t) => tierHtml(t, bestOf(T))).join('')}</div>`;
+  const T = ids.map((id) => ({ key: id, name: `${BPPACK[id].toLocaleString()} BP`, glyph: 'BP', per: pp[id].value ? pp[id].value / BPPACK[id] : null, note: `ガチャ ${Math.floor(BPPACK[id] / 100)} 回分${pp[id].value && !NOPRICE ? `<br>10 回あたり ${esc(yen10(pp[id].value / BPPACK[id], pp[id]))}` : ''}`, btn: btn(id, NOPRICE ? () => '買う' : null) }));
+  const evBest = evpackLive().some((id) => evpackDeal(id));   // 12/1 夜
+  return `<div class="shShelf bpN${T.length}">${T.map((t) => tierHtml(t, evBest ? null : bestOf(T))).join('')}</div>`;
 }
 function bpFirstHtml() {
   const p = pp[BPFIRST.id]; if (!p || bpFirstDone()) return '';
-  return `<div class="bbFirst"><div><b>はじめての BP パック<em>1回だけ</em></b><small>${BPFIRST.bp.toLocaleString()} BP(ガチャ ${Math.floor(BPFIRST.bp / 100)} 回分)・ 一度買うと棚から消えます</small></div>${btn(BPFIRST.id, NOPRICE ? () => '買う' : null)}</div>`;
+  return `<div class="bbFirst"><div><b>はじめての BP パック<em>1回だけ</em></b><small>${BPFIRST.bp.toLocaleString()} BP(ガチャ ${Math.floor(BPFIRST.bp / 100)} 回分${p.value && !NOPRICE ? ` ・ 10 回あたり ${esc(yen10(p.value / BPFIRST.bp, p))}` : ''})・ 一度買うと棚から消えます</small></div>${btn(BPFIRST.id, NOPRICE ? () => '買う' : null)}</div>`;
 }
 function bpBodyHtml() {
   const B = bpNow(), pl = paidLine(B);
@@ -317,10 +436,12 @@ function openBpBuy(opt) {
   let el = $('#bpBuy'); if (!el) { el = document.createElement('div'); el.id = 'bpBuy'; el.className = 'hide'; document.body.appendChild(el); guard(el); }
   bbDone = (opt && opt.onDone) || bbDone;
   const keep = ($('.bbBox', el) || {}).scrollTop || 0;
-  el.innerHTML = `<div class="bbBox"><div class="ofTitle"><b>BP を買う</b></div><button class="ofX" data-x="1" aria-label="閉じる">×</button>${bpBodyHtml()}<p class="bbMsg">${esc(hubMsg)}</p><button class="ofLater" data-x="1">閉じる</button></div>`;
+  const need = opt && +opt.need > 0 ? Math.round(+opt.need) : 0;   // 12/1 夜 ガチャで足りなかった BP
+  el.innerHTML = `<div class="bbBox"><div class="ofTitle"><b>BP を買う</b></div><button class="ofX" data-x="1" aria-label="閉じる">×</button>${need ? `<p class="bbNeed">あと <b>${need.toLocaleString()} BP</b> で引けます</p>` : ''}${bpBodyHtml()}<p class="bbMsg">${esc(hubMsg)}</p><button class="ofLater" data-x="1">閉じる</button></div>`;
   el.classList.remove('hide');
   const bx = $('.bbBox', el); if (bx && opt && opt.keep) bx.scrollTop = keep;
-  if (bx && opt && opt.focus === 'pass') { const pc = $('#bbPass', el); if (pc) bx.scrollTop = Math.max(0, pc.offsetTop - 60); }   // 12/1 ガチャの「BP 月パス」から
+  if (bx && opt && opt.focus === 'pass') { const pc = $('#bbPass', el); if (pc) bx.scrollTop = Math.max(0, pc.offsetTop - 60); }
+  if (bx && opt && opt.focus === 'ev') { const ec = $('.bbEv', el); if (ec) bx.scrollTop = Math.max(0, ec.offsetTop - 60); }   // 12/1 夜 ガチャの「期間限定」から   // 12/1 ガチャの「BP 月パス」から
   el.onclick = async (e) => {
     if (e.target === el) { closeBpBuy(); return; }
     const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
@@ -342,11 +463,13 @@ const gachaSold = () => GACHA_PAID && !!Object.keys(GACHA).some((id) => pp[id]);
 async function buyGacha(id) {
   const pl = plugin(), p = pp[id];
   if (!pl || !p || busy || !GACHA[id]) return { ok: false, msg: '' };
+  if (!(await ageGate(p))) return { ok: false, msg: hubMsg || '' };   // 12/1 夜 未成年の月の上限
   busy = true;
   try {
     let before = new Set();
     try { before = new Set(((ciOf(await pl.getCustomerInfo()).nonSubscriptionTransactions) || []).map((t) => t.transactionIdentifier)); } catch (e) { /* なし */ }
     const r = await pl.purchasePackage({ aPackage: p.pkg });
+    addSpent(yenOf(p));   // 12/1 夜 今月の合計
     const txs = (ciOf(r).nonSubscriptionTransactions) || [];
     const tid = r && r.transaction && r.transaction.transactionIdentifier;
     const seen = txs.some((t) => t.productIdentifier === id && !before.has(t.transactionIdentifier)) || !!(tid && txs.some((t) => t.transactionIdentifier === tid));
@@ -484,7 +607,7 @@ function render(show) {
     return `<div class="ipRow${cls ? ' ' + cls : ''}">${cls === 'want' ? '' : thumb(k)}<div class="ipTxt"><b>${title}</b><small>${note}</small></div>${b}</div>`;
   };
   let rows = '';
-  if (want && rest.includes(want)) rows += `<img class="ipHero" src="img/stadium_thumbs/${want}.jpg" alt="${INFO[want].name}">` + row(want, INFO[want].name, onlyAll(want) ? `${INFO[want].desc}<br>この球場は、いまは全部パックで開けます。` : INFO[want].desc, 'want');
+  if (want && rest.includes(want)) rows += `<img class="ipHero" src="img/stadium_thumbs/${want}.jpg" alt="${INFO[want].name}">` + row(want, INFO[want].name, onlyAll(want) ? `${INFO[want].desc}<br>この球場は、いまは全部パックで開けます。` : INFO[want].desc, 'want') + gachaStLine(want);
   // 11/28 選んだ球場の単品のすぐ下に「全部パックなら全球場」(球場の写真を並べる・得の額はストアの値段から)。閉じるは下の「閉じる」・外を押す
   if (showAll(rest)) {
     const a = plans.all;
@@ -509,13 +632,23 @@ function render(show) {
   $('.ipClose', s).addEventListener('click', (e) => { e.stopPropagation(); closeSheet(); });
 }
 
+// 12/1 夜 欲しい球場を見た時: ガチャでも当たる・メダルでも開ける(site の js/gear.js の ST_P・ST_MEDALS・stPool。ガチャに入る球場だけ)
+function gachaStLine(k) {
+  try {
+    const G = window.__bpGear; if (!G || !G.stPool || !G.stPool().some((s) => s.id === k)) return '';
+    const m = Math.min(+G.load().stm || 0, G.ST_MEDALS), pct = +(G.ST_P * 100).toFixed(2);
+    return `<p class="ipMedal">ガチャでも ${pct}% で当たります。球場メダル ${m} / ${G.ST_MEDALS} 枚でも開けます(ガチャ 1 回で 1 枚)</p>`;
+  } catch (e) { return ''; }
+}
 async function buy(k) {
   const pl = plugin(), p = plans[k];
   if (!pl || !p || busy) return;
+  if (!(await ageGate(p))) { render(); renderHub(); return; }   // 12/1 夜 未成年の月の上限
   busy = true; msg = ''; render();
   let got = null;
   try {
     const r = await pl.purchasePackage({ aPackage: p.pkg });
+    addSpent(yenOf(p));
     got = activeOf(r); setOwned(got, false); setCos(r, false);
     const opened = k === 'all' ? got.all : (got[k] || got.all);
     msg = opened ? '開きました。ありがとうございます' : '購入を確かめられませんでした。「購入を復元」をお試しください';
@@ -608,6 +741,12 @@ function hubEl() {
       else if (a === 'sets') { hubPage = 'sets'; renderHub(); }
       else if (a === 'pack') openPack();
       else if (a === 'gacha') { const G = gearApi(); if (G) G.open({ onClose: () => renderHub() }); }
+      else if (b.dataset.cosbuy) {   // 12/1 夜 第7弾を BP で買う(足りない時は BP を買う画面へ)
+        const G = gearApi(); if (!G || !G.buyCos) return;
+        const r = G.buyCos(b.dataset.cosbuy); hubMsg = r.msg;
+        if (!r.ok && r.need > 0 && bpSold()) openBpBuy({ need: r.need, onDone: () => renderHub() });
+        renderHub();
+      }
       else if (a === 'claim') { const g = COS.claimPassGifts(); hubMsg = g.length ? `${g.map((c) => c.name).join('・')} を受け取りました` : '今月の分は受け取り済みです'; renderHub(); }
     });
   }
@@ -696,6 +835,7 @@ function topHtml() {
   h += weekendHtml();
   h += growHtml();
   h += bpHtml();   // 12/1 BP の棚
+  h += w7Html();   // 12/1 夜 第7弾の着せ替え(BP で直接買える物・ガチャの目玉)
   h += gachaHtml();
   // シーズンパス(押すとパスの画面: 中身・更新と解約の説明・規約のリンクを見てから加入)
   const ps = pp[PASS.id];
@@ -733,6 +873,26 @@ function topHtml() {
   const sea = Object.keys(SETS).filter((id) => SETS[id].season === COS.nowMonth());
   if (sea.length) h += H().shelf(`${COS.nowMonth()}月の着せ替え`, '', '', `<div class="shSets">${sea.map(setCard).join('')}</div><p class="shSmall">この月に並び、毎年 ${COS.nowMonth()}月にまた並びます。シーズンパスの間は、この月の分を受け取れます。</p>`);
   return h;
+}
+// 12/1 夜 第7弾「ナイターの主役」(site の js/cosmetics.js の W7・js/gear.js)。始まりの日から。BP で買う所は gear.js の buyCos(アプリ版もブラウザ版も同じ)
+const w7List = () => { try { const G = gearApi(); if (!G || !COS.w7Open || !COS.w7Open()) return []; G.syncWaves(); return G.ITEMS.filter((x) => x.cos); } catch (e) { return []; } };
+// 期間限定のパックの BP で買える分(SR 2 つと R 1 つなど)。第7弾が無い時は ''
+function w7Note(bp) {
+  const L = w7List().filter((x) => x.bp > 0); if (!L.length) return '';
+  const sr = (L.find((x) => x.rar === 'SR') || {}).bp || 0, r = (L.find((x) => x.rar === 'R') || {}).bp || 0;
+  if (sr && r && sr * 2 + r === bp) return `${bp.toLocaleString()} BP で 第7弾の着せ替え SR 2 つと R 1 つがちょうど買えます`;
+  return sr ? `${bp.toLocaleString()} BP で 第7弾の着せ替え SR が ${Math.floor(bp / sr)} つ買えます` : '';
+}
+function w7Html() {
+  const L = w7List(); if (!L.length) return '';
+  const G = gearApi(), S = G.load(), bpNowN = (() => { try { return window.__bpPoints.balance(); } catch (e) { return 0; } })();
+  const buyL = L.filter((x) => x.bp > 0).sort((a, b) => b.bp - a.bp), top = L.filter((x) => x.rar === 'SSR');
+  return secShelf('w7', H().shelf('第7弾 ナイターの主役', '', `集めた ${L.filter((x) => S.own[x.id]).length} / ${L.length}`, `
+    <p class="shGrowCap">着せ替え ${L.length} 種(見た目だけ・能力は変わりません)。ガチャで出るほか、${buyL.length} 種は BP で直接買えます。</p>
+    <div class="w7Top">${top.map((x) => `<div>${G.iconHtml(x.id, 0)}<b>${esc(x.name)}</b><small>SSR・ガチャ</small></div>`).join('')}</div>
+    <p class="shSmall">SSR の枠「${esc((top.find((x) => x.cos === 'frame') || {}).name || '')}」などと称号は、オンライン対戦の札・ランキングでほかの人にも見えます。</p>
+    <div class="w7Buy">${buyL.map((x) => `<div class="${S.own[x.id] ? 'own' : ''}">${G.iconHtml(x.id, 0, 'sm')}<span><b>${esc(x.name)}</b><small>${x.rar}・${x.bp.toLocaleString()} BP</small></span>${S.own[x.id] ? '<span class="shOn">持っています</span>' : `<button class="shBuy sub" data-cosbuy="${x.id}" ${busy ? 'disabled' : ''}>${x.bp.toLocaleString()} BP${bpNowN < x.bp ? '<br><small>BP が足りません</small>' : ''}</button>`}</div>`).join('')}</div>
+    <p class="shSmall"><button class="lkLink" data-act="gacha">ガチャの画面と「出る物と確率」を見る</button> ・ <button class="lkLink" data-act="locker" data-tab="frame">ロッカーで見る</button></p>`));
 }
 function setCard(id) {
   const S = SETS[id] || { name: LOCKER_ALL.name, items: LOCKER_ALL.items }, p = pp[id], sum = sumOf(S.items), done = S.items.every(ownsItem);
@@ -816,11 +976,14 @@ async function buyProduct(id) {
   if (EVPACK[id] && (evpackDone(id) || !evpackLive().includes(id))) { hubMsg = evpackDone(id) ? `${EVPACK[id].name}は受け取り済みです` : `${EVPACK[id].name}の期間は終わりました`; renderHub(); return; }   // 12/1 期間限定のパック
   if (id === BPPASS.id && bppassActive()) { hubMsg = 'BP 月パスに入っています'; renderHub(); return; }
   if (id === FIRST.id && (cos.first || !firstLive())) { hubMsg = cos.first ? 'はじめてパックは受け取り済みです' : 'はじめてパックの期間は終わりました'; renderHub(); return; }   // 11/29 48 時間を過ぎたら買えない
+  const useIntro = !!(p.intro && !hadSub(id));   // 12/1 夜 はじめての人向けの値段で数える(サブスク)
+  if (!(await ageGate(p, useIntro))) { renderHub(); render(); return; }   // 12/1 夜 未成年の月の上限(買う前に止める)
   busy = true; hubMsg = ''; renderHub();
   try {
     let before = new Set();
     try { before = new Set(((ciOf(await pl.getCustomerInfo()).nonSubscriptionTransactions) || []).map((t) => t.transactionIdentifier)); } catch (e) { /* なし */ }
     const r = await pl.purchasePackage({ aPackage: p.pkg });
+    addSpent(yenOf(p, useIntro));   // 12/1 夜 今月の合計(キャンセルは上の await で投げられて、ここに来ない)
     setOwned(activeOf(r), false); setCos(r, false);
     if (TIX[id]) {
       const txs = (ciOf(r).nonSubscriptionTransactions) || [];
@@ -1018,7 +1181,7 @@ function openAllWin(auto) {
 
 // ---- 4. シーズンパスの「受け取りそびれ」(パスでない人に、タイトルで 1 日 1 回の小さな札。× を 7 日続けた人には出さない)
 const PM_MAX = 7;
-const passMissEligible = () => !!(C.mode === 'shop' && !passActive() && pp[PASS.id] && careerGames() >= 1 && LS.get('bp.pmiss.day', '') !== nDay() && (+LS.get('bp.pmiss.xs', 0) || 0) < PM_MAX);
+const passMissEligible = () => !!(C.mode === 'shop' && !passActive() && pp[PASS.id] && careerGames() >= 1 && LS.get('bp.pmiss.day', '') !== nDay() && (+LS.get('bp.pmiss.xs', 0) || 0) < PM_MAX && Date.now() > (+LS.get('bp.pmiss.snz', 0) || 0));   // 12/1 夜 × で 3 日出さない
 function openPassMiss() {
   let el = $('#bpPassMiss'); if (!el) { el = document.createElement('div'); el.id = 'bpPassMiss'; el.className = 'hide'; document.body.appendChild(el); guard(el); }
   const ps = pp[PASS.id], t1 = pp['bp_train_1'];
@@ -1028,7 +1191,7 @@ function openPassMiss() {
   el.classList.remove('hide');
   el.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
-    if (b.dataset.x) { el.classList.add('hide'); LS.set('bp.pmiss.xs', (+LS.get('bp.pmiss.xs', 0) || 0) + 1); nClosed(); return; }
+    if (b.dataset.x) { el.classList.add('hide'); LS.set('bp.pmiss.xs', (+LS.get('bp.pmiss.xs', 0) || 0) + 1); LS.set('bp.pmiss.snz', Date.now() + 3 * DAY_MS); nClosed(); return; }
     if (b.dataset.go) { el.classList.add('hide'); LS.set('bp.pmiss.xs', 0); nReset(); openHub('pass'); }
   };
 }
@@ -1117,7 +1280,8 @@ if (C.mode === 'shop') {
     get grow() { return growSold(); }, boostOn, boostUntil, price: (pid) => (pp[pid] && pp[pid].price) || null, growNow,   // 11/29 boostOn は はじめてパックの日数つきも含む
     get gacha() { return gachaSold(); }, buyGacha,   // 11/28 夜 道具ガチャ(site の js/gear.js が見る)
     get bp() { return bpSold(); }, openBp: openBpBuy, closeBp: closeBpBuy,   // 12/1 BP を買う(site の js/gear.js の「＋」・「BP を買う」が見る)
-    get bppass() { return !!pp[BPPASS.id]; }, bppassActive, bppassInfo, bppassOffer,   // 12/1 BP 月パス(js/gear.js の 1 行の案内・入っている時の行)
+    get bppass() { return !!pp[BPPASS.id]; }, bppassActive, bppassInfo, bppassOffer, evpackOffer,
+    agePaint, ageNow,   // 12/1 夜 オプションの「データ」の行(site の js/options.js)   // 12/1 夜 evpackOffer: ガチャの画面の期間限定の 1 行   // 12/1 BP 月パス(js/gear.js の 1 行の案内・入っている時の行)
   };
   offerWatch();
   setInterval(dailyTix, 60000);
@@ -1127,5 +1291,6 @@ if (C.mode === 'shop') {
 // 試験用・選ぶ画面から呼ぶ所
 window.__ippomeShop = { owned: () => ({ ...owned }), plans: () => plans, ready: () => ready, openSheet, buy, restore, keys: () => KEYS.slice(),
   pp: () => pp, cos: () => JSON.parse(JSON.stringify(cos)), openHub, closeHub, buyProduct, buyItems, tixNow, openPack, growNow,
-  openFirst, openAllWin, openPassMiss, weekendPick, firstLive, boostUntil, winUsed: () => winUsed, openBpBuy, closeBpBuy, bpSold, bpNow, grantBp, grantBpPass, bppassInfo, bppassActive, evpackLive };
+  openFirst, openAllWin, openPassMiss, weekendPick, firstLive, boostUntil, winUsed: () => winUsed, openBpBuy, closeBpBuy, bpSold, bpNow, grantBp, grantBpPass, bppassInfo, bppassActive, evpackLive,
+  ageNow, setBand, spentNow, ageCap, ageGate, yenOf, evpackDeal, bppIntro, w7List, jstMonth };   // 12/1 夜 試験用
 init();

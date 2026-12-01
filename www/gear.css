@@ -346,3 +346,28 @@
 .gpRw .lkSw.frame{display:inline-block;width:18px;height:24px;border-radius:5px;border:3px solid transparent}
 .gpMsN{font-size:11px;opacity:.85}
 .gpZkSub{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 2px 8px;font-size:12px;font-weight:800;color:#ffe58a}
+/* 12/1 夜 課金圧の見直し(js/gear.js の offerHtml): 閉じられる小さな案内 1 つ。引くボタンより目立たせない(地は暗い紺・線は細く・文字は小さめ) */
+.gcPull[data-short]{filter:grayscale(.7) brightness(.8)}
+.uiR .gcPull[data-short]{filter:grayscale(.85) brightness(.6)}
+.gcOffer{grid-column:1 / -1;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:8px 40px 9px 12px;border:1.5px solid rgba(255,229,138,.55);border-radius:12px;background:rgba(8,16,52,.86);color:#fff;text-align:left}
+.gcOffer>b{font-size:14px;font-weight:900;color:#ffe58a;line-height:1.3}
+.gcOffer>small{display:block;font-size:11.5px;font-weight:700;line-height:1.45;color:#e6ecff}
+.gcOffer.of-ev{border-color:rgba(125,255,160,.6)}.gcOffer.of-ev>b{color:#9dffb6}
+.gcOfBtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.gcOfGo{min-height:32px;padding:0 14px;border:1.5px solid #ffe58a;border-radius:999px;background:linear-gradient(180deg,#2d8a3e,#156b26);color:#fff;font-size:13px;font-weight:900;cursor:pointer}
+.gcOfGo.sub{border-color:rgba(200,170,255,.85);background:linear-gradient(180deg,#5a2a92,#33135e)}
+.gcOfGo:active{translate:0 1px}
+.vsBp .vsGacha{min-height:30px;margin-top:2px;padding:0 6px;color:#3a1e00;font-size:13px;text-decoration:underline}   /* 12/1 夜 対戦の結果の「ガチャ ›」(js/versus.js) */
+.gcOfX{position:absolute;right:4px;top:4px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:18px;font-weight:900;line-height:32px;cursor:pointer}
+/* 12/1 夜 第7弾の着せ替えの札(js/gear.js の cosArt。ChatGPT の絵が無い時の形) */
+.gcIc.s-cos .gcArt.gcCos{background:none;display:flex;align-items:center;justify-content:center}
+.gcCos.fr>i{display:block;width:62%;height:78%;border-radius:8px;border:4px solid transparent;background:linear-gradient(180deg,var(--b1),var(--b2)) padding-box,var(--fg) border-box;box-shadow:0 0 10px var(--glow,transparent)}
+.gcCos.uni s{display:block;width:58%;height:70%;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,transparent 0 62%,var(--p) 62% 86%,var(--s) 86%),repeating-linear-gradient(90deg,var(--j) 0 7px,var(--t) 7px 8.5px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25),0 2px 6px rgba(0,0,0,.4)}
+.gcCos.ttl b{display:block;max-width:92%;padding:2px 6px;border-radius:999px;background:linear-gradient(90deg,#b07a10,#ffe08a,#b07a10);color:#3a1e00;font:900 10px/1.25 var(--v5-head,sans-serif);text-align:center;white-space:normal;word-break:keep-all}
+.gcCos.wfx{background:radial-gradient(circle at 22% 28%,var(--c1) 0 9%,transparent 10%),radial-gradient(circle at 70% 22%,var(--c2) 0 8%,transparent 9%),radial-gradient(circle at 48% 58%,var(--c3) 0 9%,transparent 10%),radial-gradient(circle at 78% 74%,var(--c4) 0 8%,transparent 9%),radial-gradient(circle at 26% 78%,var(--c5) 0 8%,transparent 9%)!important}
+.gcCos.gl{background:radial-gradient(ellipse 34% 30% at 50% 52%,var(--c) 0 96%,transparent 100%),radial-gradient(ellipse 36% 32% at 50% 52%,var(--st) 0 100%,transparent 102%)!important}
+.gcCos.gp{background:radial-gradient(circle at 30% 35%,var(--c) 0 6%,transparent 7%),radial-gradient(circle at 62% 30%,var(--c) 0 5%,transparent 6%),radial-gradient(circle at 48% 60%,var(--c) 0 6%,transparent 7%),radial-gradient(circle at 70% 68%,var(--c) 0 5%,transparent 6%),radial-gradient(ellipse 36% 32% at 50% 52%,#5a3a1c 0 98%,transparent 100%)!important}
+.gcIc.sm .gcCos.ttl b{font-size:8px;padding:1px 4px}
+.gxCosT{background:#3a2a6a!important;color:#e8dcff!important}
+.gcCosW{margin-top:6px}
+.gcCosW .gcLink{margin-top:4px}

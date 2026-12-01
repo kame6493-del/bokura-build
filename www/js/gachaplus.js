@@ -62,11 +62,13 @@ export function daily(evPk) {
 // ---------------------------------------------------------------- 4. 図鑑
 export function zukan(S0) {
   const S = S0 || G.load(), own = (id) => !!S.own[id];
-  const bySlot = G.SLOT_KEYS.map((k) => { const L = G.ITEMS.filter((x) => x.slot === k); const got = L.filter((x) => own(x.id)).length; return { k, name: G.SLOTS[k].name, got, n: L.length, title: TITLES[k], done: got === L.length,
+  // 12/1 夜 第7弾の着せ替え(slot 'cos')も図鑑の段に(一式の称号は無い)
+  const keys = G.ITEMS.some((x) => x.slot === 'cos') ? [...G.SLOT_KEYS, 'cos'] : G.SLOT_KEYS;
+  const bySlot = keys.map((k) => { const L = G.ITEMS.filter((x) => x.slot === k); const got = L.filter((x) => own(x.id)).length; return { k, name: k === 'cos' ? '着せ替え(第7弾)' : G.SLOTS[k].name, got, n: L.length, title: TITLES[k], done: got === L.length,
     rar: G.RAR_KEYS.map((r) => { const R = L.filter((x) => x.rar === r); return { r, got: R.filter((x) => own(x.id)).length, n: R.length }; }) }; });
   const ssr = G.ITEMS.filter((x) => x.rar === 'SSR'), ssrGot = ssr.filter((x) => own(x.id)).length;
   const all = G.ITEMS.length, allGot = G.ITEMS.filter((x) => own(x.id)).length;
-  const titles = bySlot.filter((b) => b.done).map((b) => b.title).concat(ssrGot === ssr.length ? [TITLES.SSR] : [], allGot === all ? [TITLES.all] : []);
+  const titles = bySlot.filter((b) => b.done && b.title).map((b) => b.title).concat(ssrGot === ssr.length ? [TITLES.SSR] : [], allGot === all ? [TITLES.all] : []);
   // 12/1 節目: 集めた種類の数(cosmetics.js の compDone と同じ数え方 = 持っている道具の数)
   const kinds = Object.keys(S.own || {}).length;
   const ms = ZK_REWARD ? ZK_STEPS.map((n) => ({ n, done: kinds >= n, rw: COS_CAT.filter((c) => c.comp === 'zk' + n) })) : [];
@@ -83,7 +85,7 @@ function panelHtml() {
     ${half ? `<div class="gpHalf"><b>今日の1回目は半額</b><small>「1回」が${HALF} BP。日付が変わるとまた半額になります</small></div>` : ''}
     <div class="gpStep"><div class="gpStepH"><b>ステップアップ10回</b><small>段${st.i + 1} / ${STEPS.length}</small></div>
       <ol class="gpDots">${STEPS.map((s, i) => `<li class="${i < st.i ? 'gone' : i === st.i ? 'now' : ''}${i === STEPS.length - 1 ? ' last' : ''}"><i>${i + 1}</i><small>${esc(s.txt)}</small></li>`).join('')}</ol>
-      <button class="gcPull gpStepBtn" data-pull="step"${busy || bp < st.cost ? ' disabled' : ''}>段${st.i + 1}を引く<small>${st.cost.toLocaleString()} BP・${esc(st.txt)}</small></button></div>
+      <button class="gcPull gpStepBtn" data-pull="step"${G.lack ? G.lack(st.cost, bp) : busy || bp < st.cost ? ' disabled' : ''}>段${st.i + 1}を引く<small>${st.cost.toLocaleString()} BP・${esc(st.txt)}</small></button></div>
     ${dx ? `<div class="gpPk">${G.iconHtml(dk, 0, 'sm')}<span><b>今日のピックアップ</b><small>${esc(dx.name)}・SSR の中で${Math.round(DAILY_SHARE * 100)}%(日替わり)</small></span></div>` : ''}
     <button class="gpZkBtn" data-gp="zukan"><b>図鑑</b><small>${Z.all.got} / ${Z.all.n}${Z.titles.length ? `・称号${Z.titles.length}` : ''}</small><em>${esc(nextHint(Z))}</em></button>
   </div>`;
@@ -91,7 +93,7 @@ function panelHtml() {
 function nextHint(Z) {
   const nm = Z.ms && Z.ms.find((m) => !m.done);   // 12/1 次の節目(枠・称号)
   if (nm) return `次の節目${nm.n}種まであと${nm.n - Z.kinds}(${nm.rw.map((c) => (c.kind === 'frame' ? '枠' : '称号') + '「' + c.name + '」').join('・')})`;
-  const near = Z.bySlot.filter((b) => !b.done).sort((a, b) => (a.n - a.got) - (b.n - b.got))[0];
+  const near = Z.bySlot.filter((b) => !b.done && b.k !== 'cos').sort((a, b) => (a.n - a.got) - (b.n - b.got))[0];
   return near ? `${near.name}一式まであと${near.n - near.got}` : (Z.all.got === Z.all.n ? '全部そろいました' : '');
 }
 export function afterRender(el, view) {
@@ -104,7 +106,7 @@ export function afterRender(el, view) {
       if (at && at.parentNode) at.parentNode.insertBefore(p, at.nextSibling); else sheet.appendChild(p);
       // 「1 回」のボタン: 今日の 1 回目は 50 BP と書き、50 BP あれば押せる
       const b1 = sheet.querySelector('[data-pull="bp1"]');
-      if (b1 && halfOk()) { const s = b1.querySelector('small'); if (s) s.innerHTML = `<s>${G.Pt.COST1}</s> ${HALF} BP`; b1.classList.add('gpHalfOn'); if (!G.isBusy() && G.Pt.balance() >= HALF) b1.disabled = false; }
+      if (b1 && halfOk()) { const s = b1.querySelector('small'); if (s) s.innerHTML = `<s>${G.Pt.COST1}</s> ${HALF} BP`; b1.classList.add('gpHalfOn'); const bp1 = G.Pt.balance(); if (!G.isBusy() && bp1 >= HALF) { b1.disabled = false; b1.removeAttribute('data-short'); } else if (b1.dataset.short) b1.dataset.short = String(HALF - bp1); }   // 12/1 夜 足りない時の「あと ○ BP」も半額で数える
     } else if (view === 'rates') {
       const sheet = el.querySelector('.gcSheet'); if (!sheet || sheet.querySelector('.gpRates')) return;
       const w = document.createElement('div'); w.innerHTML = ratesExtra(); sheet.appendChild(w.firstElementChild);

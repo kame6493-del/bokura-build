@@ -49,13 +49,14 @@ export const balance = () => { const S = load(); return S.bp + paidSum(S); };
 // 有償の BP の残りの組(消える日が早い順)。ガチャの画面・ショップの札に出す
 export function paidLots() { return load().paid.slice().sort((a, b) => a.exp - b.exp).map((o) => ({ n: Math.round(+o.n), exp: +o.exp, t: +o.t, pid: o.pid || '' })); }
 // 無料の BP から先に使い、足りない分を有償の BP の消える日が早い物から
-export function spend(n) {
+export function spend(n, why) {   // 12/1 夜 why: 使い道の名前(無ければガチャ。第7弾の着せ替えを BP で買う時は「着せ替え」)
   const S = load(); n = Math.round(n);
   if (S.bp + paidSum(S) < n) return false;
   const f = Math.min(S.bp, n); S.bp -= f; let rest = n - f;
   for (const o of S.paid.slice().sort((a, b) => a.exp - b.exp)) { if (rest <= 0) break; const k = Math.min(Math.round(+o.n), rest); o.n = Math.round(+o.n) - k; rest -= k; }
   S.paid = S.paid.filter((o) => o.n > 0);
-  addLog(S, -n, f === n ? 'ガチャ' : f > 0 ? `ガチャ(有償${n - f})` : 'ガチャ(有償)');
+  const w = why || 'ガチャ';
+  addLog(S, -n, f === n ? w : f > 0 ? `${w}(有償${n - f})` : `${w}(有償)`);
   save(S); return true;
 }
 // 有償の BP を足す(shop/shop.js から。購入の記録 tid ごとに 1 回だけ。同じ tid は足さない)。t は買った時(ストアの purchaseDate)。返り: 足した数

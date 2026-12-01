@@ -357,3 +357,9 @@ body.vsBand #board .sb-diff{display:none}
 @media (prefers-reduced-motion:reduce){#vsWaitBox .sp{animation:none;border-top-color:#f2c94c}}
 #vsWaitBox{visibility:hidden;transition:opacity .2s ease,transform .2s ease,visibility 0s linear .2s}
 #vsWaitBox.show{visibility:visible;transition:opacity .2s ease,transform .2s ease,visibility 0s}
+/* 12/1 持ち主「勝ったら戦績を自慢できるようにツイート」: 結果の画面の X のボタン */
+.vsRes .vsBrag{display:block;margin:6px auto 4px;min-height:42px;padding:0 22px;background:#000;color:#fff;border:2px solid #f2c94c;border-radius:21px;font:800 15px/1 "M PLUS Rounded 1c","Hiragino Sans",sans-serif}
+/* 12/1 夜 対戦の札の着せ替えの枠: 上の #vsIntro .vsCard.me・.op の枠の色と地が、着せ替えの枠(.bpFr)を上書きしていたので、枠がある時は枠を先にする。第7弾の動く枠は札が出た後も回す */
+#vsIntro .vsCard.bpFr{border-color:transparent;background:linear-gradient(180deg,var(--b1),var(--b2)) padding-box,var(--fg) border-box}
+#vsIntro .vsCard.bpFr-n7aurora,#vsIntro .vsCard.bpFr-n7hanabi{animation:vsCardIn .35s var(--fx-ease,cubic-bezier(.2,1.5,.4,1)) both,bpN7spin 4s linear infinite}
+@media (prefers-reduced-motion:reduce){#vsIntro .vsCard.bpFr-n7aurora,#vsIntro .vsCard.bpFr-n7hanabi{animation:vsCardIn .35s both}}

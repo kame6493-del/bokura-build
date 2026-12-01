@@ -28,6 +28,9 @@ const FR = {
   night: ['#0b1630', '#3a7bff', '#ffe9a3'], field: ['#2f7d32', '#6cc24a', '#b8763e'], rainbow: ['#ff4b4b', '#ffd23a', '#39d353', '#4fb3ff', '#b05cff'],
   snow: ['#0e2348', '#bcd7ff', '#ffffff'], newyear: ['#c7202c', '#ffffff', '#e9b923'], camp: ['#7ea84a', '#9fd0ff', '#ffffff'], pass: ['#4b1f7a', '#e9b923', '#b48cff'],
   ball: ['#ffffff', '#c8102e', '#ffffff'], hof: ['#1a1a1a', '#e9b923', '#5a4510'],
+  // 12/1 夜 第7弾
+  n7aurora: ['#0b1d3a', '#3dffb0', '#7a5cff'], n7hanabi: ['#1a0f2e', '#ffd23a', '#ff4d6d'], n7neon: ['#160a2a', '#ff5ec8', '#4fe3ff'], n7moon: ['#0d1838', '#f4e6a8', '#4a5f9a'],
+  n7board: ['#111111', '#ff9a1a', '#ffd37a'], n7tower: ['#14213f', '#ffffff', '#cfe2ff'], n7dusk: ['#ff8a4a', '#6a3a8a', '#1c2450'],
 };
 const frKey = (id) => String(id || 'frame_basic').replace(/^frame_/, '');
 
@@ -139,10 +142,15 @@ function swatch(c, curColor) {
     return `<i class="lkSw uni" style="--j:${bg};--p:${hex(u.pants)};--u:${hex(u.under)}"><s></s></i>`;
   }
   if (c.kind === 'frame') return `<i class="lkSw frame ${COS.frameClass(c.id)}"></i>`;
+  if (c.kind === 'winfx') { const w = c.win || ['#ffd23a', '#ff4d6d', '#3fa9ff', '#ffffff', '#3ddc84']; return `<i class="lkSw wfx" style="${w.map((v, i) => `--c${i + 1}:${v}`).join(';')}"></i>`; }   // 12/1 夜 勝ちの演出の色
+  if (c.kind === 'title' && c.id !== 'title_none') return `<i class="lkSw title tx"><b class="${c.glow ? 'bpTtl-' + c.glow : ''}">${esc(c.name)}</b></i>`;   // 12/1 夜 称号の字
   return `<i class="lkSw title">${c.id === 'title_none' ? '—' : '称'}</i>`;
 }
-const tag = (c) => (c.free ? 'はじめから' : c.comp ? 'コレクション' : c.pass ? 'シーズンパス' : c.season ? `${c.season.m}月・${c.season.name}` : '');
-const visible = (x) => !x.season || COS.released(x) || COS.inSeason(x) || COS.owned(x.id);
+const tag = (c) => (c.free ? 'はじめから' : c.comp ? 'コレクション' : c.pass ? 'シーズンパス' : c.season ? `${c.season.m}月・${c.season.name}` : c.w7 ? `第7弾 ${c.w7.rar}${c.bp ? `・${c.bp.toLocaleString()} BP` : ''}` : '');
+// 12/1 夜 第7弾は始まりの日から(持っていれば見える)
+const visible = (x) => (x.w7 ? COS.released(x) || COS.owned(x.id) : !x.season || COS.released(x) || COS.inSeason(x) || COS.owned(x.id));
+const gearApi = () => window.__bpGear || null;
+const KNAME = { uni: 'ユニフォーム', frame: 'カードの枠', title: '称号', winfx: '勝ちの演出' };
 
 // ---------------------------------------------------------------- ロッカー
 const L = {
@@ -173,10 +181,13 @@ const L = {
   stageHtml() {
     if (this.tab === 'glove') return `<div class="lkStage${this.fp ? ' fp' : ''}"${this.fp ? ` style="background-image:linear-gradient(180deg,rgba(6,20,50,.1),rgba(6,20,50,.5)),url('${this.stadiumBg()}')"` : ''}>${this.fp ? '' : '<i class="lkRays"></i><i class="lkPed"></i>'}<canvas class="lkGl"></canvas>
       <div class="lkEye">${this.fp ? '自分の目線(捕った時に見えるグラブ)' : '指で回せます'}</div></div>`;
-    const e = COS.eq(), fr = this.cur('frame'), uni = this.cur('uni'), D = (window.__career && window.__career.data) || {};
+    const fr = this.cur('frame'), uni = this.cur('uni'), ttl = this.cur('title'), D = (window.__career && window.__career.data) || {};
     const art = artNow(uni);
-    return `<div class="lkStage card"><i class="lkRays"></i><div class="lkCard ${COS.frameClass(fr)}"><div class="lkArt"${art ? ` style="background-image:url('${art}')"` : ''}><span>${esc(D.num ?? 6)}</span></div>
-      <div class="lkCardTx"><b>${esc(D.name || 'あなた')}</b>${COS.titleText(e.title) ? `<small>${esc(COS.titleText(e.title))}</small>` : ''}</div></div></div>`;
+    // 12/1 夜 勝ちの演出の見本(選んだ色の紙吹雪)
+    const wc = this.tab === 'winfx' ? ((COS.get(this.cur('winfx')) || {}).win || ['#ffd23a', '#ff4d6d', '#3fa9ff', '#ffffff', '#3ddc84']) : null;
+    const cf = wc ? `<div class="lkWfx">${Array.from({ length: 26 }, (_, i) => `<i style="--c:${wc[i % wc.length]};--x:${(i * 37) % 100}%;--d:${((i * 0.13) % 1.6).toFixed(2)}s;--r:${(i * 47) % 360}deg"></i>`).join('')}<b>WIN</b></div>` : '';
+    return `<div class="lkStage card"><i class="lkRays"></i>${cf}<div class="lkCard ${COS.frameClass(fr)}"><div class="lkArt"${art ? ` style="background-image:url('${art}')"` : ''}><span>${esc(D.num ?? 6)}</span></div>
+      <div class="lkCardTx"><b>${esc(D.name || 'あなた')}</b>${COS.titleText(ttl) ? `<small class="${COS.titleCls(ttl)}">${esc(COS.titleText(ttl))}</small>` : ''}</div></div></div>`;
   },
   stadiumBg() { let s = 'park'; try { const x = window.__app.ui.app.stadium; if (x && x !== 'koshien') s = x; } catch (e) { /* なし */ } return `img/stadium_thumbs/${s}.jpg`; },
   bodyHtml() {
@@ -193,7 +204,7 @@ const L = {
     const k = this.tab, cur = this.cur(k);
     const list = CAT.filter((x) => x.kind === k && visible(x));
     const grid = list.map((x) => `<button class="lkP big${x.id === cur ? ' sel' : ''}${COS.owned(x.id) ? '' : ' lock'}${e[k] === x.id ? ' on' : ''}" data-k="${k}" data-id="${x.id}">${swatch(x)}<b>${esc(x.name)}</b><em>${e[k] === x.id ? '使用中' : esc(COS.owned(x.id) ? '' : tag(x))}</em></button>`).join('');
-    return shelf(k === 'uni' ? 'ユニフォーム' : 'カードの枠', '', `${list.filter((x) => COS.owned(x.id)).length} / ${list.length}`, `<div class="lkPats">${grid}</div>`, 'tight');
+    return shelf(KNAME[k] || k, '', `${list.filter((x) => COS.owned(x.id)).length} / ${list.length}`, `<div class="lkPats">${grid}</div>`, 'tight');
   },
   // 下の 2 つのボタン(案: 「ためす」「買う ¥」)
   barHtml() {
@@ -206,6 +217,11 @@ const L = {
     else {
       const c = COS.get(locked[0]);
       if (c.comp) { main = '<button class="lkBuy" data-act="coll">コレクションで</button>'; note = `${esc(c.name)}: ${esc(c.desc)}(コレクションのごほうび)`; }
+      else if (locked.every((id) => (COS.get(id) || {}).w7)) {   // 12/1 夜 第7弾: ガチャで出る・一部は BP で直接買える(ブラウザ版でも)
+        const G = gearApi(), bps = locked.map((id) => (G && G.cosBp ? G.cosBp(id) : 0));
+        if (locked.length === 1 && bps[0] > 0) { main = `<button class="lkBuy" data-act="bpcos" data-id2="${locked[0]}">${bps[0].toLocaleString()} BP で買う</button>`; note = `${esc(c.name)}: 第7弾 ${c.w7.rar}。ガチャでも出ます。BP は遊んでためた BP から先に使います${this.msg ? `<br><b>${esc(this.msg)}</b>` : ''}`; }
+        else { main = '<button class="lkBuy" data-act="gacha">ガチャで出ます</button>'; note = `ためしています: ${locked.map((id) => esc(COS.get(id).name)).join('・')}。第7弾の着せ替えはガチャ(と天井)で手に入ります${this.msg ? `<br><b>${esc(this.msg)}</b>` : ''}`; }
+      }
       else if (!S) { main = `<a class="lkBuy" href="${APPSTORE}" target="_blank" rel="noopener">アプリ版で選べます</a>`; note = `ためしています: ${locked.map((id) => esc(COS.get(id).name)).join('・')}。アプリ版で選べます(ブラウザ版は、はじめから使える物だけ)`; }
       else if (c.pass) { main = '<button class="lkBuy" data-act="shop" data-f="pass">シーズンパス</button>'; note = 'シーズンパスの間だけ使える枠です'; }
       else if (c.season && !COS.inSeason(c)) { main = '<button class="lkBuy" data-act="shop" data-f="pass">シーズンパス</button>'; note = `${c.season.m}月の着せ替え。シーズンパスの間は使えます。毎年${c.season.m}月にショップへ戻ります`; }
@@ -245,12 +261,20 @@ const L = {
     if (b.tagName === 'A') return;   // App Store(外のブラウザで開く)
     ev.stopPropagation();
     if (b.dataset.tab) { this.tab = b.dataset.tab; this.sel = {}; this.fp = false; this.render(); return; }
-    if (b.dataset.id) { this.sel[b.dataset.k] = b.dataset.id; this.render(); return; }
+    if (b.dataset.id) { this.sel[b.dataset.k] = b.dataset.id; this.msg = ''; this.render(); return; }
     const a = b.dataset.act, S = store();
     if (a === 'close') this.close();
     else if (a === 'try') { this.fp = !this.fp; this.render(); }
     else if (a === 'equip') { for (const k of this.kinds()) COS.equip(this.cur(k)); this.sel = {}; this.render(); }
     else if (a === 'coll') { this.close(); Coll.open(); }
+    else if (a === 'bpcos') {   // 12/1 夜 第7弾を BP で買う(足りない時はアプリ版なら BP を買う画面へ)
+      const G = gearApi(), id = b.dataset.id2; if (!G || !G.buyCos) return;
+      const r = G.buyCos(id); this.msg = r.msg;
+      if (r.ok) { COS.equip(id); this.sel = {}; }
+      else if (r.need > 0 && S && S.bp && S.openBp) S.openBp({ need: r.need, onDone: () => { if (!this.el.classList.contains('hide')) this.render(); } });
+      this.render();
+    }
+    else if (a === 'gacha') { const G = gearApi(); if (G && G.open) { const tab = this.tab; this.close(); G.open({ onClose: () => L.open(tab) }); } }
     else if (a === 'buy') { if (S && S.buyItems) S.buyItems(this.kinds().map((k) => this.cur(k)).filter((id) => !COS.owned(id)), () => { for (const k of this.kinds()) if (COS.owned(this.cur(k))) COS.equip(this.cur(k)); this.render(); }); }
     else if (a === 'shop') { if (S && S.openShop) S.openShop(b.dataset.f || ''); }
   },
@@ -272,8 +296,8 @@ const Coll = {
   close() { if (this.el) this.el.classList.add('hide'); },
   render() {
     const cell = (has, inner, label) => `<div class="clCell${has ? '' : ' shadow'}">${inner}${has ? '' : '<b class="clQ">?</b>'}<small>${has ? esc(label) : '?'}</small></div>`;
-    const list = (kinds) => CAT.filter((c) => kinds.includes(c.kind) && !c.comp && (!c.season || COS.released(c) || COS.inSeason(c)));
-    const gl = list(['gcolor', 'gpat']), un = list(['uni']), fr = CAT.filter((c) => c.kind === 'frame' && (!c.season || COS.released(c) || COS.inSeason(c)));
+    const list = (kinds) => CAT.filter((c) => kinds.includes(c.kind) && !c.comp && visible(c));   // 12/1 夜 第7弾は始まりの日から
+    const gl = list(['gcolor', 'gpat']), un = list(['uni']), fr = CAT.filter((c) => c.kind === 'frame' && visible(c));
     const cnt = (a) => a.filter((c) => COS.owned(c.id)).length;
     const bag = LS.get('r4walk.ballbag', []);
     const bn = BALL_KINDS.filter(([k, h]) => bag.some((x) => x.kind === k && x.how === h)).length;

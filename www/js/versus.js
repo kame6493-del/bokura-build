@@ -216,8 +216,8 @@ function cosLook(o) {
   const paid = !!(it && !it.free);
   const cls = o.f ? `bpFr bpFr-${o.f.replace(/^frame_/, '')}${paid ? ' vsPaid' : ''}` : '';
   let uni = ''; try { const u = o.c && C && C.uniOf(o.c); if (u) uni = '#' + (u.jersey >>> 0).toString(16).padStart(6, '0') + (u.stripe != null ? ',#' + (u.stripe >>> 0).toString(16).padStart(6, '0') : ''); } catch (e) { /* */ }
-  let ttl = ''; try { ttl = o.h && C ? C.titleText(o.h) : ''; } catch (e) { /* */ }
-  return { cls, uni, ttl, paid };
+  let ttl = '', tc = ''; try { ttl = o.h && C ? C.titleText(o.h) : ''; tc = o.h && C && C.titleCls ? C.titleCls(o.h) : ''; } catch (e) { /* */ }   // 12/1 夜 tc: 光る称号(第7弾の SSR「満天の守護神」)
+  return { cls, uni, ttl, paid, tc };
 }
 const uzTxt = (n) => (n >= 0 ? '+' : '−') + (Math.abs(n) / 100).toFixed(2);
 
@@ -550,7 +550,7 @@ class Versus {
     const g = Number.isFinite(+e.g) ? +e.g : 0, uz = Number.isFinite(+e.uz) ? +e.uz : 0;
     // 12/1 自分以外の名前は押せる(通報する・この人を隠す)。隠した人は「対戦相手」で、枠・称号も出さない
     const other = !!e.uid && e.uid !== me, hid = other && Ugc.isHidden(e.uid), L = hid ? cosLook({}) : cosLook(cosOf(e));
-    let nm = `<span class="vsNm ${L.cls}${hid ? ' ugcHid' : ''}"${L.uni ? ` style="--uni:${L.uni.split(',')[0]}"` : ''}>${L.uni ? '<span class="vsUni"></span>' : ''}${esc(hid ? OPP_HIDDEN : this.cleanOpp(e.n))}</span>${L.ttl ? `<em class="vsTtl">${esc(L.ttl)}</em>` : ''}`;
+    let nm = `<span class="vsNm ${L.cls}${hid ? ' ugcHid' : ''}"${L.uni ? ` style="--uni:${L.uni.split(',')[0]}"` : ''}>${L.uni ? '<span class="vsUni"></span>' : ''}${esc(hid ? OPP_HIDDEN : this.cleanOpp(e.n))}</span>${L.ttl ? `<em class="vsTtl ${L.tc}">${esc(L.ttl)}</em>` : ''}`;
     if (other) nm = `<button type="button" class="ugcName" data-ugcu="${esc(e.uid)}" data-ugcn="${esc(this.cleanOpp(e.n))}" aria-label="${esc(hid ? OPP_HIDDEN : this.cleanOpp(e.n))}: 通報する・隠す">${nm}</button>`;
     const uzc = g > 0 ? `<td class="uz ${uz > 0 ? 'pos' : uz < 0 ? 'neg' : ''}">${uzTxt(uz)}<small>${uzTxt(Math.round(uz / g))}/試合</small></td>` : '<td class="uz">-</td>';
     return `<tr class="${e.uid === me ? 'own' : ''}${L.paid ? ' paid' : ''}"><td class="n">${k + 1}</td><td class="pl">${nm}</td><td class="${e.s > 0 ? 'pos' : e.s < 0 ? 'neg' : ''}">${e.s > 0 ? '+' : ''}${+e.s}</td><td class="d">${+e.w}-${+e.l}-${+e.d}${+e.k >= 2 ? `<small class="vsK">${+e.k}連勝中</small>` : ''}</td>${uzc}</tr>`;
@@ -595,9 +595,11 @@ class Versus {
     if (a === 'reset') { if (this.confirmReset) { this.resetRec(); this.confirmReset = false; this.renderMenu('戦績をリセットしました'); } else { this.confirmReset = true; this.renderMenu(); } return; }
     if (a === 'resetno') { this.confirmReset = false; this.renderMenu(); return; }
     if (a === 'cancel') { this.cancelSearch(); return; }
+    if (a === 'brag') { this.brag(); return; }
     if (a === 'again') { this.go(); return; }
     if (a === 'quit') { this.state = 'idle'; this.hideScreen(); try { this.ui.app.toTitle(); this.ui.show('title', true); } catch (er) { /* */ } return; }
     if (a === 'menu') { this.open(); return; }
+    if (a === 'gacha') { try { window.__bpGear.open({}); } catch (er) { /* */ } return; }   // 12/1 夜 結果の BP の横の「ガチャ ›」
   }
 
   // ------------------------------------------------ 対戦を始める(球場が違えば読み直してから)
@@ -838,7 +840,7 @@ class Versus {
     const card = (who, nm, cos, inner, me) => {
       const L = cosLook(cos), u = L.uni ? L.uni.split(',') : null;
       return `<div class="vsCard ${L.cls || 'plain'}${me ? ' me' : ' op'}"${u ? ` style="--uni:${u[0]};--uni2:${u[1] || u[0]}"` : ''}>`
-        + `${L.ttl ? `<em class="vsTtl">${esc(L.ttl)}</em>` : ''}<small>${esc(who)}</small><b>${u ? '<span class="vsUni"></span>' : ''}${esc(nm)}</b>${inner}</div>`;
+        + `${L.ttl ? `<em class="vsTtl ${L.tc}">${esc(L.ttl)}</em>` : ''}<small>${esc(who)}</small><b>${u ? '<span class="vsUni"></span>' : ''}${esc(nm)}</b>${inner}</div>`;
     };
     let cards = '';
     if (M) {
@@ -917,7 +919,7 @@ class Versus {
     this.note('opp rec ' + JSON.stringify(M.opp.rec));
     const el = this.introEl, v = this._iv; if (!el || !v || v.M !== M) return;
     const cd = el.querySelector('.vsCard.op'), L = cosLook(M.opp.cos);
-    if (cd && L.cls && !cd.classList.contains('bpFr')) { cd.className = 'vsCard op ' + L.cls; if (L.ttl && !cd.querySelector('.vsTtl')) cd.insertAdjacentHTML('afterbegin', `<em class="vsTtl">${esc(L.ttl)}</em>`); }
+    if (cd && L.cls && !cd.classList.contains('bpFr')) { cd.className = 'vsCard op ' + L.cls; if (L.ttl && !cd.querySelector('.vsTtl')) cd.insertAdjacentHTML('afterbegin', `<em class="vsTtl ${L.tc}">${esc(L.ttl)}</em>`); }
     v.ready = true; this.tryFlip();
   }
   canStart(i) {
@@ -1520,6 +1522,9 @@ class Versus {
     if (r.o !== 'w') return;
     const old = document.getElementById('vsFx'); if (old) old.remove();
     const fx = document.createElement('div'); fx.id = 'vsFx'; fx.className = 'vsFx';
+    // 12/1 夜 勝ちの演出の色(着せ替え: 付けている枠・称号・勝ちの演出。js/cosmetics.js の winOf)。無ければ versus.css の今までの色
+    let W = null; try { const C = Cos(); W = C && C.winOf ? C.winOf() : null; } catch (e) { W = null; }
+    if (W) { W.cf.forEach((c, i) => fx.style.setProperty(`--vs-cf${i + 1}`, c)); fx.style.setProperty('--vs-ray', W.ray); fx.dataset.win = W.id; }
     const rnd = Math.random, cf = [], sp = [];
     for (let k = 0; k < 70; k++) cf.push(`<i class="vsCf" style="--x:${(rnd() * 100).toFixed(1)}vw;--w:${(6 + rnd() * 7).toFixed(1)}px;--c:var(--vs-cf${1 + (k % 5)});--t:${(1.6 + rnd() * 1.2).toFixed(2)}s;--d:${(rnd() * 0.5).toFixed(2)}s;--dx:${((rnd() - 0.5) * 30).toFixed(1)}vw;--rt:${Math.round((rnd() - 0.5) * 1440)}deg"></i>`);
     for (const [cx, cy, dl] of [[50, 36, 0.05], [22, 24, 0.45], [78, 26, 0.75], [34, 60, 1.05], [68, 58, 1.3]]) for (let k = 0; k < 14; k++) sp.push(`<i class="vsSp" style="left:${cx}%;top:${cy}%;--a:${Math.round(k * 360 / 14 + rnd() * 10)}deg;--l:${Math.round(70 + rnd() * 60)}px;--c:var(--vs-cf${1 + ((k + Math.round(cx)) % 5)});--d:${dl}s"></i>`);
@@ -1541,7 +1546,7 @@ class Versus {
       const sc = M && M.scenes ? M.scenes[k] : null, sl = sc ? `${BASE_S(sc.bases).replace('走者', '')} ${sc.outs}死` : '';
       rows.push(`<tr><th>${k + 1}${sl ? `<small>${esc(sl)}</small>` : ''}</th><td class="${A.c}">${codeT(a || 'N', r.pos)}<small>${uTxt((M && M.myU[k]) || 0)}</small></td><td class="${B.c}">${codeT(b || 'N', r.pos)}<small>${uTxt(M ? this.oppU(k) : 0)}</small></td><td class="rp">${M && M.rp && M.rp[k] ? `<button type="button" data-rp="${k}">プレーを見る</button>` : ''}</td></tr>`);
     }
-    const bp = r.bp ? `<div class="vsBp">+${r.bp.bp} BP${r.bp.bot ? '<small>ボット戦は半分</small>' : r.bp.soft ? '<small>今日20戦を超えた分は半分</small>' : ''}${r.bp.mul > 1 ? `<small>イベント×${r.bp.mul}</small>` : ''}</div>` : '';
+    const bp = r.bp ? `<div class="vsBp">+${r.bp.bp} BP${r.bp.bot ? '<small>ボット戦は半分</small>' : r.bp.soft ? '<small>今日20戦を超えた分は半分</small>' : ''}${r.bp.mul > 1 ? `<small>イベント×${r.bp.mul}</small>` : ''}${window.__bpGear ? '<button type="button" class="cGearLk vsGacha" data-a="gacha">ガチャ ›</button>' : ''}</div>` : '';   // 12/1 夜 BP の使い道へ(押した時だけ。道具は対戦には効かない)
     const rk = r.o === 'x' ? '相手の通信が切れたので無効試合です(勝ち負け・BP なし)' : r.bot ? 'ボット戦はランキングに数えません' : r.pend ? '相手の結果を待っています。そろったらランキングに入ります(確定待ち)' : r.agreed == null ? '結果を相手と確かめています…' : r.agreed ? (r.rank === 'ok' ? 'ランキングに入れました' : 'ランキングは準備中です(戦績には入りました)') : '相手と結果がそろわなかったので、ランキングには数えません';
     this.show(`${this.bg(P.id)}<div class="carSheet vsSheet vsRes">
       <div class="vsBig ${r.o}${r._fxShown ? '' : ' fx'}">${big}</div>
@@ -1551,9 +1556,38 @@ class Versus {
       ${bp}
       ${this.recLine()}
       <div class="vsNote">${esc(rk)}</div>
+      ${r.o === 'w' && !r.bot ? '<button class="cBtn vsBrag" data-a="brag">X で勝ちを自慢する</button>' : ''}
       <button class="cGo" data-a="again">もう一戦</button>
       <div class="cRow2"><button class="cBtn" data-a="menu">対戦の画面へ</button><button class="cBtn vsGray" data-a="quit">やめる</button></div>
     </div>`);
+  }
+
+  // 12/1 持ち主「オンライン対戦ですが勝ったら戦績を自慢できるようにツイートができる機能を入れてください」: 勝った結果の画面の「X で勝ちを自慢する」。
+  //   結果の絵(1200x630)と文(位置・UZR・通算・連勝・順位・ハッシュタグ・URL)を作り、守備の試合と同じ共有の画面(share_x.js の sheet)で出す
+  async brag() {
+    const r = this.lastRes; if (!r || r.o !== 'w') return;
+    let X; try { X = await import('./share_x.js?v=1128n'); } catch (e) { console.warn('share', e); return; }
+    const R = this.rec, rk = R.rk || { w: 0, l: 0, d: 0 };
+    const W = Math.max(rk.w || 0, 0), L = rk.l || 0, D = rk.d || 0, ks = R.ks || 0, rank = this._myRank || null;
+    const P = vsParkOf(this.net.now()), st = STADIUMS.find((x) => x.id === P.id) || STADIUMS[0];
+    const pos = POS_L[r.pos] || '', ua = uTxt(r.T.a), ub = uTxt(r.T.b);
+    const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 630;
+    const g = cv.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 0, 630); bg.addColorStop(0, '#14275e'); bg.addColorStop(1, '#070f2b'); g.fillStyle = bg; g.fillRect(0, 0, 1200, 630);
+    g.strokeStyle = '#f2c94c'; g.lineWidth = 10; g.strokeRect(18, 18, 1164, 594);
+    const F = '"Dela Gothic One","M PLUS Rounded 1c",sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#9fd0ff'; g.font = `40px ${F}`; g.fillText('ぼくらのボールパーク オンライン対戦', 600, 80);
+    g.font = `150px ${F}`; g.lineWidth = 14; g.strokeStyle = '#0a1638'; g.strokeText('勝ち!', 600, 210);
+    const gold = g.createLinearGradient(0, 140, 0, 280); gold.addColorStop(0, '#fff7c8'); gold.addColorStop(1, '#f2b01e'); g.fillStyle = gold; g.fillText('勝ち!', 600, 210);
+    g.fillStyle = '#fff'; g.font = `52px ${F}`; g.fillText(`UZR ${ua}  対  ${ub}`, 600, 330);
+    g.font = `38px ${F}`; g.fillStyle = '#e6eeff'; g.fillText(`${pos}・${st.name || ''}`, 600, 395);
+    const rec = `通算 ${W}勝${L}敗${D}分` + (ks >= 2 ? `・${ks}連勝中` : '') + (rank ? `・勝ち越し${rank}位` : '');
+    g.font = `46px ${F}`; g.fillStyle = '#ffe28a'; g.fillText(rec, 600, 470);
+    g.font = `30px ${F}`; g.fillStyle = '#9fd0ff'; g.fillText('同じ打球を2人で守って、UZRで勝負', 600, 545);
+    const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
+    const body = `ぼくらのボールパークのオンライン対戦で勝ちました⚾\n${pos}で UZR ${ua} 対 ${ub}\n${rec}`;
+    X.sheet({ blob, name: 'bokura_vs_win.png', text: X.withTags(body + '\n#オンライン対戦'), alt: '対戦の結果' });
   }
 
   // ------------------------------------------------ ランキング(勝ち越し数)

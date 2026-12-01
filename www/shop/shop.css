@@ -194,3 +194,41 @@
 .bbRules li{margin:2px 0}
 .bbRules li:first-child,.bbRules li:last-child{color:#ffe58a}
 .bbMsg{min-height:1.2em;margin:8px 0 0;font-size:13px;color:#d8f23a;font-weight:700}
+/* 12/1 夜 課金圧の見直し: 足りない時に開いた BP を買う画面の「あと ○ BP」・球場を開く画面のガチャとメダルの道 */
+#bpBuy .bbNeed{margin:4px 0 8px;padding:6px 10px;border-radius:10px;background:rgba(255,229,138,.14);color:#fff3c4;font-size:14px;font-weight:800;text-align:center}
+#bpBuy .bbNeed b{color:#ffe58a;font-size:16px}
+#ippomeShop .ipMedal{margin:6px 2px 2px;font-size:12px;font-weight:700;line-height:1.45;opacity:.9}
+/* 12/1 夜 未成年の月の上限(#bpAge: 年齢を聞く窓・上限の窓。BP を買う画面より上) */
+#bpAge{position:fixed;inset:0;z-index:9995;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,8,28,.78)}
+#bpAge.hide{display:none}
+#bpAge .agBox{width:min(400px,100%);max-height:calc(100% - 8px);overflow-y:auto;padding:18px 14px 14px;border-radius:18px;color:#fff;text-align:center;background:linear-gradient(180deg,#14285e,#0a1638);box-shadow:0 0 0 2px #ffd34a,0 0 0 5px rgba(5,12,38,.9),0 12px 30px rgba(0,0,0,.5)}
+#bpAge .agHead{display:block;font-size:17px;line-height:1.45;color:#ffe08a;margin-bottom:8px}
+#bpAge p{font-size:13px;line-height:1.6;margin:6px 2px}
+#bpAge .agBands{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+#bpAge .agBand{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;border-radius:12px;border:2px solid #4a6ab8;background:#0e1f4c;color:#fff;font-size:15px;text-align:left}
+#bpAge .agBand.on{border-color:#ffd34a}
+#bpAge .agBand small{font-size:11.5px;color:#cfe0ff}
+#bpAge .agBand:disabled{opacity:.42}
+#bpAge .agNote{font-size:12px;color:#ffd9a0}
+#bpAge .agSmall{font-size:11.5px;opacity:.85}
+#bpAge .ofLater{margin-top:8px}
+/* 12/1 夜 月パスの初月・期間限定のパックの「いちばんお得」 */
+.bbIntro{display:block;margin:3px 0 2px;padding:2px 8px;width:max-content;max-width:100%;border-radius:999px;background:#ffd34a;color:#3a1e00;font-size:12px;font-weight:900}
+.bbEv{position:relative}
+.bbEv.deal{box-shadow:0 0 0 2px #ffd34a,0 0 0 4px rgba(5,12,38,.85),0 0 14px rgba(255,211,74,.5)}
+.bbBest{position:absolute;left:10px;top:-10px;padding:1px 9px;border-radius:999px;background:linear-gradient(90deg,#e0322b,#ff7a3a);color:#fff;font:900 11px/1.6 sans-serif;font-style:normal;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.bbEv.deal>div{padding-top:6px}
+.bbDeal{display:block;margin-top:3px;font-size:11px;line-height:1.5;color:#ffe9a8}
+/* 12/1 夜 第7弾の棚 */
+.w7Top{display:flex;justify-content:center;gap:10px;margin:6px 0}
+.w7Top>div{display:flex;flex-direction:column;align-items:center;gap:3px;width:31%;text-align:center}
+.w7Top b{font-size:12px;line-height:1.3}
+.w7Top small{font-size:10.5px;color:#ffd34a}
+.w7Buy{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.w7Buy>div{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:rgba(10,22,56,.85);box-shadow:0 0 0 1px rgba(255,211,74,.4)}
+.w7Buy>div>span{flex:1;min-width:0;text-align:left}
+.w7Buy b{display:block;font-size:13px}
+.w7Buy small{font-size:11px;opacity:.85}
+.w7Buy .shBuy{min-width:96px;font-size:13px;line-height:1.2}
+.w7Buy .shBuy small{display:block;font-size:9.5px;opacity:.9}
+.w7Buy>div.own{opacity:.75}

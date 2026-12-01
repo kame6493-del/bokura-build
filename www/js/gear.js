@@ -22,12 +22,22 @@
 //     一度見た道具の形は r4walk.gear.items.v1 に覚える(予定表から消えても、持っている道具は消えない)。強さはレア度の帯のまま。
 //   毎週の課題の券(points.js の takeWeeklyGifts)は login で受け取る。
 //   BP 月パス(アプリ版・shop/shop.js): BP が足りない時の「BP を買う」の下に 1 行だけ案内(入っていない人だけ)。入っている人は有償の BP の行に「月パス」。
+// 12/1 夜 持ち主「課金圧ですが良い感じになるようにしてください」: 引くボタンより目立っていた緑の「BP を買う」と月パスの行(BP が 900 より少ないと毎回出ていた)を外し、
+//   閉じられる小さな案内 1 つ(offerHtml)に替えた。出すのは 天井まであと少し(あと 30 回以内で BP が届かない)・期間限定のパック(本当の期間)・10 回に足りない の順に 1 つだけ。
+//   同じ案内は 1 日 1 回(その日に最初に開いた時だけ。開いている間は描き直しても残る)・× で 3 日出さない(r4walk.monet.v1)。得は数で(あと何回・何 BP・月パスの 1 回あたり)。
+//   BP が足りない引くボタンは灰色のまま押せて、押すと「あと ○ BP」を書いた BP を買う画面へ(自分で押した時だけ)。入口の「＋」はそのまま。ブラウザ版(売り場が無い)は前のまま押せない。
 import * as Pt from './points.js?v=1130a';
 import * as Ev from './events.js?v=1130a';
 import { STADIUMS } from './stadiums.js';
 import * as G3 from './gacha3d.js?v=1201jank';    // 12/1 3D の演出(夜の球場・打球・一人称のグラブで捕る・光の柱・花火・総立ち)。使えない端末は下の 2D
 import * as GS from './gachasfx.js?v=1201a';   // 12/1 ガチャの音(効果音ラボ。audio/manifest.json の gacha)
 import * as GP from './gachaplus.js?v=1201a';  // 12/1 毎日最初の 1 回は半額・ステップアップ・今日のピックアップ・図鑑・10 回のシェア
+import COS from './cosmetics.js';   // 12/1 夜 第7弾の着せ替え(見た目だけ)
+// 12/1 夜 持ち主 20:05「課金圧は、案内を増やすのではなく、欲しくなる物を増やして強める」: 第7弾「ナイターの主役」の着せ替え 24 種(js/cosmetics.js の W7)を、
+//   始まりの日(W7.from)からガチャの中身に足す(slot: 'cos')。強さは 0(bonusOf)。付ける所は ロッカー(着せ替え)で、道具の枠には付かない。
+//   レア度ごとの確率・10 回目の確定・天井・メダル・半額・ステップアップ・BP の値段は変えない(レア度の中の 1 つずつの割合が、物が増えた分だけ薄まる)。
+//   同じ着せ替えがまた出た時は、Lv の代わりに天井の点(N 1・R 2・SR 5・SSR 20。道具の Lv5 の後と同じ)。
+//   一部(SR 4・R 4)は BP で直接買える(buyCos。SR 2,800・R 1,400 BP)。買った物もガチャで出た物と同じく own に入る。
 
 const KEY = 'r4walk.gear.v1';
 export const SLOTS = {
@@ -121,7 +131,29 @@ function waveItem(r, f) {
   return { id: String(id), slot, rar, name: String(name || '').slice(0, 16) || String(id), col, art, dh: own ? 0 : Math.max(-360, Math.min(360, +dh || 0)), fx: !own && ['inv', 'gold', 'blue'].includes(fx) ? fx : '', f, wave: 1, art0 };
 }
 let learned = (() => { try { const a = JSON.parse(localStorage.getItem(WKEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+// 12/1 夜 第7弾の着せ替え(始まりの日から。一度入れたら外さない)
+const COS_KIND = { frame: 'カードの枠', uni: 'ユニフォーム', title: '称号', winfx: '勝ちの演出', gcolor: 'グラブの色', gpat: 'グラブの柄' };
+// ChatGPT で作った絵がある物(img/gear/items/<id>.webp)。無い物は札の形を CSS で描く(cosArt)
+// 12/1 夜 24 種とも ChatGPT の絵(12/1 昼の 36 種と同じ頼み方: 紺の地・3 列 x 2 行 1536x1024 を 4 枚。元の絵は ui_renew_1201/cos_w7/、切り出しは ui_renew_1201/tools/cut_cos_w7.py)
+const COS_ART = new Set(['frame_n7aurora', 'frame_n7hanabi', 'title_n7star', 'uni_n7gold', 'frame_n7neon', 'frame_n7moon', 'frame_n7board', 'uni_n7navyred', 'uni_n7violet', 'title_n7ace', 'winfx_n7gold', 'gp_n7galaxy',
+  'uni_n7forest', 'uni_n7orange', 'uni_n7sock', 'frame_n7tower', 'title_n7dive', 'title_n7night', 'winfx_n7blue', 'gc_n7navy', 'title_n7rookie', 'frame_n7dusk', 'gc_n7gray', 'winfx_n7white']);
+let cosNew = false;   // 着せ替えが新しく手に入った(保存の後でロッカー・選手カードに知らせる)
+function syncCos() {
+  let add = 0;
+  try {
+    if (!COS.w7Open()) return 0;
+    for (const c of COS.W7_ITEMS()) {
+      if (BY_ID[c.id] || !RAR[c.w7.rar]) continue;
+      const x = { id: c.id, slot: 'cos', rar: c.w7.rar, name: c.name, col: RAR[c.w7.rar].col, art: c.id, dh: 0, fx: '', cos: c.kind, bp: c.bp || 0, w7: 1 };
+      ITEMS.push(x); BY_ID[x.id] = x; add++;
+    }
+  } catch (e) { /* 着せ替えが読めない時は道具だけ */ }
+  return add;
+}
+export const slotName = (x) => (x && x.cos ? '着せ替え' : (SLOTS[x && x.slot] || {}).name || '');
+export const slotWhat = (x) => (x && x.cos ? `${COS_KIND[x.cos] || ''}・見た目だけ(能力は変わりません)` : (SLOTS[x && x.slot] || {}).what || '');
 export function syncWaves() {
+  syncCos();
   let src = []; try { src = Ev.waveItems(); } catch (e) { src = []; }
   const t = Ev.nowT ? Ev.nowT() : Date.now(); let add = 0, learn = false;
   const cand = learned.map((x) => ({ r: [x.id, x.slot, x.rar, x.name, x.art, x.dh, x.fx], f: x.f }));
@@ -139,7 +171,7 @@ export function syncWaves() {
 // 次に来る新しい道具の回(予定表にある物。始まりと数)。図鑑の「次の新しい道具」に出す
 export function nextWave() { try { const t = Ev.nowT(); const W = Ev.waveItems().filter((w) => w.f > t).sort((a, b) => a.f - b.f)[0]; return W ? { f: W.f, n: W.items.length } : null; } catch (e) { return null; } }
 const inRar = (r) => ITEMS.filter((x) => x.rar === r);
-export const bonusOf = (id, lv) => { const x = BY_ID[id]; if (!x) return 0; const R = RAR[x.rar], l = Math.max(1, Math.min(LV_MAX, lv || 1)); return Math.round((R.base + (R.max - R.base) * (l - 1) / (LV_MAX - 1)) * 2) / 2; };
+export const bonusOf = (id, lv) => { const x = BY_ID[id]; if (!x || x.cos) return 0; const R = RAR[x.rar], l = Math.max(1, Math.min(LV_MAX, lv || 1)); return Math.round((R.base + (R.max - R.base) * (l - 1) / (LV_MAX - 1)) * 2) / 2; };
 
 // ------------------------------------------------------------ 球場(アプリ版だけ)
 const appShop = () => { try { return !!(window.IPPOME_APP && window.IPPOME_APP.mode === 'shop') || /[?&]gcst=1/.test(location.search); } catch (e) { return false; } };
@@ -188,7 +220,18 @@ export function load() {
   try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && typeof j === 'object') { const d = fresh(); return { ...d, ...j, eq: { ...d.eq, ...(j.eq || {}) }, own: j.own || {}, grants: j.grants || {}, owed: Array.isArray(j.owed) ? j.owed : [] }; } } catch (e) { /* 新しく */ }
   return fresh();
 }
-export function save(S) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 残せなくても遊べる */ } try { window.dispatchEvent(new CustomEvent('bp:gear')); } catch (e) { /* */ } }
+export function save(S) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 残せなくても遊べる */ } try { window.dispatchEvent(new CustomEvent('bp:gear')); } catch (e) { /* */ } if (cosNew) { cosNew = false; try { COS.fire(); } catch (e) { /* */ } } }
+// 12/1 夜 第7弾の着せ替えを BP で直接買う(SR 2,800・R 1,400。SSR・N は買えない)。返り: { ok, msg }
+export function buyCos(id) {
+  syncCos();
+  const x = BY_ID[id]; if (!x || !x.cos || !(x.bp > 0)) return { ok: false, msg: 'この着せ替えは BP では買えません' };
+  const S = load(); if (S.own[id]) return { ok: false, msg: 'もう持っています' };
+  if (Pt.balance() < x.bp) return { ok: false, need: x.bp - Pt.balance(), msg: `あと${(x.bp - Pt.balance()).toLocaleString()} BP で買えます` };
+  if (!Pt.spend(x.bp, '着せ替え')) return { ok: false, msg: 'BP が足りません' };
+  const S2 = load(); S2.own[id] = { lv: 1, n: 1, t: Date.now(), bp: x.bp }; cosNew = true; save(S2);
+  return { ok: true, msg: `「${x.name}」を ${x.bp.toLocaleString()} BP で買いました。ロッカーで使えます` };
+}
+export const cosBp = (id) => { syncCos(); const x = BY_ID[id]; return x && x.cos && x.bp > 0 ? x.bp : 0; };
 const off = () => { try { return /[?&]nogear=1/.test(location.search); } catch (e) { return false; } };
 export function bonus(S0) {
   const S = S0 || load(), out = { reach: 0, start: 0, arm: 0, aim: 0 };
@@ -219,6 +262,12 @@ function draw1(sure) {
 // 12/1 ステップアップの確定の枠(gachaplus.js の STEPS)。tbl は { SR: 0.8, SSR: 0.2 } など
 function drawSure(tbl) { return BY_ID[pickKey(within(pickKey(tbl)))]; }
 function gain(S, x) {
+  if (x.cos) {   // 12/1 夜 着せ替え: はじめては NEW(ロッカーで使える)、また出たら天井の点(Lv は無い)
+    const o = S.own[x.id]; let kind = 'new', pt = 0;
+    if (!o) { S.own[x.id] = { lv: 1, n: 1, t: Date.now() }; cosNew = true; }
+    else { o.n++; pt = RAR[x.rar].dupPt; S.pt += pt; kind = 'max'; }
+    return { id: x.id, rar: x.rar, kind, lv: 0, pt, eq: false, star: 0, cos: x.cos };
+  }
   const o = S.own[x.id]; let kind = 'new', pt = 0;
   if (!o) S.own[x.id] = { lv: 1, n: 1, t: Date.now() };
   else { o.n++; if (o.lv < LV_MAX) { o.lv++; kind = 'lvup'; } else { pt = RAR[x.rar].dupPt; S.pt += pt; kind = 'max'; const s0 = starOf(o); o.x = (+o.x || 0) + 1; o.st = starOf(o); if (o.st > s0) kind = 'star'; } }   // 12/1 Lv5 の後は ☆ も数える(天井の点は今まで通り)
@@ -250,6 +299,7 @@ export function pull(n, src) {
 }
 export function exchange(id) {
   const S = load(), x = BY_ID[id]; if (!x || x.rar !== 'SSR' || S.pt < PITY) return null;
+  if (x.cos && S.own[id]) return null;   // 12/1 夜 持っている着せ替えは天井で選べない(点が無駄になる)
   S.pt -= PITY; const r = gain(S, x); r.pity = true; save(S); return r;
 }
 export function exchangeSt(id) {
@@ -285,8 +335,22 @@ export function settleOwed() {
 // ------------------------------------------------------------ 画面
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pct = (v) => (v * 100 >= 10 ? (v * 100).toFixed(1) : (v * 100).toFixed(3).replace(/0+$/, '').replace(/\.$/, '')) + '%';
+// 12/1 夜 着せ替えの札の中の絵: ChatGPT の絵があればそれ、無ければ着せ替えの形(枠・ユニフォームの色・称号の字・紙吹雪の色・グラブの色)を CSS で
+const hx = (n) => '#' + ((+n || 0) >>> 0).toString(16).padStart(6, '0');
+function cosArt(x) {
+  if (COS_ART.has(x.id)) return `<i class="gcArt" style="background-image:url('img/gear/items/${x.art}.webp')"></i>`;
+  const c = COS.get(x.id) || {};
+  if (x.cos === 'frame') return `<i class="gcArt gcCos fr"><i class="${COS.frameClass(x.id)}"></i></i>`;
+  if (x.cos === 'uni' && c.u) return `<i class="gcArt gcCos uni" style="--j:${hx(c.u.jersey)};--p:${hx(c.u.pants)};--s:${hx(c.u.sock)};--t:${hx(c.u.stripe != null ? c.u.stripe : c.u.jersey)}"><s></s></i>`;
+  if (x.cos === 'title') return `<i class="gcArt gcCos ttl"><b class="${c.glow ? 'bpTtl-' + c.glow : ''}">${esc(c.name || '')}</b></i>`;
+  if (x.cos === 'winfx' && c.win) return `<i class="gcArt gcCos wfx" style="${c.win.map((v, i) => `--c${i + 1}:${v}`).join(';')}"></i>`;
+  if (x.cos === 'gcolor') return `<i class="gcArt gcCos gl" style="--c:${hx(c.c)};--st:${hx(c.st)}"></i>`;
+  if (x.cos === 'gpat') return `<i class="gcArt gcCos gp" style="--c:${hx(c.pc)}"></i>`;
+  return '<i class="gcArt"></i>';
+}
 export function iconHtml(id, lv, cls, st) {
   const x = BY_ID[id]; if (!x) return '';
+  if (x.cos) return `<i class="gcIc r${x.rar} s-cos${cls ? ' ' + cls : ''}" style="--gc:${x.col}">${cosArt(x)}<em>${x.rar}</em></i>`;
   st = Math.max(0, Math.min(STAR_MAX, +st || 0));   // 12/1 ☆(見た目だけ。札の縁が光る)
   const f = x.fx === 'inv' ? 'grayscale(1) brightness(1.6)' : x.fx === 'gold' ? 'sepia(1) saturate(3) hue-rotate(5deg) brightness(1.1)' : x.fx === 'blue' ? 'sepia(1) saturate(3) hue-rotate(180deg)' : x.dh ? `hue-rotate(${x.dh}deg) saturate(1.15)` : '';
   return `<i class="gcIc r${x.rar} s-${x.slot}${st ? ' st' + st : ''}${cls ? ' ' + cls : ''}" style="--gc:${x.col}"><i class="gcArt" style="background-image:url('img/gear/items/${x.art}.webp')${f ? `;filter:${f}` : ''}"></i><em>${x.rar}</em>${lv ? `<b>Lv${lv}</b>` : ''}${st ? `<i class="gcStar" aria-label="☆${st}">${'★'.repeat(st)}</i>` : ''}</i>`;
@@ -309,7 +373,7 @@ export function login() {
   return out;
 }
 export function open(opt = {}) {
-  root(); onClose = opt.onClose || null; view = 'main';
+  root(); onClose = opt.onClose || null; view = 'main'; openSeq = Date.now();   // 12/1 夜 案内は開いた時ごと
   try { GP.hook(el); GS.preload(); } catch (e) { /* */ }
   try { Ev.refresh().then((ok) => { if (ok && isOpen() && !gx) render(); });   /* 11/30 深夜 演出の途中は描き直さない */ } catch (e) { /* */ }
   const lg = login(); toast = lg.join('\n'); toastT = Date.now();
@@ -335,6 +399,7 @@ function eventsHtml() {
       ${E.sub ? `<p>${esc(E.sub)}</p>` : ''}
       ${pk && pk.length ? `<div class="gcEvPk">${pk.map((id) => iconHtml(id, 0, 'sm')).join('')}<small>ピックアップ: ${pk.map((id) => `${esc(BY_ID[id].name)}(${BY_ID[id].rar}の中で${pct(within(BY_ID[id].rar)[id])})`).join('・')}</small></div>` : ''}
       ${E.items && E.items.length ? `<small class="gcEvNew">新しい道具${E.items.filter((r) => BY_ID[r[0]]).length}種が入りました(イベントが終わってもガチャに残ります)</small>` : ''}
+      ${E.cosw ? cosWaveHtml() : ''}
       ${L ? `<div class="gcEvLg">${E.login.map((r, i) => `<i class="${i < L.n ? 'on' : ''}">${i + 1}<small>${r.bp ? r.bp + 'BP' : r.ten ? '10回券' : r.tix ? '券' + r.tix : r.stm ? (stPool().length ? 'メダル' + r.stm : '-') : ''}</small></i>`).join('')}</div>` : ''}
       ${M ? `<button class="gcLink" data-act="evshop:${esc(E.id)}">${esc(E.medal.name)} ${M.m}枚・交換所 ›</button>` : ''}</div>`;
   };
@@ -354,22 +419,23 @@ function render() {
   if (view === 'pity') { el.innerHTML = pityHtml(load()); return; }
   if (view === 'stx') { el.innerHTML = stxHtml(load()); return; }
   if (view.startsWith('evshop:')) { el.innerHTML = evShopHtml(view.slice(7)); return; }
+  if (view === 'cosbp') { el.innerHTML = cosBpHtml(load()); return; }   // 12/1 夜 第7弾の BP で買える着せ替え
   const S = load(), bp = Pt.balance(), T = rarTable(), pool = stPool(), owned = Object.keys(S.own).filter((id) => BY_ID[id]).length, mul = Ev.bpMul(), sto = bpStore();
   el.innerHTML = `<div class="gcSheet">
     <div class="gcTop"><button class="gcBack" data-act="close">戻る</button><h1>ガチャ</h1><span class="gcBp"><i>BP</i>${bp.toLocaleString()}</span>${sto ? '<button class="gcBpPlus" data-act="bpbuy" aria-label="BP を買う">＋</button>' : ''}</div>
     ${toast ? `<div class="gcToast">${esc(toast).replace(/\n/g, '<br>')}</div>` : ''}
     ${paidHtml()}
     ${eventsHtml()}
-    <div class="gcHero"><div class="gcHeroArt"></div><div class="gcHeroTx"><b>守備の道具${pool.length ? ' と球場' : ''}</b><small>グラブ・スパイク・リストバンド・アームスリーブ${ITEMS.length}種${pool.length ? `・まだ開いていない球場${pool.length}つ` : ''}</small><small>BP は試合・課題・ログインでたまります${mul > 1 ? `・いまイベントで${mul}倍` : ''}</small></div></div>
+    <div class="gcHero"><div class="gcHeroArt"></div><div class="gcHeroTx"><b>守備の道具${pool.length ? ' と球場' : ''}</b><small>グラブ・スパイク・リストバンド・アームスリーブ${ITEMS.filter((x) => !x.cos).length}種${ITEMS.some((x) => x.cos) ? `・着せ替え${ITEMS.filter((x) => x.cos).length}種(見た目だけ)` : ''}${pool.length ? `・まだ開いていない球場${pool.length}つ` : ''}</small><small>BP は試合・課題・ログインでたまります${mul > 1 ? `・いまイベントで${mul}倍` : ''}</small></div></div>
     ${stBanHtml(pool, T)}
     <div class="gcRates">${T.ST ? `<span class="rST">球場${pct(T.ST)}</span>` : ''}<span class="rSSR">SSR ${pct(T.SSR)}</span><span class="rSR">SR ${pct(T.SR)}</span><span class="rR">R ${pct(T.R)}</span><span class="rN">N ${pct(T.N)}</span><button class="gcLink" data-act="rates">出る物と確率 ›</button></div>
     <div class="gcPulls">
-      <button class="gcPull" data-pull="bp1"${busy || bp < Pt.COST1 ? ' disabled' : ''}>1回<small>${Pt.COST1} BP</small></button>
-      <button class="gcPull ten" data-pull="bp10"${busy || bp < Pt.COST10 ? ' disabled' : ''}>10回<small>${Pt.COST10} BP</small><em>10回目は SR 以上</em></button>
+      <button class="gcPull" data-pull="bp1"${lackAttr(Pt.COST1, bp)}>1回<small>${Pt.COST1} BP</small></button>
+      <button class="gcPull ten" data-pull="bp10"${lackAttr(Pt.COST10, bp)}>10回<small>${Pt.COST10} BP</small><em>10回目は SR 以上</em></button>
       ${S.ten > 0 ? `<button class="gcPull free" data-pull="ten"${busy ? ' disabled' : ''}>10回の券で引く<small>${S.ten}枚</small></button>` : ''}
       ${S.free > 0 ? `<button class="gcPull free" data-pull="free1"${busy ? ' disabled' : ''}>券で1回<small>${S.free}枚</small></button>` : ''}
       ${S.free >= 10 ? `<button class="gcPull free" data-pull="free10"${busy ? ' disabled' : ''}>券で10回<small>10回目は SR 以上</small></button>` : ''}
-      ${sto && bp < Pt.COST10 ? `<button class="gcBuyBp" data-act="bpbuy"><b>BP を買う</b><small>あと${(Pt.COST10 - bp).toLocaleString()} BP で10回・有償の BP は180日で消えます</small></button>${passHintHtml(sto)}` : ''}
+      ${sto ? offerHtml(S, bp, sto) : ''}
     </div>
     <div class="gcPity"><div class="gcBar"><i style="width:${Math.min(100, S.pt)}%"></i></div><span>道具の天井${Math.min(S.pt, PITY)} / ${PITY}</span>${S.pt >= PITY ? '<button class="gcPull sm" data-act="pity">SSR を選ぶ</button>' : `<small>あと${PITY - S.pt}回で SSR を1つ選べます</small>`}</div>
     ${pool.length ? `<div class="gcPity st"><div class="gcBar"><i style="width:${Math.min(100, S.stm / ST_MEDALS * 100)}%"></i></div><span>球場メダル${Math.min(S.stm, ST_MEDALS)} / ${ST_MEDALS}</span>${S.stm >= ST_MEDALS ? '<button class="gcPull sm" data-act="stx">球場を選ぶ</button>' : '<small>1回引くごとに1枚</small>'}</div>` : ''}
@@ -398,6 +464,42 @@ function passHintHtml(sto) {
   try { if (!sto.bppass || passInfo()) return ''; const P = sto.bppassOffer ? sto.bppassOffer() : null; if (!P) return '';
     return `<button class="gcPassHint" data-act="bppass"><b>BP 月パス</b><small>${esc(P.price)} / 月・入った日に${P.start.toLocaleString()} BP、30日のあいだ毎日${P.daily} BP</small></button>`; } catch (e) { return ''; }
 }
+// 12/1 夜 課金圧の見直し(頭の 12/1 夜の節)。r4walk.monet.v1 = { day: { 種類: その日 }, sess: { 種類: 開いた時の印 }, snz: { 種類: × で止めた期限 } }
+const MKEY = 'r4walk.monet.v1', SNOOZE_DAYS = 3, PITY_NEAR = 30;
+let openSeq = 0;   // ガチャを開くたびに替わる印(開いている間は同じ案内を残す)
+// BP が足りない時: 売り場がある時は押せる(data-short = 足りない BP。押すと BP を買う画面)、無い時は前のまま押せない
+export function lackAttr(cost, bp) { if (busy) return ' disabled'; if (bp >= cost) return ''; return bpStore() ? ` data-short="${cost - bp}"` : ' disabled'; }
+function mLoad() { try { const j = JSON.parse(localStorage.getItem(MKEY) || 'null'); if (j && typeof j === 'object') return { day: {}, sess: {}, snz: {}, ...j }; } catch (e) { /* 新しく */ } return { day: {}, sess: {}, snz: {} }; }
+function mSave(M) { try { localStorage.setItem(MKEY, JSON.stringify(M)); } catch (e) { /* 残せなくても遊べる */ } }
+// 出す案内を 1 つ選ぶ(無ければ null)。この開いている間にもう出した物があれば、それだけ(まだ当てはまる時)
+function offerPick(S, bp, sto) {
+  const M = mLoad(), d = Pt.today(), now = Date.now(), C = [];
+  const left = PITY - S.pt;
+  if (left > 0 && left <= PITY_NEAR) { const need = Math.ceil(left / 10) * Pt.COST10; if (bp < need) C.push({ k: 'pity', left, need }); }
+  let evs = []; try { evs = sto.evpackOffer ? sto.evpackOffer() : []; } catch (e) { evs = []; }
+  if (evs.length) C.push({ k: 'ev', ev: evs[0] });
+  if (bp < Pt.COST10) C.push({ k: 'short', need: Pt.COST10 - bp });
+  const live = (k) => M.sess[k] === openSeq && M.day[k] === d && !(+M.snz[k] > now);
+  const mine = C.find((c) => live(c.k)); if (mine) return mine;
+  if (Object.keys(M.sess).some((k) => M.sess[k] === openSeq && M.day[k] === d)) return null;   // この間に出した案内はもう当てはまらない(別の案内に替えない)
+  const c = C.find((x) => M.day[x.k] !== d && !(+M.snz[x.k] > now)); if (!c) return null;
+  M.day[c.k] = d; M.sess[c.k] = openSeq; mSave(M); return c;
+}
+const money = (v, cur) => { try { return new Intl.NumberFormat('ja-JP', { style: 'currency', currency: cur || 'JPY', maximumFractionDigits: (cur || 'JPY') === 'JPY' ? 0 : 2 }).format(v).replace('￥', '¥'); } catch (e) { return ''; } };
+function offerHtml(S, bp, sto) {
+  let c = null; try { c = offerPick(S, bp, sto); } catch (e) { c = null; } if (!c) return '';
+  let P = null; try { P = !passInfo() && sto.bppass && sto.bppassOffer ? sto.bppassOffer() : null; } catch (e) { P = null; }
+  const pMax = P ? P.start + P.daily * P.days : 0, pPer = P && P.value ? P.value / (pMax / Pt.COST10) : 0;   // 月パスの最大の BP で引ける 10 回(900 BP)の 1 回分の値段(ショップの BP の段の「10 回あたり」と同じ数え方)
+  const passL = P ? `<small>BP 月パス ${P.intro ? `初月 ${esc(P.intro.price)}(2か月目から ${esc(P.price)} / 月)` : `${esc(P.price)} / 月`}: 毎日${P.daily} BP(ガチャ${Math.floor(P.daily / Pt.COST1)}回分)・30日で最大${pMax.toLocaleString()} BP${pPer ? `・10回あたり約${esc(money(pPer, P.cur))}(毎日開いた時)` : ''}</small>` : '';
+  const x = `<button class="gcOfX" data-act="offx" data-k="${c.k}" aria-label="閉じる">×</button>`;
+  const buy = (n) => `<button class="gcOfGo" data-act="bpbuy" data-need="${Math.max(0, n)}">BP を買う</button>`;
+  const passB = P ? '<button class="gcOfGo sub" data-act="bppass">月パスを見る</button>' : '';
+  let h = '';
+  if (c.k === 'pity') h = `<b>天井まであと${c.left}回</b><small>${PITY}回で SSR を1つ選べます。10回ずつなら あと${c.need.toLocaleString()} BP(いま${bp.toLocaleString()} BP)</small>${passL}<span class="gcOfBtns">${buy(c.need - bp)}${passB}</span>`;
+  else if (c.k === 'ev') { const E = c.ev; h = `<b>期間限定 ${esc(E.name)}</b><small>${esc(E.end)}まで・1人1回・中身は決まっています: ${E.bp.toLocaleString()} BP(ガチャ${Math.floor(E.bp / Pt.COST1)}回分)と着せ替え${E.items.length}つ${E.price ? `・${esc(E.price)}` : ''}</small><span class="gcOfBtns"><button class="gcOfGo" data-act="evpack">見る</button></span>`; }
+  else h = `<b>あと${c.need.toLocaleString()} BP で10回</b><small>遊んでためるなら 試合1つで60〜${Pt.GAME_MAX} BP・今日の課題1つ${Pt.MISSION_BP} BP</small>${passL}<span class="gcOfBtns">${buy(c.need)}${passB}</span>`;
+  return `<div class="gcOffer of-${c.k}" role="note">${x}${h}</div>`;
+}
 // 12/1 持ち主「球場が当たる説明はありますかね」: アプリ版は バナーの下に球場の札(押すと確率の球場の行へ)。ブラウザ版は 1 行で App Store へ
 function stBanHtml(pool, T) {
   if (!appShop()) return `<div class="gcStWeb"><i class="gcStBall"></i><span><b>アプリ版では球場も当たります</b><small>${pct(ST_P)}・球場メダル${ST_MEDALS}枚で好きな球場と交換</small></span><a href="${APPSTORE}" target="_blank" rel="noopener">App Store ›</a></div>`;
@@ -408,7 +510,7 @@ function stBanHtml(pool, T) {
 }
 function ratesHtml() {
   const { one, ten, T } = rateTable(), pool = stPool();
-  const rows = (tbl, keys) => keys.map((r) => `<tr class="h"><th colspan="3">${r}合計${pct(inRar(r).reduce((s, x) => s + tbl[x.id], 0))}</th></tr>${inRar(r).map((x) => `<tr><td>${iconHtml(x.id, 0, 'sm')}</td><td>${esc(x.name)}<small>${esc(SLOTS[x.slot].name)}・${esc(SLOTS[x.slot].what)} +${bonusOf(x.id, 1)}〜+${bonusOf(x.id, LV_MAX)}</small></td><td class="p">${pct(tbl[x.id])}</td></tr>`).join('')}`).join('');
+  const rows = (tbl, keys) => keys.map((r) => `<tr class="h"><th colspan="3">${r}合計${pct(inRar(r).reduce((s, x) => s + tbl[x.id], 0))}</th></tr>${inRar(r).map((x) => `<tr><td>${iconHtml(x.id, 0, 'sm')}</td><td>${esc(x.name)}<small>${x.cos ? `着せ替え・${esc(slotWhat(x))}` : `${esc(SLOTS[x.slot].name)}・${esc(SLOTS[x.slot].what)} +${bonusOf(x.id, 1)}〜+${bonusOf(x.id, LV_MAX)}`}</small></td><td class="p">${pct(tbl[x.id])}</td></tr>`).join('')}`).join('');
   const stRows = pool.length ? `<tr class="h" id="gcStRows"><th colspan="3">球場合計${pct(T.ST)}</th></tr><tr class="stIntro"><td colspan="3">まだ開いていない球場だけが出ます。当たった球場はキャリアや試合で使えます。出てから30日の新しい球場は入りません。球場メダル${ST_MEDALS}枚でも好きな球場と交換できます。</td></tr>${pool.map((s) => `<tr><td>${stIcon(s.id, 'sm')}</td><td>${esc(s.name)}<small>球場が開きます</small></td><td class="p">${pct(one['st:' + s.id])}</td></tr>`).join('')}` : '';
   return `<div class="gcSheet"><div class="gcTop"><button class="gcBack" data-act="main">戻る</button><h1>出る物と確率</h1></div>
     <p class="gcNote">1回ずつ・10回の1〜9回目は左の表、10回の10回目は右の表(SR 以上)で決まります。${pool.length ? '球場はまだ開いていない物だけが出ます。' : ''}</p>
@@ -418,7 +520,7 @@ function ratesHtml() {
 }
 function pityHtml(S) {
   return `<div class="gcSheet"><div class="gcTop"><button class="gcBack" data-act="main">戻る</button><h1>SSR を選ぶ</h1></div><p class="gcNote">天井${S.pt}点のうち${PITY}点を使います。</p>
-    <div class="gcPick">${inRar('SSR').map((x) => `<button class="gcPickB" data-pity="${x.id}">${iconHtml(x.id, S.own[x.id] ? S.own[x.id].lv : 0, '', starOf(S.own[x.id]))}<span><b>${esc(x.name)}</b><small>${esc(SLOTS[x.slot].name)}・${esc(SLOTS[x.slot].what)}</small></span></button>`).join('')}</div></div>`;
+    <div class="gcPick">${inRar('SSR').map((x) => `<button class="gcPickB" data-pity="${x.id}"${x.cos && S.own[x.id] ? ' disabled' : ''}>${iconHtml(x.id, S.own[x.id] ? S.own[x.id].lv : 0, '', starOf(S.own[x.id]))}<span><b>${esc(x.name)}</b><small>${esc(slotName(x))}・${esc(slotWhat(x))}${x.cos && S.own[x.id] ? '・持っています' : ''}</small></span></button>`).join('')}</div></div>`;
 }
 function stxHtml(S) {
   return `<div class="gcSheet"><div class="gcTop"><button class="gcBack" data-act="main">戻る</button><h1>球場を選ぶ</h1></div><p class="gcNote">球場メダル${S.stm}枚のうち${ST_MEDALS}枚を使います。</p>
@@ -432,6 +534,22 @@ function evShopHtml(id) {
     <p class="gcNote">${esc(E.medal.name)} ${M.m}枚。試合1つで${E.medal.perGame}枚(ファインプレー1つで+${E.medal.perFine})。あと${Ev.daysLeft(E)}日。</p>
     <div class="gcPick">${E.medal.shop.map((it, i) => { if (it.k === 'stm' && !pool.length) return ''; const got = M.got[i] || 0, left = it.max - got;
       return `<button class="gcPickB" data-evbuy="${esc(id)}:${i}"${left <= 0 || M.m < it.cost ? ' disabled' : ''}>${it.k === 'item' ? iconHtml(it.id, 0) : '<i class="gcIc rR"><i class="gcArt"></i><em>' + (it.k === 'stm' ? 'メダル' : '券') + '</em></i>'}<span><b>${esc(nm(it))}</b><small>${it.cost}枚・あと${Math.max(0, left)}回</small></span></button>`; }).join('')}</div></div>`;
+}
+// 12/1 夜 第7弾の札(イベントの札の中): SSR の目玉と、BP で買える着せ替えへの入口
+function cosWaveHtml() {
+  const L = ITEMS.filter((x) => x.cos); if (!L.length) return '';
+  const S = load(), got = L.filter((x) => S.own[x.id]).length, top = L.filter((x) => x.rar === 'SSR');
+  return `<div class="gcCosW"><small class="gcEvNew">新しい着せ替え${L.length}種(枠・ユニフォーム・称号・勝ちの演出・グラブ)が入りました。見た目だけで、能力は変わりません。集めた${got} / ${L.length}</small>
+    <div class="gcEvPk">${top.map((x) => iconHtml(x.id, 0, 'sm')).join('')}<small>SSR: ${top.map((x) => esc(x.name)).join('・')}(枠と称号はオンライン対戦の札・ランキングでほかの人にも見えます)</small></div>
+    ${L.some((x) => x.bp) ? '<button class="gcLink" data-act="cosbp">BP で直接買える着せ替え ›</button>' : ''}</div>`;
+}
+function cosBpHtml(S) {
+  const L = ITEMS.filter((x) => x.cos && x.bp > 0).sort((a, b) => b.bp - a.bp), bp = Pt.balance();
+  return `<div class="gcSheet"><div class="gcTop"><button class="gcBack" data-act="main">戻る</button><h1>BP で買える着せ替え</h1><span class="gcBp"><i>BP</i>${bp.toLocaleString()}</span></div>
+    ${toast ? `<div class="gcToast">${esc(toast)}</div>` : ''}
+    <p class="gcNote">第7弾の着せ替えのうち ${L.length} 種は、ガチャのほかに BP で直接買えます(SR ${(L.find((x) => x.rar === 'SR') || {}).bp ? (L.find((x) => x.rar === 'SR').bp).toLocaleString() : '-'} BP・R ${(L.find((x) => x.rar === 'R') || {}).bp ? (L.find((x) => x.rar === 'R').bp).toLocaleString() : '-'} BP)。SSR と N はガチャ(と天井)だけです。見た目だけで、能力は変わりません。</p>
+    <div class="gcPick">${L.map((x) => `<button class="gcPickB" data-cosbuy="${x.id}"${S.own[x.id] || busy ? ' disabled' : ''}>${iconHtml(x.id, 0)}<span><b>${esc(x.name)}</b><small>${esc(COS_KIND[x.cos] || '')}・${S.own[x.id] ? '持っています' : `${x.bp.toLocaleString()} BP${bp < x.bp ? `(あと${(x.bp - bp).toLocaleString()})` : ''}`}</small></span></button>`).join('')}</div>
+    <p class="gcNote">買った着せ替えは ロッカーで使えます。BP は遊んでためた BP から先に使います。</p></div>`;
 }
 function slotPick(slot, S) {
   const L = ITEMS.filter((x) => x.slot === slot && S.own[x.id]).sort((a, b) => bonusOf(b.id, S.own[b.id].lv) - bonusOf(a.id, S.own[a.id].lv));
@@ -487,7 +605,7 @@ function showResults(res, head) {
   const card = (r, i) => {
     const t = gxTierOf(r);
     const face = r.st ? `${stIcon(r.st)}<b>${esc(stName(r.st))}</b><small class="gxTag nw">球場が開いた</small>`
-      : `${iconHtml(r.id, r.lv, '', r.star)}<b>${esc(BY_ID[r.id].name)}</b><small class="gxTag${r.kind === 'new' ? ' nw' : r.kind === 'lvup' ? ' lv' : r.kind === 'star' ? ' star' : ''}">${r.kind === 'new' ? 'NEW' : r.kind === 'lvup' ? `Lv${r.lv}に UP` : r.kind === 'star' ? `☆${r.star}に UP・天井+${r.pt}` : `天井+${r.pt}`}</small>${r.eq ? '<small class="gxEq">付けた</small>' : ''}`;
+      : `${iconHtml(r.id, r.lv, '', r.star)}<b>${esc(BY_ID[r.id].name)}</b><small class="gxTag${r.kind === 'new' ? ' nw' : r.kind === 'lvup' ? ' lv' : r.kind === 'star' ? ' star' : ''}">${r.kind === 'new' ? 'NEW' : r.kind === 'lvup' ? `Lv${r.lv}に UP` : r.kind === 'star' ? `☆${r.star}に UP・天井+${r.pt}` : `天井+${r.pt}`}</small>${r.eq ? '<small class="gxEq">付けた</small>' : ''}${r.cos ? `<small class="gxEq gxCosT">${esc(COS_KIND[r.cos] || '着せ替え')}</small>` : ''}`;
     return `<button class="gxCard b${t}" data-gx="${i}" style="--i:${i}"><i class="gxAura"></i><span class="gxIn"><i class="gxBack"><i class="gxEmb">BP</i></i><span class="gxFace r${t}">${face}</span></span><i class="gxPop"></i></button>`;
   };
   const dots = gxBits(22, 'gxDot', (i) => `--a:${(i * 360 / 22 + Math.random() * 10).toFixed(0)}deg;--r:${(34 + Math.random() * 26).toFixed(0)}vmax;--d:${(Math.random() * 0.8).toFixed(2)}s`);
@@ -617,24 +735,28 @@ function onClick(e) {
   if (a === 'main') { view = 'main'; return render(); }
   if (a === 'rates') { view = 'rates'; return render(); }
   if (a === 'strates') { view = 'rates'; render(); const r = el.querySelector('#gcStRows'); if (r) { el.scrollTop = 0; r.scrollIntoView({ block: 'start' }); } return; }   // 12/1 球場の札から確率の球場の行へ
-  if (a === 'bpbuy' || a === 'bppass') { const B = bpStore(); if (B) B.openBp({ focus: a === 'bppass' ? 'pass' : '', onDone: () => { if (isOpen() && !gx && view === 'main') render(); } }); return; }   // 12/1 BP を買う・BP 月パス(同じ画面。月パスの時はそこまで送る)
+  if (a === 'bpbuy' || a === 'bppass' || a === 'evpack') { const B = bpStore(); if (B) B.openBp({ focus: a === 'bppass' ? 'pass' : a === 'evpack' ? 'ev' : '', need: +b.dataset.need || 0, onDone: () => { if (isOpen() && !gx && view === 'main') render(); } }); return; }
+  if (a === 'offx') { const M = mLoad(), k = b.dataset.k || ''; if (k) { M.snz[k] = Date.now() + SNOOZE_DAYS * 86400000; M.sess[k] = 0; mSave(M); } return render(); }   // 12/1 夜 × で 3 日出さない   // 12/1 BP を買う・BP 月パス(同じ画面。月パスの時はそこまで送る)
   if (a === 'pity') { view = 'pity'; return render(); }
   if (a === 'stx') { view = 'stx'; return render(); }
   if (a.startsWith('evshop:')) { view = a; return render(); }
+  if (a === 'cosbp') { view = 'cosbp'; toast = ''; return render(); }   // 12/1 夜 第7弾
   if (a === 'skip') return gxSkip();
   if (a === 'flipall') return gxFlipAll();
   if (a === 'resok') { gxClear(); try { G3.stop(); } catch (e) { /* */ } const box = el.querySelector('.gcRes'); if (box) { box.className = 'gcRes hide'; box.innerHTML = ''; } return; }
+  if (b.dataset.pull && b.dataset.short) { const B = bpStore(); if (B) B.openBp({ need: +b.dataset.short || 0, onDone: () => { if (isOpen() && !gx && view === 'main') render(); } }); return; }   // 12/1 夜 BP が足りない時に引くボタンを押した
   if (b.dataset.pull) return doPull(b.dataset.pull);
   if (b.dataset.slot) { view = 'slot:' + b.dataset.slot; return render(); }
   if (b.dataset.eq != null) { const [s, id] = b.dataset.eq.split(':'); equip(s, id); view = 'main'; return render(); }
   if (b.dataset.pity) { const r = exchange(b.dataset.pity); view = 'main'; render(); if (r) showResults([r], '天井で選びました'); return; }
   if (b.dataset.stx) { const r = exchangeSt(b.dataset.stx); view = 'main'; render(); if (r) showResults([r], 'メダルで球場を開きました'); return; }
+  if (b.dataset.cosbuy) { const r = buyCos(b.dataset.cosbuy); toast = r.msg; toastT = Date.now(); if (!r.ok && r.need > 0) { const B = bpStore(); if (B) { B.openBp({ need: r.need, onDone: () => { if (isOpen() && !gx) render(); } }); } } return render(); }
   if (b.dataset.evbuy) { const [id, i] = b.dataset.evbuy.split(':'); const g = Ev.buy(id, +i); if (g) { const t = applyGift(g.k === 'stm' ? { stm: g.n } : g.k === 'tix' ? { tix: g.n } : { item: g.id }); toast = '交換しました: ' + t.join('・'); } render(); }
 }
 window.addEventListener('keydown', (e) => { if (isOpen() && e.key === 'Escape' && gx && gx.open.some((x) => !x)) { e.stopPropagation(); gxSkip(); return; } if (isOpen() && e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
 try { syncWaves(); Ev.refresh().then(() => { try { syncWaves(); } catch (e) { /* */ } }); } catch (e) { /* */ }   // 12/1 新しい道具
-GP.bind({ load, ITEMS, BY_ID, SLOTS, SLOT_KEYS, RAR_KEYS, iconHtml, withinRar: within, Pt, Ev, stName, isBusy: () => busy, starOf, STAR_MAX, nextWave });   // 12/1 gachaplus.js へ渡す
-try { window.__bpGear = { withinRar: within, pullStep: () => doPull('step'), open, close, isOpen, load, save, pull, exchange, exchangeSt, equip, grant, applyGift, login, settleOwed, bonus, bestTag, parseTag, rateTable, stPool, wonStadiums, ITEMS, BY_ID, SLOTS, RAR, iconHtml, bonusOf, PITY, starOf, starNext, STAR_AT, syncWaves, nextWave, render: () => { if (isOpen() && !gx) render(); } }; } catch (e) { /* */ }
+GP.bind({ load, ITEMS, BY_ID, SLOTS, SLOT_KEYS, RAR_KEYS, iconHtml, withinRar: within, Pt, Ev, stName, isBusy: () => busy, starOf, STAR_MAX, nextWave, lack: lackAttr });   // 12/1 gachaplus.js へ渡す
+try { window.__bpGear = { buyCos, cosBp, slotName, withinRar: within, pullStep: () => doPull('step'), open, close, isOpen, load, save, pull, exchange, exchangeSt, equip, grant, applyGift, login, settleOwed, bonus, bestTag, parseTag, rateTable, stPool, wonStadiums, ST_P, ST_MEDALS, ITEMS, BY_ID, SLOTS, RAR, iconHtml, bonusOf, PITY, starOf, starNext, STAR_AT, syncWaves, nextWave, render: () => { if (isOpen() && !gx) render(); } }; } catch (e) { /* */ }
 // 11/30 深夜 BP がどこからでも見える札(持ち主「所持ポイントがどこからでも見れるように」)と、タイトルのガチャのボタン(「ガチャボタン一つ足して」)。
 //   1 つの札で両方: タイトルが一番上に出ている時は「ガチャ BP 1,234」のボタン、ほかの画面(キャリア・ランキング・対戦・一時停止)では右上の小さな「BP 1,234」。
 //   守っている最中(画面の札が出ていない時 = __app.overlay が false)は出さない(プレーの邪魔をしない。一時停止の画面では出る)。ガチャの画面の中は見出しの BP を使う。

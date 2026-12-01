@@ -211,3 +211,26 @@ body.touch #bpDock button{font-size:12px;padding:4px 10px 4px 5px}
   .lkTry,.lkBuy{min-height:46px}
   .bpSheet.sh,.bpSheet.cl{max-width:900px}
 }
+/* 12/1 夜 第7弾「ナイターの主役」(js/cosmetics.js の W7)。SSR の 2 つの枠は色が回る(動きを減らす設定の時は止める) */
+@property --n7a{syntax:'<angle>';inherits:true;initial-value:0deg}
+@keyframes bpN7spin{to{--n7a:360deg}}
+.bpFr-n7aurora{--fg:conic-gradient(from var(--n7a),#3dffb0,#33d1ff,#7a5cff,#ff7ad9,#c6ffef,#3dffb0);--b1:#0b1d3a;--b2:#040b1c;--glow:rgba(80,255,200,.75);animation:bpN7spin 4.5s linear infinite}
+.bpFr-n7hanabi{--fg:radial-gradient(circle at 18% 22%,#fff 0 2px,transparent 3px),radial-gradient(circle at 82% 72%,#ffe08a 0 2px,transparent 3px),conic-gradient(from var(--n7a),#ff4d6d,#ffd23a,#ff8a1a,#ffffff,#6ad1ff,#ff4d6d);--b1:#1a0f2e;--b2:#090414;--glow:rgba(255,190,60,.8);animation:bpN7spin 3.2s linear infinite}
+.bpFr-n7neon{--fg:linear-gradient(90deg,#ff5ec8,#4fe3ff 50%,#ff5ec8);--b1:#160a2a;--b2:#08041a;--glow:rgba(255,94,200,.7)}
+.bpFr-n7moon{--fg:radial-gradient(circle at 78% 20%,#fff8d6 0 9%,transparent 11%),linear-gradient(180deg,#8fa2d8,#4a5f9a 35%,#0d1838 80%);--b1:#0d1838;--b2:#050a1e;--glow:rgba(244,230,168,.5)}
+.bpFr-n7board{--fg:repeating-linear-gradient(90deg,#ffb43a 0 3px,#3a2200 3px 6px);--b1:#111111;--b2:#000000;--glow:rgba(255,154,26,.55)}
+.bpFr-n7tower{--fg:linear-gradient(180deg,#ffffff,#cfe2ff 40%,#3a5a9a);--b1:#14213f;--b2:#080f22;--glow:rgba(255,255,255,.55)}
+.bpFr-n7dusk{--fg:linear-gradient(180deg,#ff8a4a,#c45a7a 40%,#6a3a8a 70%,#1c2450);--b1:#2a1c40;--b2:#0e0a1c}
+/* 光る称号(SSR「満天の守護神」): 選手カード・ロッカー・対戦の札・ランキング */
+@keyframes bpTtlStar{to{background-position:200% 0}}
+.bpTtl-star{background:linear-gradient(90deg,#fff2b0,#ffd23a,#ffffff,#9ad0ff,#ffd23a,#fff2b0)!important;background-size:200% 100%!important;color:#2a1a00!important;text-shadow:0 0 6px rgba(255,255,255,.9);box-shadow:0 0 10px rgba(255,226,122,.9);border-radius:999px;padding:0 6px;animation:bpTtlStar 2.4s linear infinite}
+@media (prefers-reduced-motion:reduce){.bpFr-n7aurora,.bpFr-n7hanabi,.bpTtl-star{animation:none}}
+/* ロッカー: 称号の字・勝ちの演出の色・勝ちの演出の見本 */
+.lkSw.title.tx{display:flex;align-items:center;justify-content:center;padding:0 4px}
+.lkSw.title.tx b{font:900 10px/1.2 var(--v5-head,sans-serif);color:#3a1e00;background:linear-gradient(90deg,#b07a10,#ffe08a,#b07a10);border-radius:999px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.lkSw.wfx{background:radial-gradient(circle at 20% 30%,var(--c1) 0 4px,transparent 5px),radial-gradient(circle at 70% 25%,var(--c2) 0 4px,transparent 5px),radial-gradient(circle at 45% 60%,var(--c3) 0 4px,transparent 5px),radial-gradient(circle at 80% 75%,var(--c4) 0 4px,transparent 5px),radial-gradient(circle at 25% 80%,var(--c5) 0 4px,transparent 5px),linear-gradient(180deg,#14214a,#070d24)!important}
+.lkWfx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+.lkWfx i{position:absolute;top:-8%;left:var(--x);width:7px;height:11px;background:var(--c);border-radius:2px;transform:rotate(var(--r));animation:lkWfxFall 2.2s linear var(--d) infinite}
+.lkWfx b{position:absolute;left:0;right:0;top:6%;text-align:center;font:900 30px/1 var(--v5-head,"Arial Black",sans-serif);color:#fff;text-shadow:0 0 12px rgba(255,255,255,.8),0 3px 0 rgba(0,0,0,.4);letter-spacing:.08em}
+@keyframes lkWfxFall{to{transform:translateY(340px) rotate(calc(var(--r) + 540deg))}}
+@media (prefers-reduced-motion:reduce){.lkWfx i{animation:none;top:calc(10% + var(--x) / 2)}}

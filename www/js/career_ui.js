@@ -29,6 +29,8 @@ const PQ = '<button type="button" class="cQ" data-act="ptsq" aria-label="点の�
 //   ブラウザ版: アプリへの誘い(結果の画面とキャリアの画面。2 試合あける。値段なし。アプリ版には出さない)
 //   歯止め: どの案内も合わせて 1 日 3 回まで / × を続けて 2 回で 5 試合あける(買う・案内を押すと戻る)/ ブラウザ版の誘いは × でその日おしまい
 //   ?nudgecap=0 は歯止めを外す(回数を比べる試験だけ)
+// 12/1 夜 持ち主「課金圧ですが良い感じになるようにしてください」: 同じ案内は 1 日 1 回まで(結果の画面の案内は種類ごと = ns.kd、ブラウザ版のアプリへの誘いは結果とキャリアの画面を合わせて = ns.webDay)。
+//   1 日 3 回・× 2 回で 5 試合あける は今のまま。成長ブーストの案内が 2 試合ごとに 1 日 3 回出ることは無くなる
 const NKEY = 'r4walk.nudge.v1', DAY_MAX = 3, GAP = 2, GAP_COOL = 5, WEB_GAP = 2;
 const APPSTORE = 'https://apps.apple.com/jp/app/id6837152603';
 const dayNow = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -518,7 +520,8 @@ export class CareerUI {
     if (where === 'res' && g < 2) return false;
     if (caps && (s.n >= DAY_MAX || s.webOff)) return false;
     if (g - (s.web ?? -99) < WEB_GAP) return false;
-    s.web = g; nShown(s); return true;
+    if (caps && s.webDay === dayNow()) return false;   // 12/1 夜 同じ誘いは 1 日 1 回
+    s.web = g; s.webDay = dayNow(); nShown(s); return true;
   }
   // ブラウザ版の誘い(値段は出さない。ブラウザ版では買えない)。iPhone は App Store、Android は「近日公開」だけ、PC は App Store と「iPhone で」
   webHtml(where) {
@@ -561,15 +564,17 @@ export class CareerUI {
     if (caps && ns.n >= DAY_MAX) return '';
     const since = g - (bs.nudge ?? -99);
     if (caps && ns.cool && since < GAP_COOL) return '';
-    const shown = (html) => { bs.nudge = g; K.boostSave(bs); nShown(ns); return html; };
+    const kd = ns.kd && ns.kd.day === dayNow() ? ns.kd : (ns.kd = { day: dayNow() });   // 12/1 夜 今日出した案内の種類
+    const once = (k) => !caps || !kd[k];
+    const shown = (html, k) => { if (k) kd[k] = 1; bs.nudge = g; K.boostSave(bs); nShown(ns); return html; };
     // 11/29 課金圧の見直し(docs/課金圧_1129.md の 2・3)
     // 昇格の手前: 社会人で、この試合に特訓チケットを使っていれば 能力の平均が基準に届き、この試合で昇格していた時だけ(本当の計算。試合の始めの能力と経験値から)
     const tk = this.ticketMiss(r);
-    if (tk) {
+    if (tk && once('tk')) {
       const left = r.prog && r.prog.left ? `昇格まであと${r.prog.left}試合。` : '';
       const ups = K.AB_KEYS.map((k) => `${esc(K.AB_NAME[k])} +${r.ups[k]}→<b>+${tk.alt[k]}</b>`).join('・');
       return shown(this.nudgeBox('特訓チケット', `${left}特訓チケットならこの試合で <b>${esc(K.STAGES[r.stage + 1].name)}へ</b>届いていました(${ups})`,
-        `能力の平均${r.abAvg}→${tk.avg}(${r.need.abAvg}以上で評価${r.need.rankAb}でも基準クリア。この試合の評価${r.rank})`, 'bp_train_1', 'tk'));
+        `能力の平均${r.abAvg}→${tk.avg}(${r.need.abAvg}以上で評価${r.need.rankAb}でも基準クリア。この試合の評価${r.rank})`, 'bp_train_1', 'tk'), 'tk');
     }
     // 伸び悩み: 失策した・UZR がマイナスの試合の後に「能力アップの特訓」(1 日 1 回)
     const ab = this.abupMiss(r, ns);
@@ -580,11 +585,11 @@ export class CareerUI {
     }
     // 案 2: 昇格に届かなかった試合の後(career.js の promoSim。今のままより早く上がれる時だけ)
     const sim = r.sim;
-    if (sim && r.need && !r.promoted && (sim.what === 'boost' ? !B.owned : B.owned)) {
+    if (sim && r.need && !r.promoted && (sim.what === 'boost' ? !B.owned : B.owned) && once('sim_' + sim.what)) {
       const now = sim.now == null ? 'いまのままだとこの守りでは届きません' : `いまのままだとあと${sim.now}試合`;
       const nx = esc(K.STAGES[r.stage + 1].name);
-      if (sim.what === 'boost') return shown(this.nudgeBox('成長ブースト', `成長ブーストならあと <b>${sim.alt}試合</b>で${nx}へ昇格`, `この試合と同じ守りを続けた時の数(${now})`, 'bp_boost_xp', 'sim'));
-      return shown(this.nudgeBox('特訓チケット', `特訓チケットを毎試合使えばあと <b>${sim.alt}試合</b>で${nx}へ昇格`, `この試合と同じ守りを続けた時の数(${now})`, 'bp_train_5', 'sim'));
+      if (sim.what === 'boost') return shown(this.nudgeBox('成長ブースト', `成長ブーストならあと <b>${sim.alt}試合</b>で${nx}へ昇格`, `この試合と同じ守りを続けた時の数(${now})`, 'bp_boost_xp', 'sim'), 'sim_boost');
+      return shown(this.nudgeBox('特訓チケット', `特訓チケットを毎試合使えばあと <b>${sim.alt}試合</b>で${nx}へ昇格`, `この試合と同じ守りを続けた時の数(${now})`, 'bp_train_5', 'sim'), 'sim_train');
     }
     if (g < 2 || since < GAP) return '';
     const sum = (o) => (o ? o.arm + o.field : 0), got = sum(r.ups);
@@ -596,12 +601,13 @@ export class CareerUI {
     const slump = got <= 1, more = alt ? sum(alt) - got : 0;
     if (!(near || slump || more >= 2)) return '';
     if (!alt || more <= 0) { if (!slump) return ''; what = '能力アップの特訓'; alt = null; pid = 'bp_abup_1'; }
+    if (!once('g_' + pid)) return '';   // 12/1 夜 同じ品の案内は 1 日 1 回
     const line = alt ? `${esc(what)}があればこの試合の伸び${K.AB_KEYS.map((k) => `${esc(K.AB_NAME[k])} +${r.ups[k]}→<b>+${alt[k]}</b>`).join('・')}` : '選んだ能力がすぐ+3(70から+2)';
     const why = near && abShort ? `社会人は能力の平均${r.need.abAvg}以上なら評価${r.need.rankAb}でも基準クリア(いま${r.abAvg})`
       : near ? `昇格まで最短あと${r.prog.left}試合。能力が高いほど評価と UZR が上がりやすくなります`
       : slump ? `この試合の伸びは合計+${got}。能力は高くなるほど次の1に経験が要ります`
       : '能力が高いほど評価と UZR が上がりやすくなります';
-    return shown(this.nudgeBox(what, line, why, pid, ''));
+    return shown(this.nudgeBox(what, line, why, pid, ''), 'g_' + pid);
   }
 
   // ------------------------------------------------ 11/26 キャリア完了・殿堂・ランキング・キャリアの説明

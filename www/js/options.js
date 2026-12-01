@@ -139,6 +139,8 @@ function paint() {
   const nb = el.querySelector('[data-o="name"]'), hint = el.querySelector('[data-o="nameHint"]');
   if (nb) { nb.disabled = from !== 'title'; nb.textContent = n ? '変える' : '決める'; }
   if (hint) hint.textContent = from === 'title' ? 'オンライン対戦で使う名前です' : 'タイトルに戻ってから変えられます(オンライン対戦の名前)';
+  // 12/1 夜 アプリ版だけ: 購入の年齢の区分と今月の上限(shop/shop.js の __bpStore.agePaint が行を足す・描き直す)
+  try { const B = window.__bpStore, box = el.querySelector('#oData'); if (B && B.agePaint && box) B.agePaint(box); } catch (e) { /* ブラウザ版は無し */ }
 }
 
 function open(f) {

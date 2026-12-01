@@ -52,11 +52,14 @@ export const BPFIRST = { id: 'bp_bp_first', bp: 3000 };
 //     値段の案 ¥480 = 1,000 BP あたり ¥48(BP のパックで一番安い 40,000 BP は ¥122.5)= 一番お得。開かなかった日の分は足さない(パスの説明に書く)。
 //   期間限定のパック: 消耗型・1 人 1 回(はじめての BP パックと同じ止め方)。その期間だけ棚に出る。中身は確定(BP + 季節の着せ替え 2 つ)。
 //     値段の案 ¥980 = 6,000 BP(BP のパックの ¥980 は 7,000 BP)+ 季節のセット(単品で ¥400)。着せ替えは productsFor で開く(権利 cos_<id> にもこの商品を付ける)
+// 12/1 20:05 持ち主「じゃあこれやって」: 期間限定のパックの BP を 6,000 → 7,000 に(着せ替え・値段 ¥980・期間はそのまま)。同じ ¥980 の 7,000 BP に着せ替え 2 つが付く形。
+//     「いちばんお得」の札は shop.js の evpackDeal で 1 円あたりを比べて、本当にそうな時だけ(はじめての BP パック・月パスの方が安い間は「BP のパックの中で」)。
+//     7,000 BP は 第7弾の BP で買える着せ替え(site の js/cosmetics.js の W7: SR 2,800・R 1,400)の SR 2 つと R 1 つにちょうど足りる数。
 export const BPPASS = { id: 'bp_bppass_monthly', ent: 'bokura_bppass', start: 1000, daily: 300, days: 30 };
 export const EVPACK = {
-  bp_evpack_winter: { name: '冬のナイター パック', bp: 6000, items: ['gp_snow', 'frame_snow'], from: '2026-12-22T00:00', to: '2026-12-31T23:59' },
-  bp_evpack_newyear: { name: 'お正月パック', bp: 6000, items: ['gp_kohaku', 'frame_newyear'], from: '2027-01-01T00:00', to: '2027-01-07T23:59' },
-  bp_evpack_camp: { name: '春のキャンプ パック', bp: 6000, items: ['gp_wakaba', 'frame_camp'], from: '2027-02-01T00:00', to: '2027-02-14T23:59' },
+  bp_evpack_winter: { name: '冬のナイター パック', bp: 7000, items: ['gp_snow', 'frame_snow'], from: '2026-12-22T00:00', to: '2026-12-31T23:59' },
+  bp_evpack_newyear: { name: 'お正月パック', bp: 7000, items: ['gp_kohaku', 'frame_newyear'], from: '2027-01-01T00:00', to: '2027-01-07T23:59' },
+  bp_evpack_camp: { name: '春のキャンプ パック', bp: 7000, items: ['gp_wakaba', 'frame_camp'], from: '2027-02-01T00:00', to: '2027-02-14T23:59' },
 };
 export const BP_N = { ...BPPACK, [BPFIRST.id]: BPFIRST.bp, ...Object.fromEntries(Object.entries(EVPACK).map(([k, v]) => [k, v.bp])) };
 export const single = (id) => 'bp_' + id;

@@ -80,10 +80,60 @@ export const CAT = [
   { id: 'title_zk100', kind: 'title', name: '道具博物館の館長', comp: 'zk100', desc: '道具の図鑑で100種を集めた' },
   { id: 'title_st5', kind: 'title', name: '☆5の守り神', comp: 'st5', desc: 'どれか1つの道具を☆5にした' },
   { id: 'title_wk4', kind: 'title', name: '皆勤の守備職人', comp: 'wk4', desc: '毎週の課題を3つ全部終えた週が4回' },
+  // 12/1 夜 勝ちの演出の色(オンライン対戦で勝った時の紙吹雪と光。js/versus.js の resultFx)。はじめは今までの色
+  { id: 'winfx_basic', kind: 'winfx', name: 'いつもの', free: true, desc: '金・赤・青の紙吹雪(はじめの色)' },
+  ...W7_DEF(),
 ];
+// 12/1 夜 持ち主 20:05「課金圧は、案内を増やすのではなく、欲しくなる物を増やして強める」: 第7弾「ナイターの主役」(着せ替え 24 種。見た目だけ)。
+//   道具ガチャ(js/gear.js)に入る。レア度の割り当ては今の弾と同じ割合(SSR 1・SR 2・R 2・N 1 → 4・8・8・4)。確率・天井・値段は変えない(レア度ごとの確率はそのまま)。
+//   w7: { rar } ガチャのレア度。bp: BP で直接買える値段(SR 2,800・R 1,400。期間限定パックの 7,000 BP で SR 2 つと R 1 つがちょうど買える)。SSR と N は BP では買えない。
+//   win: 勝ちの演出の色(紙吹雪 5 色 + 光)。frame・title・winfx に付く(付けている枠・称号に win があれば、勝ちの演出の色より先に使う)。
+//   fx: 'anim' 動く枠(locker.css の .bpFr-n7aurora など)。glow: 光る称号(対戦の札・ランキング)。
+//   ほかの人に見える目玉(SSR): 枠「極光のナイター」「花火大会」と称号「満天の守護神」(対戦の札・ランキングの名前に出る = js/versus.js の f・h。データベースの決まりは今のまま)。
+//   持っているかは js/gear.js の保存(r4walk.gear.v1 の own)。ガチャで出た物と BP で買った物は、ブラウザ版でもアプリ版でも使える(遊んで手に入れた物)。
+export const W7 = { id: 'cw7', name: '新しい着せ替え第7弾「ナイターの主役」', from: '2026-12-02T00:00', to: '2026-12-14T23:59' };
+function W7_DEF() {
+  const w = (id, kind, rar, name, desc, o) => ({ id, kind, name, desc, w7: { rar }, ...(o || {}) });
+  const U = (jersey, pants, under, sock, belt, pipe, stripe) => ({ u: { jersey, pants, under, sock, belt, pipe, ...(stripe != null ? { stripe } : {}) } });
+  return [
+    // SSR 4(目玉 3: 動く枠 2・光る称号 1)
+    w('frame_n7aurora', 'frame', 'SSR', '極光のナイター', '夜空に揺れる極光の、動く枠', { fx: 'anim', win: ['#3dffb0', '#7a5cff', '#33d1ff', '#c6ffef', '#ff7ad9'], ray: '#7affd2' }),
+    w('frame_n7hanabi', 'frame', 'SSR', '花火大会', '金と赤の花火がはじける、動く枠', { fx: 'anim', win: ['#ff4d6d', '#ffd23a', '#ff8a1a', '#ffffff', '#6ad1ff'], ray: '#ffd23a' }),
+    w('title_n7star', 'title', 'SSR', '満天の守護神', '星のように光る称号', { glow: 'star', win: ['#ffe27a', '#ffffff', '#9ad0ff', '#ffd23a', '#c9b8ff'], ray: '#fff2b0' }),
+    w('uni_n7gold', 'uni', 'SSR', '黄金の白ユニ', '白に金の縦じま・金のソックス', U(0xf4f1e6, 0xf4f1e6, 0xc9971f, 0xc9971f, 0x1a1a1a, 0xc9971f, 0xe2b84a)),
+    // SR 8
+    w('frame_n7neon', 'frame', 'SR', 'ネオンの電光', '桃と水色のネオン管', { bp: 2800 }),
+    w('frame_n7moon', 'frame', 'SR', '月夜のスタンド', '満月と夜のスタンド', { bp: 2800 }),
+    w('frame_n7board', 'frame', 'SR', '電光掲示板', 'だいだい色の電球の点', {}),
+    w('uni_n7navyred', 'uni', 'SR', '紺と赤のナイター', '紺の上着・赤いソックス', { bp: 2800, ...U(0x14214a, 0xeeeff1, 0xc4262d, 0xc4262d, 0x14214a, 0xc4262d) }),
+    w('uni_n7violet', 'uni', 'SR', '紫紺の上下', '紫紺の上下に金のソックス', U(0x3a2466, 0x3a2466, 0x111111, 0xe9b923, 0x111111, 0xe9b923)),
+    w('title_n7ace', 'title', 'SR', '夜空の名手', 'ナイターで光る守備の名手', { bp: 2800 }),
+    w('winfx_n7gold', 'winfx', 'SR', '金の紙吹雪', '勝った時に金色の紙吹雪', { win: ['#ffd23a', '#fff3b0', '#ffae00', '#ffffff', '#ff8a1a'], ray: '#ffe08a' }),
+    w('gp_n7galaxy', 'gpat', 'SR', '銀河', '青白い星の粒', { p: 8, pc: 0xbfd4ff }),
+    // R 8
+    w('uni_n7forest', 'uni', 'R', '深緑と白', '深緑の上着に白いズボン', { bp: 1400, ...U(0x1f5a36, 0xeeeff1, 0x1f5a36, 0x1f5a36, 0x1a1a1a, 0xffffff) }),
+    w('uni_n7orange', 'uni', 'R', '橙のビジター', '橙の上着に灰のズボン', U(0xe8742a, 0x8f939a, 0x1c2b4a, 0xe8742a, 0x1c2b4a, 0x1c2b4a)),
+    w('uni_n7sock', 'uni', 'R', '白に黒のソックス', '白の上下に黒いソックス', { bp: 1400, ...U(0xf1f1ef, 0xf1f1ef, 0x18181b, 0x18181b, 0x18181b, 0x18181b) }),
+    w('frame_n7tower', 'frame', 'R', '照明塔', '白い照明の光の枠', { bp: 1400 }),
+    w('title_n7dive', 'title', 'R', '飛び込み職人', '飛び込んで捕るのが得意', {}),
+    w('title_n7night', 'title', 'R', 'ナイターの住人', '夜の試合が好き', { bp: 1400 }),
+    w('winfx_n7blue', 'winfx', 'R', '青い光', '勝った時に青い光と紙吹雪', { win: ['#3fa9ff', '#9ad8ff', '#ffffff', '#1f6bff', '#7ad1ff'], ray: '#9ad8ff' }),
+    w('gc_n7navy', 'gcolor', 'R', '濃紺', '濃紺の革に金の糸', { c: 0x16224a, st: 0xf0c43a }),
+    // N 4
+    w('title_n7rookie', 'title', 'N', '夜の新人', 'ナイターの新人', {}),
+    w('frame_n7dusk', 'frame', 'N', '夕暮れ', '夕焼けから夜へ', {}),
+    w('gc_n7gray', 'gcolor', 'N', '灰', '灰色の革に白い糸', { c: 0x7d8089, st: 0xffffff }),
+    w('winfx_n7white', 'winfx', 'N', '白い紙吹雪', '勝った時に白い紙吹雪', { win: ['#ffffff', '#e8eef8', '#cfd8e6', '#ffffff', '#b8c4d6'], ray: '#ffffff' }),
+  ];
+}
+// 第7弾が始まっているか(?evnow= の試験は js/events.js と同じ形)
+const jstT = (s) => Date.parse(s + ':00+09:00');
+const evNow = () => { try { const m = /[?&]evnow=([0-9T:-]+)/.exec(location.search); if (m) { const t = jstT(m[1]); if (Number.isFinite(t)) return t; } } catch (e) { /* */ } return Date.now(); };
+export const w7Open = () => evNow() >= jstT(W7.from);
+export const W7_ITEMS = () => CAT.filter((c) => c.w7);
 const BY = Object.fromEntries(CAT.map((c) => [c.id, c]));
-export const KINDS = [['glove', 'グラブ'], ['uni', 'ユニフォーム'], ['frame', 'カードの枠']];   // ロッカーのタブ(グラブは色と柄)。称号はコレクションで選ぶ
-const DEF = { gcolor: 'gc_brown', gpat: 'gp_plain', uni: 'uni_home', frame: 'frame_basic', title: 'title_none' };
+export const KINDS = [['glove', 'グラブ'], ['uni', 'ユニフォーム'], ['frame', 'カードの枠'], ['title', '称号'], ['winfx', '勝ちの演出']];   // ロッカーのタブ(グラブは色と柄)。12/1 夜 称号・勝ちの演出も選べるように(第7弾)
+const DEF = { gcolor: 'gc_brown', gpat: 'gp_plain', uni: 'uni_home', frame: 'frame_basic', title: 'title_none', winfx: 'winfx_basic' };
 // コレクションのごほうび(見た目だけ。買う物をそろえても何も当たらない: ボール袋と殿堂だけ)
 export const BALL_KINDS = [['foul', 'game', '試合のファウル'], ['foul', 'seat', '席に飛んできたファウル'], ['foul', 'ticket', '券で飛んできたファウル'], ['hr', 'ticket', '券で飛んできたホームラン']];
 export const HOF_NEED = 5;
@@ -110,6 +160,7 @@ export const passOn = () => { const s = store(); return !!(s && s.passActive && 
 export const nowMonth = () => new Date().getMonth() + 1;
 // 季節の物が、もう出た(一度でも並んだ)か: 2026-12 から順に出す
 export function released(c) {
+  if (c.w7) return w7Open();   // 12/1 夜 第7弾は始まりの日から
   if (!c.season) return true;
   const d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1;
   const first = c.season.m >= 12 ? [2026, c.season.m] : [2027, c.season.m];
@@ -130,6 +181,7 @@ function ownedNow(id) {
   if (c.free) return true;
   if (c.comp) return compDone(c.comp);
   if (c.pass) return passOn();
+  if (c.w7) return !!gearOwn()[id];   // 12/1 夜 第7弾: ガチャで出た・BP で買った(js/gear.js の保存)
   const s = store();
   if (s && s.owns && s.owns(id)) return true;
   if (c.season && (LS.get(K_CLAIM, {})[id] || (passOn() && released(c)))) return true;
@@ -166,6 +218,14 @@ export const get = (id) => BY[id];
 export const items = (kind) => CAT.filter((c) => c.kind === kind);
 export const frameClass = (id) => `bpFr bpFr-${(id || eq().frame).replace(/^frame_/, '')}`;
 export const titleText = (id) => { const t = BY[id || eq().title]; return t && t.id !== 'title_none' ? t.name : ''; };
+// 12/1 夜 光る称号の class(対戦の札・ランキング・選手カード)。無ければ ''
+export const titleCls = (id) => { const t = BY[id || eq().title]; return t && t.glow ? `bpTtl-${t.glow}` : ''; };
+// 12/1 夜 勝ちの演出の色: 付けている枠 → 称号 → 勝ちの演出 の順に、win を持つ物。無ければ null(今までの色)
+export function winOf(e0) {
+  const e = e0 || eq();
+  for (const k of ['frame', 'title', 'winfx']) { const c = BY[e[k]]; if (c && c.win && owned(c.id)) return { cf: c.win.slice(0, 5), ray: c.ray || c.win[0], id: c.id, name: c.name }; }
+  return null;
+}
 // 新しく使えるようになった物(コレクションのごほうび)を一度だけ知らせる
 export function newlyUnlocked() {
   const seen = LS.get(K_SEEN, {}), out = [];
@@ -302,6 +362,6 @@ export function applyAll() { try { applyGlove(); } catch (e) { console.warn(e); 
 // グラブは読み込みが後なので、つくまで見る。ユニフォームは守る位置が替わるので時々見る
 setInterval(() => { if (!gloveMat) applyGlove(); applyUni(); }, 1000);
 
-const api = { CAT, KINDS, BALL_KINDS, HOF_NEED, get, items, owned, eq, equip, onChange, fire, frameClass, titleText, uniArt, uniOf, compDone, passOn, passGifts, claimPassGifts, claimed, hofCap, inSeason, released, nowMonth, newlyUnlocked, patchGlove, gloveUniforms, setGlove, applyAll };
+const api = { CAT, KINDS, BALL_KINDS, HOF_NEED, get, items, owned, eq, equip, onChange, fire, frameClass, titleText, titleCls, winOf, W7, w7Open, W7_ITEMS, uniArt, uniOf, compDone, passOn, passGifts, claimPassGifts, claimed, hofCap, inSeason, released, nowMonth, newlyUnlocked, patchGlove, gloveUniforms, setGlove, applyAll };
 window.__bpCos = api;
 export default api;
