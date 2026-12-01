@@ -437,3 +437,71 @@ a.cNudgeGo{display:inline-flex;align-items:center;justify-content:center;text-de
 #carHelp .cRecT td.pos{color:#138a2a}#carHelp .cRecT td.neg{color:#c0392b}
 #carHelp .chBox p.cRecNote{font-size:11.5px;color:#55688f;margin-top:4px}
 #carHelp .chBox{max-height:calc(100vh - 32px);overflow:auto}
+/* ---------- 11/30 夜 ランキング(UZR だけ・高校/社会人/プロ/守備位置/殿堂)・選手の詳しい画面・自己紹介(js/career_ui.js の renderRank・renderProf・bioHtml) ----------
+   持ち主「見づらいので chatgpt にしてください」: 絵は ChatGPT で作って差し替える。差し替える所はこの 2 つの変数だけ(無い時は CSS の丸い札を出す)
+     --rk-art … ランキングの見出しの左の絵(正方形。例 url("img/career/rank_art.webp"))
+     --pf-art … 選手の詳しい画面の見出しの左の絵(正方形。例 url("img/career/prof_art.webp"))
+   表の色・大きさは この節の .cRankT.uzr と .pf の所 */
+:root{--rk-art:none;--pf-art:none}
+#carProf{z-index:35}
+.cTabs.n5{grid-template-columns:repeat(5,1fr);gap:5px}
+.cTabs.n5 button{font-size:clamp(12px,3.6vw,15px);min-height:46px}
+.cRankHead{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 4px}
+.cRkArt,.pfArt{flex:0 0 46px;width:46px;height:46px;border-radius:50%;
+  background:var(--rk-art) center/contain no-repeat,radial-gradient(circle at 35% 30%,#fff6c8,#f6c437 45%,#b07a10 100%);box-shadow:0 0 0 3px #fff,0 3px 8px rgba(0,0,0,.35)}
+.pfArt{background:var(--pf-art) center/contain no-repeat,radial-gradient(circle at 35% 30%,#d8f0ff,#4fa2ff 45%,#0b45a8 100%)}
+.cRankHead .cRankCap{text-align:left;font-size:clamp(17px,5vw,21px)}
+.cRankT.uzr th:nth-child(1){width:13%}.cRankT.uzr th:nth-child(3){width:10%}.cRankT.uzr th:nth-child(4){width:21%}.cRankT.uzr th:nth-child(5){width:13%}
+.cRankT.uzr td{padding:8px 3px}
+.cRankT.uzr td.n span{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:50%;font-size:15px}
+.cRankT.uzr tr.top1 td.n span{background:linear-gradient(180deg,#fff1a0,#f6c437 50%,#c98a00);color:#3a1e00;font-style:normal}
+.cRankT.uzr tr.top2 td.n span{background:linear-gradient(180deg,#ffffff,#c9d3e0 50%,#8d97a5);color:#1a2230;font-style:normal}
+.cRankT.uzr tr.top3 td.n span{background:linear-gradient(180deg,#ffd2a6,#d98a46 50%,#9a5520);color:#2a1406;font-style:normal}
+.cRankT.uzr td.u{font-size:clamp(17px,5vw,21px);font-style:italic;letter-spacing:-.02em}
+.cRankT.uzr td.ps{font-size:16px}
+.cRkName{display:flex;align-items:center;width:100%;min-height:30px;padding:0;border:0;background:none;color:#fff;font:inherit;font-weight:900;text-align:left;cursor:pointer;overflow:hidden}
+.cRkName b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline dotted rgba(255,255,255,.55);text-underline-offset:3px}
+.cRkName:active b,.cRkName:hover b{color:#ffe58a}
+.cRankT.uzr td.pl .cRkSub{margin-top:0;font-size:11px}
+.cRkTap{margin-top:6px;text-align:center;font-size:12px;font-weight:800;color:#3b5578}
+/* 選手の詳しい画面 */
+.pfHead{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 6px;padding:8px 14px;border-radius:999px;border:3px solid var(--c-gold);
+  background:linear-gradient(180deg,#2b63c8,#0b2f7c);box-shadow:0 4px 0 rgba(0,0,0,.35);font-weight:900}
+.pfHead .pfArt{flex-basis:40px;width:40px;height:40px}
+.pfHead span{font-size:16px;color:#dbe8ff}
+.pfHead b{font-size:clamp(28px,8vw,36px);font-style:italic;-webkit-text-stroke:5px var(--c-ink);paint-order:stroke fill}
+.pfHead b.pos{color:#9cff7a}.pfHead b.neg{color:#ff9d9d}
+.pfHead em{padding:2px 8px;border-radius:8px;background:#ffd23a;color:#3a1e00;font-size:12px;font-style:normal}
+.pf .pcBox b.pfUni{font-size:clamp(14px,4.2vw,18px)}
+.pfBio p,.cBio p{margin:2px 0 4px;padding:10px 12px;border-radius:12px;background:#fff;border:2px solid rgba(80,140,220,.45);font-size:17px;font-weight:800;line-height:1.5;color:var(--c-ink);overflow-wrap:anywhere;white-space:pre-wrap}
+.pfBio p.def,.cBio p.def{color:#6a7f9c}
+.pfAb,.cBio+.cPanel.cLight{margin-top:14px}
+.pfStT{width:100%;border-collapse:collapse;table-layout:fixed;border:2px solid rgba(255,255,255,.85);border-radius:10px;overflow:hidden;margin-bottom:6px}
+.pfStT th,.pfStT td{border:1px solid rgba(255,255,255,.45);text-align:center;padding:7px 2px;font-weight:900}
+.pfStT tr:first-child th{font-size:12px;color:#dbe8ff;background:rgba(0,0,0,.2)}
+.pfStT th{font-size:15px;color:#ffe58a;width:26%}
+.pfStT td{font-size:clamp(15px,4.6vw,20px)}
+.pfStT td.pos{color:#9cff7a}.pfStT td.neg{color:#ff9d9d}
+.cGear .cGearRow.one{grid-template-columns:repeat(1,1fr);justify-items:center}
+.pfGear .cGearS small{text-align:center;line-height:1.25}
+/* キャリアの画面の自己紹介 */
+.cBio{display:flex;flex-direction:column;gap:6px}
+.cBio .cBioBtn{min-height:44px;font-size:15px;align-self:center;min-width:150px}
+.cBioNote{text-align:center;font-size:11.5px;font-weight:800;color:#3b5578}
+.cBioEd{display:flex;flex-direction:column;gap:6px}
+.cBioEd textarea{width:100%;box-sizing:border-box;min-height:64px;padding:10px;border-radius:10px;border:2px solid #4f86d8;font-family:inherit;font-size:17px;font-weight:800;line-height:1.45;color:#0b2560;resize:none}
+.cBioCnt{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800}
+.cBioCnt .bad{color:#c4262d}
+.cBioCnt small.over{color:#c4262d}
+.cBioRule{font-size:11.5px;font-weight:700;color:#3b5578;line-height:1.4}
+/* 表の名前の横の道具の絵(前から .cRankT td.pl i の背景で絵が大きくなり黒い塊に見えていた)と、自分の行の背番号(枠の色で字が見えなかった)を直す */
+.cRankT td.pl .gcIc,.cRankT td.pl .gcIc i{min-width:0;margin:0;padding:0}
+.cRankT td.pl .gcIc{background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.22),rgba(0,0,0,.25)),#13306e}
+.cRankT td.pl .gcIc.rSSR{background:radial-gradient(circle at 50% 40%,rgba(255,240,180,.5),rgba(120,60,0,.4)),#4a2a06}
+.cRankT td.pl .gcIc .gcArt{position:absolute;inset:2px;border-radius:0;background-color:transparent;background-position:center;background-size:contain;background-repeat:no-repeat}
+.cRankT td.pl i.bpFr{color:#fff}
+/* PC・横長: ランキングと選手の詳しい画面は 1 列(タブを横いっぱいに) */
+@media (min-width:900px) and (min-aspect-ratio:4/3){
+  .carSheet.pf{display:flex;max-width:620px}
+  .carSheet.rk>*,.carSheet.pf>*{align-self:stretch}
+}

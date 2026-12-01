@@ -11,6 +11,12 @@
 //   守備 = 50 + 20 × プロ 5 試合の UZR(位置の補正あり)(0 より下は 0)
 //   送る物に toPro(プロまでの試合数)・uzr(位置の補正ありの UZR)を足した(v: 2)。1 シーズンの板(season_*)は今まで通り UZR(v: 1)
 //   前の形(UZR だけ)の自分の記録・送り待ちは、読み込んだ時に消す(ルールは公開前なので、サーバーには前の形の記録は無い)
+// 11/30 夜 持ち主「ランキングは UZR だけ」「高校生、社会人、プロでわけて」「ポジション別 UZR は残して」「総得点とかはわかりにくいのでなくていい」:
+//   見せるのは 1 シーズンの板 season_hs・season_corp・season_pro(値 val = その段の UZR(位置の補正あり))と、守備位置の板 pos_<位置>(プロ 5 試合の UZR = uzr の欄で並べる)。
+//   pro5(点)は見せず、送りもしない。pos_* の val は今のルールが点を求めるので点のまま送る(並べるのは uzr)。
+//   「選手名を押すと 能力・カード・道具・自己紹介」: 送る物に 小さな欄を足した(PROF。全部で 200 字ほど)。
+//     ab「肩:守備」・st「高校,社会人,プロ」の「位置:UZR」・eq 付けている道具 4 つ「id:Lv」・cos「ユニフォーム|枠|称号」・bio 自己紹介(40 字まで)
+//   今の本番のルールは この欄を通さない(断られる)。断られたら欄を外して今の形で送り直し、6 時間は欄なしで送る(表は今まで通り出る)。足すルールの案は docs/firestore_rules_bokura_1130rank.rules
 const API_KEY = 'AIzaSyC4yXnCeOvQZarFHz-0KKk5_szykky3yJk';   // 公開してよい識別子(らくがき運動会の online.js と同じ)
 const PROJECT = 'oekakirace';
 const AUTH_URL = 'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + API_KEY;
@@ -27,12 +33,20 @@ const gamesRange = (b) => GAMES[b] || [5, 5];
 export const MAX_PER_GAME = 3;   // 1 試合あたり ±3 を超える平均は送らない
 export const TO_PRO_MIN = 11, TO_PRO_MAX = 120;   // プロまでの試合数(career.js の STAGES の min の和 = 11。高校・社会人は 60 試合まで)
 const ptsBoard = (b) => b === 'pro5' || b.startsWith('pos_');
+export const STAGE_BOARDS = ['season_hs', 'season_corp', 'season_pro'];
+export const posBoard = (b) => String(b || '').startsWith('pos_');
+// 11/30 夜 並べる値: 1 シーズンの板は val(UZR)、守備位置の板は uzr(プロ 5 試合の UZR)。無い・壊れた物は NaN(表に出さない)
+export function sortVal(board, r) {
+  if (!r) return NaN;
+  if (posBoard(board)) return r.uzr == null || r.uzr === '' ? NaN : +r.uzr;
+  return r.val == null || r.val === '' ? NaN : +r.val;
+}
 export function rankPts(toPro, uzr) {
   const speed = Math.max(0, 100 - 5 * Math.max(0, Math.round(toPro) - TO_PRO_MIN));
   const def = Math.max(0, Math.round(50 + 20 * uzr));
   return { speed, def, total: speed + def };
 }
-const K = { auth: 'r4walk.rank.auth', cache: 'r4walk.rank.cache', mine: 'r4walk.rank.mine', pend: 'r4walk.rank.pend', busy: 'r4walk.rank.busy', closed: 'r4walk.rank.closed', dev: 'r4walk.rank.dev' };
+const K = { auth: 'r4walk.rank.auth', cache: 'r4walk.rank.cache', mine: 'r4walk.rank.mine', pend: 'r4walk.rank.pend', busy: 'r4walk.rank.busy', closed: 'r4walk.rank.closed', dev: 'r4walk.rank.dev', lite: 'r4walk.rank.lite' };
 const LS = {
   get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 残せなくても遊べる */ } },
@@ -53,6 +67,66 @@ export function cleanName(n) {
   s = [...s].slice(0, 8).join('');
   if (!s || BAD.test(s.replace(/\s/g, ''))) return '名無しの選手';
   return s;
+}
+// ------------------------------------------------------------ 11/30 夜 自己紹介(40 字まで。人に見せる文)
+// 言葉の見張りは js/chat.js(球場のチャット)の checkOut・cleanIn を使う(window.__chat。チャットを入れない ?nochat=1 などで無い時だけ、下の短い見張り)。
+// URL・メール・@ はどちらでも書けない。<> は消す。画面に出す時は必ず HTML のエスケープ(career_ui.js の esc)
+export const BIO_MAX = 40;
+export const BIO_DEFAULT = 'よろしくお願いします!';
+const ctl = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, '');
+const nrm = (s) => String(s).normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const sq = (s) => s.replace(/[\s　._\-ー―‐・,、。!?!?~〜*＊'"`^|/\\()（）[\]「」『』【】<>:;=+]/g, '');
+const URL_RE = /(https?|www|:\/\/|\.(com|net|org|jp|io|me|ly|tv|gg|app|xyz|info|co|link|page|site)\b|[@＠]|どっと|ドット)/i;
+const urlish = (s) => { const n = nrm(s); return URL_RE.test(n) || URL_RE.test(sq(n)) || /(https?|www)/.test(sq(n)); };
+const chatF = () => { try { const c = window.__chat; return c && typeof c.checkOut === 'function' && typeof c.cleanIn === 'function' ? c : null; } catch (e) { return null; } };
+const badLocal = (s) => { const n = nrm(s); return BAD.test(n) || BAD.test(sq(n)); };
+const bioTidy = (s) => [...ctl(s).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim()].slice(0, BIO_MAX).join('');
+// 書く時: { ok, text } か { ok: false, why: 'long'|'url'|'personal'|'bad' }。空は ok(消す = 決まった文を出す)
+export function bioCheck(s) {
+  const raw = ctl(s).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+  if (!raw) return { ok: true, text: '' };
+  if ([...raw].length > BIO_MAX) return { ok: false, why: 'long' };
+  if (urlish(raw)) return { ok: false, why: 'url' };
+  const c = chatF();
+  if (c) { const r = c.checkOut(raw); if (!r.ok) return { ok: false, why: r.why === 'personal' ? 'personal' : r.why === 'bad' ? 'bad' : 'bad' }; }
+  else if (badLocal(raw)) return { ok: false, why: 'bad' };
+  return { ok: true, text: raw };
+}
+// 出す時(ほかの人の文も): 出せない物は null(呼ぶ側が決まった文を出す)。悪い言葉は伏せ字
+export function bioShow(s) {
+  const t = bioTidy(s);
+  if (!t || urlish(t)) return null;
+  const c = chatF();
+  if (c) { const r = c.cleanIn(t); return r && r.trim() ? r : null; }
+  return badLocal(t) ? '＊＊＊' : t;
+}
+// ------------------------------------------------------------ 11/30 夜 選手の詳しい画面に出す小さな欄(送る物)
+const POS_RE = '(P|C|1B|2B|3B|SS|LF|CF|RF)';
+const PROF_RE = {
+  ab: /^[0-9]{2}:[0-9]{2}$/,
+  st: new RegExp(`^(${POS_RE}:-?[0-9]{1,3}\\.[0-9]{2})?,(${POS_RE}:-?[0-9]{1,3}\\.[0-9]{2})?,(${POS_RE}:-?[0-9]{1,3}\\.[0-9]{2})?$`),
+  eq: /^([a-z0-9_]{1,12}:[1-5])?,([a-z0-9_]{1,12}:[1-5])?,([a-z0-9_]{1,12}:[1-5])?,([a-z0-9_]{1,12}:[1-5])?$/,
+  cos: /^uni_[a-z0-9]{1,12}\|frame_[a-z0-9]{1,12}\|title_[a-z0-9]{1,12}$/,
+};
+export const PROF_KEYS = ['ab', 'st', 'eq', 'cos', 'bio'];
+// 形の合う欄だけを残す(送る前・読んだ後の両方)
+export function profOk(e) {
+  const o = {};
+  if (!e) return o;
+  for (const k of ['ab', 'st', 'eq', 'cos']) if (typeof e[k] === 'string' && PROF_RE[k].test(e[k])) o[k] = e[k];
+  if (typeof e.bio === 'string') { const b = bioCheck(e.bio); if (b.ok && b.text) o.bio = b.text; }
+  return o;
+}
+// 欄をほどく(画面用): { ab: {arm, field}|null, st: [{pos, uzr}|null ×3], eq: [{id, lv}|null ×4], cos: {uni, frame, title}|null, bio }
+export function profParse(r) {
+  const out = { ab: null, st: null, eq: null, cos: null, bio: null };
+  if (!r) return out;
+  if (typeof r.ab === 'string' && PROF_RE.ab.test(r.ab)) { const [a, f] = r.ab.split(':').map(Number); out.ab = { arm: a, field: f }; }
+  if (typeof r.st === 'string' && PROF_RE.st.test(r.st)) out.st = r.st.split(',').map((x) => { if (!x) return null; const i = x.lastIndexOf(':'); return { pos: x.slice(0, i), uzr: +x.slice(i + 1) }; });
+  if (typeof r.eq === 'string' && PROF_RE.eq.test(r.eq)) out.eq = r.eq.split(',').map((x) => { if (!x) return null; const [id, lv] = x.split(':'); return { id, lv: +lv }; });
+  if (typeof r.cos === 'string' && PROF_RE.cos.test(r.cos)) { const [uni, frame, title] = r.cos.split('|'); out.cos = { uni, frame, title }; }
+  if (typeof r.bio === 'string') out.bio = bioShow(r.bio);
+  return out;
 }
 const day = (t) => { const d = new Date(t || Date.now()); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -113,18 +187,22 @@ export const myUid = () => (LS.get(K.auth) || {}).uid || null;
 const fv = (f) => (!f ? null : 'stringValue' in f ? f.stringValue : 'integerValue' in f ? +f.integerValue : 'doubleValue' in f ? +f.doubleValue : 'timestampValue' in f ? f.timestampValue : null);
 function rowOf(doc) {
   const F = doc.fields || {}, uid = String(doc.name || '').split('/').pop();
-  return { uid, name: cleanName(fv(F.name)), num: fv(F.num), pos: fv(F.pos), val: +fv(F.val), games: fv(F.games), day: fv(F.day), toPro: fv(F.toPro), uzr: F.uzr ? +fv(F.uzr) : null, gear: gearOk(fv(F.gear)) };
+  const r = { uid, name: cleanName(fv(F.name)), num: fv(F.num), pos: fv(F.pos), val: +fv(F.val), games: fv(F.games), day: fv(F.day), toPro: fv(F.toPro), uzr: F.uzr ? +fv(F.uzr) : null, gear: gearOk(fv(F.gear)) };
+  // 11/30 夜 選手の詳しい画面の欄(無い = 前の形の記録。画面は名前・値・道具だけで出す)
+  for (const k of PROF_KEYS) { const v = fv(F[k]); if (typeof v === 'string' && v.length <= 80) r[k] = v; }
+  return r;
 }
 
 // 11/28 夜 道具ガチャ: 付けていた一番いい道具(「id:Lv」の 1 語。js/gear.js の bestTag)。形の合わない物は出さない・送らない
 export const gearOk = (g) => (typeof g === 'string' && /^[a-z0-9_]{1,12}:[1-5]$/.test(g) ? g : null);
 // 自分の記録(この端末で終えたキャリアの最高。ネットが無くても出せる)
 export function mine() { return LS.get(K.mine) || {}; }
-function better(board, e) { const m = mine()[board]; return !m || e.val > m.val + 1e-9; }
+// 11/30 夜 良くなったか: 守備位置の板は uzr(プロ 5 試合の UZR)、ほかは val で比べる
+function better(board, e) { const m = mine()[board], a = sortVal(board, e), b = sortVal(board, m); return !m || !Number.isFinite(b) || a > b + 1e-9; }
 function keepMine(board, e) { const m = mine(); if (better(board, e)) { m[board] = { ...e, own: true }; LS.set(K.mine, m); } }
 // 端末の中だけに残す(送らない。殿堂のカードから作り直す時)
 export function keepLocal(board, e0) {
-  const e = { name: cleanName(e0.name), num: Math.round(+e0.num) || 0, pos: e0.pos, val: e0.val, games: e0.games, day: e0.day || day(e0.t), toPro: e0.toPro, uzr: e0.uzr, ...(gearOk(e0.gear) ? { gear: e0.gear } : {}) };
+  const e = { name: cleanName(e0.name), num: Math.round(+e0.num) || 0, pos: e0.pos, val: e0.val, games: e0.games, day: e0.day || day(e0.t), toPro: e0.toPro, uzr: e0.uzr, ...(gearOk(e0.gear) ? { gear: e0.gear } : {}), ...profOk(e0) };
   if (plausible(board, e)) keepMine(board, e);
 }
 // 11/27 前の形(pro5・pos_* の値が UZR だけ)の自分の記録・送り待ち・覚えた表を消す
@@ -136,7 +214,9 @@ export function keepLocal(board, e0) {
 
 // 上位 20 件を読む。{rows, from: 'net'|'cache'|'stale'|'mine', why}
 export async function top(board, opt = {}) {
-  const C = LS.get(K.cache) || {}, c = C[board];
+  const C = LS.get(K.cache) || {};
+  // 11/30 夜 守備位置の板は uzr の順で読み直す(前に点の順で覚えた表は使わない)
+  const c = C[board] && (!posBoard(board) || C[board].o === 'uzr') ? C[board] : null;
   const own = () => { const m = mine()[board]; return m ? [m] : []; };
   if (c && Date.now() - c.t < CACHE_MS && !opt.force) return { rows: merge(c.rows, board), from: 'cache', at: c.t };
   const fallback = (why) => (c ? { rows: merge(c.rows, board), from: 'stale', why, at: c.t } : { rows: own(), from: 'mine', why });
@@ -147,26 +227,26 @@ export async function top(board, opt = {}) {
     const a = await token();
     stats.session++;
     const j = await http(`${DOCS}/${ROOT}/${board}:runQuery`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.idToken },
-      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'entries' }], orderBy: [{ field: { fieldPath: 'val' }, direction: 'DESCENDING' }], limit: LIMIT } }) });
-    const rows = (Array.isArray(j) ? j : []).filter((x) => x && x.document).map((x) => rowOf(x.document)).filter((r) => Number.isFinite(r.val));
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'entries' }], orderBy: [{ field: { fieldPath: posBoard(board) ? 'uzr' : 'val' }, direction: 'DESCENDING' }], limit: LIMIT } }) });
+    const rows = (Array.isArray(j) ? j : []).filter((x) => x && x.document).map((x) => rowOf(x.document)).filter((r) => Number.isFinite(r.val) && Number.isFinite(sortVal(board, r)));
     stats.reads += Math.max(1, rows.length); stats.docs += rows.length;
-    C[board] = { t: Date.now(), rows }; LS.set(K.cache, C);
+    C[board] = { t: Date.now(), rows, ...(posBoard(board) ? { o: 'uzr' } : {}) }; LS.set(K.cache, C);
     return { rows: merge(rows, board), from: 'net', at: C[board].t };
   } catch (e) { return fallback(e.code || 'error'); }
 }
 // 自分の記録を、表に無ければ足して並べ直す(自分の行に印)
 function merge(rows, board) {
   const u = myUid(), m = mine()[board];
-  const R = rows.map((r) => ({ ...r, own: !!(u && r.uid === u) }));
-  if (m && !R.some((r) => r.own)) R.push({ ...m, own: true, local: true });
-  return R.sort((a, b) => b.val - a.val).slice(0, LIMIT + 1);
+  const R = rows.filter((r) => r && Number.isFinite(sortVal(board, r))).map((r) => ({ ...r, own: !!(u && r.uid === u) }));
+  if (m && Number.isFinite(sortVal(board, m)) && !R.some((r) => r.own)) R.push({ ...m, own: true, local: true });
+  return R.sort((a, b) => sortVal(board, b) - sortVal(board, a)).slice(0, LIMIT + 1);
 }
 
 // 送る。良くなった時だけ。送れない時は端末に残して、次にランキングを開いた時に送る
 export async function submit(board, e0) {
   const pts = ptsBoard(board);
   const e = { name: cleanName(e0.name), num: Math.round(+e0.num) || 0, pos: e0.pos, val: Math.round(e0.val * 100) / 100, games: e0.games, day: e0.day || day(e0.t),
-    ...(pts ? { toPro: e0.toPro, uzr: Math.round(+e0.uzr * 100) / 100 } : {}), ...(gearOk(e0.gear) ? { gear: e0.gear } : {}) };
+    ...(pts ? { toPro: e0.toPro, uzr: Math.round(+e0.uzr * 100) / 100 } : {}), ...(gearOk(e0.gear) ? { gear: e0.gear } : {}), ...profOk(e0) };
   if (!plausible(board, e)) return { ok: false, why: 'implausible' };
   const isBetter = better(board, e);
   keepMine(board, e);
@@ -181,13 +261,21 @@ export async function submit(board, e0) {
     const send = (f) => http(`${DOCS}:commit`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.idToken },
       body: JSON.stringify({ writes: [{ update: { name, fields: f }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }] }) }, true);
     // 11/28 夜 道具(gear)を足して送る。サーバーのルールがまだ gear を通さない時(断られた時)は、gear を外してもう一度だけ送る(記録は今まで通り載る)
-    if (e.gear) { fields.gear = { stringValue: e.gear }; try { await send(fields); } catch (er) { if (er.code !== 'denied') throw er; delete fields.gear; await send(fields); } }
-    else await send(fields);
+    // 11/30 夜 選手の詳しい画面の欄(PROF_KEYS)も同じ: 断られたら欄を外して送り直し、6 時間は欄なしで送る(今のルールのまま表に載る)
+    const prof = {}; for (const k of PROF_KEYS) if (e[k]) prof[k] = { stringValue: e[k] };
+    const tries = [];
+    if (Object.keys(prof).length && !((LS.get(K.lite) || 0) > Date.now())) tries.push({ ...fields, ...(e.gear ? { gear: { stringValue: e.gear } } : {}), ...prof });
+    if (e.gear) tries.push({ ...fields, gear: { stringValue: e.gear } });
+    tries.push(fields);
+    for (let i = 0; i < tries.length; i++) {
+      try { await send(tries[i]); if (i > 0 && Object.keys(prof).length && !tries[i].ab) LS.set(K.lite, Date.now() + CLOSED_MS); break; }
+      catch (er) { if (er.code !== 'denied' || i === tries.length - 1) throw er; }
+    }
     stats.writes++;
     delete P[board]; LS.set(K.pend, P);
     // 覚えている表にも自分を入れておく(すぐ読み直さない)
     const C = LS.get(K.cache) || {};
-    if (C[board]) { C[board].rows = C[board].rows.filter((r) => r.uid !== a.uid).concat([{ uid: a.uid, ...e }]).sort((x, y) => y.val - x.val).slice(0, LIMIT); LS.set(K.cache, C); }
+    if (C[board]) { C[board].rows = C[board].rows.filter((r) => r.uid !== a.uid).concat([{ uid: a.uid, ...e }]).sort((x, y) => sortVal(board, y) - sortVal(board, x)).slice(0, LIMIT); LS.set(K.cache, C); }
     return { ok: true };
   } catch (err2) {
     // 送れなかった物は残して、次の遊びで送り直す(断られた物は 3 回まで)

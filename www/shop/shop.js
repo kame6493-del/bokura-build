@@ -39,7 +39,9 @@ let cos = LS.get('bp.store.v1', { items: {}, pass: 0, starter: false, bought: []
 let plans = {};   // 球場: k → { price, value, pkg }
 let pp = {};      // 11/26 そのほかの商品: 商品 ID → { price, value, pkg, intro }
 let busy = false, ready = false, msg = '';
-const isOpen = (k) => !!(owned.all || owned[k]);
+// 11/30 夜 ガチャ(site の js/gear.js)で当たった球場は localStorage の bp.won(遊んで手に入れた物。ストアの答えでは消さない)
+const wonSt = () => { try { const a = JSON.parse(localStorage.getItem('bp.won') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+const isOpen = (k) => !!(owned.all || owned[k] || wonSt().includes(k));
 const passActive = () => (cos.pass || 0) > Date.now();
 
 function plugin() {
@@ -217,7 +219,7 @@ function gachaHtml() {
   return secShelf('gacha', H().shelf('道具ガチャ', '', `天井 ${Math.min(S.pt, G.PITY)} / ${G.PITY}`, `
     <div class="shGacha"><i class="shGachaArt"></i><div><b>守備の道具</b><small>グラブ・スパイク・リストバンド・アームスリーブ。付けると守備のキャリアの動きが少し良くなります。SSR 3%・SR 12%・R 33%・N 52%。10 回目は SR 以上。${G.PITY} 回で SSR を選べます。</small></div></div>
     <div class="shGachaBtns"><button class="shBuy sub" data-act="gacha">1 回${lb('bp_gacha_1')}</button><button class="shBuy" data-act="gacha">10 回${lb('bp_gacha_10')}</button></div>
-    <p class="shSmall">押すとガチャの画面が開きます。出る物と確率は そこで全部見られます。${passActive() ? 'シーズンパスの間は 毎日 1 回 無料で引けます。' : ''}</p>`));
+    <p class="shSmall">押すとガチャの画面が開きます。出る物と確率は そこで全部見られます。</p>`));
 }
 const tixNow = () => { const S = window.__standCatch; const a = LS.get('r4walk.sc.tix', { n: 0 }); return S ? S.tixAll() : (+a.n || 0) + (+LS.get('r4walk.sc.ptix', 0) || 0); };
 

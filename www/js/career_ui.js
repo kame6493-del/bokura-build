@@ -2,7 +2,8 @@
 // 見た目は ChatGPT の案(_chatgpt_career_1125/career_result_gpt_1125.png): 夜の球場と花火、紺と金の枠、緑のバー、赤い昇格の帯、緑の大きなボタン。
 // 文字は全部 HTML(絵に焼かない)。飾りの花火だけ案の絵から切り出した(img/career_fw_l.webp・career_fw_r.webp)。
 import { STADIUM_NAMES } from './stadiums.js';
-import * as Gear from './gear.js?v=1128q';   // 11/28 夜 道具ガチャ(キャリアの画面の「道具」・結果の画面の 1 行・ランキングの行の道具)
+import * as Gear from './gear.js?v=1130a';
+import * as Points from './points.js?v=1130a';   // 11/30 夜 BP   // 11/28 夜 道具ガチャ(キャリアの画面の「道具」・結果の画面の 1 行・ランキングの行の道具)
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = (id) => document.getElementById(id);
 const ICON = {
@@ -101,8 +102,8 @@ export class CareerUI {
     const tick = () => { try { this.placePops(); } catch (e) { /* 飾り */ } requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   }
-  isOpen() { return !!this.hub && (!this.hub.classList.contains('hide') || !this.res.classList.contains('hide') || [this.card, this.rankEl, this.tutEl].some((x) => x && !x.classList.contains('hide'))); }
-  hide() { if (!this.hub) return; this._movePark = null; this.hub.classList.add('hide'); this.res.classList.add('hide'); for (const x of [this.card, this.rankEl, this.tutEl]) if (x) x.classList.add('hide'); }
+  isOpen() { return !!this.hub && (!this.hub.classList.contains('hide') || !this.res.classList.contains('hide') || [this.card, this.rankEl, this.tutEl, this.profEl].some((x) => x && !x.classList.contains('hide'))); }
+  hide() { if (!this.hub) return; this._movePark = null; this.hub.classList.add('hide'); this.res.classList.add('hide'); for (const x of [this.card, this.rankEl, this.tutEl, this.profEl]) if (x) x.classList.add('hide'); }
   bg() {
     const st = this._movePark || (window.__app && window.__app.ui && window.__app.ui.app && window.__app.ui.app.stadium) || 'koshien';
     return `<div class="carBg" style="--st:url('img/stadium_thumbs/${esc(st)}.jpg')"><i class="fwL"></i><i class="fwR"></i></div>`;
@@ -155,10 +156,10 @@ export class CareerUI {
     const left = K.FINAL_GAMES - D.stageGames[2];
     const fe = K.finalEval(D);
     const abN = need && need.abAvg ? `(能力の平均 ${need.abAvg} 以上なら ${need.rankAb} 以上。いま ${K.abAvg(D.ab)})` : '';
-    const tp = D.toPro || (D.stageGames[0] + D.stageGames[1]), sp = K.Rank.rankPts(tp, 0).speed;
+    const tp = D.toPro || (D.stageGames[0] + D.stageGames[1]);
     const goal = need
       ? `<div class="cGoal"><b>${esc(nextName)}へ上がる条件</b><span>評価 ${need.rank} 以上${abN} か UZR${Q} ${K.uzrText(need.uzr)} 以上を、直近 3 試合のうち 2 試合(${esc(st.name)}で ${st.min} 試合以上)</span>${this.progress(K.promoInfo(D))}</div>`
-      : D.done ? '' : `<div class="cGoal"><b>キャリア完了まで</b><span>プロで あと ${Math.max(0, left)} 試合${left === 2 ? '(次は 優勝のかかった試合)' : left === 1 ? '(次が 最終戦)' : ''}</span><small class="cProg">プロまで ${tp} 試合(早さ ${sp} 点)。プロ 5 試合の UZR と合わせた点で ランキングを競います${PQ}</small></div>`;
+      : D.done ? '' : `<div class="cGoal"><b>キャリア完了まで</b><span>プロで あと ${Math.max(0, left)} 試合${left === 2 ? '(次は 優勝のかかった試合)' : left === 1 ? '(次が 最終戦)' : ''}</span><small class="cProg">プロまで ${tp} 試合。高校・社会人・プロ それぞれの UZR${Q} で ランキングを競います</small></div>`;
     const fin = T.games ? `<div class="cPanel cLight cFinal${D.final ? ' fixed' : ''}"><div class="cRibbon">${D.final ? 'キャリアの最終評価' : 'いまの守備の評価(通算)'}</div>`
       + `<div class="cFinRow"><div class="cStamp sm r${fe.grade}"><span>${fe.grade}</span></div><div><div class="cFinTitle">${esc(fe.title)}</div><div class="cFinSub">${fe.score}/100 ・ UZR/150 ${K.uzr150Text(K.uzr150All(D))} ・ 守備率 ${K.fpctText(T.po, T.a, T.e)}</div></div></div></div>` : '';
     const ready = !!(window.__app && window.__app.ready);
@@ -173,6 +174,7 @@ export class CareerUI {
       ${this.hubNudgeHtml()}
       ${menu}
       <button class="cCardBtn" data-act="card"><span class="cCardNo">${esc(D.num)}</span><span class="cCardTx"><b>${esc(D.name || '名前を決める')}</b><small>自分の選手カード</small></span></button>
+      ${this.bioHtml()}
       <div class="cPanel cLight"><div class="cRibbon">能力</div>${this.abRows(D.ab, null, D.xp)}
         <div class="cNote">肩: 送球の速さ・正確さ / 守備: 一歩目・走る速さ・グラブの届く幅・飛び込み。段が上がるほど動きが良くなります</div></div>
       ${this.growHtml()}
@@ -209,6 +211,7 @@ export class CareerUI {
     if (a === 'uzrq') { this.uzrHelp(); return; }
     if (a === 'ptsq') { this.ptsHelp(); return; }
     if (a === 'rec') { this.recHelp(); return; }
+    if (a === 'bio') { this.editBio(); return; }
     if (a === 'usetrain') { this.C.setUseTrain(!this.K.boostState().useTrain); this.renderHub(); return; }
     if (a === 'growshop') { if (b.closest('.cNudge')) { nReset(); this._hubN = null; } this.openGrowShop(); return; }
     if (a === 'gacha') { this.openGacha(); return; }
@@ -216,7 +219,7 @@ export class CareerUI {
     if (a === 'webx') { const s = nst(); s.webOff = true; s.open = false; nsave(s); this._hubN = null; this.renderHub(); return; }
     if (a === 'back') this.backToTitle();
     else if (a === 'card') this.openCard();
-    else if (a === 'rank') this.openRank('pro5');
+    else if (a === 'rank') this.openRank();
     else if (a === 'hof') this.openRank('hof');
     else if (a === 'tut') this.openTut();
     else if (a === 'new') this.startNew();
@@ -287,7 +290,7 @@ export class CareerUI {
     if (a === 'xgame') { try { window.__bpShareX.careerGame(this.lastRes); } catch (er) { /* なし */ } return; }
     if (a === 'xdone') { try { window.__bpShareX.careerDone(this.C.data.done || (this.lastRes && this.lastRes.done)); } catch (er) { /* なし */ } return; }
     if (a === 'next') { this.res.classList.add('hide'); this.C.start(); }
-    else if (a === 'rank') this.openRank('pro5');
+    else if (a === 'rank') this.openRank();
     else if (a === 'new') { ui.app.toTitle(); this.openHub(); this.startNew(); }
     else if (a === 'hub') { ui.app.toTitle(); this.openHub(); }
     else if (a === 'title') { ui.app.toTitle(); this.hide(); ui.show('title', true); }
@@ -416,14 +419,24 @@ export class CareerUI {
     const S = Gear.load(), B = Gear.bonus(S);
     return `<div class="cPanel cDark cGear"><div class="cGrowHead">道具</div>
       <div class="cGearRow">${Gear.SLOT_KEYS.map((k) => { const id = S.eq[k], o = id && S.own[id]; return `<div class="cGearS">${id ? Gear.iconHtml(id, o.lv) : '<i class="gcIc empty"><i class="gcArt"></i></i>'}<small>${esc(Gear.SLOTS[k].name)}</small><small class="v">${B[Gear.SLOTS[k].eff] ? '+' + B[Gear.SLOTS[k].eff] : '-'}</small></div>`; }).join('')}</div>
-      <button class="cBtn cGearGo" data-act="gacha">道具ガチャ・付け替え${S.free > 0 ? ` <small>無料の券 ${S.free} 枚</small>` : ''}</button></div>`;
+      <button class="cBtn cGearGo" data-act="gacha">ガチャ・イベント・付け替え <small>${Points.balance().toLocaleString()} BP${S.free > 0 ? ` ・ 券 ${S.free} 枚` : ''}${S.ten > 0 ? ` ・ 10 回の券 ${S.ten}` : ''}</small></button></div>`;
   }
   openGacha() { Gear.open({ onClose: () => { if (this.hub && !this.hub.classList.contains('hide')) this.renderHub(); } }); }
   // 結果の画面の 1 行(無料の券をもらった時と、アプリで 4 試合に 1 回だけ。押し付けない)
   gearLine(r) {
+    // 11/30 夜 BP(試合ごと)・課題・イベントのメダル
+    let bpL = '';
+    if (r.bp && r.bp.bp > 0) {
+      const mis = (r.bp.mis || []).map((m) => `課題「${esc(m.name)}」+${m.bp}`).join(' ・ ');
+      const med = (r.medals || []).map((m) => `${esc(m.name)} +${m.n}`).join(' ・ ');
+      bpL = `<div class="cGearLine bp"><span><b>+${r.bp.bp} BP</b>${r.bp.mul > 1 ? ` <small>(イベント ×${r.bp.mul})</small>` : ''}${r.bp.soft ? ' <small>(今日 20 試合を超えた分は半分)</small>' : ''}${mis ? `<br><small>${mis}</small>` : ''}${med ? `<br><small>${med}</small>` : ''}</span><button class="cGearLk" data-act="gacha">ガチャ ›</button></div>`;
+    }
+    return bpL + this.gearLine0(r);
+  }
+  gearLine0(r) {
     const S = Gear.load(), st = !!(window.__bpStore && window.__bpStore.gacha);
-    if (r.gearFree > 0) return `<div class="cGearLine"><span>道具ガチャの無料の券 +${r.gearFree} 枚</span><button class="cGearLk" data-act="gacha">引く ›</button></div>`;
-    if (!st && !S.free) return '';
+    if (r.gearFree > 0) return `<div class="cGearLine"><span>ガチャの券 +${r.gearFree} 枚</span><button class="cGearLk" data-act="gacha">引く ›</button></div>`;
+    if (r.bp || (!st && !S.free)) return '';
     if (((this.C.data.tot && this.C.data.tot.games) || 0) % 4 !== 0) return '';
     const tag = Gear.parseTag(Gear.bestTag(S));
     return `<div class="cGearLine sub"><span>${tag ? `道具 ${esc(tag.item.rar)} ${esc(tag.item.name)} Lv${tag.lv}` : '守備の道具で 動きを少し良くできます'}</span><button class="cGearLk" data-act="gacha">道具ガチャ ›</button></div>`;
@@ -574,7 +587,7 @@ export class CareerUI {
     const why = near && abShort ? `社会人は 能力の平均 ${r.need.abAvg} 以上なら 評価 ${r.need.rankAb} でも基準クリア(いま ${r.abAvg})`
       : near ? `昇格まで 最短 あと ${r.prog.left} 試合。能力が高いほど 評価と UZR が上がりやすくなります`
       : slump ? `この試合の伸びは 合計 +${got}。能力は 高くなるほど 次の 1 に経験が要ります`
-      : '早くプロに上がるほど ランキングの点(早さ)が高くなります';
+      : '能力が高いほど 評価と UZR が上がりやすくなります';
     return shown(this.nudgeBox(what, line, why, pid, ''));
   }
 
@@ -582,7 +595,7 @@ export class CareerUI {
   miniCard(c) {
     const K = this.K;
     return `<div class="cMini ${cosFr(c.fr)}"><div class="cMiniArt"><span>${esc(c.num)}</span></div><div class="cMiniTx"><b>${esc(c.name || '(名前なし)')}</b>`
-      + `<small>${esc(K.POS_NAME[c.pos] || c.pos)} ・ ${esc(c.title || '')}</small><small>プロ ${c.pro ? c.pro.games : 0} 試合 ・ UZR(位置の補正あり) <em class="${c.pro && c.pro.adj >= 0 ? 'pos' : 'neg'}">${K.uzrText(c.pro ? c.pro.adj : 0)}</em></small>${c.pts ? `<small>プロまで ${esc(c.toPro)} 試合 ・ ランキングの点 <em class="pts">${esc(c.pts.total)}</em></small>` : ''}</div>`
+      + `<small>${esc(K.POS_NAME[c.pos] || c.pos)} ・ ${esc(c.title || '')}</small><small>プロ ${c.pro ? c.pro.games : 0} 試合 ・ UZR(位置の補正あり) <em class="${c.pro && c.pro.adj >= 0 ? 'pos' : 'neg'}">${K.uzrText(c.pro ? c.pro.adj : 0)}</em></small></div>`
       + `<div class="cStamp sm r${esc(c.grade || 'C')}"><span>${esc(c.grade || '-')}</span></div></div>`;
   }
   startNew() {
@@ -604,7 +617,7 @@ export class CareerUI {
           ...(P.games ? [['UZR/150', K.uzr150Text(K.uzr150(c.pos, P.uzr, P.games)), P.uzr >= 0 ? 'pos' : 'neg']] : []),
           ['UZR(位置の補正あり)', K.uzrText(P.adj), P.adj >= 0 ? 'pos' : 'neg']])}
         <div class="cNote dk">${esc(ADJ_NOTE)}</div>
-        ${c.pts ? `<div class="cPts"><b>ランキングの点 ${esc(c.pts.total)}${PQ}</b><small>早さ ${esc(c.pts.speed)}(プロまで ${esc(c.toPro)} 試合)+ 守備 ${esc(c.pts.def)}(UZR ${K.uzrText(P.adj)})</small></div>` : ''}</div>
+        <div class="cPts"><b>ランキング(プロ)の UZR ${K.uzrText(P.adj)}${Q}</b><small>プロ 5 試合の UZR(位置の補正あり)で 競います</small></div></div>
       <div class="cPanel cDark cDoneP"><div class="cDoneHead">殿堂入りした選手カード</div>${this.miniCard(c)}<div class="cRankSt" id="cSendSt">ランキングに送っています…</div><button class="cBtn cShareBtn${window.__bpShareX ? ' xShareBtn' : ''}" data-act="${window.__bpShareX ? 'xdone' : 'share'}">${window.__bpShareX ? 'X でシェア' : 'カードの絵を X に出す'}</button></div>
       <button class="cGo" data-act="rank">ランキングを見る</button>
       <div class="cRow2"><button class="cBtn" data-act="new">新しい選手で始める</button><button class="cBtn" data-act="title">タイトルへ</button></div>
@@ -620,23 +633,27 @@ export class CareerUI {
     Promise.resolve(this.C.lastSend).then((R) => {
       const a = Array.isArray(R) ? R[0] : R;
       if (!a) st('この端末の記録に残しました');
-      else if (a.ok) st('ランキングに載せました(早さ+守備の点)');
+      else if (a.ok) st('ランキングに載せました(プロの UZR)');
       else if (a.why === 'implausible') st('ありえない値だったので、ランキングには送りませんでした');
       else st('いまはランキングに送れないので、この端末に残しました(あとで送ります)');
     });
   }
 
-  // ランキング(板: pro5・season_*・pos_*)と殿堂
+  // ランキングと殿堂
+  // 11/30 夜 持ち主「ランキングは UZR だけ」「高校生、社会人、プロでわけて」「ポジション別 UZR は残して」「選手名をタップしたら能力、カード…装備品…自己紹介」:
+  //   タブ 高校(season_hs)・社会人(season_corp)・プロ(season_pro)・守備位置(pos_<位置>。プロ 5 試合の UZR)・殿堂。点(早さ+守備)は出さない。
+  //   名前を押すと 選手の詳しい画面(openProf)。見た目は career.css の「11/30 夜 ランキング」の節(絵を差し替える所は --rk-art・--pf-art)
+  defBoard() { const D = this.C.data; return D.done ? 'season_pro' : (this.K.Rank.STAGE_BOARDS[D.stage] || 'season_hs'); }
   openRank(board) {
     if (!this.rankEl) {
       const el = document.createElement('section'); el.id = 'carRank'; el.className = 'carScreen hide';
       document.body.appendChild(el); this.rankEl = el;
       el.addEventListener('click', (e) => this.onRankClick(e));
       el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true }); el.addEventListener('mousedown', (e) => e.stopPropagation());
-      addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.rankEl && !this.rankEl.classList.contains('hide')) { e.stopPropagation(); this.closeRank(); } }, true);
+      addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.rankEl && !this.rankEl.classList.contains('hide') && !(this.profEl && !this.profEl.classList.contains('hide'))) { e.stopPropagation(); this.closeRank(); } }, true);
     }
     const ui = this.appUI; if (ui && this.hub.classList.contains('hide') && this.res.classList.contains('hide')) { ui.hideAll(); ui.app.setOverlay(true); }
-    this.board = board || 'pro5';
+    this.board = !board || board === 'pro5' ? this.defBoard() : board;   // 前の呼び方(pro5)は 今の段の表へ
     this.rankEl.classList.remove('hide'); this.rankEl.scrollTop = 0;
     this.renderRank(null);
     if (this.board !== 'hof') this.loadRank(this.board);
@@ -654,59 +671,160 @@ export class CareerUI {
     this.renderRank(res);
   }
   renderRank(res) {
-    const K = this.K, b = this.board, POSL = POS7;
-    const tab = b === 'hof' ? 'hof' : b === 'pro5' ? 'pro5' : b.startsWith('season_') ? 'season' : 'pos';
-    const tabs = [['pro5', 'プロ 5 試合'], ['season', '1 シーズン'], ['pos', '守備位置'], ['hof', '殿堂']]
+    const K = this.K, R = K.Rank, b = this.board;
+    const SB = { season_hs: ['高校', '高校野球'], season_corp: ['社会人', '社会人野球'], season_pro: ['プロ', 'プロ野球'] };
+    const tab = b === 'hof' ? 'hof' : R.posBoard(b) ? 'pos' : b;
+    const tabs = [['season_hs', '高校'], ['season_corp', '社会人'], ['season_pro', 'プロ'], ['pos', '守備位置'], ['hof', '殿堂']]
       .map(([k, t]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}">${t}</button>`).join('');
-    let sub = '', cap = '';
-    if (tab === 'season') {
-      sub = `<div class="cChips">${[['season_hs', '高校'], ['season_corp', '社会人'], ['season_pro', 'プロ']].map(([k, t]) => `<button class="${k === b ? 'on' : ''}" data-board="${k}">${t}</button>`).join('')}</div>`;
-      cap = `${{ season_hs: '高校', season_corp: '社会人', season_pro: 'プロ' }[b]}の 1 シーズンで一番の UZR`;
-    } else if (tab === 'pos') {
-      sub = `<div class="cChips pos">${POSL.map((p) => `<button class="${'pos_' + p === b ? 'on' : ''}" data-board="pos_${p}" aria-label="${esc(K.POS_NAME[p])}">${POS_SHORT[p]}</button>`).join('')}</div>`;
-      cap = `${esc(K.POS_NAME[b.slice(4)] || '')}で プロ 5 試合を終えた時の UZR`;
-    } else if (tab === 'pro5') cap = '最速でプロへ・プロ 5 試合の守備で競う点';
-    if (tab === 'pos') cap = `${esc(K.POS_NAME[b.slice(4)] || '')}で キャリアを終えた時の点(早さ+守備)`;
-    const pts = tab === 'pro5' || tab === 'pos';
+    let sub = '', cap = '', capS = '';
+    if (tab === 'pos') {
+      sub = `<div class="cChips pos">${POS7.map((p) => `<button class="${'pos_' + p === b ? 'on' : ''}" data-board="pos_${p}" aria-label="${esc(K.POS_NAME[p])}">${POS_SHORT[p]}</button>`).join('')}</div>`;
+      cap = `${esc(K.POS_NAME[b.slice(4)] || '')}の UZR`; capS = 'プロ 5 試合を その位置で終えた選手';
+    } else if (SB[tab]) { cap = `${SB[tab][1]}の UZR`; capS = tab === 'season_pro' ? 'プロ 5 試合(1 シーズン)の UZR' : `${SB[tab][0]}で守った 1 シーズン(上がるまでの全試合)の UZR`; }
     let body;
     if (tab === 'hof') {
       const H = this.C.hof().slice().reverse();
       body = H.length ? `<div class="cHof">${H.map((c) => this.miniCard(c) + `<div class="cHofDay">${esc(new Date(c.t).toLocaleDateString('ja-JP'))}${c.migrated ? ' ・ 前の数え方' : ''}</div>`).join('')}</div>`
         : '<div class="cEmpty">まだいません。プロで 5 試合を終えた選手が、ここに残ります。</div>';
-      cap = `この端末でキャリアを終えた選手(${H.length} / ${cosCap(H.length)} 人まで)`;
+      cap = '殿堂'; capS = `この端末でキャリアを終えた選手(${H.length} / ${cosCap(H.length)} 人まで)`;
     } else if (!res) body = '<div class="cEmpty">読み込み中…</div>';
     else {
       const why = { closed: 'ランキングの準備中のため、自分の記録だけ出しています', busy: '混み合っているので、前に読んだ表を出しています', offline: 'ネットにつながらないので、自分の記録だけ出しています', limit: '読みすぎないよう、前に読んだ表を出しています' };
       const note = res.from === 'net' || res.from === 'cache' ? 'みんなの記録(30 分ごとに新しくなります)' : (res.from === 'stale' ? (why[res.why] || '前に読んだ表を出しています') : (why[res.why] || why.offline));
-      const rows = res.rows || [];
-      // 11/27 プロ 5 試合・守備位置の表は「点」(早さ+守備)。名前の下に プロまでの試合数と UZR
-      const sub2 = (r) => (pts ? `<small class="cRkSub">プロまで ${r.toPro != null ? esc(r.toPro) : '-'} 試合 ・ UZR ${r.uzr != null && Number.isFinite(+r.uzr) ? K.uzrText(+r.uzr) : '-'}</small>` : '');
-      // 11/28 夜 その人が付けていた一番いい道具(絵とレア度)
+      const rows = (res.rows || []).filter((r) => r && Number.isFinite(R.sortVal(b, r)));
+      this._rows = rows;
       const gearChip = (g) => { const t = Gear.parseTag(g); return t ? `<span class="cRkGear" title="${esc(t.item.name)} Lv${t.lv}">${Gear.iconHtml(t.id, 0, 'xs')}<b class="r${esc(t.item.rar)}">${esc(t.item.rar)}</b></span>` : ''; };
-      const valTd = (r) => (pts ? `<td class="pts">${esc(Math.round(r.val))}</td>` : `<td class="${r.val >= 0 ? 'pos' : 'neg'}">${K.uzrText(r.val)}</td>`);
-      body = `<div class="cRankNote">${esc(note)}</div>` + (rows.length ? `<table class="cRankT${pts ? ' pts' : ''}"><tr><th>順位</th><th>選手</th><th>位置</th><th>${pts ? '点' : 'UZR'}</th><th>日付</th></tr>${rows.map((r, i) => `<tr class="${r.own ? 'own' : ''}"><td class="n">${r.local && res.from !== 'net' && res.from !== 'cache' ? '-' : i + 1}</td><td class="pl"><i class="${r.own ? cosFr() : ''}">${esc(r.num)}</i>${esc(r.name)}${r.own ? '<em>あなた</em>' : ''}${gearChip(r.gear)}${sub2(r)}</td><td>${esc(POS_SHORT[r.pos] || '')}</td>${valTd(r)}<td class="d">${esc(String(r.day || '').slice(5).replace('-', '/'))}</td></tr>`).join('')}</table>`
+      const live = res.from === 'net' || res.from === 'cache';
+      const rowH = (r, i) => {
+        const v = R.sortVal(b, r), g = Number.isInteger(+r.games) && +r.games > 0 ? +r.games : 0, ranked = !r.local || live, n = ranked ? i + 1 : '-';
+        const per = g ? ` ・ 1 試合 ${K.uzrText(v / g)}` : '';
+        return `<tr class="${r.own ? 'own' : ''}${ranked && i < 3 ? ' top' + (i + 1) : ''}"><td class="n"><span>${n}</span></td>`
+          + `<td class="pl"><button type="button" class="cRkName" data-prof="${i}" aria-label="${esc(r.name)} の記録を見る"><i class="${r.own ? cosFr() : ''}">${esc(r.num)}</i><b>${esc(r.name)}</b>${r.own ? '<em>あなた</em>' : ''}${gearChip(r.gear)}</button>`
+          + `<small class="cRkSub">${g ? `${g} 試合` : ''}${per}</small></td>`
+          + `<td class="ps">${esc(POS_SHORT[r.pos] || '')}</td><td class="u ${v >= 0 ? 'pos' : 'neg'}">${K.uzrText(v)}</td><td class="d">${esc(String(r.day || '').slice(5).replace('-', '/'))}</td></tr>`;
+      };
+      body = `<div class="cRankNote">${esc(note)}</div>` + (rows.length ? `<table class="cRankT uzr"><tr><th>順位</th><th>選手</th><th>位置</th><th>UZR${Q}</th><th>日付</th></tr>${rows.map(rowH).join('')}</table><div class="cRkTap">名前を押すと 能力・道具・自己紹介が見られます</div>`
         : '<div class="cEmpty">まだ記録がありません。最初の 1 人になろう。</div>');
     }
     this.rankEl.innerHTML = this.bg() + `<div class="carSheet rk">
       <div class="cTop"><button class="cBack" data-act="close">戻る</button><h1 class="cLogo">ランキング</h1></div>
-      <div class="cTabs">${tabs}</div>${sub}
-      <div class="cPanel cLight cRankP"><div class="cRankCap">${cap}${tab === 'hof' ? '' : pts ? `<small>点 = 早さ + 守備${PQ}</small>` : `<small>UZR(位置の補正あり)${Q}</small>`}</div>${body}</div>
-      ${pts ? `<div class="cNote cRkBoost">能力が高いほど 早く上がれて、UZR も上がりやすくなります。${K.storeOn() ? ' 成長ブースト・特訓で 能力を早く伸ばせます。<button class="cBtn cRkGo" data-act="growshop">成長の品を見る</button>' : ''}</div>` : ''}
-      ${tab === 'hof' ? '' : `<div class="cNote">${esc(ADJ_NOTE)}。名前・背番号・守備位置・${pts ? '点・プロまでの試合数・UZR' : '値'}・日付・付けていた一番いい道具だけを送ります。</div>`}
+      <div class="cTabs n5">${tabs}</div>${sub}
+      <div class="cPanel cLight cRankP"><div class="cRankHead"><i class="cRkArt" aria-hidden="true"></i><div class="cRankCap">${cap}<small>${esc(capS)}</small></div></div>${body}</div>
+      ${tab === 'hof' ? '' : `<div class="cNote">${esc(ADJ_NOTE)}。送るのは 名前・背番号・守備位置・UZR・試合数・日付・能力・各段の UZR・付けている道具・ユニフォームと枠・自己紹介だけです。</div>`}
     </div>`;
   }
   onRankClick(e) {
     const b = e.target.closest('button'); if (!b) return;
     e.stopPropagation();
     if (b.dataset.act === 'uzrq') { this.uzrHelp(); return; }
-    if (b.dataset.act === 'ptsq') { this.ptsHelp(); return; }
-    if (b.dataset.act === 'growshop') { this.openGrowShop(); return; }
     if (b.dataset.act === 'close') { this.closeRank(); return; }
+    if (b.dataset.prof != null) { const r = (this._rows || [])[+b.dataset.prof]; if (r) this.openProf(r, this.board); return; }
     const t = b.dataset.tab, bd = b.dataset.board;
-    const next = bd || (t === 'pro5' ? 'pro5' : t === 'season' ? 'season_pro' : t === 'pos' ? 'pos_' + (this.C.data.pos || 'SS') : t === 'hof' ? 'hof' : null);
+    const next = bd || (t === 'pos' ? 'pos_' + (this.C.data.pos || 'SS') : t || null);
     if (!next || next === this.board) return;
     this.board = next; this.renderRank(null);
     if (next !== 'hof') this.loadRank(next);
+  }
+
+  // ------------------------------------------------ 11/30 夜 選手の詳しい画面(ランキングの名前を押した時)
+  // 能力(肩・守備)・選手カード(枠・ユニフォームの絵・背番号・称号)・各段の UZR と守備位置・付けている道具 4 つ・ユニフォーム・自己紹介。
+  // 送られた記録に欄が無い(前の形・今のルールで欄を外して送った)時は、分かる物だけ出す。自分の行は この端末の記録で埋める
+  profData(r, board) {
+    const R = this.K.Rank, P = R.profParse(r);
+    if (r.own) {   // 自分: 送った時の姿(mine に残る)に無い欄は 今の選手で埋める
+      const L = R.profParse(this.C.profile());
+      for (const k of ['ab', 'st', 'eq', 'cos']) if (!P[k]) P[k] = L[k];
+      if (P.bio == null && !r.bio) P.bio = L.bio;
+    }
+    // 各段の UZR が無い記録は、この表の段の分だけ出す
+    if (!P.st) {
+      P.st = [null, null, null];
+      const si = R.STAGE_BOARDS.indexOf(board);
+      if (si >= 0) P.st[si] = { pos: r.pos, uzr: +r.val }; else if (R.posBoard(board) && r.uzr != null) P.st[2] = { pos: r.pos, uzr: +r.uzr };
+    }
+    return P;
+  }
+  openProf(r, board) {
+    if (!this.profEl) {
+      const el = document.createElement('section'); el.id = 'carProf'; el.className = 'carScreen hide';
+      document.body.appendChild(el); this.profEl = el;
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+        if (b.dataset.act === 'uzrq') this.uzrHelp(); else if (b.dataset.act === 'close') this.closeProf();
+      });
+      el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true }); el.addEventListener('mousedown', (e) => e.stopPropagation());
+      addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.profEl && !this.profEl.classList.contains('hide')) { e.stopPropagation(); this.closeProf(); } }, true);
+    }
+    this._prof = { r, board, tries: 0 };
+    this.renderProf();
+    this.profEl.classList.remove('hide'); this.profEl.scrollTop = 0;
+  }
+  closeProf() { if (this.profEl) this.profEl.classList.add('hide'); this._prof = null; }
+  renderProf() {
+    const K = this.K, R = K.Rank, { r, board } = this._prof, P = this.profData(r, board);
+    const cosCall = (fn, id) => { try { return id ? window.__bpCos[fn](id) : ''; } catch (e) { return ''; } };
+    const C = P.cos || { uni: 'uni_home', frame: 'frame_basic', title: 'title_none' };
+    let art = null; try { art = window.__bpLocker && window.__bpLocker.artNow(C.uni); } catch (e) { art = null; }
+    let uniName = ''; try { const u = window.__bpCos.get(C.uni); uniName = u ? u.name : ''; } catch (e) { /* なし */ }
+    const ttl = cosCall('titleText', C.title), frame = cosCall('frameClass', C.frame) || cosFr();
+    const v = R.sortVal(board, r), tabName = { season_hs: '高校', season_corp: '社会人', season_pro: 'プロ' }[board] || `${K.POS_NAME[board.slice(4)] || ''}(プロ)`;
+    const bio = P.bio || R.BIO_DEFAULT;
+    const stRows = K.STAGES.map((st, i) => { const x = P.st && P.st[i]; return `<tr><th>${esc(st.name)}</th><td>${x ? esc(K.POS_NAME[x.pos] || x.pos) : '-'}</td><td class="${x ? (x.uzr >= 0 ? 'pos' : 'neg') : ''}">${x ? K.uzrText(x.uzr) : '-'}</td></tr>`; }).join('');
+    let eqH = '';
+    if (P.eq) {
+      eqH = Gear.SLOT_KEYS.map((k, i) => { const x = P.eq[i], ok = x && Gear.BY_ID[x.id]; return `<div class="cGearS">${ok ? Gear.iconHtml(x.id, x.lv) : '<i class="gcIc empty"><i class="gcArt"></i></i>'}<small>${esc(Gear.SLOTS[k].name)}</small><small class="v">${ok ? esc(Gear.BY_ID[x.id].name) : 'なし'}</small></div>`; }).join('');
+    } else {
+      const t = Gear.parseTag(r.gear);
+      if (t) eqH = `<div class="cGearS">${Gear.iconHtml(t.id, t.lv)}<small>${esc(Gear.SLOTS[t.item.slot] ? Gear.SLOTS[t.item.slot].name : '')}</small><small class="v">${esc(t.item.name)}</small></div>`;
+    }
+    const gearNote = P.eq ? '' : eqH ? '<div class="cNote">一番いい道具だけ残っています(前の版で送られた記録)</div>' : '<div class="cNote">道具の記録はありません</div>';
+    this.profEl.innerHTML = this.bg() + `<div class="carSheet pf">
+      <div class="cTop"><button class="cBack" data-act="close">戻る</button><h1 class="cLogo">選手の記録</h1></div>
+      <div class="pfHead"><i class="pfArt" aria-hidden="true"></i><span>${esc(tabName)}の UZR</span><b class="${v >= 0 ? 'pos' : 'neg'}">${Number.isFinite(v) ? K.uzrText(v) : '-'}</b>${Q}${r.own ? '<em>あなた</em>' : ''}</div>
+      <div class="pcCard ${frame}"><div class="pcTag">PLAYER CARD</div>
+        <div class="pcArt"${art ? ` style="background-image:url('${esc(art)}')"` : ''}><span class="pcNum">${esc(r.num)}</span></div>
+        <div class="pcInfo">
+          <div class="pcBox"><i>名前</i><b class="pcName">${esc(r.name)}</b>${ttl ? `<small class="pcTtl">${esc(ttl)}</small>` : ''}</div>
+          <div class="pcBox dark"><i>守備位置</i><b class="pcPos">${esc(K.POS_NAME[r.pos] || r.pos || '-')}</b></div>
+          <div class="pcBox"><i>ユニフォーム</i><b class="pfUni">${esc(uniName || '-')}</b></div>
+        </div>
+      </div>
+      <div class="cPanel cLight pfBio"><div class="cRibbon">自己紹介</div><p class="${P.bio ? '' : 'def'}">${esc(bio)}</p></div>
+      <div class="cPanel cLight pcAbs pfAb"><div class="cRibbon">能力</div>${P.ab ? this.abRows(P.ab, null, null) : '<div class="cNote dk">この記録には 能力が残っていません(前の版で送られた記録)</div>'}</div>
+      <div class="cPanel cDark pfSt"><div class="pcStatHead">各段の UZR</div><table class="pfStT"><tr><th></th><th>守備位置</th><th>UZR${Q}</th></tr>${stRows}</table><div class="cNote">${esc(ADJ_NOTE)}</div></div>
+      <div class="cPanel cDark cGear pfGear"><div class="cGrowHead">付けている道具</div>${eqH ? `<div class="cGearRow${P.eq ? '' : ' one'}">${eqH}</div>` : ''}${gearNote}</div>
+      <button class="cGo blue" data-act="close">ランキングへ戻る</button>
+    </div>`;
+    // ユニフォームの絵は あとから出来る(locker.js の artNow)。出来たら描き直す(3 回まで)
+    if (!art && C.uni !== 'uni_home' && this._prof.tries < 3) { this._prof.tries++; const me = this._prof; setTimeout(() => { if (this._prof === me && this.profEl && !this.profEl.classList.contains('hide')) this.renderProf(); }, 500); }
+  }
+
+  // ------------------------------------------------ 11/30 夜 自己紹介(キャリアの画面の欄。40 字まで。悪い言葉・URL は断る)
+  bioHtml() {
+    const R = this.K.Rank, b = this.C.data.bio, show = b ? (R.bioShow(b) || R.BIO_DEFAULT) : R.BIO_DEFAULT;
+    return `<div class="cPanel cLight cBio"><div class="cRibbon">自己紹介</div><p class="${b ? '' : 'def'}">${esc(show)}</p>`
+      + `<button class="cBtn cBioBtn" data-act="bio">${b ? '書き直す' : '書く'}</button><small class="cBioNote">ランキングで 名前を押した人に見えます(${R.BIO_MAX} 字まで。何も書かないと「${esc(R.BIO_DEFAULT)}」)</small></div>`;
+  }
+  editBio() {
+    const R = this.K.Rank, max = R.BIO_MAX;
+    this.help('自己紹介', [], `<div class="cBioEd"><textarea id="cBioIn" maxlength="${max}" rows="2" placeholder="${esc(R.BIO_DEFAULT)}">${esc(this.C.data.bio || '')}</textarea>
+      <div class="cBioCnt"><span id="cBioMsg"></span><small id="cBioN">0 / ${max}</small></div>
+      <small class="cBioRule">悪い言葉・URL・メール・電話番号などは 書けません。空にすると「${esc(R.BIO_DEFAULT)}」が出ます</small>
+      <button type="button" class="cBtn cBioSave" data-bio="save">決める</button></div>`);
+    const el = $('carHelp'), ta = el && el.querySelector('#cBioIn'), msg = el && el.querySelector('#cBioMsg'), cnt = el && el.querySelector('#cBioN');
+    if (!ta) return;
+    const W = { long: `${max} 字までです`, url: 'URL・メールは 書けません', personal: '電話番号・SNS の ID・住所などは 書けません', bad: 'その言葉は 使えません' };
+    const save = () => {
+      const r = this.C.setBio(ta.value);
+      if (!r.ok) { msg.textContent = W[r.why] || '書けない言葉があります'; msg.className = 'bad'; ta.focus(); return; }
+      el.classList.add('hide');
+      if (this.hub && !this.hub.classList.contains('hide')) this.renderHub();
+    };
+    const upd = () => { const n = [...ta.value].length; cnt.textContent = `${n} / ${max}`; cnt.classList.toggle('over', n > max); };
+    ta.addEventListener('input', upd); upd();
+    ta.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); save(); } });
+    el.querySelector('[data-bio="save"]').addEventListener('click', (e) => { e.stopPropagation(); save(); });
+    setTimeout(() => { try { ta.focus(); } catch (e) { /* */ } }, 60);
   }
 
   // キャリアの説明(初めてカードを作った時・キャリアの画面の「キャリアの説明」から)
@@ -717,7 +835,7 @@ export class CareerUI {
     const card = `<div class="tutCard"><div class="pcArt"><span class="pcNum">${esc(D.num ?? 6)}</span></div><div><b>${esc(D.name || 'あなた')}</b><small>${esc(K.POS_NAME[D.pos] || '')}</small></div></div>`;
     return [
       { h: '最高の守備職人を目指そう', pic: card + this.ladder(0),
-        t: ['高校 → 社会人 → プロ と上がっていきます。', 'プロで 5 試合を終えると キャリア完了。', 'その時の UZR(守備の上手さの数)で ランキングを競います。'] },
+        t: ['高校 → 社会人 → プロ と上がっていきます。', 'プロで 5 試合を終えると キャリア完了。', '高校・社会人・プロ それぞれの UZR(守備の上手さの数)で ランキングを競います。'] },
       { h: '守る位置は 自由', pic: `<div class="tutField">${fieldPic}</div>`,
         t: ['投手から右翼まで、9 つの位置から 好きに選べます。', '途中で替えても大丈夫。能力と成績は そのまま続きます。', 'どこを守っても、その位置の「平均の選手」と比べます。'] },
       { h: '上がる条件', pic: `<div class="tutPromo"><div><b>${esc(hs.name)}</b><span>${hs.min} 試合以上</span><span>評価 ${hs.need.rank} 以上 か UZR ${K.uzrText(hs.need.uzr)} 以上</span></div><i></i><div><b>${esc(co.name)}</b><span>${co.min} 試合以上</span><span>評価 ${co.need.rank} 以上 か UZR ${K.uzrText(co.need.uzr)} 以上</span><span>能力の平均 ${co.need.abAvg} 以上なら 評価 ${co.need.rankAb} でも可</span></div><i></i><div class="pro"><b>プロ</b><span>${K.FINAL_GAMES} 試合で 完了</span></div></div>`,
@@ -728,8 +846,8 @@ export class CareerUI {
         t: ['結果の画面に出る言葉です。', '覚えなくても大丈夫。いちばん大事なのは 次のページの UZR です。'] },
       { h: 'UZR とは', pic: `<div class="tutUzr"><div><span>平均の選手</span><i style="--w:50%"></i><b>0</b></div><div class="me"><span>あなた</span><i style="--w:72%"></i><b>+0.35</b></div></div>`,
         t: ['同じ位置の 平均の選手と比べて、何点ぶん 失点を防いだかの数です(本物の UZR と同じ数え方)。', '難しい打球を捕る・併殺を取ると プラス、易しい打球を落とす・エラーで マイナス。', '1 試合では 小さな数です。本物の目安は UZR/150 で +15 がゴールドグラブ級。'] },
-      { h: 'プロ 5 試合と ランキング', pic: `<div class="tutPro">${[1, 2, 3, 4, 5].map((n) => `<span class="${n === 4 ? 'v' : n === 5 ? 'f' : ''}">${n}<small>${n === 4 ? '優勝が<br>かかる' : n === 5 ? '最終戦' : '試合'}</small></span>`).join('')}</div><div class="tutPts">点 = 早さ(プロまで 最短 ${K.Rank.TO_PRO_MIN} 試合で 100)+ 守備(50 + UZR × 20)</div>`,
-        t: ['プロは 5 試合。4 試合目は 優勝のかかった試合、5 試合目が 最終戦です。', '終えると 選手カードが 殿堂に残り、新しい選手で 始め直せます。', 'ランキングは「早さ+守備」の点。早くプロに上がるほど、プロ 5 試合の UZR(位置の補正あり)が高いほど 上へ。'] },
+      { h: 'プロ 5 試合と ランキング', pic: `<div class="tutPro">${[1, 2, 3, 4, 5].map((n) => `<span class="${n === 4 ? 'v' : n === 5 ? 'f' : ''}">${n}<small>${n === 4 ? '優勝が<br>かかる' : n === 5 ? '最終戦' : '試合'}</small></span>`).join('')}</div><div class="tutPts">ランキング = 高校・社会人・プロ それぞれの 1 シーズンの UZR</div>`,
+        t: ['プロは 5 試合。4 試合目は 優勝のかかった試合、5 試合目が 最終戦です。', '終えると 選手カードが 殿堂に残り、新しい選手で 始め直せます。', 'ランキングは UZR(位置の補正あり)だけ。高校・社会人は 上がった時に、プロは 5 試合を終えた時に 載ります。守備位置ごとの表も あります。'] },
     ];
   }
   openTut(first) {

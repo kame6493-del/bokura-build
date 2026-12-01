@@ -577,13 +577,16 @@ export class Athlete {
     if (NO_FADE) return;
     const hd = Math.hypot(cam.position.x - wp.x, cam.position.z - wp.z);
     const up = cam.position.y - wp.y;
-    const k = hd < 1.2 && up > -0.3 && up < 2.4 ? clampN((hd - 0.4) / 0.8, 0.12, 1) : 1;
+    let k = hd < 1.2 && up > -0.3 && up < 2.4 ? clampN((hd - 0.4) / 0.8, 0.12, 1) : 1;
+    if (this.fadeHold != null) k = Math.min(k, this.fadeHold);   // 11/30 外から透かす(defense.js が二塁などの塁審を、自分の視界をふさぐ時だけ半透明にする)
     if (Math.abs(k - (this.fadeK ?? 1)) < 0.02) return;
     this.fadeK = k;
     if (!this.fadeMats) { this.fadeMats = []; this.rig.inner.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) { m.userData.op0 = m.opacity; m.userData.tr0 = m.transparent; m.userData.dw0 = m.depthWrite; this.fadeMats.push(m); } }); }
     for (const m of this.fadeMats) {
       const f = k < 0.999;
-      m.opacity = m.userData.op0 * k; m.transparent = f || m.userData.tr0; m.depthWrite = f ? false : m.userData.dw0;
+      const tr = f || m.userData.tr0;
+      if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }   // 11/30 transparent を替えたら作り直す(three.js は不透明の材質を OPAQUE で組み、opacity を効かせない。前は透けて見えていなかった)
+      m.opacity = m.userData.op0 * k; m.depthWrite = f ? false : m.userData.dw0;
     }
   }
   // 上半身だけの動き(走りの上に重ねる)

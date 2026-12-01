@@ -3,9 +3,11 @@
 // 守備の試合(defense.js)はそのまま使い、外から包む(begin・startPlay・onCatch・tagBase・tagRunner・evalPlay・makeBall・varietyBall・reachClass)。
 // defense.js に足したのは送球の 1 行(throwMod)だけ。画面は js/career_ui.js、見た目は career.css。
 // 進み具合は localStorage の r4walk.career.v1。
-import { CareerUI } from './career_ui.js?v=1129p';
-import * as Rank from './ranking.js?v=1128g';
-import * as Gear from './gear.js?v=1128q';   // 11/28 夜 道具ガチャ(付けた道具の点を能力に足して効かせる。上限あり)
+import { CareerUI } from './career_ui.js?v=1130rk';
+import * as Rank from './ranking.js?v=1130rk';   // 11/30 夜 ランキングは UZR だけ(高校・社会人・プロ・守備位置)・選手の詳しい画面・自己紹介
+import * as Gear from './gear.js?v=1130a';
+import * as Points from './points.js?v=1130a';   // 11/30 夜 BP(遊んでたまるポイント。ガチャに使う)
+import * as Events from './events.js?v=1130a';   // 11/30 夜 運用イベント(記念メダル)   // 11/28 夜 道具ガチャ(付けた道具の点を能力に足して効かせる。上限あり)
 import { STADIUMS } from './stadiums.js';
 
 // 11/28 夜 持ち主「球場を買った場合、キャリアモードはランダムに球場が出るように」「高校生は甲子園固定」「買わない場合は甲子園固定」:
@@ -191,7 +193,7 @@ function fresh() {
   return { v: 1, stage: 0, pos: 'SS', ab: { arm: AB_MIN, field: AB_MIN }, xp: { arm: 0, field: 0 },
     stageGames: [0, 0, 0], tot: { games: 0, po: 0, a: 0, e: 0, uzr: 0, wins: 0 }, hist: [], final: null, made: Date.now(),
     name: '', num: 6, pass: [[], [], []], best: null, byPos: {},
-    stageTot: [zt(), zt(), zt()], done: null, toPro: null, byPark: {}, parkFrom: 0 };
+    stageTot: [zt(), zt(), zt()], done: null, toPro: null, byPark: {}, parkFrom: 0, bio: '' };
 }
 // 11/26 段ごとの成績(1 シーズン = その段で守った試合。adj は位置の補正ありの UZR、ch は打球の機会)
 function zt() { return { games: 0, po: 0, a: 0, e: 0, uzr: 0, adj: 0, ch: 0, pos: {} }; }
@@ -259,13 +261,24 @@ const cosOf = () => { try { const e = window.__bpCos.eq(); return { fr: e.frame,
 const hofCapNow = (n) => { let c = 50; try { c = window.__bpCos.hofCap(); } catch (e) { /* なし */ } return Math.max(c, n || 0); };
 // 11/27 プロに上がるまでの試合数(高校 + 社会人)。ランキングの「早さ」
 const toProOf = (D) => D.toPro || ((D.stageGames[0] || 0) + (D.stageGames[1] || 0));
+// 11/30 夜 ランキングの「選手の詳しい画面」に出す小さな欄(ranking.js の PROF_KEYS。送る時のその時の姿)
+//   ab 肩:守備 / st 高校,社会人,プロ の「一番多く守った位置:UZR(位置の補正あり)」/ eq 付けている道具 4 つ / cos ユニフォーム|枠|称号 / bio 自己紹介
+function profOf(D) {
+  const p = {};
+  try { p.ab = `${String(D.ab.arm).padStart(2, '0')}:${String(D.ab.field).padStart(2, '0')}`; } catch (e) { /* なし */ }
+  try { p.st = (D.stageTot || []).slice(0, 3).map((S) => (S && S.games > 0 ? `${mainPos(S, D.pos)}:${(Math.round(S.adj * 100) / 100).toFixed(2)}` : '')).join(','); } catch (e) { /* なし */ }
+  try { const S = Gear.load(); p.eq = Gear.SLOT_KEYS.map((k) => { const id = S.eq[k], o = id && S.own[id]; return o && /^[a-z0-9_]{1,12}$/.test(id) ? `${id}:${Math.max(1, Math.min(5, o.lv || 1))}` : ''; }).join(','); } catch (e) { /* なし */ }
+  try { const c = window.__bpCos.eq(); p.cos = `${c.uni}|${c.frame}|${c.title}`; } catch (e) { /* なし */ }
+  if (D.bio) p.bio = D.bio;
+  return p;
+}
 // 11/26 終えたキャリアの選手カード(殿堂に残す形)
 function makeCard(D, f) {
   const S = D.stageTot[2], r2 = (x) => Math.round(x * 100) / 100;
   let id = ''; try { id = Rank.deviceId().slice(0, 6) + '-'; } catch (e) { /* */ }
   return { id: id + Date.now().toString(36), name: D.name, num: D.num, pos: mainPos(S, D.pos), posAll: { ...S.pos }, grade: f.grade, title: f.title, score: f.score,
     pro: { games: S.games, po: S.po, a: S.a, e: S.e, uzr: r2(S.uzr), adj: r2(S.adj), ch: S.ch },
-    tot: { ...D.tot }, ab: { ...D.ab }, best: D.best, byPos: JSON.parse(JSON.stringify(D.byPos || {})), byPark: { ...(D.byPark || {}) }, seasons: D.stageTot.map((x) => ({ games: x.games, uzr: r2(x.uzr), adj: r2(x.adj) })), t: Date.now(), ...cosOf(),
+    tot: { ...D.tot }, ab: { ...D.ab }, best: D.best, bio: D.bio || '', byPos: JSON.parse(JSON.stringify(D.byPos || {})), byPark: { ...(D.byPark || {}) }, seasons: D.stageTot.map((x) => ({ games: x.games, uzr: r2(x.uzr), adj: r2(x.adj) })), t: Date.now(), ...cosOf(),
     toPro: toProOf(D), pts: Rank.rankPts(toProOf(D), r2(S.adj)) };
 }
 
@@ -288,7 +301,7 @@ class Career {
         if (c.migrated || !c.seasons || !c.pro || c.pro.games < FINAL_GAMES) continue;
         const tp = c.toPro || ((c.seasons[0].games || 0) + (c.seasons[1].games || 0)), pt = Rank.rankPts(tp, c.pro.adj);
         const e = { name: c.name, num: c.num, pos: c.pos, val: pt.total, uzr: c.pro.adj, toPro: tp, games: c.pro.games, t: c.t, gear: c.gear };
-        Rank.keepLocal('pro5', e); Rank.keepLocal('pos_' + c.pos, e);
+        Rank.keepLocal('pos_' + c.pos, e);   // 11/30 夜 pro5 は見せないので作り直さない
       }
     } catch (e) { /* 無くても遊べる */ }
   }
@@ -321,6 +334,7 @@ class Career {
         // 11/28 持ち主「何試合どこどこで守ったみたいなの残して」: 球場ごとの試合数。前の記録には球場が残っていないので、今から数える(parkFrom = 数え始めた時の通算試合)
         if (!j.byPark || typeof j.byPark !== 'object' || Array.isArray(j.byPark)) { D.byPark = {}; D.parkFrom = (D.tot && D.tot.games) || 0; }
         if (!D.byPos || typeof D.byPos !== 'object') D.byPos = {};
+        if (typeof D.bio !== 'string') D.bio = ''; else { const b = Rank.bioCheck(D.bio); D.bio = b.ok ? b.text : ''; }   // 11/30 夜 自己紹介
         if (D.stage === 2 && !D.toPro) D.toPro = (D.stageGames[0] || 0) + (D.stageGames[1] || 0);
         // 前の作りでプロ 5 試合を超えて続けていた人は、5 試合で終えた形にする(続きの試合は通算にだけ入っている)
         //   (殿堂には入れる。ランキングへは送らない: UZR の数え方が 11/26 に変わる前の試合のため)
@@ -336,13 +350,16 @@ class Career {
   }
   setName(n) { this.data.name = String(n || '').replace(/[<>&"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 10); this.save(); }
   // 11/26 守る位置を替える(能力・通算成績・段はそのまま。位置ごとの成績は分けて覚える)
+  // 11/30 夜 自己紹介(40 字まで。悪い言葉・URL は断る。ranking.js の bioCheck)。返り { ok, text } / { ok: false, why }
+  setBio(s) { const r = Rank.bioCheck(s); if (r.ok) { this.data.bio = r.text; this.save(); } return r; }
+  profile() { return profOf(this.data); }
   setPos(p) { if (POS_NAME[p]) { this.data.pos = p; this.save(); } }
   posStats(p) { return (this.data.byPos && this.data.byPos[p]) || { games: 0, po: 0, a: 0, e: 0, uzr: 0 }; }
   setNum(n) { n = Math.round(+n); if (Number.isFinite(n) && n >= 0 && n <= 99) { this.data.num = n; this.save(); } }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* 残せなくても遊べる */ } }
   reset() { this.data = fresh(); this.save(); }
   // 11/26 キャリアを終えた後、新しい選手で始め直す(殿堂の記録は残す)
-  newCareer() { this.data = fresh(); this.save(); }
+  newCareer() { const bio = this.data.bio || ''; this.data = fresh(); this.data.bio = bio; this.save(); }   // 11/30 夜 自己紹介は新しい選手にも引き継ぐ
   hof() { try { const a = JSON.parse(localStorage.getItem(HOF_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   saveHof(a, cap) { try { localStorage.setItem(HOF_KEY, JSON.stringify(a.slice(-(cap || 50)))); } catch (e) { /* 残せなくても遊べる */ } }
   get stage() { return STAGES[this.data.stage]; }
@@ -636,6 +653,9 @@ class Career {
     G.uzrOld += du0;
     const du = part.rng + part.dpr + part.arm + part.err;
     G.uzr += du; G.plays++;
+    if (mine && pl.evalKind === 'fine') G.fine = (G.fine || 0) + 1;   // 11/30 夜 BP・課題に使う
+    if (mine && (pl.evalKind === 'nice' || pl.evalKind === 'judge')) G.nice = (G.nice || 0) + 1;
+    if (mine && caught && pl.special === 'dive') G.dive = (G.dive || 0) + 1;
     // 経験値
     // 11/25 夜 そろえ直し: 前は補殺 1 つで肩 +5(外野 +10)入り、肩だけ 1 試合で 30 → 40 になった。3 つとも同じくらい入る数にし、1 試合の上限 XP_CAP を付けた
     const X = { arm: 0, field: 0 };
@@ -741,6 +761,9 @@ class Career {
       if (res.done) fr += Gear.grant(`done_${mk}`, 2);
       res.gearFree = fr;
     } catch (e) { /* 無くても遊べる */ }
+    // 11/30 夜 BP と イベントのメダル(試合の中身で増える。1 試合 200 BP まで)
+    try { res.bp = Points.earnGame({ po: G.po, a: G.a, e: G.e, uzr: G.uzr, fine: G.fine || 0, nice: G.nice || 0, dive: G.dive || 0 }); } catch (e) { res.bp = null; }
+    try { res.medals = Events.earnMedals({ fine: G.fine || 0 }); } catch (e) { res.medals = []; }
     this.save();
     this.ui.result(res);
     this.cheer(res);
@@ -753,12 +776,14 @@ class Career {
     D.done = card;
     const H = this.hof(), cap = hofCapNow(H.length); H.push(card); this.saveHof(H, cap);
     try { window.dispatchEvent(new CustomEvent('bp:careerdone', { detail: { first: H.length === 1 } })); } catch (e) { /* 無くても動く */ }
-    // 11/27 持ち主「最速でプロ、プロでスコアを競う」: プロ 5 試合・守備位置の板は「早さ+守備」の点(ranking.js の rankPts)。1 シーズンの板は今まで通り UZR
+    // 11/30 夜 持ち主「ランキングは UZR だけ」: プロの 1 シーズン(season_pro)と 守備位置(pos_<位置>。並びは uzr)へ送る。pro5(早さ+守備の点)は送らない。
+    //   pos_* の val は今のルールが点(早さ+守備)を求めるので点のまま入れる(画面には出さない)
     let gear = null; try { gear = Gear.bestTag(); } catch (er) { /* なし */ }   // 11/28 夜 付けている一番いい道具(ランキングの行に出す)
     if (gear) card.gear = gear;
-    const e = { name: D.name, num: D.num, pos, val: card.pts.total, uzr: Math.round(S.adj * 100) / 100, toPro: card.toPro, games: S.games, t: card.t, gear };
-    const es = { name: D.name, num: D.num, pos, val: S.adj, games: S.games, t: card.t, gear };
-    this.lastSend = Promise.all([Rank.submit('pro5', e), Rank.submit('pos_' + pos, e), Rank.submit('season_pro', es)]).catch(() => null);
+    const prof = profOf(D);
+    const e = { name: D.name, num: D.num, pos, val: card.pts.total, uzr: Math.round(S.adj * 100) / 100, toPro: card.toPro, games: S.games, t: card.t, gear, ...prof };
+    const es = { name: D.name, num: D.num, pos, val: S.adj, games: S.games, t: card.t, gear, ...prof };
+    this.lastSend = Promise.all([Rank.submit('season_pro', es), Rank.submit('pos_' + pos, e)]).catch(() => null);
     return card;
   }
   // 高校・社会人を上がった時、その段(1 シーズン)の UZR をランキングへ
@@ -766,7 +791,7 @@ class Career {
     const D = this.data, S = D.stageTot && D.stageTot[si]; if (!S || !S.games) return;
     const board = ['season_hs', 'season_corp'][si]; if (!board) return;
     let gear = null; try { gear = Gear.bestTag(); } catch (er) { /* なし */ }
-    this.lastSend = Rank.submit(board, { name: D.name, num: D.num, pos: mainPos(S, D.pos), val: S.adj, games: S.games, t: Date.now(), gear }).catch(() => null);
+    this.lastSend = Rank.submit(board, { name: D.name, num: D.num, pos: mainPos(S, D.pos), val: S.adj, games: S.games, t: Date.now(), gear, ...profOf(D) }).catch(() => null);
   }
   // 11/27 成長: 結果の画面に出す数(この試合の倍率・ブースト/特訓チケットがあれば何ずつ上がったか)
   boostRes(G) {

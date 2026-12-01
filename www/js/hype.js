@@ -285,9 +285,11 @@ function attach() {
   return true;
 }
 
+{ const t = document.getElementById('title'); if (t && OFF) t.classList.add('fxSet'); }   // 11/30 飾りなしの時もタイトルを出す(load.css)
 if (!OFF) {
   const boot = () => {
     setupTitle();
+    { const t = document.getElementById('title'); if (t) t.classList.add('fxSet'); }   // 11/30 飾りが付いた(load.css: それまでタイトルの中身を隠す)
     const iv = setInterval(() => { if (attach()) clearInterval(iv); }, 500);
     setInterval(watchGame, 250);
   };

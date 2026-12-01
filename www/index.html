@@ -15,11 +15,12 @@
 <link rel="stylesheet" href="./fp.css?v=202611231530">
 <link rel="stylesheet" href="./mobile.css?v=1130cam">
 <link rel="stylesheet" href="./hype.css?v=1130g">
-<link rel="stylesheet" href="./load.css?v=202611231530">
+<link rel="stylesheet" href="./load.css?v=202611301930">
 <link rel="stylesheet" href="./standcatch.css?v=1129t"><!-- 11/25 スタンドで捕る -->
-<link rel="stylesheet" href="./career.css?v=1128n"><!-- 11/25 守備のキャリア -->
-<link rel="stylesheet" href="./gear.css?v=1128q"><!-- 11/28 夜 道具ガチャ(js/gear.js) -->
+<link rel="stylesheet" href="./career.css?v=1130rk"><!-- 11/25 守備のキャリア -->
+<link rel="stylesheet" href="./gear.css?v=1130gx"><!-- 11/28 夜 道具ガチャ(js/gear.js) -->
 <link rel="stylesheet" href="./locker.css?v=1126s"><!-- 11/26 着せ替え(ロッカー・コレクション・選手カードの枠) -->
+<link rel="stylesheet" href="./versus.css?v=1201g1"><!-- 11/30 夜 オンライン対戦(js/versus.js) -->
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -161,8 +162,9 @@
   "three": "./vendor/three/build/three.module.js",
   "three/addons/": "./vendor/three/examples/jsm/",
   "three-mesh-bvh": "./vendor/three-mesh-bvh/build/index.module.js",
+  "./js/gear.js?v=1130a": "./js/gear.js?v=1130gx",
   "./js/adfix.js": "./js/adfix.js?v=5221b800",
-  "./js/athletes.js": "./js/athletes.js?v=ecea11a4",
+  "./js/athletes.js": "./js/athletes.js?v=4aefbd62",
   "./js/audio.js": "./js/audio.js?v=0c13a5fb",
   "./js/ball.js": "./js/ball.js?v=05d2685c",
   "./js/ballsim.js": "./js/ballsim.js?v=9d8a9d62",
@@ -175,7 +177,7 @@
   "./js/cosmetics.js": "./js/cosmetics.js?v=5147c2c2",
   "./js/crowd.js": "./js/crowd.js?v=4e7771dd",
   "./js/cursorplay.js": "./js/cursorplay.js?v=5c1bb7aa",
-  "./js/defense.js": "./js/defense.js?v=f4c76cdc",
+  "./js/defense.js": "./js/defense.js?v=c10f68a9",
   "./js/fallguard.js": "./js/fallguard.js?v=a22e0354",
   "./js/figures.js": "./js/figures.js?v=5a5227fb",
   "./js/food_icons.js": "./js/food_icons.js?v=9ab923a3",
@@ -210,31 +212,33 @@
   "./js/seiretsu.js": "./js/seiretsu.js?v=16f14a28",
   "./js/stadium.js": "./js/stadium.js?v=088d54fe",
   "./js/stadium_picker.js": "./js/stadium_picker.js?v=6078eb8d",
-  "./js/stadiums.js": "./js/stadiums.js?v=5a1af114",
-  "./js/ui.js": "./js/ui.js?v=c185318c",
+  "./js/stadiums.js": "./js/stadiums.js?v=9efc2c56",
+  "./js/ui.js": "./js/ui.js?v=a710ca79",
   "./js/uniform.js": "./js/uniform.js?v=7ef9b3bf",
   "./js/util.js": "./js/util.js?v=fbd2e730",
   "./js/walkers.js": "./js/walkers.js?v=24a52a8e",
   "./js/warpgen.js": "./js/warpgen.js?v=6fc4ea84",
   "./js/watch.js": "./js/watch.js?v=1a57f1b1",
-  "./js/wayfinding.js": "./js/wayfinding.js?v=644d1e82",
-  "./shop/products.js": "./shop/products.js?v=9853b480"
+  "./js/wayfinding.js": "./js/wayfinding.js?v=644d1e82"
 } }
 </script>
 <script src="./shop/config.js"></script><script src="./shop/gate.js"></script>
 <script type="module" src="./main.js?v=202611301300"></script>
 <script type="module" src="./shop/shop.js"></script>
-<script type="module" src="./js/hype.js?v=202611231530"></script>
+<script type="module" src="./js/hype.js?v=202611301930"></script>
 <script type="module" src="./js/standcatch.js?v=1130n"></script><!-- 11/25 スタンドで捕る・ボールが飛んでくる券(js/standcatch.js) -->
-<script type="module" src="./js/career.js?v=1130cam"></script><!-- 11/25 守備のキャリア(js/career.js・js/career_ui.js) -->
+<script type="module" src="./js/career.js?v=1130rk"></script><!-- 11/25 守備のキャリア(js/career.js・js/career_ui.js) -->
 <script type="module" src="./js/locker.js?v=1128u"></script><!-- 11/26 着せ替え(js/cosmetics.js・js/locker.js) -->
 <script type="module" src="./js/share_x.js?v=1128n"></script><!-- 11/27 X でシェア(結果・キャリア完了・リプレイの絵と動画) -->
 <script type="module" src="./js/review_ask.js?v=1128rv"></script><!-- 11/28 夜 レビューのお願いの札(rvcard1128)。11/27 アプリだけ OS 標準のレビューの窓(昇格・キャリア完了・ファインプレーのある勝ち)・不具合・要望を送る -->
-<script type="module" src="./js/online.js?v=1130fz"></script><!-- 11/28 球場にほかの人がいる(歩く・客席・観戦だけ。見た目・スタンプ・手を振る。Realtime Database) -->
+<script type="module" src="./js/online.js?v=1130gc"></script><!-- 11/28 球場にほかの人がいる(歩く・客席・観戦だけ。見た目・スタンプ・手を振る。Realtime Database) -->
 <script type="module" src="./js/chat.js?v=1130h"></script><!-- 11/29 球場ごとのチャット(自由な文字・通報・見えなくする・伏せ字。js/chat.js) -->
 <script type="module" src="./js/social.js?v=1130i"></script><!-- 11/29 身ぶりの輪・殴る→警備員・グラウンドの立ち入り・捕った球を周りへ(js/social.js) -->
 <script type="module" src="./js/interfere.js?v=1130p"></script><!-- 11/29 夜 ぶつかり(人・打球・野手)・乱入して捕ったらアウト・ホームランボールの記念(js/interfere.js) -->
 <script type="module" src="./js/mischief.js?v=1130j"></script><!-- 11/29 夜 やんちゃ(叩く・殴る・投げて当てる・奪う)と自由度(拾う・捨てる・よじ登る・ジャンプ)。アプリ版(noPunch)は暴力と奪うを出さない(js/mischief.js) -->
 <script type="module" src="./js/gamesync.js?v=1130r"></script><script type="module" src="./js/whereis.js?v=1130i"></script><!-- 11/29 夜 誰がどこにいるか(地図の点・一覧・端の矢印) --><!-- 11/29 夜 同じ部屋で観戦の試合を同じにする(親が 1 球ごとに状態と乱数の種を書く。js/gamesync.js) -->
+<script type="module" src="./js/versus.js?v=1201g1"></script><!-- 11/30 夜 オンライン対戦「同じ打球で対決」(5 球の UZR で勝負・日替わりの球場・勝ち越しランキング。js/versus.js) -->
+<script type="module" src="./js/sns.js?v=1201a"></script><!-- 12/1 公式 SNS の入口(タイトルの左上・設定のクレジットの上) -->
+<script type="module" src="./js/titlebgm.js?v=1201b"></script><!-- 12/1 タイトルの BGM(Suno で作った歌なしの曲。タイトルとモード・球場を選ぶ画面の間だけ。js/titlebgm.js) -->
 </body>
 </html>

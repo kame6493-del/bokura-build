@@ -14,6 +14,11 @@
     if (C.mode !== 'shop') return false;
     var o = window.__ippomeOwned || {};
     if (o.all || o[k]) return true;
+    // 12/1 持ち主「課金しなくてもオンライン対戦なら球場でプレイできる感じにして」: オンライン対戦の今日の球場へ移る間だけ開く
+    //   (site の js/versus.js が sessionStorage の r4walk.vsGo に { t, id } を残す。3 分以内・その球場だけ。キャリアや球場を選ぶ画面では開かない)
+    try { var g = JSON.parse(sessionStorage.getItem('r4walk.vsGo') || 'null'); if (g && g.id === k && Date.now() - (g.t || 0) < 180000) return true; } catch (e) { /* なし */ }
+    // 11/30 夜 ガチャで当たった球場(site の js/gear.js が bp.won に残す)
+    try { var w = JSON.parse(localStorage.getItem('bp.won') || '[]'); if (w && w.indexOf && w.indexOf(k) >= 0) return true; } catch (e) { /* なし */ }
     // 11/26 新しい球場を先に遊べる(シーズンパス・全部パック。shop.js の __bpEarly、起動の前は shop.js が残した bp.early)
     try { if (window.__bpEarly) return !!window.__bpEarly(k); return (JSON.parse(localStorage.getItem('bp.early') || '[]') || []).indexOf(k) >= 0; } catch (e) { return false; }
   };
