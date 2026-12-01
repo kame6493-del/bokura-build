@@ -34,8 +34,10 @@ export function memGuard({ renderer, touch, getSound, getQuality, chooseQuality,
   const now = () => Date.now();
   // 印(r4walk.alive)が残っている = 閉じる・裏へ回す・読み直すをせずに終わった(落ちた)。
   // ただし PC で別のタブが遊んでいると、その印かもしれないので、6.5 秒待って印が書き変わらなければ落ちたと見る(その間は自分の印を書かない)
-  const raw0 = (() => { try { return localStorage.getItem(K_ALIVE); } catch (e) { return null; } })();
-  const play0 = (() => { try { return JSON.parse(localStorage.getItem(K_PLAY) || 'null'); } catch (e) { return null; } })();
+  // 12/2 オンライン対戦・球場を選んだ時は、わざとページを読み直す(r4walk.vsGo・r4walk.go)。その読み直しを「落ちた」と見て「途中で止まったので、もう一度始めます」を出していたので、3 分以内の読み直しは落ちたと見ない
+  const planned = (() => { try { const g = JSON.parse(sessionStorage.getItem('r4walk.vsGo') || 'null'); if (g && Date.now() - (g.t || 0) < 180000) return true; return sessionStorage.getItem('r4walk.go') === '1'; } catch (e) { return false; } })();
+  const raw0 = planned ? null : (() => { try { return localStorage.getItem(K_ALIVE); } catch (e) { return null; } })();
+  const play0 = planned ? null : (() => { try { return JSON.parse(localStorage.getItem(K_PLAY) || 'null'); } catch (e) { return null; } })();
   try { localStorage.removeItem(K_PLAY); } catch (e) { }
   let checking = !!raw0 && !ios;   // 11/28 iOS のアプリは別のタブが無いので、印が残っていれば落ちたとすぐ決める
   let onCrash = null;
