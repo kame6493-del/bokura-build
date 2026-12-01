@@ -93,6 +93,10 @@ export function vsParkOf(t) {
   const h = hash32('bokura_vs:' + day);
   return { day, id: cur[k] || ids[0], time: (h >>> 9) & 1 ? 'night' : 'day' };
 }
+// 12/1 持ち主: iOS アプリの中だけ「テスト版」を「NEW」にする(App Store 2.2 への用心)。ブラウザ版・Android は「テスト版」のまま
+const IS_IOS_APP = (() => { try { const C = window.Capacitor; return !!(C && C.getPlatform && C.getPlatform() === 'ios'); } catch (e) { return false; } })();
+const BETA_TAG = IS_IOS_APP ? 'NEW' : 'テスト版';
+const BETA_ROW = IS_IOS_APP ? '<div class="vsBetaRow"><em class="vsBeta">NEW</em><span>新しく入った対戦です。内容は変わることがあります</span></div>' : '<div class="vsBetaRow"><em class="vsBeta">テスト版</em><span>試しに公開中です。内容は変わることがあります</span></div>';
 // 対戦の id から守る位置(A = uid の小さい方の希望、B = 大きい方の希望)
 export function pickPos(mid, wa, wb) {
   const h = hash32('pos:' + mid), first = h & 1;
@@ -440,7 +444,7 @@ class Versus {
     if (modes && !modes.querySelector('[data-mode="versus"]')) {
       const b = document.createElement('button');
       b.className = 'mode'; b.dataset.mode = 'versus';
-      b.innerHTML = '<span class="ic ic-vs"></span><b>オンライン対戦</b><em class="vsBeta">テスト版</em>';   // 12/1 持ち主「オンライン対戦は今入れているのがテスト版であることを示して」
+      b.innerHTML = '<span class="ic ic-vs"></span><b>オンライン対戦</b><em class="vsBeta">' + BETA_TAG + '</em>';   // 12/1 持ち主「オンライン対戦は今入れているのがテスト版であることを示して」
       const after = modes.querySelector('[data-mode="career"]') || modes.querySelector('[data-mode="game"]');
       if (after) after.after(b); else modes.prepend(b);
       b.addEventListener('click', (e) => { e.stopPropagation(); this.open(); });
@@ -486,7 +490,7 @@ class Versus {
     const tm = st.indoor ? (P.time === 'night' ? '試合の照明' : '昼') : (P.time === 'night' ? 'ナイター' : 'デーゲーム');
     const tmr = params.get('vspark') ? null : STADIUMS.find((s) => s.id === vsParkOf(this.net.now() + DAY_MS).id);   // 明日の球場(小さく)
     this.show(`${this.bg(P.id)}<div class="carSheet vsSheet">
-      <div class="cTop"><button class="cBack" data-a="back">戻る</button><h1 class="cLogo">オンライン対戦</h1></div><div class="vsBetaRow"><em class="vsBeta">テスト版</em><span>試しに公開中です。内容は変わることがあります</span></div>
+      <div class="cTop"><button class="cBack" data-a="back">戻る</button><h1 class="cLogo">オンライン対戦</h1></div>${BETA_ROW}
       <div class="cPanel cDark vsPark"><img src="img/stadium_thumbs/${esc(P.id)}.jpg" alt=""><div><small>今日の球場</small><b>${esc(st.name)}</b><span>${tm}</span>${tmr ? `<em class="vsTmr">明日は${esc(tmr.name)}</em>` : ''}</div></div>
       ${this.nameHtml()}
       <div class="vsRule">同じ試合の場面を5つ。走者もいる本物の場面で、UZR の合計で勝負。能力・道具の差はなし</div>
@@ -614,7 +618,7 @@ class Versus {
   showSearch(line, sec) {
     const P = vsParkOf(this.net.now());
     this.show(`${this.bg(P.id)}<div class="carSheet vsSheet vsSearch">
-      <div class="cTop"><h1 class="cLogo">オンライン対戦</h1></div><div class="vsBetaRow"><em class="vsBeta">テスト版</em><span>試しに公開中です。内容は変わることがあります</span></div>
+      <div class="cTop"><h1 class="cLogo">オンライン対戦</h1></div>${BETA_ROW}
       <div class="cPanel cDark vsFind"><div class="vsSpin"><i></i></div><b>${esc(line || '相手を探しています')}</b>${sec != null ? `<small>${sec}秒</small>` : ''}
       <span>希望: ${POS_S[this.rec.want || 'any']}</span></div>
       ${this._afterReload && !this.soundOn() ? '<div class="vsSndS">画面を一度押すと音が出ます</div>' : ''}
@@ -933,6 +937,7 @@ class Versus {
     }
     if (!this.canStart(i)) {
       if (i === 0 && !M.bot && !M.opp.joined && Date.now() - M.readyAt > WAIT_MS) { this.abortNoShow(); return; }
+      if (i > 0) this.waitBox(true, i);   // 12/1 持ち主「自分が先に処理終わった際は 相手の処理を待っています みたいな感じで」
       d.wait = 0.1; return;   // 0.1 秒ごとに見る
     }
     if (i === 0 && !M.bot && !M.opp.joined) { this.abortNoShow(); return; }
@@ -988,6 +993,7 @@ class Versus {
     this.note(`plan ${i} ${sc.band} ${pick.p} ${pick.j} ${pick.want || '-'} ${pick.kb.replace(/ /g, '_')} ${tries}本 ${Math.round(performance.now() - t0)}ms max${Math.round(pmax)}ms`);
   }
   startScene(d, i) {
+    this.waitBox(false);
     const M = this.m, pk = M.plan[i];
     M.cur.started = true;
     d.rng = mulberry(hash32(`live:${M.mid}:${i}`));   // 投げてから先の乱数も場面の種から(走者の判断の始めは 2 人で同じ)
@@ -1111,11 +1117,12 @@ class Versus {
     // 相手の最後の球を待つ(8 秒まで)
     if (!M.bot && !oppQuit) {
       const t0 = Date.now();
-      while (M.opp.r.length < BALLS && !(M.opp.z && M.opp.z.o === 'q') && Date.now() - t0 < WAIT_MS) { this.renderHud(); await sleep(250); }
+      while (M.opp.r.length < BALLS && !(M.opp.z && M.opp.z.o === 'q') && Date.now() - t0 < WAIT_MS) { this.renderHud(); this.waitBox(true, BALLS); await sleep(250); }
       oppQuit = !!(M.opp.z && M.opp.z.o === 'q');
       // 返事が 20 秒以上来ず、5 球そろっていない相手も「切断」と見る
       if (!oppQuit && M.opp.r.length < BALLS && Date.now() - (M.opp.t || M.t0) > 20000) oppQuit = true;
     }
+    this.waitBox(false);
     LS.set(LIVE_KEY, null);
     if (M.bot) { const t0 = Date.now(); while (M.opp.r.length < BALLS && Date.now() - t0 < 9000) await sleep(200); }
     const T = this.totals(), myC = M.my.map((x) => x || 'N').join('').padEnd(BALLS, 'N'), opC = M.opp.r.padEnd(BALLS, 'N');
@@ -1425,7 +1432,19 @@ class Versus {
   }
   myShow(k, c, u) { const C = CODE[c]; this.lastLine(`<b class="${C.c}">${codeT(c, this.m && this.m.pos)}</b> ${uTxt(u)}`, 'me'); }
   oppShow(k, c) { const M = this.m, C = CODE[c]; if (!C || !M) return; this.lastLine(`<b class="${C.c}">${codeT(c, M.pos)}</b>`, 'op'); }
-  hudHide() { if (this.hud) this.hud.classList.add('hide'); this._last = null; this._hudKey = null; try { document.body.classList.remove('vsBand'); } catch (e) { /* */ } window.__vsQuiet = false; }
+  // 12/1 持ち主「自分が先に処理終わった際は 相手の処理を待っています見たいな感じで出してください分かりやすいように」: 相手の球が終わるのを待つ間、画面の真ん中に札を出す
+  waitBox(on, i) {
+    let b = document.getElementById('vsWaitBox');
+    if (!on) { if (b && b.classList.contains('show')) { b.classList.remove('show'); clearTimeout(b._h); b._h = setTimeout(() => { if (!b.classList.contains('show')) b.style.display = 'none'; }, 260); } return; }
+    const M = this.m; if (!M || M.bot) return;
+    if (!b) { b = document.createElement('div'); b.id = 'vsWaitBox'; b.setAttribute('role', 'status'); b.setAttribute('aria-live', 'polite'); document.body.appendChild(b); }
+    const done = Math.min(BALLS, M.opp.r.length), last = i >= BALLS;
+    const t = `<i class="sp"></i><b>相手の処理を待っています</b><span>${last ? 'あなたは5球とも守り終わりました。' : `あなたは${i}球目まで守り終わりました。`}</span><small>相手: ${done}/${BALLS}球 終わり</small>`;
+    if (b._t !== t) { b.innerHTML = t; b._t = t; }
+    clearTimeout(b._h); b.style.display = '';
+    b.classList.add('show');
+  }
+  hudHide() { this.waitBox(false); if (this.hud) this.hud.classList.add('hide'); this._last = null; this._hudKey = null; try { document.body.classList.remove('vsBand'); } catch (e) { /* */ } window.__vsQuiet = false; }
 
   // ------------------------------------------------ 結果の画面
   // 12/1 夜 持ち主「勝ちに出来たときは派手に祝う感じでお願いします」: 勝ちは 2.6 秒の演出(光の筋・花火・紙吹雪・大きな WIN・画面の揺れ・勝ち越し +1・観客の大歓声)。

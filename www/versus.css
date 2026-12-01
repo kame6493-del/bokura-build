@@ -346,3 +346,14 @@ body.vsBand #board .sb-diff{display:none}
 }
 /* 名前の後ろの「⋯」(押すと通報・隠す)は名前が切れたように見えるので、ランキングでは出さない(下の点線で押せると分かる) */
 .vsRankT .ugcName::after{content:none}
+/* 12/1 持ち主「自分が先に処理終わった際は 相手の処理を待っています見たいな感じで出してください分かりやすいように」: 相手を待つ間の札(画面の真ん中・新しい UI の紺と金) */
+#vsWaitBox{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.96);z-index:60;min-width:min(78vw,320px);max-width:88vw;padding:16px 18px 14px;border-radius:16px;background:linear-gradient(180deg,rgba(18,36,86,.94),rgba(8,20,52,.94));border:2px solid #f2c94c;box-shadow:0 6px 22px rgba(0,0,0,.5);color:#fff;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;font-family:"M PLUS Rounded 1c","Hiragino Sans","Yu Gothic",sans-serif}
+#vsWaitBox.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#vsWaitBox b{font-family:"Dela Gothic One","M PLUS Rounded 1c",sans-serif;font-weight:400;font-size:clamp(17px,5vw,21px);color:#ffe28a;letter-spacing:.02em}
+#vsWaitBox span{font-size:13px;line-height:1.45;color:#e6eeff}
+#vsWaitBox small{font-size:12px;color:#9fd0ff;font-weight:800}
+#vsWaitBox .sp{width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#f2c94c;animation:vsWaitSp .9s linear infinite}
+@keyframes vsWaitSp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#vsWaitBox .sp{animation:none;border-top-color:#f2c94c}}
+#vsWaitBox{visibility:hidden;transition:opacity .2s ease,transform .2s ease,visibility 0s linear .2s}
+#vsWaitBox.show{visibility:visible;transition:opacity .2s ease,transform .2s ease,visibility 0s}
