@@ -243,15 +243,63 @@ function setProgress(name, frac) {
   let s = 0, tot = 0;
   for (const k in w) { tot += w[k]; s += w[k] * (progress[k] || 0); }
   $('bar').firstElementChild.style.width = Math.round((s / tot) * 100) + '%';
-  const lb = document.querySelector('#loadScreen .lsBar i'); if (lb) lb.style.width = Math.round((s / tot) * 100) + '%';
+  lsBar((s / tot) * (LS_GO ? 85 : 100));
 }
+// 12/2 load1202 持ち主「ロード中の画面がちょっと移行に違和感あるので」: 読み込みの幕(#loadScreen)の出し方をここにまとめる。
+//   ・棒は幕を出している間は戻らない(前は 100% → 60% に戻ってから伸びていた)
+//   ・消す時は 2 こま描いてから .hide(ui_renew.css が 0.35 秒でふわっと消す。動きを減らす設定では一度に消す)
+//   ・読み直す前に同じ幕を出してから読み直す(sessionStorage の r4walk.ls。index.html が読み直した後の最初のこまから同じ幕を出す)
+// 前の形は _bak_load1202/main.js。?oldload=1 で前の消し方(幕の持ち越し・待ちをしない)
+const LS_OLD = params.has('oldload');
+const LS_GO = (() => { try { return sessionStorage.getItem('r4walk.go') === '1'; } catch (e) { return false; } })();
+let lsOwn = 0;   // 幕を受け持っている始める時の準備の数(0 でなければ、そちらが消す)
+const lsEl = () => $('loadScreen');
+const lsUp = () => { const l = lsEl(); return !!l && !l.classList.contains('hide'); };
+function lsBar(p, reset) {
+  const l = lsEl(), i = l && l.querySelector('.lsBar i'); if (!i) return;
+  const cur = parseFloat(i.style.width) || 0; p = Math.max(0, Math.min(100, p));
+  if (!reset && lsUp() && p < cur) return;
+  i.style.width = Math.round(p) + '%';
+}
+function lsShow(o = {}) {
+  const l = lsEl(); if (!l) return;
+  const fresh = !lsUp();
+  const id = o.id || STADIUM;
+  l.style.backgroundImage = `url("img/stadium_thumbs/${id}.jpg")`;
+  const nm = l.querySelector('.lsName'); if (nm) nm.textContent = o.name != null ? o.name : (STADIUM_NAMES[id] || '');
+  const kd = l.querySelector('.lsKind'); if (kd && o.kind != null) kd.textContent = o.kind;
+  const tx = l.querySelector('.lsTxt'); if (tx && o.text) tx.textContent = o.text;
+  if (fresh) lsBar(o.bar || 0, true);
+  l.classList.remove('hide');
+}
+// 描き終えてから消す: when() が真になるまで(最大 max ミリ秒)待ち、2 こま描いてから消す
+function lsHide(when = () => true, max = 1500, after) {
+  const l = lsEl(); if (!l) return;
+  const t0 = performance.now();
+  const step = () => {
+    let ok = true; try { ok = !!when(); } catch (e) { ok = true; }
+    if (!ok && performance.now() - t0 < max) { requestAnimationFrame(step); return; }
+    // 次の画面の最初の重いこま(絵の作り・影)が済んで、こまの間が 60 ミリ秒より短いのが 2 回続いてから消す(最大 0.7 秒)。重いこまの最中に消すと、ふわっと消えずにぱっと切り替わって見える
+    const t1 = performance.now(); let prev = t1, calm = 0;
+    const settle = (now) => {
+      calm = now - prev < 60 ? calm + 1 : 0; prev = now;
+      if (calm < 2 && now - t1 < 700) { requestAnimationFrame(settle); return; }
+      l.classList.add('hide'); const kd = l.querySelector('.lsKind'); if (kd) kd.textContent = ''; if (after) after();
+    };
+    requestAnimationFrame((now) => { prev = now; requestAnimationFrame(settle); });
+  };
+  if (LS_OLD) { l.classList.add('hide'); if (after) after(); return; }
+  step();
+}
+const titleDrawn = () => { const t = $('title'); return !t || t.classList.contains('hide') || (t.classList.contains('uiSet') && t.classList.contains('fxSet') && (!document.fonts || document.fonts.status === 'loaded')); };
 // 球場を選ぶ画面で決めて読み直した時は、タイトルでなく「読み込み」の画面(選んだ球場の絵・名前・棒)を出す(UI v5)
 (() => {
+  // 12/2 load1202 オンライン対戦の球場へ移った時・前の球場へ戻る時(index.html の window.__lsBoot)も同じ幕。行き先の名前はここで決める
+  const b = window.__lsBoot || null;
   let go = false; try { go = sessionStorage.getItem('r4walk.go') === '1'; } catch (e) { /* 使えない環境 */ }
-  const ls = $('loadScreen'); if (!go || !ls) return;
-  ls.style.backgroundImage = `url("img/stadium_thumbs/${STADIUM}.jpg")`;
-  const nm = ls.querySelector('.lsName'); if (nm) nm.textContent = STADIUM_NAMES[STADIUM] || '';
-  ls.classList.remove('hide');
+  const ls = $('loadScreen'); if (!(go || b || VS_GO_PARK) || !ls) return;
+  const K = { vs: 'オンライン対戦・今日の球場', go: '球場へ移動しています', home: '前の球場へ戻ります' };
+  lsShow({ id: STADIUM, kind: VS_GO_PARK ? K.vs : (b && K[b.k]) || K.go });
 })();
 function loadGLB(name, url) {
   return new Promise((res, rej) => gltfLoader.load(url, res, (e) => e.total && setProgress(name, e.loaded / e.total), rej));
@@ -2145,14 +2193,16 @@ async function modeWarm() {
   const my = ++modeWarmN; loadBusy = true;
   const quiet = warmQuiet(); try { sessionStorage.setItem('r4walk.warmed', '1'); } catch (e) { /* 使えない環境 */ }
   const ls = $('loadScreen'), bar = ls && ls.querySelector('.lsBar i'), tx = ls && ls.querySelector('.lsTxt'), t0 = tx ? tx.textContent : '';
-  let shown = false;
+  // 12/2 load1202: 読み直してそのまま始める時は、出ている幕を引き継ぐ(前は一度消えて球場が見えてから 0.12 秒後にまた出て、棒も 100% → 60% に戻った)。
+  //   初めて遊ぶ時は、タイトルを消したこまで幕を出す(前は 0.12 秒、作りかけの球場が見えていた)
+  const inherit = !LS_OLD && lsUp(); const base = inherit ? 85 : 60;
+  let shown = inherit; if (inherit) lsOwn++;
   const show = setTimeout(() => {
-    if (!ls || quiet || my !== modeWarmN || !loadBusy) return; shown = true;
-    ls.style.backgroundImage = `url("img/stadium_thumbs/${STADIUM}.jpg")`;
-    const nm = ls.querySelector('.lsName'); if (nm) nm.textContent = STADIUM_NAMES[STADIUM] || '';
-    if (tx) tx.textContent = '準備中…'; if (bar) bar.style.width = '60%';
-    ls.classList.remove('hide');
-  }, 120);
+    if (!ls || quiet || my !== modeWarmN || !loadBusy || shown) return; shown = true;
+    lsShow({ id: STADIUM, text: '準備中…', bar: 60 });
+  }, LS_OLD ? 120 : 0);
+  if (inherit && tx) tx.textContent = '準備中…';
+  if (!LS_OLD && !quiet && !inherit) { clearTimeout(show); if (ls) { shown = true; lsOwn++; lsShow({ id: STADIUM, text: '準備中…', bar: 60 }); } }
   try {
     // 11/25 重さの直し: 遊び始めてから 1 こまずつ作っていた物(歩く人の道・売店と店員・球場の外の物・ベンチ)を、読み込みの画面の間に済ませる。
     // スタンドで捕る(standcatch.js)は startMode の後で観戦を始めるので、1 度譲ってから見る
@@ -2161,7 +2211,7 @@ async function modeWarm() {
       await null;
       await prebuildPlay(() => my === modeWarmN);
       const objs = []; scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && o.visible !== false) objs.push(o); });
-      await compileSliced(objs, (f) => { if (shown && bar) bar.style.width = Math.round(60 + 35 * f) + '%'; });
+      await compileSliced(objs, (f) => { if (shown) lsBar(base + (97 - base) * f); });
     })();
     if (params.has('oldcompile')) await work;
     else await Promise.race([work.catch((e) => console.warn('絵の準備', e)), new Promise((r) => setTimeout(() => { try { (window.__loadMarks || (window.__loadMarks = [])).push(['warmCut', 8000]); } catch (e) { /* 試験の印 */ } r(); }, 8000))]);
@@ -2169,7 +2219,7 @@ async function modeWarm() {
   clearTimeout(show);
   if (my !== modeWarmN) return;
   loadBusy = false;
-  if (shown) { if (bar) bar.style.width = '100%'; requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (my === modeWarmN) { ls.classList.add('hide'); if (tx) tx.textContent = t0; } }))); }
+  if (shown) { lsBar(100); if (LS_OLD) requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (my === modeWarmN) { ls.classList.add('hide'); if (tx) tx.textContent = t0; } }))); else requestAnimationFrame(() => { lsOwn = Math.max(0, lsOwn - 1); if (my === modeWarmN) lsHide(() => true, 0, () => { if (tx) tx.textContent = t0; }); }); }
 }
 // 11/20 夜 「ボールパークで過ごす」の始まりの固まり: 球場の外の物を作る間とシェーダーの準備の間は、読み込みの画面(球場の絵・名前)を出しておく
 // 11/25 重さの直し(持ち主「軽量化して」の残り): 「スタンドで捕る」「ボールパークで過ごす」を始めてから 20 秒ほど、歩く人の道作りを 1 こまずつ進めていて重く、
@@ -2195,12 +2245,11 @@ async function finishWalkers(alive = () => true) {
 }
 function busyWhile(p) {
   const ls = $('loadScreen'); if (!ls) return;
-  ls.style.backgroundImage = `url("img/stadium_thumbs/${STADIUM}.jpg")`;
-  const nm = ls.querySelector('.lsName'); if (nm) nm.textContent = STADIUM_NAMES[STADIUM] || '';
-  const tx = ls.querySelector('.lsTxt'), t0 = tx ? tx.textContent : ''; if (tx) tx.textContent = '準備中…';
-  const bar = ls.querySelector('.lsBar i'); if (bar) bar.style.width = '60%';
-  ls.classList.remove('hide');
-  const done = () => { if (bar) bar.style.width = '100%'; requestAnimationFrame(() => requestAnimationFrame(() => { ls.classList.add('hide'); if (tx) tx.textContent = t0; })); };
+  const tx = ls.querySelector('.lsTxt'), t0 = tx ? tx.textContent : '';
+  lsShow({ id: STADIUM, text: '準備中…', bar: 60 });   // 12/2 load1202 出ている幕は引き継ぎ、棒は戻さない
+  // 進みの分からない準備(外の物・道作り・絵)なので、棒は 95% へ向けて少しずつ近づける(前は 60% のまま数秒止まって見えた)
+  const creep = setInterval(() => { const i = ls.querySelector('.lsBar i'), c = i ? parseFloat(i.style.width) || 0 : 0; lsBar(c + (95 - c) * 0.07); }, 250);
+  lsOwn++; const done = () => { clearInterval(creep); lsOwn = Math.max(0, lsOwn - 1); lsBar(100); lsHide(() => true, 0, () => { if (tx) tx.textContent = t0; }); };
   Promise.resolve(p).then(() => prebuildPlay()).then(() => (renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => {}) : null)).catch(() => {}).finally(() => setTimeout(done, 30));
 }
 function toTitle() {
@@ -2445,7 +2494,7 @@ function loadFpGlove() {
     inner.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; const m = o.material; m.metalness = 0; m.roughness = 0.6; m.envMapIntensity = 0.8; m.color.setRGB(0.84, 0.8, 0.78); fpGloveMesh = o; } });   // 色は昼の光で黄色く明るすぎたので少し落とす
     if (fpGloveMesh && !params.has('glovenocarve')) carveFpGlove(fpGloveMesh);
     fpGlove = new THREE.Group(); fpGlove.add(inner); fpGlove.visible = false; scene.add(fpGlove);   // 球と同じ場面・同じ深さの扱い(手前の層に分けない)。隠れ方は深さで決まる
-    window.__app.fpGlove = fpGlove; window.__app.FPG = FPG;
+    window.__app.fpGlove = fpGlove; window.__app.FPG = FPG; window.__app.FBM = FBM;
   }, undefined, (e) => console.warn('fp_glove', e));
 }
 // 重ならない物(画面の px): 投げる先の札・下の説明の帯・スマホの棒とボタン・上の札
@@ -2498,7 +2547,83 @@ function fpAvoid(p, q, s, obs, out, leftW = 1.15) {
   return best ? out.set(best.dx * k, -best.dy * k, 0) : out.set(0, 0, 0);
 }
 // 時刻 u(0〜1)の、カメラから見た手首の所と向き
+// 12/2 夜 持ち主「一塁手ですが捕ったのにグローブの中からボール消えてもーてるやん…自分のファーストミットが分かる感じの向きで忠実に再現して」:
+//   一塁(ファーストミット fb)を守る時だけ、構える・捕る・胸へ引く を別の動きにして、捕った球はミットのポケットに見せたままにする(ほかの位置・捕手は今まで通り)。
+//   構え: 自分への送球が飛んでいる間、送球の来る方へミットの口を向けて差し出す(長い形・ウェブ・親指の側が見える斜めの向き。手のひらは送球の方)
+//   捕る: 構え(構えが無いゴロ・ライナーは左から)から球の所へ迎えにいき、閉じる。胸へ: 少し胸の方へ引きながら口をこちらへ返し、ポケットの球を見せる
+//   送球(持ちかえ)の動きに移るまで、アウトで終わった時は 1.2 秒、胸の所で持ったまま。球の所は模型のポケットの底(z −0.024)に球(半径 3.66cm)が乗る所。?oldfbmitt=1 で前の形
+//   向きと大きさは持ち主が ChatGPT で作った手本(docs/mitt_ref_1202/ の 3 枚)に合わせる: ミットは画面の右寄りに、手首が左下・指先が右上、
+//   口(ポケット)と格子のウェブ(左上)・革ひもを巻いた縁がこちらから見える斜めの向き。捕った後も同じ所で、球はポケットの真ん中に半分以上見える。大きさは手本の半分くらい
+//   R・A・B は向きの角(x・y・z)、Rn・Bn は画面の所(−1〜1)、Rd・Bd は深さ(m)
+const FBM = { on: !params.has('oldfbmitt'), pocket: new THREE.Vector3(-0.015, 0.2, 0.016), R: [-0.25, -0.4, -0.6], A: [-0.25, -0.4, -0.6], B: [-0.4, -0.3, -0.6],
+  Rn: [0.34, 0.0], RnP: [0.18, -0.06], Rd: 0.5, RdP: 0.6, Bn: [0.22, -0.14], BnP: [0.12, -0.2], Bd: 0.46, BdP: 0.56, follow: 0.25,
+  ready: 0, held: 0, from: null, rN: null, close: 0.3 };
+function fbAt(nx, ny, D, out) { const ty = Math.tan(camera.fov * Math.PI / 360); return out.set(nx * D * ty * camera.aspect, ny * D * ty, -D); }
+const _fbq = new THREE.Quaternion(), _fbq2 = new THREE.Quaternion(), _fbe = new THREE.Euler(), _fbv = new THREE.Vector3(), _fbv2 = new THREE.Vector3();
+function fbOn() { return FBM.on && FPM.kind === 'fb'; }
+// 手本のように、ミットの手首から画面の下へ伸びる左の前腕(肌の筒と、ひじ寄りは紺のアンダーシャツの袖)。一塁のミットの時だけ。?nofbarm=1 で無し
+const FBARM = { g: null, on: !params.has('nofbarm'), sh: [-0.3, -0.34, 0.08], shP: [-0.2, -0.4, 0.08] };
+function fbArm(show, port) {
+  if (!FBARM.on) return;
+  if (!show) { if (FBARM.g) FBARM.g.visible = false; return; }
+  if (!FBARM.g) {
+    const g = new THREE.Group(), mk = (r0, r1, col, rough) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, 1, 20, 1, true), new THREE.MeshStandardMaterial({ color: col, roughness: rough, metalness: 0, side: THREE.DoubleSide })); m.frustumCulled = false; m.castShadow = m.receiveShadow = false; return m; };
+    g.userData.skin = mk(0.044, 0.062, 0xb07552, 0.6); g.userData.sleeve = mk(0.066, 0.075, 0x1d2a4a, 0.85);
+    g.add(g.userData.skin, g.userData.sleeve); g.visible = false; scene.add(g); FBARM.g = g;
+  }
+  const g = FBARM.g, s = port ? 0.8 : 1;
+  // 手首(ミットの口の奥)と肩の側(カメラの下)
+  const w = fpGlove.localToWorld(_fbv.set(0, 0.012, -0.012));
+  const sh = port ? FBARM.shP : FBARM.sh, a = _fbv2.set(sh[0], sh[1], sh[2]).applyQuaternion(camera.quaternion).add(camera.position);
+  const dir = new THREE.Vector3().subVectors(a, w), L = dir.length(); dir.normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  const put = (m, t0, t1) => { m.position.copy(w).addScaledVector(dir, L * (t0 + t1) / 2); m.quaternion.copy(q); m.scale.set(s, L * (t1 - t0), s); };
+  put(g.userData.skin, 0, 0.7); put(g.userData.sleeve, 0.68, 1.15);
+  g.visible = true;
+}
+// カメラの中の狙いの所 T(ポケットを置く所)・向きの角 E の時の、手首の所と向き
+function fbPlace(T, E, s, outPos, outQ) {
+  _fbv.copy(T).normalize();
+  outQ.setFromUnitVectors(_fpZ, _fbv).multiply(_fbq2.setFromEuler(_fbe.set(E[0], E[1], E[2])));
+  return outPos.copy(T).sub(_fbv2.copy(FBM.pocket).multiplyScalar(s).applyQuaternion(outQ));
+}
+// 構え: 送球の見える方(画面の所 nx, ny)へ、手を伸ばした深さ 0.55 m で
+function fbReadyPose(nx, ny, port, out) {
+  const s = port ? 0.8 : 1;
+  fbPlace(fbAt(nx, ny, port ? FBM.RdP : FBM.Rd, _fpv3), FBM.R, s, out.pos, out.q);
+  out.close = 0; return out;
+}
+function fbPose(u, port, out) {
+  const s = port ? 0.8 : 1;
+  // 捕る所(A): 球の所へ口を向けて
+  const T = new THREE.Vector3().copy(FPG.tgt).add(FPG.offA);
+  const pA = new THREE.Vector3(), qA = new THREE.Quaternion(); fbPlace(T, FBM.A, s, pA, qA);
+  // 胸の所(B): 下の真ん中寄り・近く。口をこちら(少し上)へ
+  const bn = port ? FBM.BnP : FBM.Bn, TB = fbAt(bn[0], bn[1], port ? FBM.BdP : FBM.Bd, new THREE.Vector3()).add(FPG.offB);
+  const pB = new THREE.Vector3(), qB = new THREE.Quaternion(); fbPlace(TB, FBM.B, s, pB, qB);
+  let close = 0;
+  if (u < 0.09) {
+    const w = 1 - Math.pow(1 - u / 0.09, 3);
+    if (FBM.from) { out.pos.lerpVectors(FBM.from.pos, pA, w); out.q.slerpQuaternions(FBM.from.q, qA, w); }
+    else { const pH = _fbv.copy(pA).add(_fbv2.set(port ? -0.30 : -0.46, port ? -0.10 : -0.16, 0.06)); out.pos.lerpVectors(pH, pA, w); out.q.copy(qA); }
+    close = sm(Math.max(0, Math.min(1, (u - 0.06) / 0.05)));
+  } else if (u < 0.40) {
+    const w = sm((u - 0.09) / 0.31), back = Math.sin(Math.min(1, (u - 0.09) / 0.12) * Math.PI) * 0.03;
+    out.pos.lerpVectors(pA, pB, w); out.pos.y -= back * 0.3; out.pos.z += back;
+    out.q.slerpQuaternions(qA, qB, sm(Math.min(1, (u - 0.09) / 0.22)));
+    close = 1;
+  } else if (u < 0.52) { out.pos.copy(pB); out.q.copy(qB); close = 1; }
+  else {   // 持ちかえ: 左下へ下がって消える
+    const w = sm(Math.min(1, (u - 0.52) / 0.48));
+    out.pos.copy(pB).add(_fbv.set(-0.22 * w, -0.22 * w, 0.04 * w));
+    out.q.copy(qB).multiply(_fbq.setFromEuler(_fbe.set(-0.5 * w, 0, 0.3 * w)));
+    close = 1 - 0.5 * w;
+  }
+  out.close = close * FBM.close;
+  return out;
+}
 function fpGlovePose(u, port, out) {
+  if (fbOn()) return fbPose(u, port, out);
   let k = 1, close = 0, back = 0, w = 0, ph = 0;
   if (u < 0.09) { w = 1 - Math.pow(1 - u / 0.09, 3); k = w; ph = 0; }   // さっと出て、球の所で捕る
   else if (u < 0.40) { w = sm((u - 0.09) / 0.31); ph = 1; back = Math.sin(Math.min(1, (u - 0.09) / 0.12) * Math.PI) * 0.03; close = sm(Math.min(1, (u - 0.07) / 0.08)); }   // 当たって少し押され、指を閉じて、体の方(左下)へ引き寄せる
@@ -2547,31 +2672,69 @@ function fpGloveAim(port) {
   fpGlovePose(0.45, port, tmp); const ob = fpAvoid(tmp.pos, tmp.q.clone(), s, obs, new THREE.Vector3(), 0.5); FPG.offB.add(ob);   // 引き寄せた所は左(グラブの手の側)へ逃がす
 }
 const _pose = { pos: new THREE.Vector3(), rot: new THREE.Euler(), q: new THREE.Quaternion(), close: 0 };
+// 12/2 一塁: 胸の所で持ち続けるか。送球の動きに移ったら・球を離したら下げる。アウトで終わった時・投げずにいる時は 1.2 秒(塁を選べる間は 8 秒まで)
+function fbHold(d, dt) {
+  const pl = d && d.play, a = d && d.meAnim;
+  if (!pl || d.holderFig !== 'me' || !(d.ballView && d.ballView.mesh.visible) || (a && a.kind === 'throw')) return false;
+  FBM.held += dt || 1 / 60;
+  return FBM.held < (pl.choiceOpen && !pl.endT ? 8 : 1.2);
+}
+// 12/2 一塁: 自分への送球が飛んでいる間の構え(出したら true)
+function fbReady(d, dt, port) {
+  const pl = d && d.play;
+  if (!(pl && pl.thrown && pl.thrown.to === 'me' && !pl.holder && !pl.endT && d.ball && d.holderFig !== 'me' && d.ballView)) { FBM.ready = 0; return false; }
+  // 送球の見える所へ(画面の内寄り・下寄りに抑える)。ゆっくり追う
+  const p = _fpv.copy(d.ballView.mesh.position).project(camera);
+  let nx = 0, ny = -0.1;
+  if (p.z < 1 && isFinite(p.x)) { nx = p.x; ny = p.y; }
+  const rn = port ? FBM.RnP : FBM.Rn;
+  nx = rn[0] + (Math.max(-0.6, Math.min(0.6, nx)) - rn[0]) * FBM.follow; ny = rn[1] + (Math.max(-0.5, Math.min(0.4, ny)) - rn[1]) * FBM.follow;   // 右寄りの決まった所から、送球の方へ少しだけ寄せる
+  if (!FBM.rN || FBM.ready === 0) FBM.rN = [nx, ny];
+  const k = 1 - Math.exp(-(dt || 1 / 60) * 10); FBM.rN[0] += (nx - FBM.rN[0]) * k; FBM.rN[1] += (ny - FBM.rN[1]) * k;
+  FBM.ready = Math.min(1, FBM.ready + (dt || 1 / 60) / 0.18);
+  const P = fbReadyPose(FBM.rN[0], FBM.rN[1], port, _pose), e = 1 - Math.pow(1 - FBM.ready, 3);
+  P.pos.add(_fpv2.set(-0.12 * (1 - e), -0.3 * (1 - e), 0.05 * (1 - e)));   // 下から差し出す
+  FBM.last = { pos: P.pos.clone(), q: P.q.clone() };
+  fpGlove.visible = true;
+  fpGlove.scale.setScalar(port ? 0.8 : 1);
+  fpGlove.position.copy(P.pos).applyQuaternion(camera.quaternion).add(camera.position);
+  fpGlove.quaternion.copy(camera.quaternion).multiply(P.q);
+  const mm = FPM.meshes.fb, mt = mm && mm.userData.mesh; if (mt && mt.morphTargetInfluences) mt.morphTargetInfluences[0] = 0;
+  fpGlove.updateMatrixWorld(true); fbArm(true, port);
+  return true;
+}
 function updateFpGlove(dt = 1 / 60) {
   const d = defense;
   // 球の色はグラブの中だけ少し陰にする。毎こま元に戻してから、グラブの中なら掛け直す
   const bm = d && d.ballView && d.ballView.mesh.material;
   if (bm && FPG.bmSaved) { bm.color.copy(FPG.bmSaved.c); bm.emissive.copy(FPG.bmSaved.e); }
   const ok = started && !overlayOn && mode === 'defense' && activeView() === '1p' && d;
+  fbArm(false);   // 12/2 一塁の前腕: 出す時だけ下で置き直す
   if (!ok && FPG.hold == null) { if (fpGlove) fpGlove.visible = false; FPG.t = -1; return; }
   if (!fpGlove) { if (!fpGloveLoading) loadFpGlove(); return; }
   if (FPG.t < 0 || FPG.hold != null) fpMittSet();   // 11/28 夜 捕手・一塁はミットの形(出ていない間に替える)
   const port = camera.aspect < 1;
   const anim = d && d.meAnim;
-  if (anim && anim !== FPG.anim) { FPG.anim = anim; if (anim.kind === 'catch' && d.holderFig === 'me') { FPG.t = 0; FPG.h = anim.h || 0; fpGloveAim(port); } }
+  if (anim && anim !== FPG.anim) { FPG.anim = anim; if (anim.kind === 'catch' && d.holderFig === 'me') { FPG.t = 0; FPG.h = anim.h || 0; FBM.from = FBM.ready > 0.5 && FBM.last ? FBM.last : null; FBM.ready = 0; FBM.held = 0; fpGloveAim(port); } }   // 12/2 一塁: 構えていた所から迎えにいく
   if (anim && anim.kind === 'throw' && FPG.t >= 0 && FPG.t < 0.45) FPG.t = 0.45;   // 投げ始めたら下げる
   let u;
   const fdg = d && d.meAct && d.meAct.kind === 'dive' && d.meAct.front ? d.meAct : null, flt = fdg ? fdg.t - fdg.turn : -1;
   if (FPG.hold != null) { u = FPG.hold; if (!FPG.tgt || FPG.aimPort !== port) { FPG.aimPort = port; fpGloveAim(port); } }
   else if (FPG.t < 0 && fdg && flt > 0.02 && flt < 0.8) { fpGloveAim(port); if (FPG.rawN && FPG.rawN[0] === 0 && FPG.rawN[1] === -0.15) FPG.tgt.y *= 2.2; u = Math.min(0.089, flt * 0.55); }   // 球が見えない時は画面の下寄りに   // 11/26 正面の飛び込み: 踏み切ったらグラブを前へ伸ばす(球が見えればその方へ)。捕ったら捕る動きへ
-  else if (FPG.t >= 0) { FPG.t += (dt || 1 / 60) / FPG.dur; u = FPG.t; if (u >= 1) { FPG.t = -1; fpGlove.visible = false; return; } }
-  else { fpGlove.visible = false; return; }
+  else if (FPG.t >= 0) {
+    FPG.t += (dt || 1 / 60) / FPG.dur;
+    if (fbOn() && FPG.t > 0.46 && FPG.t < 0.52 && fbHold(d, dt)) FPG.t = 0.46;   // 12/2 一塁: 胸の所で球を見せたまま持つ
+    u = FPG.t; if (u >= 1) { FPG.t = -1; fpGlove.visible = false; return; }
+  }
+  else if (fbOn() && fbReady(d, dt, port)) return;   // 12/2 一塁: 送球を待つ構え
+  else { FBM.ready = 0; fpGlove.visible = false; return; }
   if (!FPG.tgt) fpGloveAim(port);
   fpGlovePose(u, port, _pose);
   fpGlove.visible = true;
   fpGlove.scale.setScalar(port ? 0.8 : 1);
   fpGlove.position.copy(_pose.pos).applyQuaternion(camera.quaternion).add(camera.position);
   fpGlove.quaternion.copy(camera.quaternion).multiply(_pose.q);
+  if (fbOn()) { fpGlove.updateMatrixWorld(true); fbArm(true, port); }
   if (fpGloveMesh && fpGloveMesh.morphTargetInfluences) fpGloveMesh.morphTargetInfluences[0] = _pose.close;
   { const mm = FPM.kind !== 'g' && FPM.meshes[FPM.kind], mt = mm && mm.userData.mesh; if (mt && mt.morphTargetInfluences) mt.morphTargetInfluences[0] = _pose.close; }   // 12/1 ミットの模型も閉じる
   fpPocket(u < 0.55 ? 1 : 1 - sm(Math.min(1, (u - 0.55) / 0.2)));   // 球を持ちかえたら、くぼみを戻す
@@ -2579,15 +2742,15 @@ function updateFpGlove(dt = 1 / 60) {
   if (FPG.hold != null && d && d.ballView && !d.ballView.mesh.visible) { d.ballView.mesh.visible = true; d.holderFig = 'me'; }   // 調整用: 球も置く
   if (d && d.holderFig === 'me' && d.ballView && d.ballView.mesh.visible) {
     fpGlove.updateMatrixWorld(true);
-    const pk = fpGlove.localToWorld(_fpv.copy(FPG.pocket));
+    const fb = fbOn(), pk = fpGlove.localToWorld(_fpv.copy(fb ? FBM.pocket : FPG.pocket));
     const m = d.ballView.mesh;
     const w = u < 0.55 ? 0 : sm(Math.min(1, (u - 0.55) / 0.25));
     m.position.lerpVectors(pk, _fpv2.copy(m.position), w);
     m.scale.setScalar((port ? 0.8 : 1) * (1 - w) + m.scale.x * w);
     if (!FPG.bmSaved) FPG.bmSaved = { c: m.material.color.clone(), e: m.material.emissive.clone() };
-    m.material.color.copy(FPG.bmSaved.c).multiplyScalar(1 - 0.18 * (1 - w)); m.material.emissive.copy(FPG.bmSaved.e).multiplyScalar(1 - 0.85 * (1 - w));   // ポケットの陰
+    m.material.color.copy(FPG.bmSaved.c).multiplyScalar(1 - (fb ? 0.08 : 0.18) * (1 - w)); m.material.emissive.copy(FPG.bmSaved.e).multiplyScalar(1 - (fb ? 0.5 : 0.85) * (1 - w));   // ポケットの陰
     if (d.ballView.dot) d.ballView.dot.visible = false;
-    m.layers.set(w < 1 ? 31 : 0);   // 11/23 朝 持ち主「グローブの中に入ったボール見えなくていい」: グラブに入っている間は球を描かない(カメラの層から外すだけ。位置と表示の印は今までどおり)
+    m.layers.set(w < 1 && !fb ? 31 : 0);   // 12/2 一塁のミットは球をポケットに見せる(持ち主「捕ったのにグローブの中からボール消えてもーてる」)   // 11/23 朝 持ち主「グローブの中に入ったボール見えなくていい」: グラブに入っている間は球を描かない(カメラの層から外すだけ。位置と表示の印は今までどおり)
   } else if (d && d.ballView && d.ballView.mesh.layers.mask !== 1) d.ballView.mesh.layers.set(0);
 }
 // 11/22 夜 Discord の感想「一人称だと捕った!という感じが薄い」: グローブは出さない(11/21 持ち主)。代わりに捕った瞬間、
@@ -2734,9 +2897,19 @@ ui = new UI({
   // 11/26 読み直す前に描く所と音を片付ける。11/27 location.href への移動だと、iOS の WKWebView は前の球場のページを丸ごと「戻る」用に残し(back-forward cache)、
   // 球場を替えるたびに記憶が積み上がった(シミュレーターで WebContent が 1 つ目 650MB → 2 つ目 1.1GB → 3 つ目 1.5GB → 2.1GB。実機は 1.5〜2GB で落ちてタイトルに戻る)。
   // URL を replaceState で書き換えてから読み直す(読み直しは back-forward cache に入らない)。?hrefswitch=1 で前の形
-  setStadium: (k) => { if (k === STADIUM) return; const u = new URL(location.href); u.searchParams.set('stadium', k); memg.release();
-    if (params.has('hrefswitch')) { location.href = u.toString(); return; }
-    try { history.replaceState(history.state, '', u.toString()); location.reload(); } catch (e) { location.replace(u.toString()); } },
+  // 12/2 load1202: 読み直す前に読み込みの幕(行き先の球場の絵・名前)を出し、1 こま描いてから片付けて読み直す。読み直した後も同じ幕から始まる(index.html)
+  setStadium: (k) => { if (k === STADIUM) return; const u = new URL(location.href); u.searchParams.set('stadium', k);
+    let kind = 'home';
+    try { const g = JSON.parse(sessionStorage.getItem('r4walk.vsGo') || 'null'); if (g && g.id === k && Date.now() - (g.t || 0) < 180000) kind = 'vs'; else if (sessionStorage.getItem('r4walk.go') === '1') kind = 'go'; } catch (e) { /* */ }
+    const K = { vs: 'オンライン対戦・今日の球場', go: '球場へ移動しています', home: '前の球場へ戻ります' };
+    try { sessionStorage.setItem('r4walk.ls', JSON.stringify({ t: Date.now(), k: kind, id: k, n: STADIUM_NAMES[k] || '' })); } catch (e) { /* */ }
+    const leave = () => { memg.release();
+      if (params.has('hrefswitch')) { location.href = u.toString(); return; }
+      try { history.replaceState(history.state, '', u.toString()); location.reload(); } catch (e) { location.replace(u.toString()); } };
+    if (LS_OLD) { leave(); return; }
+    try { lsShow({ id: k, kind: K[kind], text: '読み込み中…', bar: 0 }); } catch (e) { /* */ }
+    let done = false; const once = () => { if (!done) { done = true; leave(); } };
+    requestAnimationFrame(() => requestAnimationFrame(once)); setTimeout(once, 120); },
   get mode() { return mode; }, get view() { return activeView() === '1p' && mode !== 'defense' && mode !== 'walk' ? view : view; },
   get voiceOn() { return sound.voiceOn !== false; },
   setTime: (k) => setTime(k), setView: (v) => setView(v, true), cycleView,
@@ -2843,7 +3016,12 @@ loadAll().then(() => {
   let goNow = false; try { goNow = sessionStorage.getItem('r4walk.go') === '1'; sessionStorage.removeItem('r4walk.go'); } catch (e) { /* 使えない環境 */ }
   if (goNow && ui && ui.go) ui.go();
   else if (ui) { try { memg.resume(ui); } catch (e) { console.warn(e); } }   // 11/28 守備の最中に WebContent が落ちて読み直された時は、軽くしてもう一度始める
-  { const ls = $('loadScreen'); if (ls) ls.classList.add('hide'); }
+  // 12/2 load1202: 幕は次の画面が描けてから消す。そのまま始めた時は始める時の絵の準備(modeWarm・busyWhile)が引き継いで消す。
+  //   オンライン対戦の球場へ移った時は、対戦の画面が出るまで残す(前は「準備ができました」のタイトルが一瞬見えた)。タイトルへは字体とタイトルの飾りが済んでから
+  if (LS_OLD) { const ls = $('loadScreen'); if (ls) ls.classList.add('hide'); }
+  else if (goNow && lsOwn > 0) { /* modeWarm・busyWhile が消す */ }
+  else if (VS_GO_PARK) { lsBar(100); lsHide(() => { const v = $('vsScreen'); return v && !v.classList.contains('hide'); }, 4000); }
+  else { lsBar(100); lsHide(goNow ? () => true : titleDrawn, goNow ? 0 : 1500); }
 }).catch((err) => {
   loadBusy = false;
   console.error(err);

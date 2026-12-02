@@ -1,0 +1,112 @@
+/* 12/2 夜 お知らせ(js/news.js)とタイトルの並び替え(news1202)
+   持ち主「メインはオンライン対戦みたいな感じで舵切って行きたい」「キャリアとかその辺はあってもいい」:
+   ボタンの数は変えず、オンライン対戦を一番上・一番大きい金に。守備の試合は青(前の対戦の色)、ほかは前のまま。
+   前の並び(金 守備の試合 → 赤 キャリア → 青 対戦 → 緑 ノック → 紫 過ごす)に戻す時は、このファイルの「タイトル」の節を消す */
+
+/* ================================================================ タイトル: オンライン対戦を主役に */
+html.uiR #title #modes .mode[data-mode="versus"]{--bh:76px;order:0;width:100%;border-image-source:url("img/ui/btn_gold.webp?v=1201");-webkit-text-stroke-color:#6a3a00;color:#fff}
+html.uiR #title #modes .mode[data-mode="game"]{--bh:64px;order:1;width:96%;border-image-source:url("img/ui/btn_blue.webp?v=1201");-webkit-text-stroke-color:#061a56}
+html.uiR #title #modes .mode[data-mode="career"]{--bh:60px;order:2;width:92%}
+html.uiR #title #modes .mode[data-mode="versus"] .vsBeta{top:-9px;right:calc(var(--bh,56px) * -.12)}
+html.uiR #title.hyIn #modes .mode[data-mode="versus"]{animation:hyBtnIn .5s cubic-bezier(.2,1.4,.4,1) .7s both,uRGlow 2.4s ease-in-out 1.4s infinite}
+html.uiR #title.hyIn #modes .mode[data-mode="game"]{animation:hyBtnIn .5s cubic-bezier(.2,1.4,.4,1) .8s both}
+html.uiR #title #modes .mode[data-mode="versus"]::after{animation-delay:1.6s}
+html.uiR #title #modes .mode[data-mode="game"]::after{animation-delay:2.1s}
+@media (max-aspect-ratio:1/1) and (max-height:700px){
+  html.uiR #title #modes .mode[data-mode="versus"]{--bh:58px}
+  html.uiR #title #modes .mode[data-mode="game"]{--bh:52px}
+  html.uiR #title #modes .mode[data-mode="career"]{--bh:50px}
+}
+@media (min-aspect-ratio:1/1) and (max-height:560px){
+  html.uiR #title #modes .mode[data-mode="versus"]{--bh:min(48px,10vh)}
+  html.uiR #title #modes .mode[data-mode="game"]{--bh:min(44px,9.2vh)}
+  html.uiR #title #modes .mode[data-mode="career"]{--bh:min(42px,8.8vh)}
+}
+@media (prefers-reduced-motion:reduce){
+  html.uiR #title.hyIn #modes .mode[data-mode="versus"]{animation:hyBtnIn .5s cubic-bezier(.2,1.4,.4,1) .7s both}
+}
+
+/* ================================================================ タイトルの入口(左上、公式 SNS の下) */
+#newsBtn{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 48px);z-index:6;
+  display:flex;align-items:center;gap:5px;height:32px;padding:0 11px 0 8px;margin:0;border:1.5px solid var(--u-gold2,#f0b323);border-radius:7px;
+  background:linear-gradient(180deg,#1d3c8c,#0a1a4a);box-shadow:0 0 0 2px rgba(5,12,38,.85),0 3px 0 rgba(0,0,0,.4);
+  font:800 12.5px/1 var(--u-body,sans-serif);color:#fff;letter-spacing:.04em;text-shadow:0 1px 0 #000;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#newsBtn i{width:16px;height:16px;flex:0 0 auto;background:var(--u-gold,#ffd34a);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a1.6 1.6 0 0 0-1.6 1.6v.6A6.4 6.4 0 0 0 5.6 10.4v4.2L3.8 17.3a.9.9 0 0 0 .8 1.4h14.8a.9.9 0 0 0 .8-1.4l-1.8-2.7v-4.2a6.4 6.4 0 0 0-4.8-6.2v-.6A1.6 1.6 0 0 0 12 2zm-2.6 18a2.6 2.6 0 0 0 5.2 0z'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a1.6 1.6 0 0 0-1.6 1.6v.6A6.4 6.4 0 0 0 5.6 10.4v4.2L3.8 17.3a.9.9 0 0 0 .8 1.4h14.8a.9.9 0 0 0 .8-1.4l-1.8-2.7v-4.2a6.4 6.4 0 0 0-4.8-6.2v-.6A1.6 1.6 0 0 0 12 2zm-2.6 18a2.6 2.6 0 0 0 5.2 0z'/%3E%3C/svg%3E") center/contain no-repeat}
+#newsBtn .nwDot{position:absolute;top:-5px;right:-5px;width:11px;height:11px;border-radius:50%;background:#e8302a;box-shadow:0 0 0 2px #fff;display:none}
+#newsBtn.unread .nwDot{display:block}
+#newsBtn.none{display:none}
+#newsBtn:active{translate:0 2px}
+#title.hide #newsBtn{display:none}
+body.optOn #newsBtn{visibility:hidden}
+
+/* ================================================================ お知らせの窓 */
+#newsLay{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;
+  padding:max(12px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  background:rgba(3,8,26,.72);opacity:0;transition:opacity .16s ease-out;-webkit-tap-highlight-color:transparent}
+#newsLay.show{opacity:1}
+#newsLay.hide{display:none}
+#newsLay .nwBox{position:relative;display:flex;flex-direction:column;width:min(560px,100%);height:min(720px,100%);overflow:hidden;
+  border:2px solid var(--u-gold2,#f0b323);border-radius:10px;background:#0b1a46;box-shadow:0 0 0 3px rgba(5,12,38,.9),0 14px 40px rgba(0,0,0,.55);
+  transform:translateY(8px);transition:transform .18s ease-out}
+#newsLay.show .nwBox{transform:none}
+#newsLay .nwHead{position:relative;display:flex;align-items:center;justify-content:center;flex:0 0 auto;height:50px;padding:0 52px;
+  background:linear-gradient(180deg,#1a3683,#0d1f57);border-bottom:2px solid var(--u-gold2,#f0b323)}
+#newsLay .nwHead h2{margin:0;font:400 19px/1 var(--u-head,sans-serif);letter-spacing:.12em;color:#fff;-webkit-text-stroke:3px var(--u-ink,#06123a);paint-order:stroke fill}
+#newsLay .nwBack{position:absolute;left:8px;top:50%;transform:translateY(-50%);height:32px;padding:0 10px;border:1px solid rgba(255,211,74,.6);border-radius:6px;
+  background:rgba(5,12,38,.45);font:800 13px/1 var(--u-body,sans-serif);color:#fff;cursor:pointer}
+#newsLay .nwX{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;padding:0;border:1.5px solid var(--u-gold2,#f0b323);border-radius:50%;
+  background:#0a1638;cursor:pointer}
+#newsLay .nwX i,#newsLay .nwX i::before{position:absolute;left:50%;top:50%;width:16px;height:2.5px;margin:-1.25px 0 0 -8px;border-radius:2px;background:#fff;transform:rotate(45deg);content:""}
+#newsLay .nwX i::before{transform:rotate(90deg);left:0;top:0;margin:0}
+#newsLay .nwScroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#eef1f7;color:#14204a}
+
+/* 一覧 */
+#newsLay .nwList{list-style:none;margin:0;padding:8px 10px 14px}
+#newsLay .nwList li{margin:0 0 7px}
+#newsLay .nwRow{position:relative;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:8px;row-gap:6px;width:100%;margin:0;padding:11px 12px 12px 14px;
+  border:1px solid #d3dae9;border-radius:6px;background:#fff;text-align:left;color:inherit;cursor:pointer;box-shadow:0 1px 0 rgba(20,32,74,.06)}
+#newsLay .nwRow.unread{border-left:4px solid var(--u-gold2,#f0b323);padding-left:11px}
+#newsLay .nwRow:active{background:#f6f8fc}
+#newsLay .nwRow .nwMeta{grid-column:1;grid-row:1}
+#newsLay .nwTtl{grid-column:1;grid-row:2;font:800 15px/1.45 var(--u-body,sans-serif);color:#14204a;word-break:break-word}
+#newsLay .nwGo{grid-column:2;grid-row:1 / span 2;align-self:center;font:800 20px/1 var(--u-body,sans-serif);color:#9aa6c4}
+#newsLay .nwMeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#newsLay .nwMeta time{font:700 12px/1 var(--u-body,sans-serif);color:#5d6a8c;letter-spacing:.03em}
+#newsLay .nwTag{display:inline-block;min-width:58px;padding:4px 6px 3px;border-radius:3px;font:800 11px/1 var(--u-body,sans-serif);letter-spacing:.06em;text-align:center;color:#fff;background:#1b3a86}
+#newsLay .nwTag.k-update{background:#1d7f40}
+#newsLay .nwTag.k-event{background:#c9302a}
+#newsLay .nwTag.k-bug{background:#b5651d}
+#newsLay .nwNew{font:800 11px/1 var(--u-body,sans-serif);font-style:normal;color:#d92a22;letter-spacing:.06em}
+#newsLay .nwEmpty{margin:40px 16px;text-align:center;font:700 14px/1.6 var(--u-body,sans-serif);color:#5d6a8c}
+
+/* 本文 */
+#newsLay .nwArt{margin:10px;padding:16px 16px 18px;border:1px solid #d3dae9;border-radius:6px;background:#fff}
+#newsLay .nwArt>h3{margin:9px 0 12px;padding-bottom:11px;border-bottom:1px solid #dfe4ef;font:800 18px/1.45 var(--u-body,sans-serif);color:#0f1c48;word-break:break-word}
+#newsLay .nwBody{font:500 14.5px/1.8 var(--u-body,sans-serif);color:#22305a;word-break:break-word}
+#newsLay .nwBody p{margin:0 0 12px}
+#newsLay .nwBody h4{margin:18px 0 8px;padding:2px 0 2px 9px;border-left:4px solid var(--u-gold2,#f0b323);font:800 15px/1.4 var(--u-body,sans-serif);color:#0f1c48}
+#newsLay .nwBody ul{margin:0 0 12px;padding:0;list-style:none}
+#newsLay .nwBody li{position:relative;margin:0 0 6px;padding-left:15px}
+#newsLay .nwBody li::before{content:"";position:absolute;left:3px;top:.72em;width:5px;height:5px;border-radius:50%;background:#1b3a86}
+#newsLay .nwImg{margin:4px 0 14px;border-radius:4px;overflow:hidden;background:#dfe4ef}
+#newsLay .nwImg img{display:block;width:100%;height:auto}
+#newsLay .nwAct{display:flex;justify-content:center;margin:20px 0 6px}
+#newsLay .nwBtn{min-width:220px;max-width:100%;height:50px;padding:0 24px;border:2px solid #7a4e05;border-radius:8px;cursor:pointer;
+  background:linear-gradient(180deg,#fff0a0,var(--u-gold,#ffd34a) 45%,var(--u-gold2,#f0b323) 70%,var(--u-gold3,#c88a12));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 0 #7a4e05;
+  font:400 17px/1 var(--u-head,sans-serif);letter-spacing:.06em;color:#3a2200}
+#newsLay .nwBtn:active{translate:0 2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 0 #7a4e05}
+#newsLay .nwSign{margin:18px 0 0;text-align:right;font:700 12px/1.4 var(--u-body,sans-serif);color:#6b7799}
+
+@media (max-width:380px){
+  #newsLay .nwArt{margin:8px;padding:14px 13px 16px}
+  #newsLay .nwBody{font-size:14px}
+  #newsLay .nwBtn{min-width:0;width:100%}
+}
+/* 横の低い画面(スマホを横に): 窓を高さいっぱいに */
+@media (max-height:480px){
+  #newsLay .nwBox{height:100%}
+  #newsLay .nwHead{height:42px}
+}
+@media (prefers-reduced-motion:reduce){ #newsLay,#newsLay .nwBox{transition:none} }

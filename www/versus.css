@@ -363,3 +363,163 @@ body.vsBand #board .sb-diff{display:none}
 #vsIntro .vsCard.bpFr{border-color:transparent;background:linear-gradient(180deg,var(--b1),var(--b2)) padding-box,var(--fg) border-box}
 #vsIntro .vsCard.bpFr-n7aurora,#vsIntro .vsCard.bpFr-n7hanabi{animation:vsCardIn .35s var(--fx-ease,cubic-bezier(.2,1.5,.4,1)) both,bpN7spin 4s linear infinite}
 @media (prefers-reduced-motion:reduce){#vsIntro .vsCard.bpFr-n7aurora,#vsIntro .vsCard.bpFr-n7hanabi{animation:vsCardIn .35s both}}
+
+/* ================================================================ 12/2 プロフィールカード(js/vs_profile.js)・ランキングのタブ(勝ち越し・累計UZR)・行を押すと開く
+   紺の板に金の縁(ui_renew.css の --u-*)・出入りは --fx-*(ふっと出て少し上がる / すっと消える)。スマホの縦 360・390 で読める大きさ */
+#vsProf{--vp-gold:var(--u-gold,#ffd34a);--vp-gold2:var(--u-gold2,#f0b323);--vp-ink:var(--u-ink,#06123a);--vp-head:var(--u-head,"Dela Gothic One","Hiragino Sans",sans-serif);--vp-body:var(--u-body,"M PLUS Rounded 1c","Hiragino Sans","Yu Gothic",sans-serif);
+  position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));box-sizing:border-box;
+  background:rgba(3,8,24,.66);-webkit-tap-highlight-color:transparent;font-family:var(--vp-body);color:#fff;touch-action:pan-y;
+  animation:vpBgIn var(--fx-dur,.22s) linear both}
+#vsProf.out{animation:vpBgOut var(--fx-fast,.14s) linear both;pointer-events:none}
+#vsProf.out .vpBox{animation:vpBoxOut var(--fx-fast,.14s) var(--fx-ease-in,cubic-bezier(.5,0,.75,.2)) both}
+@keyframes vpBgIn{from{opacity:0}}
+@keyframes vpBgOut{to{opacity:0}}
+@keyframes vpBoxIn{from{opacity:0;transform:translateY(22px) scale(.96)}}
+@keyframes vpBoxOut{to{opacity:0;transform:translateY(14px) scale(.97)}}
+@keyframes vpInR{from{opacity:0;transform:translateX(38px)}}
+@keyframes vpInL{from{opacity:0;transform:translateX(-38px)}}
+@keyframes vpSk{to{background-position:-200% 0}}
+#vsProf .vpBox{width:400px;max-width:100%;max-height:100%;display:flex;flex-direction:column;border-radius:18px;background:var(--u-panel,linear-gradient(180deg,rgba(22,48,118,.97),rgba(9,22,62,.98)));
+  box-shadow:var(--u-edge,0 0 0 2px #f0b323,0 0 0 4px rgba(5,12,38,.9),0 8px 20px rgba(0,0,0,.45));overflow:hidden;animation:vpBoxIn var(--fx-slow,.38s) var(--fx-ease-out,cubic-bezier(.22,.8,.3,1)) both}
+#vsProf .vpIn{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 12px 6px}
+#vsProf .vpIn.vpR{animation:vpInR var(--fx-dur,.22s) var(--fx-ease-out,cubic-bezier(.22,.8,.3,1)) both}
+#vsProf .vpIn.vpL{animation:vpInL var(--fx-dur,.22s) var(--fx-ease-out,cubic-bezier(.22,.8,.3,1)) both}
+#vsProf .vpSk{display:inline-block;vertical-align:middle;border-radius:6px;margin:2px 0;background:linear-gradient(90deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,.22) 50%,rgba(255,255,255,.08) 100%) 0 0/200% 100%;animation:vpSk 1.1s linear infinite}
+#vsProf .lab{display:block;font-size:11px;font-weight:800;color:#bcd0f5;letter-spacing:.04em}
+/* カード(着せ替えの枠があれば枠の色) */
+#vsProf .vpCard{position:relative;border-radius:14px;padding:12px 12px 10px;border:3px solid rgba(240,179,35,.75);background:linear-gradient(180deg,rgba(14,34,88,.96),rgba(6,16,46,.96))}
+#vsProf .vpCard.bpFr{border-color:transparent;background:linear-gradient(180deg,var(--b1),var(--b2)) padding-box,var(--fg) border-box;box-shadow:0 0 18px var(--glow,transparent)}
+#vsProf .vpTtl{margin:-12px -12px 10px;padding:6px 10px;border-radius:11px 11px 0 0;text-align:center;font:400 15px/1.3 var(--vp-head);letter-spacing:.04em;color:#3a1e00;background:linear-gradient(90deg,#b07a10,#ffe08a 30%,#fff6c8 50%,#ffe08a 70%,#b07a10);text-shadow:0 1px 0 rgba(255,255,255,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vsProf .vpTop{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;align-items:stretch}
+#vsProf .vpRk{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:12px;padding:8px 4px;background:rgba(0,0,0,.25);box-shadow:inset 0 0 0 1.5px rgba(255,211,74,.45)}
+#vsProf .vpRk .big{display:flex;align-items:baseline;justify-content:center;min-height:44px}
+#vsProf .vpRk .big b{font:400 42px/1 var(--vp-head);color:#fff;-webkit-text-stroke:5px var(--vp-ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--fx-under,#c88a12)}
+#vsProf .vpRk .big b.na{color:#9fb2d4;text-shadow:none}
+#vsProf .vpRk .big small{font:400 17px/1 var(--vp-head);margin-left:2px;color:var(--vp-gold);-webkit-text-stroke:3px var(--vp-ink);paint-order:stroke fill}
+#vsProf .vpRk .sub{font-size:11.5px;font-weight:800;color:#dfe8fb;margin-top:2px}
+#vsProf .vpRk.m1{background:var(--fx-plate-gold,linear-gradient(180deg,#fff0a0,#ffd34a 45%,#f0b323 70%,#c88a12));box-shadow:var(--fx-plate-edge-gold,0 0 14px rgba(255,211,74,.6))}
+#vsProf .vpRk.m1 .lab,#vsProf .vpRk.m1 .sub{color:#3a2300}
+#vsProf .vpRk.m2{background:linear-gradient(180deg,#f4f7fb,#aab4c3 60%,#6d7684)}
+#vsProf .vpRk.m3{background:linear-gradient(180deg,#ffd2a6,#c9803e 60%,#7a4a1e)}
+#vsProf .vpRk.m2 .lab,#vsProf .vpRk.m2 .sub,#vsProf .vpRk.m3 .lab,#vsProf .vpRk.m3 .sub{color:#1a1a2a}
+#vsProf .vpMp{display:flex;align-items:center;gap:4px;border-radius:12px;padding:4px 6px;background:rgba(0,0,0,.25)}
+#vsProf .vpField{width:84px;flex:none;height:auto}
+#vsProf .vpField .of{fill:#1d6a35;stroke:rgba(255,255,255,.35);stroke-width:1}
+#vsProf .vpField .inf{fill:#9a6a3a;stroke:#fff;stroke-width:1.2}
+#vsProf .vpField circle{fill:rgba(10,24,60,.85);stroke:rgba(255,255,255,.45);stroke-width:1}
+#vsProf .vpField .on circle{fill:rgba(42,123,255,calc(.45 + var(--f) * .5));stroke:#cfe4ff}
+#vsProf .vpField .mp circle{fill:var(--vp-gold);stroke:#fff;stroke-width:1.6}
+#vsProf .vpField text{font:900 8.5px/1 sans-serif;text-anchor:middle;fill:#fff}
+#vsProf .vpField .mp text{fill:#3a2300}
+#vsProf .vpField .off text{fill:#8ea2c6}
+#vsProf .mpT{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+#vsProf .mpT b{font:400 34px/1.05 var(--vp-head);color:var(--vp-gold);-webkit-text-stroke:4px var(--vp-ink);paint-order:stroke fill}
+#vsProf .mpT b.na{color:#9fb2d4}
+#vsProf .mpT small{font-size:11.5px;font-weight:800;color:#e6eeff;white-space:nowrap}
+#vsProf .vpNm{margin:10px 0 6px;text-align:center}
+#vsProf .vpNm small{display:block;font-size:11px;color:#bcd0f5;font-weight:800}
+#vsProf .vpNm b{display:inline-flex;align-items:center;gap:6px;max-width:100%;font:400 24px/1.25 var(--vp-head);color:#fff;-webkit-text-stroke:4px var(--vp-ink);paint-order:stroke fill;word-break:break-all}
+#vsProf .vpNm .vsUni{width:14px;height:17px}
+#vsProf .vpCard.hid .vpNm b{color:#c7d2ea}
+#vsProf .vpBio{position:relative;margin:0 0 8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+#vsProf .vpBio p{margin:3px 0 0;font-size:14px;font-weight:800;line-height:1.5;word-break:break-all;overflow-wrap:anywhere}
+#vsProf .vpBio p.def{color:#a9bbdc;font-weight:700}
+#vsProf .vpBio .vpB.sm{position:absolute;right:8px;top:6px}
+#vsProf .vpBio.me .lab{min-height:26px;line-height:26px}
+#vsProf .vpBio small{display:block;margin-top:4px;font-size:11px;line-height:1.45}
+#vsProf .vpOk{color:#9cff7a}
+#vsProf .vpWait{color:#ffd59a}
+#vsProf .vpBio.ed textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:58px;resize:none;border-radius:10px;border:2px solid #7fa3d9;padding:7px 9px;font:700 15px/1.45 var(--vp-body);color:#0a1638;background:#fff}
+#vsProf .vpEdRow{display:flex;justify-content:space-between;gap:6px;margin-top:3px;font-size:12px;font-weight:800}
+#vsProf .vpEdMsg.bad{color:#ffb4a8}
+#vsProf .vpEdN.over{color:#ff8a80}
+#vsProf .vpRule{color:#9fb2d4}
+#vsProf .vpEdBtns{display:flex;gap:8px;margin-top:6px}
+#vsProf .vpEdBtns .vpB{flex:1}
+#vsProf .vpB{min-height:40px;padding:0 14px;border-radius:999px;border:2px solid #fff;font:900 14px/1 var(--vp-body);color:#fff;background:linear-gradient(180deg,#2266d8,#0b3a9c);cursor:pointer}
+#vsProf .vpB.sm{min-height:32px;padding:0 12px;font-size:12.5px}
+#vsProf .vpB.gold{background:linear-gradient(180deg,#ffe58a,var(--vp-gold) 50%,var(--vp-gold2));color:#3a2300;border-color:#fff3b0}
+#vsProf .vpB.gray{background:#33415e;border-color:rgba(255,255,255,.35)}
+#vsProf .vpSec{margin-top:8px}
+#vsProf .vpH{font:400 13px/1.3 var(--vp-head);color:var(--vp-gold);letter-spacing:.04em;margin:0 0 5px;padding-left:8px;border-left:4px solid var(--vp-gold)}
+#vsProf .vpBig{display:flex;justify-content:center;gap:14px;margin:2px 0 6px;font-size:13px;font-weight:800}
+#vsProf .vpBig b{font:400 28px/1 var(--vp-head);margin-right:2px;-webkit-text-stroke:3px var(--vp-ink);paint-order:stroke fill}
+#vsProf .vpSt dl{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;margin:0}
+#vsProf .vpSt dl>div{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.07)}
+#vsProf .vpSt dt{font-size:11.5px;font-weight:800;color:#bcd0f5;white-space:nowrap}
+#vsProf .vpSt dd{margin:0;font-size:15px;font-weight:900;white-space:nowrap}
+#vsProf .vpSt dd small{font-size:11px;color:#a9bbdc}
+#vsProf .pos{color:#9cff7a}
+#vsProf .neg{color:#ff9d9d}
+#vsProf dd.hot{color:#ffb27a}
+#vsProf .vpNone{margin:2px 0;padding:8px;border-radius:8px;background:rgba(255,255,255,.06);text-align:center;font-size:12.5px;font-weight:800;color:#a9bbdc}
+#vsProf .vpPsT{width:100%;border-collapse:separate;border-spacing:0 3px;font-size:13px}
+#vsProf .vpPsT thead th{font-size:10.5px;font-weight:800;color:#bcd0f5;text-align:center;padding:0 2px}
+#vsProf .vpPsT tbody th,#vsProf .vpPsT td{padding:4px 4px;background:rgba(255,255,255,.07);text-align:center;font-weight:900;white-space:nowrap}
+#vsProf .vpPsT tbody th{border-radius:8px 0 0 8px;width:3.3em;text-align:left}
+#vsProf .vpPsT tbody th small{margin-left:3px;font-size:9.5px;color:#a9bbdc}
+#vsProf .vpPsT td:last-child{border-radius:0 8px 8px 0}
+#vsProf .vpPsT td small{display:block;font-size:9.5px;opacity:.8}
+#vsProf .vpPsT td.g{position:relative;width:30%;text-align:left}
+#vsProf .vpPsT td.g i{position:absolute;left:4px;top:50%;height:8px;width:calc((100% - 30px) * var(--f));transform:translateY(-50%);border-radius:4px;background:linear-gradient(90deg,#2a7bff,#8cc0ff)}
+#vsProf .vpPsT td.g b{position:relative;float:right}
+#vsProf .vpPsT tr.mp th,#vsProf .vpPsT tr.mp td{background:rgba(255,211,74,.2)}
+#vsProf .vpPsT tr.mp td.g i{background:linear-gradient(90deg,var(--vp-gold2),#fff3b0)}
+#vsProf .vpPsT tr.zero th,#vsProf .vpPsT tr.zero td{color:#7f93b8}
+#vsProf .vpCos{display:flex;gap:6px;flex-wrap:wrap}
+#vsProf .vpCos span{flex:1 1 30%;min-width:0;padding:5px 6px;border-radius:8px;background:rgba(255,255,255,.07);font-size:12.5px;font-weight:900;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vsProf .vpCos small{display:block;font-size:10px;color:#bcd0f5;font-weight:800}
+#vsProf .vpFoot2{display:block;margin-top:8px;font-size:10.5px;color:#8ea2c6;text-align:center}
+/* 下の帯: 前の人・次の人・閉じる・小さな「…」 */
+#vsProf .vpBar{flex:none;padding:6px 10px 10px;background:rgba(3,10,32,.55);border-top:1px solid rgba(255,211,74,.35)}
+#vsProf .vpNav{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#vsProf .vpNav button{flex:1;min-height:42px;border-radius:999px;border:2px solid rgba(255,255,255,.6);background:linear-gradient(180deg,#2266d8,#0b3a9c);color:#fff;font:900 14px/1 var(--vp-body);cursor:pointer}
+#vsProf .vpNav button:disabled{opacity:.35;cursor:default}
+#vsProf .vpNav span{flex:none;min-width:3.6em;text-align:center;font-size:12.5px;font-weight:900;color:#dfe8fb}
+#vsProf .vpFoot{display:flex;align-items:center;gap:8px}
+#vsProf .vpClose{flex:1;min-height:44px;border-radius:999px;border:2px solid #fff3b0;background:linear-gradient(180deg,#ffe58a,var(--vp-gold) 50%,var(--vp-gold2));color:#3a2300;font:900 15px/1 var(--vp-body);cursor:pointer}
+#vsProf .vpMore{flex:none;width:40px;min-height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#8ea2c6;font:900 16px/1 sans-serif;cursor:pointer}
+#vsProf .vpFoot>span{flex:none;width:40px}
+@media (max-width:370px){
+  #vsProf .vpIn{padding:10px 9px 4px}
+  #vsProf .vpRk .big b{font-size:36px}
+  #vsProf .vpField{width:74px}
+  #vsProf .mpT b{font-size:30px}
+  #vsProf .vpNm b{font-size:21px}
+  #vsProf .vpSt dd{font-size:14px}
+  #vsProf .vpPsT{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){#vsProf,#vsProf .vpBox,#vsProf .vpIn.vpR,#vsProf .vpIn.vpL,#vsProf .vpSk{animation:none}}
+/* ランキングのタブ・行を押せる印「›」・自分の順位 */
+.vsTabs{display:flex;align-items:center;gap:6px;margin:0 0 6px}
+.vsTabs button{flex:1;min-height:38px;border-radius:999px;border:2px solid rgba(255,211,74,.55);background:rgba(5,12,38,.55);color:#dfe8fb;font:900 14px/1 var(--u-body,inherit);cursor:pointer}
+.vsTabs button.on{background:linear-gradient(180deg,#ffe58a,var(--u-gold,#ffd34a) 50%,var(--u-gold2,#f0b323));color:#3a2300;border-color:#fff3b0;box-shadow:0 0 10px rgba(255,211,74,.45)}
+.vsTabs small{flex:none;font-size:11px;color:#bcd0f5;font-weight:800}
+.vsSheet>.vsTabs{margin:4px 0 8px}
+.vsRankT tr.vsGoRow{cursor:pointer}
+.vsRankT tr.vsGoRow:hover td,.vsRankT tr.vsGoRow:active td{background-color:rgba(255,211,74,.12)}
+.vsRankT tr.vsGoRow:focus-visible{outline:2px solid var(--u-gold,#ffd34a);outline-offset:-2px}
+.vsRankT td.gl{position:relative;padding-right:16px!important}
+.vsRankT .vsGo{position:absolute;right:3px;top:50%;transform:translateY(-50%);font-style:normal;font-size:17px;font-weight:900;color:var(--u-gold,#ffd34a);opacity:.85}
+.vsRankT.vsRk-uz td.uz.big{font-size:15px;font-weight:900}
+.vsRankT.vsRk-uz td small{display:block;font-size:9.5px;opacity:.75;font-weight:700}
+.vsMyRk:empty{display:none}
+.vsMyRkB{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;margin:4px 0 0;padding:6px 12px;border-radius:12px;border:2px solid rgba(255,211,74,.6);background:rgba(255,211,74,.12);color:#fff;font:800 13px/1.2 var(--u-body,inherit);cursor:pointer;box-sizing:border-box}
+.vsMyRkB b{font:400 20px/1 var(--u-head,inherit);color:var(--u-gold,#ffd34a)}
+.vsMyRkB b small{font-size:12px;margin-left:1px}
+.vsMyRkB em{flex:1;font-style:normal;text-align:right;color:#dfe8fb}
+.vsMyRkB i{font-style:normal;font-size:17px;color:var(--u-gold,#ffd34a)}
+.vsProfBtn{background:linear-gradient(180deg,#ffe58a,#ffd34a 50%,#f0b323);color:#3a2300;border-color:#fff3b0}
+#vsIntro.show .vsCard.op[data-prof]{cursor:pointer}
+
+/* 12/2 持ち主「戦績が2桁や3桁になるとマッチング時にはみ出る」: 勝・敗・分の桁数の合計(dg3〜dg9)で字を小さくし、それでも入らなければ折り返す */
+#vsIntro .vsRecBig{flex-wrap:wrap;max-width:100%;row-gap:2px}
+#vsIntro .vsCard .vsRecBig.dg5{gap:6px} #vsIntro .vsCard .vsRecBig.dg5 span{font-size:clamp(19px,5.6vw,26px)}
+#vsIntro .vsCard .vsRecBig.dg6{gap:5px} #vsIntro .vsCard .vsRecBig.dg6 span{font-size:clamp(17px,4.9vw,23px)}
+#vsIntro .vsCard .vsRecBig.dg7{gap:4px} #vsIntro .vsCard .vsRecBig.dg7 span{font-size:clamp(15px,4.3vw,20px)}
+#vsIntro .vsCard .vsRecBig.dg8,#vsIntro .vsCard .vsRecBig.dg9{gap:3px} #vsIntro .vsCard .vsRecBig.dg8 span,#vsIntro .vsCard .vsRecBig.dg9 span{font-size:clamp(14px,3.8vw,18px)}
+#vsIntro .vsCard .vsRecBig.dg7 small,#vsIntro .vsCard .vsRecBig.dg8 small,#vsIntro .vsCard .vsRecBig.dg9 small{font-size:10.5px}
+#vsIntro .vsRecRows dd{min-width:0;overflow:hidden;text-overflow:clip}
+/* 12/3 戦績は何桁でも 1 行のまま、js/versus.js の fitRec が字を縮めて札に収める */
+#vsIntro .vsRecBig{flex-wrap:nowrap;white-space:nowrap;min-width:0;overflow:hidden} #vsIntro .vsRecRows dd{white-space:nowrap}
+#vsIntro>b{display:block;max-width:96vw;margin-left:auto;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

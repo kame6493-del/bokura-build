@@ -716,3 +716,37 @@
 .uiR #title .liteHint .lhOn{border:0;border-radius:999px;padding:6px 11px;background:linear-gradient(180deg,#fff0a0,var(--u-gold) 45%,var(--u-gold2));color:#3a2200;font:800 12px/1 var(--u-body);cursor:pointer}
 .uiR #title .liteHint .lhX{border:0;background:none;color:#9fb0dd;font:700 16px/1 var(--u-body);padding:2px 7px 2px 2px;cursor:pointer}
 .liteHint.hide{display:none!important}
+
+/* ================================================================ 12/2 読み込みの幕(load1202。持ち主「ロード中の画面がちょっと移行に違和感あるので」)
+   前は UI v5 の水色の地・緑の棒・青い帯のままで、タイトル(紺と金)と別物だった。紺と金・ロゴ・地の絵(選んだ球場の絵を暗くして)にそろえる。
+   出す時はすぐ(読み直しの前後で同じ幕が続く)、消す時は 0.35 秒でふわっと。動きを減らす設定では動かさない。
+   .hide は残す(ほかの JS が classList の hide で見ている)。ui.css の .hide{display:none!important} に勝つよう display は !important。消えている間は visibility:hidden なので押せない・当たらない */
+.uiR #loadScreen{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;box-sizing:border-box;
+  background-color:#050c26;background-position:center 40%;background-size:cover;background-repeat:no-repeat;background-image:url("img/ui/bg_wide.webp?v=1201");
+  opacity:1;visibility:visible;transition:none;isolation:isolate}
+@media (max-aspect-ratio:1/1){ .uiR #loadScreen{background-image:url("img/ui/bg_tall.webp?v=1201");background-position:center top} }
+.uiR #loadScreen::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(120% 80% at 50% 45%,rgba(5,12,38,.25),rgba(5,12,38,.8)),linear-gradient(180deg,rgba(5,12,38,.55),rgba(5,12,38,.2) 40%,rgba(5,12,38,.85))}
+.uiR #loadScreen.hide{display:flex!important;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s cubic-bezier(.22,.8,.3,1),visibility 0s linear .35s}
+.uiR.lsBoot #loadScreen{opacity:1!important;visibility:visible!important;transition:none!important}
+.uiR #loadScreen .lsLogo{width:min(64vw,300px);height:auto;margin-bottom:6px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.5))}
+.uiR #loadScreen .lsKind{font-family:var(--u-body);font-size:14px;letter-spacing:.08em;color:var(--u-gold);-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill}
+.uiR #loadScreen .lsKind:empty,.uiR #loadScreen .lsName:empty{display:none}
+.uiR #loadScreen .lsName{min-width:0;max-width:calc(100vw - 40px);box-sizing:border-box;padding:8px 26px 10px;border:0;border-image:none;border-radius:14px;
+  background:var(--u-panel);box-shadow:var(--u-edge);filter:none;overflow:hidden;text-overflow:ellipsis;
+  font-family:var(--u-head);font-weight:400;font-size:clamp(22px,6.4vw,34px);letter-spacing:.03em;color:#fff;
+  -webkit-text-stroke:5px var(--u-ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--u-gold3),0 5px 10px rgba(0,0,0,.45)}
+.uiR #loadScreen .lsBar{width:min(78vw,420px);height:14px;margin-top:6px;border:2px solid var(--u-gold2);border-radius:999px;background:rgba(5,12,38,.85);box-shadow:0 0 0 2px rgba(5,12,38,.8);overflow:hidden}
+.uiR #loadScreen .lsBar i,.uiR #title .bar i{position:relative;overflow:hidden;background:linear-gradient(180deg,#fff3b0,var(--u-gold) 45%,var(--u-gold3));transition:width .45s cubic-bezier(.22,.8,.3,1)}
+/* 棒の上を光がすべる(進みが止まって見えない) */
+.uiR #loadScreen .lsBar i::after,.uiR #title .bar i::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:40%;
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.65),rgba(255,255,255,0));animation:lsShine 1.3s linear infinite;will-change:transform}
+@keyframes lsShine{to{transform:translateX(350%)}}
+.uiR #loadScreen .lsTxt{font-family:var(--u-body);font-weight:800;font-size:15px;color:#fff;-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill;text-shadow:0 0 10px rgba(255,200,60,.6)}
+.uiR #loadScreen .lsTxt::before{width:22px;height:22px}
+@media (prefers-reduced-motion:reduce){
+  .uiR #loadScreen.hide{transition:none}
+  .uiR #loadScreen .lsBar i,.uiR #title .bar i{transition:none}
+  .uiR #loadScreen .lsBar i::after,.uiR #title .bar i::after{animation:none;display:none}
+  .uiR #loadScreen .lsTxt::before{animation:none}
+}

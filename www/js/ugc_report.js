@@ -269,16 +269,19 @@ export function confirmHide(t) {
     if (b.dataset.a === 'yes') { hide(t.uid, t.name); close(); if (t.onHide) t.onHide(); }
   });
 }
-// 名前を押した時の小さな窓(対戦のランキング・結果の相手)。t: { uid, name, hiddenName, k, x, reasons, db, auth, what, onChange }
+// 名前を押した時の小さな窓(対戦のランキング・結果の相手)。t: { uid, name, hiddenName, k, x, reasons, db, auth, what, onChange, onProfile }
+// 12/2 onProfile があれば「プロフィールを見る」を先頭に出す(オンライン対戦のプロフィールカード js/vs_profile.js)
 export function openActions(t) {
   if (!t || !okUid(t.uid)) return;
   const hid = isHidden(t.uid);
   open(`<h3>${hid ? esc(t.hiddenName || HIDDEN_NAME) : esc(t.name || '')}</h3>${hid ? '<p>この人は隠しています。</p>' : ''}<div class="col">`
+    + (t.onProfile ? '<button type="button" class="ok" data-a="prof">プロフィールを見る</button>' : '')
     + `<button type="button" class="go" data-a="report">通報する</button>`
     + (hid ? '<button type="button" class="ok" data-a="unhide">この人を戻す</button>' : '<button type="button" class="ok" data-a="hide">この人を隠す</button>')
     + '<button type="button" class="gray" data-a="close">閉じる</button></div>', (b) => {
     const a = b.dataset.a;
     if (a === 'close') { close(); return; }
+    if (a === 'prof') { close(); try { t.onProfile(); } catch (e) { /* */ } return; }
     if (a === 'report') { openReport({ ...t, onHide: t.onChange }); return; }
     if (a === 'unhide') { unhide(t.uid); close(); if (t.onChange) t.onChange(); return; }
     if (a === 'hide') confirmHide({ uid: t.uid, name: t.name, what: t.what, onHide: t.onChange });

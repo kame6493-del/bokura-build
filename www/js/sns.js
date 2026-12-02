@@ -9,6 +9,13 @@ const SNS_ALL = [
   { k: 'tt', off: true, name: 'TikTok', url: 'https://www.tiktok.com/@ure12352', bg: '#111', fg: '#fff', t: '♪', ring: '#25f4ee' },
 ];
 const SNS = SNS_ALL.filter((s) => !s.off);
+// 12/2 持ち主「びーとぽんとかのurlを関連アプリとしてみんなのボールパークに入れてください」「リンクに飛べる感じ」: 設定の公式 SNS の下に「関連アプリ」のボタン。
+//   iPhone のアプリ版は App Store、それ以外(Android・ブラウザ)はブラウザ版へ(Android 版のビートぽん!はまだ Play で公開していない)
+const isIOSApp = () => { try { const C = window.Capacitor; return !!(C && C.getPlatform && C.getPlatform() === 'ios'); } catch (e) { return false; } };
+const RELATED = [
+  { k: 'beatpon', name: 'ビートぽん!', sub: 'リズムゲーム', t: '🥁', bg: 'linear-gradient(135deg,#ff8a3d,#ffd23a)', ios: 'https://apps.apple.com/jp/app/id6835766594', web: 'https://yurustudio.github.io/beatpon/play/?v=2' },
+];
+const relUrl = (r) => (isIOSApp() ? r.ios : r.web);
 const params = new URLSearchParams(location.search);
 const isNative = () => { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } };
 function go(url) { let w = null; try { w = window.open(url, '_blank', 'noopener'); } catch (e) { w = null; } if (!w && isNative()) location.href = url; }
@@ -20,7 +27,8 @@ function css() {
 .snsB{width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center;font:900 15px/1 "Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.45);padding:0}
 .snsRow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .snsRow .snsW{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 4px;border-radius:999px;border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.35);color:#fff;font:800 13px/1 "Hiragino Sans","Yu Gothic",sans-serif;cursor:pointer}
-.snsRow .snsB{width:30px;height:30px;font-size:13px;border-width:1px}`;
+.snsRow .snsB{width:30px;height:30px;font-size:13px;border-width:1px}
+.snsRow .relW small{font:700 10.5px/1 "Hiragino Sans","Yu Gothic",sans-serif;opacity:.8;margin-left:4px}`;
   document.head.appendChild(st);
 }
 const btn = (s) => `<i class="snsB" style="background:${s.bg};color:${s.fg}${s.ring ? `;box-shadow:-2px 0 0 ${s.ring},0 2px 6px rgba(0,0,0,.45)` : ''}" aria-hidden="true">${s.t}</i>`;
@@ -40,13 +48,24 @@ function mount() {
     const lab = document.createElement('div'); lab.className = 'lab'; lab.textContent = '公式 SNS(最新の動画・お知らせ)';
     cred.parentNode.insertBefore(lab, cred); cred.parentNode.insertBefore(row, cred);
   }
+  if (cred && !document.getElementById('relRow')) {
+    const row = document.createElement('div'); row.id = 'relRow'; row.className = 'snsRow';
+    row.innerHTML = RELATED.map((r) => `<button type="button" class="snsW relW" data-rel="${r.k}"><i class="snsB" style="background:${r.bg};color:#fff" aria-hidden="true">${r.t}</i>${r.name}<small>${r.sub}・${isIOSApp() ? 'App Store' : 'ブラウザで遊べる'}</small></button>`).join('');
+    const lab = document.createElement('div'); lab.className = 'lab'; lab.textContent = '関連アプリ(同じ作者のゲーム)';
+    cred.parentNode.insertBefore(lab, cred); cred.parentNode.insertBefore(row, cred);
+  }
 }
 document.addEventListener('click', (e) => {
   const b = e.target && e.target.closest && e.target.closest('[data-sns]'); if (!b) return;
   e.stopPropagation(); e.preventDefault();
   const s = SNS.find((x) => x.k === b.dataset.sns); if (s) go(s.url);
 }, true);
-for (const ev of ['pointerdown', 'mousedown', 'touchstart']) document.addEventListener(ev, (e) => { if (e.target && e.target.closest && e.target.closest('[data-sns]')) e.stopPropagation(); }, { capture: true, passive: true });
+document.addEventListener('click', (e) => {
+  const b = e.target && e.target.closest && e.target.closest('[data-rel]'); if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  const r = RELATED.find((x) => x.k === b.dataset.rel); if (r) go(relUrl(r));
+}, true);
+for (const ev of ['pointerdown', 'mousedown', 'touchstart']) document.addEventListener(ev, (e) => { if (e.target && e.target.closest && (e.target.closest('[data-sns]') || e.target.closest('[data-rel]'))) e.stopPropagation(); }, { capture: true, passive: true });
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 setTimeout(mount, 1500);
-try { window.__bpSns = { SNS, mount }; } catch (e) { /* */ }
+try { window.__bpSns = { SNS, RELATED, mount }; } catch (e) { /* */ }

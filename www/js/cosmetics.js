@@ -13,6 +13,11 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 残せなくても遊べる */ } },
 };
 const K_EQ = 'bp.cos.eq', K_CLAIM = 'bp.cos.claimed', K_SEEN = 'bp.cos.seen';
+export const VSM_PRICE = { top_glove: 6000, top_frame: 5000, top_entr: 8000, sea_frame: 3000 };   // 仮の値段(持ち主が決める)
+export const VSM_FIRST = [2026, 12], VSM_MONTHS = 25;
+export const vsmYms = () => { const out = []; let [y, m] = VSM_FIRST; for (let i = 0; i < VSM_MONTHS; i++) { out.push(`${y}${String(m).padStart(2, '0')}`); m++; if (m > 12) { m = 1; y++; } } return out; };
+const VSM_GLOVE_C = [0x7a1420, 0x2a5a8c, 0x2f6b3a, 0x8a4a9c, 0x1f6f78, 0x9c5a1a, 0x1b2a6e, 0x6e2a2a, 0x3d4a2a, 0x5a2a6e, 0x2a2a2a, 0x0f3a5a];   // 1 月〜12 月の限定グラブの革の色
+export const VSM_TIERS = [[1, 'r1', '首位'], [3, 'r3', '表彰台'], [10, 'r10', '十傑'], [100, 'r100', '百傑']];
 
 // ---------------------------------------------------------------- 一覧
 // gcolor: グラブの革の色(c)と糸の色(st)。gpat: グラブの柄(p はシェーダーの番号、pc は柄の色)。茶の無地は元のスキャンの色のまま
@@ -82,8 +87,34 @@ export const CAT = [
   { id: 'title_wk4', kind: 'title', name: '皆勤の守備職人', comp: 'wk4', desc: '毎週の課題を3つ全部終えた週が4回' },
   // 12/1 夜 勝ちの演出の色(オンライン対戦で勝った時の紙吹雪と光。js/versus.js の resultFx)。はじめは今までの色
   { id: 'winfx_basic', kind: 'winfx', name: 'いつもの', free: true, desc: '金・赤・青の紙吹雪(はじめの色)' },
+  { id: 'entr_basic', kind: 'entr', name: 'いつもの', free: true, desc: 'マッチングの時の、はじめの見せ方' },
   ...W7_DEF(),
+  ...VSM_DEF(),
 ];
+// 12/2 オンライン対戦のシーズン(js/vs_mon.js)。見た目だけ。強さ・勝ち負け・ランキングには効かない。
+//   vsm.top: その月の勝ち越しランキング上位 100 人(前の月の最後の順位でも可)だけが BP で買える。vsm.sea: その月(日本時間 YYYYMM)だけ BP で買える。
+//   vsm.rw: 月が終わった時の順位で配る(買えない)。持っているかは localStorage の r4walk.vsmon.v1 の own。絵は img/vsmon/(vsmon.css。無い時は色だけ)
+function VSM_DEF() {
+  const L = [
+    { id: 'gc_vtop', kind: 'gcolor', name: '上位の黒金', desc: '黒の革に金の糸・手首に金の帯。上位100人だけが買えるグラブの色', c: 0x161514, st: 0xd9a826, vsm: { top: 1 }, bp: VSM_PRICE.top_glove, img: 'glove_top' },
+    { id: 'frame_vtop', kind: 'frame', name: '上位の紺と金', desc: '上位100人だけが買える名前の枠', vsm: { top: 1 }, bp: VSM_PRICE.top_frame, win: ['#ffd23a', '#fff3b0', '#1b3f96', '#ffffff', '#e9b923'], ray: '#ffd23a' },
+    { id: 'entr_vtop', kind: 'entr', name: '照明の登場', desc: '上位100人だけが買える、マッチングの時の登場の見せ方(相手の画面にも出ます)', vsm: { top: 1 }, bp: VSM_PRICE.top_entr },
+  ];
+  L.push({ id: 'entr_vsr1', kind: 'entr', name: '首位の登場', desc: '月のランキングで1位になった人だけの登場。照明が点いて歓声が上がる(相手の画面にも出ます)', vsm: { rw: 'r1' } });
+  for (const [, t, nm] of VSM_TIERS) L.push({ id: `frame_vs${t}`, kind: 'frame', name: `${nm}の枠`, desc: `オンライン対戦の月のランキングで${nm === '首位' ? '1位' : nm === '表彰台' ? '3位以内' : nm === '十傑' ? '10位以内' : '100位以内'}になった人の枠`, vsm: { rw: t } });
+  for (const ym of vsmYms()) {
+    const y = +ym.slice(0, 4), m = +ym.slice(4);
+    for (const [n, t, nm] of VSM_TIERS) L.push({ id: `title_s${ym}${t}`, kind: 'title', name: `${m}月の${nm}`, desc: `${y}年${m}月のオンライン対戦で${n === 1 ? '1位' : `${n}位以内`}`, vsm: { rw: t, ym }, glow: `vs${t}` });
+    // 1位・3位以内にその月だけの限定グラブ(売らない。取った人だけ)。革の色は月ごと、糸と帯は 1 位が金・3 位以内が銀
+    const lc = VSM_GLOVE_C[(m - 1) % 12];
+    L.push({ id: `gc_vs${ym}r1`, kind: 'gcolor', name: `${m}月の首位のグラブ`, desc: `${y}年${m}月のオンライン対戦で1位になった人だけのグラブ(金の糸)`, c: lc, st: 0xe9b923, vsm: { rw: 'r1', ym }, img: 'glove_r1' });
+    L.push({ id: `gc_vs${ym}r3`, kind: 'gcolor', name: `${m}月の表彰台のグラブ`, desc: `${y}年${m}月のオンライン対戦で3位以内になった人だけのグラブ(銀の糸)`, c: lc, st: 0xd7dde6, vsm: { rw: 'r3', ym }, img: 'glove_r3' });
+    L.push({ id: `frame_vss${ym}`, kind: 'frame', name: `${m}月のシーズン`, desc: `${y}年${m}月の間だけ BP で買える枠`, vsm: { sea: ym }, bp: VSM_PRICE.sea_frame });
+  }
+  return L;
+}
+const K_VSM = 'r4walk.vsmon.v1';
+export const vsmOwn = () => { const j = LS.get(K_VSM, null); return j && j.own && typeof j.own === 'object' ? j.own : {}; };
 // 12/1 夜 持ち主 20:05「課金圧は、案内を増やすのではなく、欲しくなる物を増やして強める」: 第7弾「ナイターの主役」(着せ替え 24 種。見た目だけ)。
 //   道具ガチャ(js/gear.js)に入る。レア度の割り当ては今の弾と同じ割合(SSR 1・SR 2・R 2・N 1 → 4・8・8・4)。確率・天井・値段は変えない(レア度ごとの確率はそのまま)。
 //   w7: { rar } ガチャのレア度。bp: BP で直接買える値段(SR 2,800・R 1,400。期間限定パックの 7,000 BP で SR 2 つと R 1 つがちょうど買える)。SSR と N は BP では買えない。
@@ -133,7 +164,7 @@ export const w7Open = () => evNow() >= jstT(W7.from);
 export const W7_ITEMS = () => CAT.filter((c) => c.w7);
 const BY = Object.fromEntries(CAT.map((c) => [c.id, c]));
 export const KINDS = [['glove', 'グラブ'], ['uni', 'ユニフォーム'], ['frame', 'カードの枠'], ['title', '称号'], ['winfx', '勝ちの演出']];   // ロッカーのタブ(グラブは色と柄)。12/1 夜 称号・勝ちの演出も選べるように(第7弾)
-const DEF = { gcolor: 'gc_brown', gpat: 'gp_plain', uni: 'uni_home', frame: 'frame_basic', title: 'title_none', winfx: 'winfx_basic' };
+const DEF = { gcolor: 'gc_brown', gpat: 'gp_plain', uni: 'uni_home', frame: 'frame_basic', title: 'title_none', winfx: 'winfx_basic', entr: 'entr_basic' };   // 12/2 entr: マッチングの時の登場(対戦のシーズンの品)
 // コレクションのごほうび(見た目だけ。買う物をそろえても何も当たらない: ボール袋と殿堂だけ)
 export const BALL_KINDS = [['foul', 'game', '試合のファウル'], ['foul', 'seat', '席に飛んできたファウル'], ['foul', 'ticket', '券で飛んできたファウル'], ['hr', 'ticket', '券で飛んできたホームラン']];
 export const HOF_NEED = 5;
@@ -181,7 +212,8 @@ function ownedNow(id) {
   if (c.free) return true;
   if (c.comp) return compDone(c.comp);
   if (c.pass) return passOn();
-  if (c.w7) return !!gearOwn()[id];   // 12/1 夜 第7弾: ガチャで出た・BP で買った(js/gear.js の保存)
+  if (c.w7) return !!gearOwn()[id];
+  if (c.vsm) return !!vsmOwn()[id];   // 12/2 対戦のシーズンの品(js/vs_mon.js が買う・配る)   // 12/1 夜 第7弾: ガチャで出た・BP で買った(js/gear.js の保存)
   const s = store();
   if (s && s.owns && s.owns(id)) return true;
   if (c.season && (LS.get(K_CLAIM, {})[id] || (passOn() && released(c)))) return true;
@@ -362,6 +394,6 @@ export function applyAll() { try { applyGlove(); } catch (e) { console.warn(e); 
 // グラブは読み込みが後なので、つくまで見る。ユニフォームは守る位置が替わるので時々見る
 setInterval(() => { if (!gloveMat) applyGlove(); applyUni(); }, 1000);
 
-const api = { CAT, KINDS, BALL_KINDS, HOF_NEED, get, items, owned, eq, equip, onChange, fire, frameClass, titleText, titleCls, winOf, W7, w7Open, W7_ITEMS, uniArt, uniOf, compDone, passOn, passGifts, claimPassGifts, claimed, hofCap, inSeason, released, nowMonth, newlyUnlocked, patchGlove, gloveUniforms, setGlove, applyAll };
+const api = { vsmOwn, vsmYms, VSM_TIERS, VSM_PRICE, CAT, KINDS, BALL_KINDS, HOF_NEED, get, items, owned, eq, equip, onChange, fire, frameClass, titleText, titleCls, winOf, W7, w7Open, W7_ITEMS, uniArt, uniOf, compDone, passOn, passGifts, claimPassGifts, claimed, hofCap, inSeason, released, nowMonth, newlyUnlocked, patchGlove, gloveUniforms, setGlove, applyAll };
 window.__bpCos = api;
 export default api;

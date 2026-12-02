@@ -16,7 +16,7 @@ const $ = (id) => document.getElementById(id);
 const vis = (id) => { const e = $(id); return !!e && !e.classList.contains('hide'); };
 
 let ctx = null, gain = null, src = null, buf = null, loading = null;
-let unlocked = false, inFlow = true, playing = false, hidden = document.visibilityState === 'hidden', releaseT = 0;
+let starting = false, unlocked = false, inFlow = true, playing = false, hidden = document.visibilityState === 'hidden', releaseT = 0;
 
 function snd() { return window.__crowd && window.__crowd.sound; }
 function soundOn() { const s = snd(); return !(s && s.enabled === false); }
@@ -69,12 +69,21 @@ function loopRange(b) {
   let e = d.length - 1; const stop = d.length - lim; while (e > stop && Math.abs(d[e]) < th) e--;
   return [s / sr, (e + 1) / sr];
 }
+// 12/2 持ち主「起動しても流れないことがある」: iOS は押した中でない resume() が答えを返さないまま止まることがあり、
+//   前は startPlay がそこで待ち続けて playing のまま二度と鳴らなかった。待つのは 0.6 秒までにし、起きていなければ見張り(tick)と次に押した時に起こし直す。
+function resumeSoon() {
+  if (!ctx || ctx.state === 'running') return Promise.resolve();
+  let p; try { p = ctx.resume(); } catch (e) { p = null; }
+  return Promise.race([p || Promise.resolve(), new Promise((r) => setTimeout(r, 600))]).catch(() => {});
+}
 async function startPlay() {
   if (playing || OFF || !unlocked || hidden) return;
   if (!ensureCtx()) return;
-  playing = true; clearTimeout(releaseT);
-  try { if (ctx.state === 'suspended') await ctx.resume(); } catch (e) { /* */ }
-  await load();
+  playing = true; starting = true; clearTimeout(releaseT);
+  try {
+    await resumeSoon();
+    await load();
+  } finally { starting = false; }
   if (!playing || !buf) { playing = false; return; }
   if (!src) {
     src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
@@ -98,18 +107,27 @@ function stopPlay(release) {
   }, FADE_OUT * 1000 + 150);
 }
 
-// 最初に押した時: その押した中で音の台を作って起こす(iOS は押した中でないと起きない)
+// 押した時: その押した中で音の台を作って起こす(iOS は押した中でないと起きない)。
+// 12/2 前は最初の1回で聞くのをやめていたので、裏から戻った・電話などで音の台が止まった後は二度と起きなかった。押すたびに、止まっていれば起こす。
 function unlock() {
-  if (unlocked || OFF) return;
+  if (OFF) return;
   unlocked = true;
-  if (ensureCtx()) { try { ctx.resume(); } catch (e) { /* */ } }
-  for (const ev of ['pointerdown', 'touchend', 'mousedown', 'keydown', 'click']) document.removeEventListener(ev, unlock, true);
+  if (ensureCtx() && ctx.state !== 'running') { try { ctx.resume(); } catch (e) { /* */ } }
   tick();
 }
 if (!OFF) for (const ev of ['pointerdown', 'touchend', 'mousedown', 'keydown', 'click']) document.addEventListener(ev, unlock, true);
+// 12/2 起動したらすぐ鳴らしてみる: アプリ版(押さなくても鳴らせる作り)ではここで鳴り始める。ブラウザで止められていれば、最初に押した時に鳴る。
+//   曲も先に読んでおく(前は押してから読み始めたので、スマホでは解くのに数秒かかり、その間にタイトルを離れると鳴らなかった)。
+function tryAutoStart() {
+  if (OFF || unlocked) return;
+  if (!ensureCtx()) return;
+  load();
+  resumeSoon().then(() => { if (!unlocked && ctx && ctx.state === 'running') { unlocked = true; tick(); } });
+}
+if (!OFF) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tryAutoStart); else tryAutoStart(); }
 
 // タイトルにいるかを見る: タイトルが出たら「タイトルの流れ」に入り、遊び始めたら(メニューが全部閉じた・読み込みの画面が出た)抜ける
-let lastVol = -1;
+let lastVol = -1, lastWake = 0;
 function tick() {
   if (OFF) return;
   if (vis('title')) inFlow = true;
@@ -119,6 +137,10 @@ function tick() {
   const want = unlocked && !hidden && inFlow && MENUS.some(vis);
   if (want && !playing) startPlay();
   else if (!want && playing) stopPlay(true);
+  // 12/2 鳴らしているはずなのに音の台が止まっている(裏から戻った・iOS の割り込み)時は、1 秒おきに起こし直す
+  else if (want && playing && ctx && ctx.state !== 'running' && Date.now() - lastWake > 1000) { lastWake = Date.now(); resumeSoon(); }
+  // 12/2 鳴らしているのに音の元が無い(読み込みの途中で止まった等)時は作り直す
+  if (want && playing && !starting && buf && !src) { playing = false; startPlay(); }
   // 音量・「音」の切り替えの変更に合わせる
   if (playing && ctx && src) { const v = target(); if (Math.abs(v - lastVol) > 0.005) { lastVol = v; const t = ctx.currentTime; gain.gain.cancelScheduledValues(t); gain.gain.setValueAtTime(gain.gain.value, t); gain.gain.linearRampToValueAtTime(v, t + 0.25); } }
   else lastVol = -1;
@@ -137,5 +159,7 @@ function onHide(h) {
 }
 document.addEventListener('visibilitychange', () => onHide(document.visibilityState === 'hidden'));
 addEventListener('pagehide', () => onHide(true));
+addEventListener('pageshow', () => { if (document.visibilityState !== 'hidden') onHide(false); });   // 12/2 戻る/進むで戻った時に「裏にいる」のまま残らないように
+document.addEventListener('resume', () => { if (document.visibilityState !== 'hidden') onHide(false); });   // Capacitor の表に戻った知らせ
 if (!OFF) setInterval(tick, 250);
 window.__titleBgm = { get playing() { return playing; }, get loaded() { return !!buf; }, get ctxState() { return ctx ? ctx.state : null; }, get gain() { return gain ? gain.gain.value : 0; }, tick };

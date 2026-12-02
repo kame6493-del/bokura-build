@@ -6,6 +6,12 @@
 <title>ぼくらのボールパーク</title>
 <meta name="description" content="守って、歩いて、球場まるごと">
 <link rel="icon" type="image/png" sizes="48x48" href="./img/hade_icon_48.png"><link rel="apple-touch-icon" href="./img/hade_icon_180.png"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#0a1030">
+<link rel="preload" href="./img/ui/bg_wide.webp?v=1201" as="image" media="(min-aspect-ratio:1/1)"><link rel="preload" href="./img/ui/bg_tall.webp?v=1201" as="image" media="(max-aspect-ratio:1/1)"><!-- 12/2 load1202 地の絵を先に(最初のこまが紺の無地だけにならない) -->
+<script>/* 12/2 load1202 持ち主「ロード中の画面がちょっと移行に違和感」: 読み直し(球場を選んだ・対戦の球場へ・前の球場へ戻る)の時は、最初のこまから読み込みの幕を出す。
+   前のページが消す直前に出した幕(main.js の setStadium が sessionStorage の r4walk.ls に残す)と同じ見た目で始めて、切れ目を無くす */
+(function(){try{var s=sessionStorage,j=null,n=Date.now();try{j=JSON.parse(s.getItem('r4walk.ls')||'null')}catch(e){}s.removeItem('r4walk.ls');if(j&&n-(j.t||0)>60000)j=null;
+if(!j){var g=null;try{g=JSON.parse(s.getItem('r4walk.vsGo')||'null')}catch(e){}if(g&&g.id&&n-(g.t||0)<180000)j={k:'vs',id:g.id};else if(s.getItem('r4walk.go')==='1')j={k:'go'}}
+if(j){window.__lsBoot=j;document.documentElement.classList.add('lsBoot')}}catch(e){}})();</script>
 <link rel="preload" href="./fonts/ui_head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./fonts/ui_body.woff2" as="font" type="font/woff2" crossorigin><!-- 12/1 字体は手元(fonts/ui_*.woff2)。外の Google Fonts は読まない -->
 <link rel="stylesheet" href="./ui.css?v=202611231530">
 <link rel="stylesheet" href="./ui_v3.css?v=202611231530">
@@ -21,10 +27,11 @@
 <link rel="stylesheet" href="./gear.css?v=1201monet2"><!-- 11/28 夜 道具ガチャ(js/gear.js)。12/1 ☆・月パスの 1 行・図鑑の節目 -->
 <link rel="stylesheet" href="./gacha3d.css?v=1201g3"><!-- 12/1 ガチャの 3D の演出・半額・ステップアップ・図鑑(js/gacha3d.js・js/gachaplus.js・js/gachasfx.js) -->
 <link rel="stylesheet" href="./locker.css?v=1201monet2"><!-- 11/26 着せ替え(ロッカー・コレクション・選手カードの枠) -->
-<link rel="stylesheet" href="./versus.css?v=1201monet2"><!-- 11/30 夜 オンライン対戦(js/versus.js) -->
-<link rel="stylesheet" href="./ui_renew.css?v=1201fx3vstp"><!-- 12/1 UI 一新(持ち主「ホーム・ガチャ・モード・文字・全部」)。設計は site の外の ui_renew_1201\plan.md。12/1 13:10 演出の統一(--fx-* の決まり・最後の節) -->
+<link rel="stylesheet" href="./versus.css?v=1203fit"><link rel="stylesheet" href="./vsmon.css?v=1202uzr3"><!-- 12/2 夜 対戦の課金の仕組み(js/vs_mon.js) --><!-- 11/30 夜 オンライン対戦(js/versus.js)。12/2 プロフィールカード・累計UZRのタブ(js/vs_profile.js) -->
+<link rel="stylesheet" href="./ui_renew.css?v=1202load2"><!-- 12/1 UI 一新(持ち主「ホーム・ガチャ・モード・文字・全部」)。設計は site の外の ui_renew_1201\plan.md。12/1 13:10 演出の統一(--fx-* の決まり・最後の節) -->
 <link rel="stylesheet" href="./tutorial.css?v=1201tut2"><!-- 12/1 はじめての人むけのチュートリアル(js/tutorial.js) -->
 <link rel="stylesheet" href="./options.css?v=1201opt5"><!-- 12/1 夕 オプションの画面・一時停止を短く・タイトルの大ボタン 5 つ(js/options.js。作業 opt1201) -->
+<link rel="stylesheet" href="./news.css?v=1202news1"><!-- 12/2 夜 お知らせ(js/news.js・news/news.json)とタイトルの並び替え(オンライン対戦を一番上の金に) -->
 <link rel="stylesheet" href="./shop/shop.css">
 </head>
 <body>
@@ -51,7 +58,11 @@
 </section>
 
 <!-- 読み込み(球場を選んで決めた時。選んだ球場の絵・名前・進み具合) -->
-<section id="loadScreen" class="hide" aria-live="polite"><div class="lsName"></div><div class="lsBar"><i></i></div><div class="lsTxt">読み込み中…</div></section>
+<section id="loadScreen" class="hide" aria-live="polite"><img class="lsLogo" src="./img/hade_logo.webp?v=1121h" alt="" decoding="async"><div class="lsKind"></div><div class="lsName"></div><div class="lsBar"><i></i></div><div class="lsTxt">読み込み中…</div></section>
+<script>/* 12/2 load1202 読み直しの時は幕をここで出す(main.js が動く前。行き先は head の r4walk.ls) */
+(function(){var j=window.__lsBoot,ls=document.getElementById('loadScreen');if(!j||!ls)return;try{var K={vs:'オンライン対戦・今日の球場',go:'球場へ移動しています',home:'前の球場へ戻ります'};
+ls.querySelector('.lsKind').textContent=K[j.k]||'';if(j.n)ls.querySelector('.lsName').textContent=j.n;if(j.id&&/^[a-z]+$/.test(j.id))ls.style.backgroundImage='url("img/stadium_thumbs/'+j.id+'.jpg")';
+ls.classList.remove('hide')}catch(e){}document.documentElement.classList.remove('lsBoot')})();</script>
 
 <!-- ポジションを選ぶ(守備位置の図の上で) -->
 <section id="posScreen" class="screen hide">
@@ -173,7 +184,7 @@
   "./js/gachaplus.js?v=1201a": "./js/gachaplus.js?v=1201monet2",
   "./js/events.js?v=1130a": "./js/events.js?v=1201monet2",
   "./js/career_ui.js?v=1201rp": "./js/career_ui.js?v=1201monet",
-  "./js/ugc_report.js?v=1201rp": "./js/ugc_report.js?v=1201wrap",
+  "./js/ugc_report.js?v=1201rp": "./js/ugc_report.js?v=1202vsprof",
   "./js/adfix.js": "./js/adfix.js?v=5221b800",
   "./js/athletes.js": "./js/athletes.js?v=4aefbd62",
   "./js/audio.js": "./js/audio.js?v=1201sndleak",
@@ -185,10 +196,10 @@
   "./js/breakfix.js": "./js/breakfix.js?v=8a855cef",
   "./js/commentary.js": "./js/commentary.js?v=1201vq",
   "./js/concprops.js": "./js/concprops.js?v=6093bc61",
-  "./js/cosmetics.js": "./js/cosmetics.js?v=1201monet2",
+  "./js/cosmetics.js": "./js/cosmetics.js?v=1202uzr3",
   "./js/crowd.js": "./js/crowd.js?v=4e7771dd",
   "./js/cursorplay.js": "./js/cursorplay.js?v=5c1bb7aa",
-  "./js/defense.js": "./js/defense.js?v=1201qj",
+  "./js/defense.js": "./js/defense.js?v=1202vsnb",
   "./js/fallguard.js": "./js/fallguard.js?v=a22e0354",
   "./js/figures.js": "./js/figures.js?v=5a5227fb",
   "./js/food_icons.js": "./js/food_icons.js?v=9ab923a3",
@@ -234,12 +245,12 @@
 } }
 </script>
 <script src="./shop/config.js"></script><script src="./shop/gate.js"></script>
-<script type="module" src="./main.js?v=202612011900vsperf_opt3_snd"></script>
+<script type="module" src="./main.js?v=202612022200mitt1202"></script>
 <script type="module" src="./shop/shop.js"></script>
 <script type="module" src="./js/hype.js?v=1201vq"></script><!-- 12/1 演出の統一: 紙吹雪の色は ui_renew.css の --fx-conf・動きを減らす時は紙吹雪と花火なし -->
 <script type="module" src="./js/standcatch.js?v=1130n"></script><!-- 11/25 スタンドで捕る・ボールが飛んでくる券(js/standcatch.js) -->
-<script type="module" src="./js/career.js?v=1201wrap"></script><!-- 11/25 守備のキャリア(js/career.js・js/career_ui.js) -->
-<script type="module" src="./js/locker.js?v=1201monet2"></script><!-- 11/26 着せ替え(js/cosmetics.js・js/locker.js) -->
+<script type="module" src="./js/career.js?v=1203ofm"></script><!-- 11/25 守備のキャリア(js/career.js・js/career_ui.js) -->
+<script type="module" src="./js/locker.js?v=1202uzr3"></script><!-- 11/26 着せ替え(js/cosmetics.js・js/locker.js) -->
 <script type="module" src="./js/share_x.js?v=1128n"></script><!-- 11/27 X でシェア(結果・キャリア完了・リプレイの絵と動画) -->
 <script type="module" src="./js/review_ask.js?v=1201wrap"></script><!-- 11/28 夜 レビューのお願いの札(rvcard1128)。11/27 アプリだけ OS 標準のレビューの窓(昇格・キャリア完了・ファインプレーのある勝ち)・不具合・要望を送る -->
 <script type="module" src="./js/online.js?v=1130gc"></script><!-- 11/28 球場にほかの人がいる(歩く・客席・観戦だけ。見た目・スタンプ・手を振る。Realtime Database) -->
@@ -248,10 +259,11 @@
 <script type="module" src="./js/interfere.js?v=1130p"></script><!-- 11/29 夜 ぶつかり(人・打球・野手)・乱入して捕ったらアウト・ホームランボールの記念(js/interfere.js) -->
 <script type="module" src="./js/mischief.js?v=1130j"></script><!-- 11/29 夜 やんちゃ(叩く・殴る・投げて当てる・奪う)と自由度(拾う・捨てる・よじ登る・ジャンプ)。アプリ版(noPunch)は暴力と奪うを出さない(js/mischief.js) -->
 <script type="module" src="./js/gamesync.js?v=1130r"></script><script type="module" src="./js/whereis.js?v=1130i"></script><!-- 11/29 夜 誰がどこにいるか(地図の点・一覧・端の矢印) --><!-- 11/29 夜 同じ部屋で観戦の試合を同じにする(親が 1 球ごとに状態と乱数の種を書く。js/gamesync.js) -->
-<script type="module" src="./js/versus.js?v=1201monet2"></script><!-- 11/30 夜 オンライン対戦「同じ打球で対決」(5 球の UZR で勝負・日替わりの球場・勝ち越しランキング。js/versus.js) -->
-<script type="module" src="./js/sns.js?v=1201wrap"></script><!-- 12/1 公式 SNS の入口(タイトルの左上・設定のクレジットの上) -->
-<script type="module" src="./js/titlebgm.js?v=1201u1"></script><!-- 12/1 タイトルの BGM(Suno で作った歌なしの曲。タイトルとモード・球場を選ぶ画面の間だけ。js/titlebgm.js) -->
+<script type="module" src="./js/versus.js?v=1203ofm"></script><!-- 12/2 深夜 対戦の献立に新しい種類(際どい物だけ・5 球に 2 つまで)・VS_VER 4。 12/2 夜 UZR を career.js の新しい式にそろえた・VS_VER 3。 12/2 夜 課金の仕組み(js/vs_mon.js・vsmon.css・img/vsmon/。上位の見た目・好プレーの書き出し・成績表・シーズン・挑戦状と部屋・リプレイと分析)。 12/2 プロフィールカード(ランキングの行・VS の札・結果の相手・自分)・累計UZRランキング・位置ごとの通算・自己紹介(js/vs_profile.js)。 12/2 打球の種類(献立)・一塁三塁のファウルのゴロなし・版の印 v2。11/30 夜 オンライン対戦「同じ打球で対決」(5 球の UZR で勝負・日替わりの球場・勝ち越しランキング。js/versus.js) -->
+<script type="module" src="./js/sns.js?v=1202rel"></script><!-- 12/1 公式 SNS の入口(タイトルの左上・設定のクレジットの上) -->
+<script type="module" src="./js/titlebgm.js?v=1202bgm"></script><!-- 12/1 タイトルの BGM(Suno で作った歌なしの曲。タイトルとモード・球場を選ぶ画面の間だけ。js/titlebgm.js) -->
 <script type="module" src="./js/tutorial.js?v=1201tut2"></script><!-- 12/1 持ち主「初心者でも分かるようにチュートリアル入れてください チュートリアルはスキップしますか?みたいなのも入れて下さい」(初めの「やりますか?」・一時停止の「もう一度見る」・タイトルの「あそびかた」。js/tutorial.js・tutorial.css・img/tut) -->
 <script type="module" src="./js/options.js?v=1201monet2"></script><!-- 12/1 夕 持ち主「オプション設定を追加してください」: 今ある設定を 1 か所に(タイトルの下の帯・一時停止から。js/options.js・options.css) -->
+<script type="module" async src="./js/news.js?v=1202news3"></script><!-- 12/2 夜 持ち主「ソシャゲのニュース画面みたいに」: お知らせ(タイトル左上の入口・未読の点・重要は起動時に 1 回自動で開く。アプリも公開中の news.json を読む) -->
 </body>
 </html>

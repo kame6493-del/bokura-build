@@ -113,6 +113,16 @@ const TP_P = 0.12, TP_KNOCK_P = 0.04;   // 12/1 0 アウト一・二塁(満塁)�
 const UMP2_AT = V(-3.5, 0, -51);   // 二塁の後ろ約 12 m・遊撃寄りの芝(内野の土の外)。二塁手・遊撃手の定位置(x ±10.6, z -42.7)より後ろ
 const _uf = V(), _ud = V();
 const CAMFOUL_P = 45;   // 三塁・一塁のファウルフライ(種類 foul)のうち、カメラ席際にする割合(%)。foul は全体の約 5% なので、三塁・一塁の打球の 2〜3%
+// 12/2 夜 持ち主「サードとファーストですが ファールボールのゴロがまだあるので良い感じに … ファールボールのフライとか良い感じに打球の種類増やして」(foul1202):
+//   1) 自分の所へ来るゴロは、線の外へ転がる物(ファウルのゴロ)を作らない(groundFoul で確かめて作り直す。線の上ぎりぎりのフェアは残す)。
+//      一塁・三塁の「深い所のゴロ・飛び込む・抜ける」は線の外へ向いていたので、線際のフェア・一二塁間/三遊間の方へ向け直した。
+//      試合のファウルの場面は、一塁・三塁ではファウルのゴロを場面にせず(ストライクが 1 つ増えるだけ)、ファウルフライ(種類 foul)だけを場面にする。
+//   2) 打球の種類を足した: 一塁線/三塁線を破る強いゴロ・一塁前/三塁前のボテボテ(素手で)・ワンバウンドの強いライナー(内野)・フェンス直撃(外野)・
+//      ファウルゾーンのフェンス際のフライ(一塁・三塁)・バックネット際のファウルフライ(捕手)。一塁・三塁のファウルフライは打球の 1 割前後。
+//   オンライン対戦(versus.js が _vbOpt.vs を付けて呼ぶ)は前のまま(古い版の相手と同じ打球になるように)。?oldball1202=1 で全部前の形
+const NEWBALL_OFF = typeof location !== 'undefined' && /[?&]oldball1202=1/.test(location.search);
+const FOUL_W_CORNER = 5.5;
+const FOUL_SCENE_P = 0.22;   // 一塁・三塁の試合のファウルの場面(fp)のうち、ファウルフライの場面にする割合(前は 0.55 がフライ・残りがファウルのゴロの場面)。種類 foul と合わせて 1 割前後   // 一塁・三塁の種類 foul の重み(ほかの位置は KIND_W.foul = 5)。試合のファウルの場面と合わせて、一塁・三塁の打球の 1 割前後(tools の試験で数えた)
 const ACC_COV = COVFIX_OFF ? 6.5 : 8.5;   // 塁に入る人の走り出しの加速(m/s²)
 // フェアかファウルか(原点は本塁の後ろの頂点、ファウルラインは 45 度)
 const TAG_R = 1.1;   // 走者に触れられる距離(グラブを伸ばして、m)
@@ -3490,6 +3500,28 @@ export class Defense {
     const m = margin(px, pz);
     return m > 1.2 ? 'fair' : m < -1.2 ? 'foul' : 'close';
   }
+  // 12/2 foul1202: 打球の道筋だけで、地面を転がる当たりがファウルになるか(打つ前に確かめる。versus.js の fairOf と同じ見方 + 線からの余裕 m)。
+  //   ground: ゴロ・バントと、1 秒より前に 40 m より手前で地面に着く当たり。foul: 一・三塁より先に落ちた所がファウル、
+  //   手前に落ちた物は 10〜27 m の間で線の外へ出る・塁の横を過ぎる所(か止まった所)がファウル。m: 塁の横(か止まった所・落ちた所)での線からの内側の余裕(m)
+  groundFoul(path, type) {
+    const no = { foul: false, ground: false, m: 99 };
+    if (!path || !path.events) return no;
+    const ev = path.events.find((e) => e.type === 'bounce' || e.type === 'roll' || e.type === 'wall' || e.type === 'stop');
+    if (!ev || !ev.p) return no;
+    const mg = (x, z) => (-z - Math.abs(x)) / Math.SQRT2;
+    const ep = ev.p, r = Math.hypot(ep.x, ep.z), ground = type === 'grounder' || type === 'bunt' || (ev.t < 1.0 && r < 40);
+    if (ep.z > 0.3) return { foul: true, ground, m: -9 };
+    if (r > 27) return { foul: !isFair(ep.x, ep.z), ground, m: mg(ep.x, ep.z) };
+    const P = path.pts; let x = ep.x, z = ep.z, out = false;
+    for (let i = Math.max(0, Math.floor(ev.t / path.dt)); i < path.n; i++) {
+      x = P[i * 4]; z = P[i * 4 + 2];
+      if (z > 0.3) return { foul: true, ground, m: -9 };
+      const rr = Math.hypot(x, z);
+      if (rr > 27) break;
+      if (rr > 10 && mg(x, z) < -0.03) out = true;
+    }
+    return { foul: out || !isFair(x, z), ground, m: mg(x, z) };
+  }
   judgeFair(pl) {
     const b = this.ball, path = b.path, t1 = pl.t - b.t0;
     const ev = path.events.find((e) => (e.type === 'bounce' || e.type === 'roll' || e.type === 'wall' || e.type === 'stop') && e.t <= t1);
@@ -3865,6 +3897,7 @@ export class Defense {
   // 返す: { kind, label, star, type, make, L }。ダイビング・ジャンプの物は、ボタンを押せば届く所・高さに作る(試験 tools/kindtest.py)
   varietyBall(cat, want) {   // want: 種類を決めて作る(試験 tools/kindtest.py)
     const rng = this.rng, my = this.my, of = !!POS[my].of;
+    const NB = !NEWBALL_OFF && !(this._vbOpt && this._vbOpt.vs);   // 12/2 foul1202 の打球(対戦は前のまま)
     const at = this.homeOf(my).setY(0), out = V(at.x, 0, at.z).normalize(), side = V(-out.z, 0, out.x);
     const sgn = () => (rng() < 0.5 ? -1 : 1), SG = sgn();
     // lat: 横(m)、front: 守備位置から本塁の方へ(m。負は後ろ)、y: 高さ
@@ -3926,6 +3959,19 @@ export class Defense {
     const midName = my === '1B' ? '一二塁間' : my === '3B' ? '三遊間' : '二遊間';
     const lineIF = my === '1B' ? '一塁線' : '三塁線';
     const corner = my === '1B' || my === '3B';
+    // 12/2 線際のゴロ(一塁・三塁): 本塁から見て線から a0〜a1 度(45 度が線)・d0〜d1 m の所を通るゴロ(フェアの内側)
+    const lineG = (a0, a1, d0, d1, L, o) => (p0) => { const s2 = at.x < 0 ? -1 : 1, a = r2(a0, a1) * D2R, d = r2(d0, d1); return this.makeBall('grounder', V(s2 * d * Math.sin(a), 0, -d * Math.cos(a)), L, p0, typeof o === 'function' ? o() : o); };
+    const frontName = my === '1B' ? '一塁前' : '三塁前';
+    const EX_NB = !NB ? [] : my === 'P' || my === 'C' ? [] : of ? [
+      ['back', 'air', 'フェンス直撃(跳ね返りを処理)', 3, () => fenceAt(sgn() * 6, -(0.5 + this.rng() * 1.3))],   // フェンスの上より 0.5〜1.8 m 下に当たる(捕れない。跳ね返りを拾って返す)
+    ] : [
+      ['hop', 'ground', 'ワンバウンドの強いライナー', 2, () => mkO('liner', T(sgn() * rng() * 1.2, 3.5 + rng() * 2.5, 0), 1.0, () => ({ ev: r2(36, 42) }))],   // 守備位置の 3.5〜6 m 前で 1 度跳ねて来る
+      ...(corner ? [
+        ['hard', 'ground', lineIF + 'を破る強いゴロ', 3, () => lineG(43.2, 44.5, 34, 40, 1.0)],   // 線の内側ぎりぎりを速く(飛び込めば届くか、抜けて長打)
+        ['charge', 'ground', frontName + 'のボテボテ(素手で捕って投げる)', 2, () => mkO('bunt', T(mid * rng() * 1.0, 11 + rng() * 3), 0.1, () => ({ ev: r2(9.5, 12) }))],
+        ['foul', 'air', 'ファウルゾーンの壁際のフライ(追って捕る)', 3, () => (p0) => this.camFoulBall(p0, { along: [28, 44], dlt: [-1.6, -0.35], la: [62, 70] })],
+      ] : []),
+    ];
     const EX_IF = [
       ['easy', 'ground', '正面の高く跳ねるゴロ', 1, () => chop(T(sgn() * rng() * 0.6, -2), 26, 32, 22, 30)],
       ['easy', 'ground', 'ゆるいゴロ', 1, () => mk('grounder', T(sgn() * rng() * 0.8, -6), 0.05)],
@@ -3936,7 +3982,7 @@ export class Defense {
       ['step', 'air', '高く上がった内野フライ(天ぷら)', 2, () => mkO('pop', T(sgn() * (2 + rng() * 2.5), sgn() * rng() * 2), 0.4, () => ({ la: r2(78, 85) }))],
       ['step', 'ground', '横へ跳ねるゴロ', 2, () => chop(T(sgn() * (1.6 + rng() * 1.6), -3), 26, 34, 18, 26)],
       ['run', 'ground', midName + 'のゴロ', 2, () => mk('grounder', T(mid * (4.5 + rng() * 3), -6), 0.7)],
-      ...(corner ? [['run', 'ground', lineIF + 'のゴロ', 2, () => (p0) => this.makeFoul('foul_line', p0)]] : []),
+      ...(corner ? [NB ? ['run', 'ground', lineIF + '際のゴロ', 2, () => lineG(42.6, 44.3, 30, 36, 0.75)] : ['run', 'ground', lineIF + 'のゴロ', 2, () => (p0) => this.makeFoul('foul_line', p0)]] : []),   // 12/2 前は線の外へ半分ほど切れた(ファウルのゴロ)。線の内側ぎりぎりのフェアに
       ['run', 'air', '後ろへ流れる飛球', 2, () => mkO('pop', T(sgn() * (3 + rng() * 3), -(4 + rng() * 3)), 0.5, () => ({ la: r2(58, 68), side: (this.rng() < 0.5 ? -1 : 1) * 60 }))],
       ['charge', 'ground', '前で高く跳ねるゴロ(チョッパー)', 2, () => (corner ? chop(T(sgn() * rng() * 1.5, 6), 16, 22, 30, 40) : chop(T(-mid * (1.5 + rng() * 2), 6), 21, 26, 28, 36, [32, 37]))],   // 二塁・遊撃は投手から離れる側へ(投手の前で止まると投手が捕る)
       ['charge', 'ground', '詰まったゴロ(前へ)', 2, () => mkO('bunt', T(corner ? sgn() * rng() * 1.5 : -mid * (1.5 + rng() * 1.5), 8 + rng() * 3), 0.1, () => ({ ...(corner ? { ev: r2(13, 16) } : { stop: r2(33, 38) }) }))],
@@ -4003,6 +4049,7 @@ export class Defense {
       ['foul', 'air', '三塁側のファウルフライ', 2, () => popAt(-1, 60, 90, 8, 15, 72, 82)],
       ['foul', 'air', '一塁側のファウルフライ', 2, () => popAt(1, 60, 90, 8, 15, 72, 82)],
       ['run', 'air', 'ベンチ前へ流れるファウルフライ(走る)', 2, () => popAt(sgn(), 68, 88, 14, 19, 70, 78)],
+      ...(NB ? [['foul', 'air', 'バックネット際のファウルフライ(追って捕る)', 3, () => (p0) => this.netFoulBall(p0)]] : []),   // 12/2 バックネットの 0.4〜1.5 m 手前に落ちる高いフライ
     ];
     const K = my === 'P' ? EX_P : my === 'C' ? EX_C : of ? [
       ['easy', 'air', 'イージーフライ', 1, () => mk('fly', T(sgn() * rng() * 3, sgn() * rng() * 3), 0.2)],
@@ -4020,12 +4067,14 @@ export class Defense {
       // 11/20 「外野を抜けるゴロ」は外した(ゴロは芝で止まって外野手の所まで来ず、抜ける当たりにならない。試合では抜ける当たりは規則の側で出る)
       ...(my === 'LF' || my === 'RF' ? [['foul', 'air', 'ライン際の当たり(フェアかファウルか)', 2, () => (p0) => this.makeFoul('foul_line', p0)]] : []),
       ...EX_OF,
+      ...EX_NB,
     ] : [
       ['easy', 'ground', '正面のゴロ', 1, () => mk('grounder', T(sgn() * rng() * 0.6, -6), 0.3)],
       ['easy', 'air', '小フライ', 1, () => mk('pop', T(sgn() * 1.5, 1), 0.3)],
       ['easy', 'air', '正面のライナー', 1, () => mk('liner', T(sgn() * rng() * 0.5, 0, 1.0 + rng() * 0.8), 0.5)],
       ['step', 'ground', '横のゴロ', 2, () => mk('grounder', T(sgn() * (1.6 + rng() * 1.6), -6), 0.5)],
-      ['run', 'ground', '深い所のゴロ', 2, () => mk('grounder', T(back * (5.5 + rng() * 3), -7), 0.7)],
+      NB && corner ? ['run', 'ground', '線寄りの深いゴロ', 2, () => lineG(40.5, 43.2, 32, 38, 0.7)]   // 12/2 一塁・三塁の「深い所」は線の方(前は線の外へ出ていた)。線の内側に
+        : ['run', 'ground', '深い所のゴロ', 2, () => mk('grounder', T(back * (5.5 + rng() * 3), -7), 0.7)],
       ['run', 'ground', '逆シングル', 3, () => mk('grounder', T(-back * (5.5 + rng() * 2.5), -6), 0.9)],
       ['charge', 'ground', 'ボテボテのゴロ(前へ突っ込む)', 2, () => (my === 'SS' || my === '2B' ? mkO('bunt', T(-mid * (2 + rng() * 2), 8), 0.1, () => ({ stop: r2(31, 35) })) : mk('bunt', T(sgn() * rng() * 1.2, 12 + rng() * 3), 0.1))],   // 11/21 二塁・遊撃は前は投手の前(本塁から 20 m 余り)で止まり、ノックでは毎回投手が捕っていた: 投手から離れる側へ、本塁から 30 m 余りで止まる強さに(stop。球場の地面で転がり方が違うので道筋で合わせる)
       ['charge', 'air', 'ポテンヒット性(前へ)', 2, () => mk('pop', T(sgn() * rng() * 2, 6 + rng() * 3), 0.4)],
@@ -4033,21 +4082,45 @@ export class Defense {
       ['hop', 'ground', 'ショートバウンド', 3, () => mk('grounder', T(sgn() * rng() * 0.6, -2), 1.0)],
       ['hard', 'ground', '強いゴロ', 2, () => mk('grounder', T(sgn() * rng() * 1.2, -6), 1.0)],
       ['back', 'air', '後ろへの飛球(背走)', 2, () => mk('pop', T(sgn() * rng() * 2, -(5 + rng() * 3)), 0.5)],
-      ['dive', 'ground', '深い所のゴロ(飛び込む)', 3, (x = 6) => mk('grounder', T(back * x, -7), 1.3), my === 'SS' || my === '2B' ? [1, 15] : [1, 26]],   // 11/20 速いゴロ(46〜50 m/s)にした。二塁・遊撃は守備位置が深く、遅いゴロは 16 m 横でも走れば届き、それより先は隣の三塁手・一塁手が捕ってしまう
+      NB && corner ? ['dive', 'ground', midName + 'のゴロ(飛び込む)', 3, (x = 6) => mk('grounder', T(mid * x, -7), 1.3), [1, 20]]   // 12/2 一塁・三塁は線の外へ切れていたので、一二塁間・三遊間へ(対戦だけの種類と同じ)
+        : ['dive', 'ground', '深い所のゴロ(飛び込む)', 3, (x = 6) => mk('grounder', T(back * x, -7), 1.3), my === 'SS' || my === '2B' ? [1, 15] : [1, 26]],   // 11/20 速いゴロ(46〜50 m/s)にした。二塁・遊撃は守備位置が深く、遅いゴロは 16 m 横でも走れば届き、それより先は隣の三塁手・一塁手が捕ってしまう
       ['dive', 'air', '横のライナー(飛び込む)', 3, (x = 3) => mk('liner', T(SG * x, -5, 0.6), 0.95), [0.5, 18]],
       ['jump', 'air', '頭の上のライナー(跳ぶ)', 3, () => { const t = T(sgn() * rng() * 0.6, 0), hh = 2.95 + rng() * 0.25, sp = THREE.MathUtils.clamp(30 + Math.hypot(at.x, at.z) * 0.7, 46, 62); return (p0) => this.lineDrive(t, hh, sp, p0); }],   // 守備位置の頭の上 2.85〜3.15 m を 162 km/h で通る低いライナー: 後ろへ 10 m 以上 2.4 m より高いまま(下がっても届かず、跳べば届く)   // 6 m 後ろを 2.5 m で通る強いライナー: 守備位置では頭の上(跳べば届く)、下がっても間に合わない
-      ['through', 'ground', '抜けるゴロ', 3, (x = 10) => mk('grounder', T(back * x, -8), 1.0), [1, 28]],
+      NB && corner ? ['through', 'ground', midName + 'を抜けるゴロ', 3, (x = 10) => mk('grounder', T(mid * x, -8), 1.0), [1, 22]]   // 12/2 一塁・三塁は前は線の外へ(ファウルのゴロ)
+        : ['through', 'ground', '抜けるゴロ', 3, (x = 10) => mk('grounder', T(back * x, -8), 1.0), [1, 28]],
+      ...EX_NB,
       ['foul', 'air', 'ファウルフライ', 2, () => { const s2 = at.x < 0 ? -1 : 1, a = (50 + rng() * 6) * D2R, d = 20 + rng() * 8; return mk('pop', V(s2 * d * Math.sin(a), 0, -d * Math.cos(a)), 0.4); }],
       ...EX_IF,
     ];
+    // 12/2 オンライン対戦(versus.js の probe)の時だけ: this._vbOpt = { vs: true, lab: 打ち方の名前の正規表現 }。ほかのモード(試合・キャリア・ノック)では _vbOpt が無いので前と同じ
+    const vo = this._vbOpt || null;
+    const KV = vo && vo.vs ? [...K, ...(corner && !of && my !== 'P' && my !== 'C' ? [
+      ['hard', 'ground', lineIF + '際の強いゴロ(フェア)', 2, () => (p0) => { const s2 = at.x < 0 ? -1 : 1, a = r2(41.2, 43.4) * D2R, d = r2(30, 36); return this.makeBall('grounder', V(s2 * d * Math.sin(a), 0, -d * Math.cos(a)), 0.9, p0); }],
+      ['dive', 'ground', midName + 'のゴロ(飛び込む)', 3, (x = 6) => mk('grounder', T(mid * x, -7), 1.3), [1, 20]],   // 一二塁間・三遊間へ(「深い所のゴロ(飛び込む)」は一塁・三塁では線の方へ切れる)
+    ] : []), ...(my === 'LF' || my === 'RF' ? [
+      ['hard', 'air', lineName + '際のライナー(フェア)', 2, () => (p0) => { const a = line * r2(40.5, 43.2) * D2R, d = Math.hypot(at.x, at.z) + r2(-6, 4); return this.makeBall('liner', V(d * Math.sin(a), 1.0, -d * Math.cos(a)), 0.85, p0); }],
+    ] : []), ...(vo.nb && my !== 'P' && my !== 'C' ? (of ? [
+      ['back', 'air', 'フェンス直撃(跳ね返りを処理)', 3, () => fenceAt(sgn() * 6, -(0.5 + this.rng() * 1.3))],
+    ] : [
+      ['hop', 'ground', 'ワンバウンドの強いライナー', 2, () => mkO('liner', T(sgn() * rng() * 1.2, 3.5 + rng() * 2.5, 0), 1.0, () => ({ ev: r2(36, 42) }))],
+      ...(corner ? [
+        ['hard', 'ground', lineIF + 'を破る強いゴロ', 3, () => lineG(43.2, 44.5, 34, 40, 1.0)],
+        ['charge', 'ground', frontName + 'のボテボテ(素手で捕って投げる)', 2, () => mkO('bunt', T(mid * rng() * 1.0, 11 + rng() * 3), 0.1, () => ({ ev: r2(9.5, 12) }))],
+        ['foul', 'air', 'ファウルゾーンの壁際のフライ(追って捕る)', 3, () => (p0) => this.camFoulBall(p0, { along: [28, 44], dlt: [-1.6, -0.35], la: [62, 70] })],
+      ] : []),
+    ]) : [])] : K;   // 12/2 夜 vo.nb: 対戦の献立が新しい種類(foul1202 の打球)を名指しした時だけ足す(ほかの献立の打球は前と同じ)
     const wantC = cat == null ? null : cat === 'grounder' || cat === 'bunt' ? 'ground' : 'air';
-    let C = wantC ? K.filter((x) => x[1] === wantC) : K; if (!C.length) C = K;
+    let C = wantC ? KV.filter((x) => x[1] === wantC) : KV; if (!C.length) C = KV;
     if (this._noFoul) { const C2 = C.filter((x) => !/ファウル|ぎりぎり/.test(x[2])); if (C2.length) C = C2; }   // 11/23 取れるファウルが作れなかった時の選び直し
     if (this.kind === 'game' && !want) C = C.filter((x) => x[0] !== 'through');   // 試合の抜ける当たりは規則(安打)の側で出るので、自分の場面では出さない(誰も拾わない球を作らない)
     if (want) { const C2 = C.filter((x) => x[0] === want); if (C2.length) C = C2; }
+    if (NB && !want && this._wantFoul) { const C2 = C.filter((x) => x[0] === 'foul'); if (C2.length) C = C2; }   // 12/2 試合のファウルの場面(一塁・三塁・捕手): ファウルフライだけ
+    if (NB && this._exLab && this._exLab.length) { const C2 = C.filter((x) => !this._exLab.includes(x[2])); if (C2.length) C = C2; }   // 12/2 ファウルのゴロにしかならなかった打ち方を外して選び直す
+    if (vo && vo.lab) { const C3 = C.filter((x) => vo.lab.test(x[2])); if (C3.length) C = C3; }   // 12/2 対戦: 打ち方の名前でしぼる(無ければしぼらない)
     const last = this._lastKinds || (this._lastKinds = []);
     const lastL = this._lastLabels || (this._lastLabels = []);   // 11/21 直前 4 本と同じ名前(打ち方)の打球も出にくくする(種類が増えたので、同じ打球が続かないように散らす)
-    const W = C.map((x) => (KIND_W[x[0]] || 5) / C.filter((y) => y[0] === x[0]).length * (last.includes(x[0]) ? 0.15 : 1) * (lastL.includes(x[2]) ? 0.2 : 1));
+    const KW = NB && corner ? { ...KIND_W, foul: FOUL_W_CORNER } : KIND_W;   // 12/2 一塁・三塁のファウルフライを 1 割前後に
+    const W = C.map((x) => (KW[x[0]] || 5) / C.filter((y) => y[0] === x[0]).length * (last.includes(x[0]) ? 0.15 : 1) * (lastL.includes(x[2]) ? 0.2 : 1));
     let r = rng() * W.reduce((a, b) => a + b, 0), i = 0;
     for (; i < C.length - 1; i++) { if ((r -= W[i]) <= 0) break; }
     const [kind0, catK, label0, star0, f0] = C[i];   // C[i][5]: 境目を探す範囲(飛び込む・抜ける物)
@@ -4098,6 +4171,23 @@ export class Defense {
       for (let tr = 0; tr < 12 && !ok; tr++) { const mk1 = tr === 0 && made ? made : f(); this._coarse = true; let b1; try { b1 = mk1(p0); } finally { this._coarse = false; } if (this.catchableFoul(b1)) { made = mk1; ok = true; } }
       if (!ok && !this._noFoul) { this._noFoul = true; try { return this.varietyBall(cat); } finally { this._noFoul = false; } }
     }
+    // 12/2 foul1202: 自分の所へのゴロ(地面を転がる当たり)が線の外へ出る(ファウルのゴロ)なら作り直す(8 回)。だめならその打ち方を外して選び直す。
+    //   線の上ぎりぎり(内側 0.1 m より内)のフェアは残す。判定は groundFoul(一・三塁より先は最初に落ちた所、手前は塁の横を過ぎた所・止まった所)
+    if (NB && !/ファウル|ぎりぎり/.test(label0)) {
+      const p0 = this.contactPoint(), ranged = !!C[i][5], chk = CLS.includes(kind);
+      let mk1 = made || f(), bad = false;
+      for (let tr = 0; tr < (ranged ? 1 : 8); tr++) {   // 距離で境目を探した物(飛び込む・抜ける)は作り直さずに選び直す
+        this._coarse = true; let b1; try { b1 = mk1(p0); } finally { this._coarse = false; }
+        const gf = this.groundFoul(b1 && b1.path, b1 && b1.type);
+        bad = gf.ground && (gf.foul || gf.m < 0.1);
+        if (!bad && tr > 0 && chk) { this._coarse = true; try { bad = this.reachClass(b1.path) !== kind; } finally { this._coarse = false; } }   // 作り直した物は届き方の種類も同じ物だけ
+        if (!bad) break;
+        mk1 = f();
+      }
+      if (bad) {
+        if ((this._exLab || []).length < 4) { const ex0 = this._exLab; this._exLab = [...(ex0 || []), label0]; try { return this.varietyBall(cat, want); } finally { this._exLab = ex0; } }
+      } else made = mk1;
+    }
     // 作り直しで種類が付け替わって、3 本続けて同じ種類になる時は、もう一度選び直す(1 回だけ)
     if (!want && !this._vbRetry && last.length >= 2 && last.every((k) => k === kind)) { this._vbRetry = true; try { return this.varietyBall(cat); } finally { this._vbRetry = false; } }
     last.push(kind); if (last.length > 2) last.shift();
@@ -4107,12 +4197,21 @@ export class Defense {
   }
   // 11/30 カメラ席際のファウルフライ(三塁・一塁): 本塁からファウルラインに沿って 22〜34 m(ベンチの横)の所で、ラインからファウル側へ壁(フェンス)を測り、
   //   壁の手前 1.3 m 〜 向こう 1.5 m に落ちる高いフライ。壁の向こうでも、壁の際に立てば乗り出して捕れる(myReachHit の lean)
-  camFoulBall(p0) {
+  //   12/2 o: { along, dlt, la } で場所を変える(ファウルゾーンの壁際のフライ: 線に沿って 28〜44 m・壁の手前 0.35〜1.6 m に落ちる。グラウンドで追って捕る)
+  camFoulBall(p0, o = null) {
     const rng = this.rng, s2 = this.my === '3B' ? -1 : 1, r2 = (a, b) => a + rng() * (b - a);
-    const along = r2(22, 34), u = V(s2 * Math.SQRT1_2, 0, -Math.SQRT1_2), n = V(s2 * Math.SQRT1_2, 0, Math.SQRT1_2);
-    const B = u.clone().multiplyScalar(along), info = this.foulWallAt(B, n), dlt = r2(-1.3, 1.5);
-    const b = this.makeBall('pop', B.clone().addScaledVector(n, info.w + dlt), 0.4, p0, { la: r2(64, 72) });
+    const along = o ? r2(o.along[0], o.along[1]) : r2(22, 34), u = V(s2 * Math.SQRT1_2, 0, -Math.SQRT1_2), n = V(s2 * Math.SQRT1_2, 0, Math.SQRT1_2);
+    const B = u.clone().multiplyScalar(along), info = this.foulWallAt(B, n), dlt = o ? r2(o.dlt[0], o.dlt[1]) : r2(-1.3, 1.5);
+    const b = this.makeBall('pop', B.clone().addScaledVector(n, info.w + dlt), 0.4, p0, { la: o ? r2(o.la[0], o.la[1]) : r2(64, 72) });
     b.camWell = { B, n, w: info.w, top: info.top, dlt: +dlt.toFixed(2) };
+    return b;
+  }
+  // 12/2 バックネット際のファウルフライ(捕手): 本塁から後ろ斜め(本塁の真後ろから左右 15〜55 度)へ壁を測り、壁の 0.4〜1.5 m 手前に落ちる高いフライ
+  netFoulBall(p0) {
+    const rng = this.rng, r2 = (a, b) => a + rng() * (b - a), sg = rng() < 0.5 ? -1 : 1, a = (180 - r2(15, 55)) * D2R;
+    const n = V(sg * Math.sin(a), 0, -Math.cos(a)), B = V(0, 0, 0), info = this.foulWallAt(B, n), d = Math.max(4, Math.min(info.w, 30) - r2(0.4, 1.5));
+    const b = this.makeBall('pop', n.clone().multiplyScalar(d), 0.4, p0, { la: r2(76, 84) });
+    b.camWell = { B, n, w: info.w, top: info.top, dlt: +(d - info.w).toFixed(2) };
     return b;
   }
   // ファウルラインの点 B からファウル側(n)へ、壁までの距離 w と壁の高さ top(当たり判定のモデルから)
@@ -4248,7 +4347,8 @@ export class Defense {
       if (res.kind === 'foul') {
         const r = rng();
         // 自分がボールに触れる機会のあるファウルだけ場面にする(バックネットへ・スタンドへは自動で飛ばす)
-        const ty = my === 'C' ? 'foul_fly' : my === '1B' || my === '3B' ? (r < 0.55 ? 'foul_fly' : 'foul_grounder')
+        // 12/2 foul1202: 一塁・三塁のファウルのゴロは場面にしない(線の外へ転がる球を捕る・投げる場面にならないように。ストライクが 1 つ増えるだけ)
+        const ty = my === 'C' ? 'foul_fly' : my === '1B' || my === '3B' ? (NEWBALL_OFF || this.watching ? (r < 0.55 ? 'foul_fly' : 'foul_grounder') : r < FOUL_SCENE_P ? 'foul_fly' : null)
           : POS[my].of && my !== 'CF' ? (r < 0.6 ? 'foul_fly' : 'foul_line') : null;
         if (ty) { scene = { kind: 'field', bip: { type: ty, zone: my, hit: false, hand: g.hand } }; break; }
         if (g.strikes < 2) g.strikes++; continue;
@@ -4320,7 +4420,7 @@ export class Defense {
     const sitT = this.showSituation();
     if (sc.kind === 'watch') { this.watchScene(sc); return; }
     if (sc.kind === 'field' && this.kind === 'game' && this.tpSit() && this.rng() < TP_P) { this.applyAlignment(); this.startPlay({ ...this.tpOpt('bat'), sitT }); return; }   // 12/1 トリプルプレーの起きうる打球(時々)
-    if (sc.kind === 'field') { this.applyAlignment(); const vb = this.varietyBall(sc.bip.type); this.startPlay({ fielder: this.my, L: vb.L, by: 'bat', type: vb.type, make: vb.make, star: vb.star, kb: vb.label, kind: vb.kind, sitT, randEV: true }); }
+    if (sc.kind === 'field') { this.applyAlignment(); const fs = !NEWBALL_OFF && sc.bip.type === 'foul_fly' && ['1B', '3B', 'C'].includes(this.my); this._wantFoul = fs; let vb; try { vb = this.varietyBall(fs ? null : sc.bip.type); } finally { this._wantFoul = false; } this.startPlay({ fielder: this.my, L: vb.L, by: 'bat', type: vb.type, make: vb.make, star: vb.star, kb: vb.label, kind: vb.kind, sitT, randEV: true }); }
     else if (sc.kind === 'cover') this.coverScene(sc);
     else if (this.my === 'C') this.stealSceneC();
     else this.stealScene();

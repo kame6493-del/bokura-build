@@ -146,9 +146,9 @@ function swatch(c, curColor) {
   if (c.kind === 'title' && c.id !== 'title_none') return `<i class="lkSw title tx"><b class="${c.glow ? 'bpTtl-' + c.glow : ''}">${esc(c.name)}</b></i>`;   // 12/1 夜 称号の字
   return `<i class="lkSw title">${c.id === 'title_none' ? '—' : '称'}</i>`;
 }
-const tag = (c) => (c.free ? 'はじめから' : c.comp ? 'コレクション' : c.pass ? 'シーズンパス' : c.season ? `${c.season.m}月・${c.season.name}` : c.w7 ? `第7弾 ${c.w7.rar}${c.bp ? `・${c.bp.toLocaleString()} BP` : ''}` : '');
+const tag = (c) => (c.vsm ? (c.vsm.top ? '対戦の上位' : c.vsm.sea ? '対戦のシーズン' : '対戦のランキング') : c.free ? 'はじめから' : c.comp ? 'コレクション' : c.pass ? 'シーズンパス' : c.season ? `${c.season.m}月・${c.season.name}` : c.w7 ? `第7弾 ${c.w7.rar}${c.bp ? `・${c.bp.toLocaleString()} BP` : ''}` : '');
 // 12/1 夜 第7弾は始まりの日から(持っていれば見える)
-const visible = (x) => (x.w7 ? COS.released(x) || COS.owned(x.id) : !x.season || COS.released(x) || COS.inSeason(x) || COS.owned(x.id));
+const visible = (x) => (x.vsm ? COS.owned(x.id) : x.w7 ? COS.released(x) || COS.owned(x.id) : !x.season || COS.released(x) || COS.inSeason(x) || COS.owned(x.id));
 const gearApi = () => window.__bpGear || null;
 const KNAME = { uni: 'ユニフォーム', frame: 'カードの枠', title: '称号', winfx: '勝ちの演出' };
 

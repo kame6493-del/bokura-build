@@ -60,7 +60,8 @@ export const POS_BASE = uzrOld2() ? { P: 0, C: 0, '1B': 0, '2B': 0, '3B': 0, SS:
   : { P: 0.0206, C: 0.0101, '1B': 0.0213, '2B': 0.02, '3B': 0.0201, SS: 0.0199, LF: 0.0211, CF: 0.0226, RF: 0.0216 };
 export const POS_ADJ = { P: 1.17, C: 0.952, '1B': 0.921, '2B': 1.032, '3B': 0.949, SS: 1.152, LF: 0.954, CF: 1.297, RF: 0.769 };
 export const POS_CH = { P: 7.8, C: 5.8, '1B': 5.3, '2B': 9.8, '3B': 6.2, SS: 9.0, LF: 14.7, CF: 13.0, RF: 13.2 };   // 1 試合の平均の機会(機会の数が無い前の記録に使う)
-export const adjUZR = (pos, u, ch) => (u - (POS_BASE[pos] || 0) * (ch ?? POS_CH[pos] ?? 14)) * (POS_ADJ[pos] || 1);
+// 12/2 uzr1202: 新しい数え方(箱の基準 p)は平均の野手が 0 になるので、1 機会あたりの片寄り POS_BASE は引かない(?olduzr3=1 の時だけ前のまま)
+export const adjUZR = (pos, u, ch) => (u - (OLDUZR3() ? (POS_BASE[pos] || 0) * (ch ?? POS_CH[pos] ?? 14) : 0)) * (POS_ADJ[pos] || 1);
 // ------------------------------------------------------------ 11/28 UZR を本物の基準・大きさで(持ち主「リアルの基準を徹底的に調べてそれに沿った採点に」「実際の基準でお願いします」)
 // 出どころ: FanGraphs の UZR の頁(library.fangraphs.com/defense/uzr/)・Lichtman の UZR 入門(blogs.fangraphs.com/the-fangraphs-uzr-primer/)・
 //   FanGraphs の RE24(library.fangraphs.com/misc/re24/)・DELTA(1point02.jp の UZR の用語)。くわしくは docs/アプリ化の引き継ぎ.md の 11/28 UZR の節
@@ -100,6 +101,54 @@ export function uzrRange(pos, p, how) {
   return r - (UZR_BASE2[pos] || 0) * w;
 }
 export const uzrStealBase = () => (uzrOld2() ? UZR_BASE.C : UZR_BASE2.C);   // 捕手の盗塁 1 つあたりの片寄り
+// ------------------------------------------------------------ 12/2 uzr1202 UZR の基準を打球の分け方ごとの「平均の野手が実際にアウトにした割合」に(持ち主「良いプレーしても中々UZRあがらない … 基準現実のプレーや査定ちゃんと基準見て正しく動くように」)
+//  わかったこと(tools の 11/28 の記録 216 試合と 12/2 の試験): 見積もり p(outProb)は 打球によって大きく外れていた(捕手のフライ p 0.3〜0.5 → 実際 97%、右翼の p 0.1 未満 → 実際 43% など)。
+//   それを 0 にそろえるため 11/28 夕に「p(1−p) に比例して引く」片寄り(UZR_BASE2)を入れたが、これが半々の打球(p 0.3〜0.7)を捕るたびに引かれ、
+//   右翼で p 0.5 の打球を捕ると −0.33、中堅で −0.11 になっていた(良いプレーで下がる)。盗塁も 1 つごとに 1.13 引かれ、刺しても −0.70 だった。
+//  直し(本物の UZR の作り): 打球を「位置 × 型(ゴロ g・フライ/ライナー a・ファウルのフライ f)× 難しさ(見積もり p の帯と、飛び込み・跳べば届くか)」の箱に分け、
+//   箱ごとに ふつうの自動の選手が実際にアウトにした割合を基準 p にする(UZR_TAB。tools の uzr1202 の較正)。片寄りは引かない(箱の割合が平均そのもの)。
+//   範囲: アウトで +(1−p)×差・できないと −p×差(差は 内野 0.75・外野 0.83 点、ファウルのフライは 0.25 点 = アウトとファウルの差)。ほかの野手がアウトにした時は 0(本物と同じ)。
+//   失策・併殺は前と同じ考え。外野の肩(ARM): 補殺だけでなく、走者の次の塁を止めた分も RE24 で数え、平均の外野手の値を引く(ARM_AVG)。捕手の盗塁は平均の阻止率と比べる(CS_AVG)。
+//   ?olduzr3=1 で 11/28 夕の形(ランキング・前の記録と比べる時)
+// 12/2 夜 外野の箱分けの見立て: ゲームの外野手(ふつうの能力で 8.4 m/s・届く幅 1.4 m、走り始めの速さの足し)は outProb の平均の野手(8.0 m/s・1.3 m)より 1〜2 m 先まで届き、
+//   前の見立てで帯 r4(p 0.35〜0.55)の外野フライは、ふつうの自動の選手が 100% 捕っていた(難しくない打球が「難しい箱」に入り、易しい箱との順が崩れていた)。
+//   見立てを 9.0 m/s・1.4 m・0.3 秒にすると、帯 r4 は実際に 6 割ほど・act は 1 割ほどになり、難しさの順に並ぶ(tools/foul_uzr_1202 の fit3.py)
+export const UZR_OF_MODEL = { V: 9.0, R: 1.4, REACT: 0.3 };
+export const OLDUZR3 = () => { try { return /[?&]olduzr3=1/.test(location.search); } catch (e) { return false; } };
+export const FOUL_RV = 0.25;   // ファウルのフライ: アウトとファウル(打席が続く・ストライク 1 つ)の点の差(RE24 のアウトの値 約 0.27 − 1 ストライクの値 約 0.03)
+export const SB_RV = 0.61;     // 盗塁: 成功 +0.2・盗塁死 −0.41(FanGraphs の rSB の値)の差
+// 打球の箱。e: p 0.97 以上(正面)/r1 0.9〜/r2 0.75〜/r3 0.55〜/r4 0.35〜/act: それより下で飛び込み・跳べば届く/r5: 0.1〜/far: 届かない
+export function uzrBucket(pp, ty, foul) {
+  const t = foul ? 'f' : ty === 'grounder' || ty === 'bunt' ? 'g' : 'a', p = pp.p;
+  const c = p >= 0.97 ? 'e' : p >= 0.9 ? 'r1' : p >= 0.75 ? 'r2' : p >= 0.55 ? 'r3' : p >= 0.35 ? 'r4' : (pp.act || 0) >= 0.12 ? 'act' : p >= 0.1 ? 'r5' : 'far';
+  return t + c;
+}
+// 打球が落ちた所がファウルゾーン(フライ・ライナーだけ。ゴロは見ない)
+export function foulLand(b) {
+  if (!b || !b.path || b.type === 'grounder' || b.type === 'bunt') return false;
+  const e = b.path.events.find((x) => x.type === 'bounce' || x.type === 'roll' || x.type === 'wall' || x.type === 'stop');
+  const q = e && e.p ? e.p : b.path.end; if (!q) return false;
+  return !(q.z <= 0.02 && Math.abs(q.x) <= -q.z + 0.04);
+}
+// 箱ごとの基準 p(ふつうの自動の選手が実際にアウトにした割合。少ない箱は外野・内野の同じ箱と見積もり p へ寄せてある)。無い箱は見積もり p のまま
+export const UZR_TAB = {"P":{"ge":0.964,"gr1":0.964,"gr2":0.964,"gr3":0.65,"gr4":0.45,"gact":0.3,"gr5":0.2,"gfar":0.04,"ae":1.0,"ar1":0.972,"ar2":0.972,"ar3":0.65,"ar4":0.45,"aact":0.3,"ar5":0.2,"afar":0.04},"C":{"ge":0.985,"gr1":0.936,"gr2":0.936,"gr3":0.884,"gr4":0.884,"gact":0.3,"gr5":0.2,"gfar":0.04,"ae":1.0,"ar1":0.959,"ar2":0.825,"ar3":0.65,"ar4":0.45,"aact":0.3,"ar5":0.2,"afar":0.04,"fe":0.959,"fr1":0.959,"fr2":0.959,"fr3":0.906,"fr4":0.45,"fact":0.3,"fr5":0.2,"ffar":0.04},"1B":{"ge":0.892,"gr1":0.892,"gr2":0.783,"gr3":0.749,"gr4":0.654,"gact":0.654,"gr5":0.2,"gfar":0.04,"ae":1.0,"ar1":0.935,"ar2":0.825,"ar3":0.784,"ar4":0.784,"aact":0.3,"ar5":0.2,"afar":0.04,"fe":0.93,"fr1":0.729,"fr2":0.729,"fr3":0.65,"fr4":0.45,"fact":0.3,"fr5":0.2,"ffar":0.016},"2B":{"ge":0.903,"gr1":0.886,"gr2":0.748,"gr3":0.716,"gr4":0.573,"gact":0.573,"gr5":0.2,"gfar":0.04,"ae":1.0,"ar1":0.935,"ar2":0.825,"ar3":0.795,"ar4":0.795,"aact":0.3,"ar5":0.2,"afar":0.04,"fe":0.765,"fr1":0.765,"fr2":0.765,"fr3":0.65,"fr4":0.45,"fact":0.3,"fr5":0.2,"ffar":0.021},"3B":{"ge":0.912,"gr1":0.894,"gr2":0.855,"gr3":0.759,"gr4":0.654,"gact":0.654,"gr5":0.2,"gfar":0.04,"ae":1.0,"ar1":0.935,"ar2":0.825,"ar3":0.795,"ar4":0.795,"aact":0.3,"ar5":0.2,"afar":0.04,"fe":0.824,"fr1":0.802,"fr2":0.802,"fr3":0.65,"fr4":0.45,"fact":0.3,"fr5":0.2,"ffar":0.014},"SS":{"ge":0.91,"gr1":0.857,"gr2":0.631,"gr3":0.631,"gr4":0.573,"gact":0.573,"gr5":0.2,"gfar":0.04,"ae":1.0,"ar1":0.935,"ar2":0.825,"ar3":0.771,"ar4":0.771,"aact":0.3,"ar5":0.2,"afar":0.04,"fe":0.807,"fr1":0.802,"fr2":0.802,"fr3":0.65,"fr4":0.45,"fact":0.3,"fr5":0.2,"ffar":0.021},"LF":{"ge":0.39,"gr1":0.39,"gr2":0.39,"gr3":0.39,"gr4":0.39,"gact":0.3,"gr5":0.2,"gfar":0.058,"ae":0.998,"ar1":0.557,"ar2":0.516,"ar3":0.481,"ar4":0.439,"aact":0.151,"ar5":0.151,"afar":0.151,"fe":0.831,"fr1":0.585,"fr2":0.302,"fr3":0.302,"fr4":0.245,"fact":0.178,"fr5":0.178,"ffar":0.04},"CF":{"ge":0.353,"gr1":0.353,"gr2":0.353,"gr3":0.353,"gr4":0.353,"gact":0.3,"gr5":0.2,"gfar":0.031,"ae":0.998,"ar1":0.643,"ar2":0.643,"ar3":0.643,"ar4":0.643,"aact":0.142,"ar5":0.142,"afar":0.142,"fe":0.827,"fr1":0.608,"fr2":0.443,"fr3":0.443,"fr4":0.293,"fact":0.205,"fr5":0.2,"ffar":0.04},"RF":{"ge":0.364,"gr1":0.364,"gr2":0.364,"gr3":0.364,"gr4":0.364,"gact":0.3,"gr5":0.2,"gfar":0.081,"ae":0.998,"ar1":0.626,"ar2":0.57,"ar3":0.57,"ar4":0.57,"aact":0.198,"ar5":0.198,"afar":0.198,"fe":0.766,"fr1":0.422,"fr2":0.359,"fr3":0.359,"fr4":0.22,"fact":0.184,"fr5":0.184,"ffar":0.04}};   // 12/3 単調にそろえた(難しさの順 e→r1→r2→r3→r4→act→r5→far に必ず下がる。重み付きの単調回帰)。ふつうの自動の選手 270 試合 + 外野 150 試合。少ない箱は 組の割合を 15 本ぶん帯の中ほどへ、位置の割合を 15 本ぶん組の割合へ寄せた(fit3.py)
+export const uzrP = (pos, bk, raw) => { const T = UZR_TAB[pos]; const v = T && T[bk]; return clamp(v != null ? v : raw, 0.005, 0.995); };   // 0.98 で止めると易しいフライを捕るたびに +0.017 入っていた
+export function uzrRange3(p, how, rv) {
+  if (how === 'out') return (1 - p) * rv;
+  if (how === 'miss') return -p * rv;
+  return 0;   // other(ほかの野手がアウト)・err(失策は ErrR で数える)
+}
+// 外野の肩(ARM): 走者の次の塁を止めた・刺した値(RE24 の 1 人の走者の見方。0・1・2 アウト)。進まれた時を 0 にした値
+//   H2: 安打で二塁走者が本塁へ/H1: 安打で一塁走者が三塁へ/F3: 外野フライで三塁走者がタッチアップ/F2: 外野フライで二塁走者が三塁へ
+export const ARM_V = {
+  H2: { held: [0.075, 0.38, 0.75], kill: [1.35, 1.285, 1.224] },
+  H1: { held: [0.347, 0.246, 0.049], kill: [1.275, 0.906, 0.478] },
+  F3: { held: [0.304, 0.745], kill: [1.156, 1.098] },
+  F2: { held: [0.286, 0.034], kill: [0.852, 0.353] },
+};
+export const ARM_AVG = {"H2":[0.179,0.216,0.219],"H1":[0.355,0.251,0.041],"F3":[0.086,0.054],"F2":[0.272,0.033]};   // 種類ごと・アウトごとの平均の外野手の値(12/2 ふつうの自動の選手 90 試合の外野。5 本ぶん本物の割合へ寄せた)
+export const EAVG3_IF = 0.008, EAVG3_OF = 0.005;   // 12/2 平均の失策の割合(ふつうの自動の選手は 内野 0.3%・外野 0.2%。少し上に寄せた)。前の 3%・1.5% だと失策しないだけで 1 試合 +0.2 前後入っていた(対戦は前の EAVG_IF/OF のまま)
+export const CS_AVG = 0.46;   // 平均の捕手の盗塁阻止率(12/2 ふつうの自動の選手 20 回で 10 刺した。5 回ぶん 3 割へ寄せた)
 // UZR/150: 本物の 1 シーズン(150 試合)の機会にならした数(FanGraphs「UZR scaled to an average number of chances for a season」)。
 //   このゲームの 1 試合は本物より機会が多い(遊撃 13 前後、本物は 4〜5)ので、機会の数で本物の 150 試合ぶんに直す。
 //   REAL_CH: 本物の 1 試合(9 回)あたりの守備機会のおよその数(MLB の定位置の選手。一塁は送球を受けた刺殺を除く)
@@ -207,10 +256,13 @@ export const mainPos = (S, fb) => { let b = fb, n = -1; for (const [p, k] of Obj
 // 「その時刻に球の所へ届くのに足りない距離」の最小(need)を出し、ロジスティックで確率に直す(need 0 で 5 割、-3 m で 96%、+2 m で 9%)。
 // 飛び込み・跳べば届く物はその分だけ低い確率で足す。内野のゴロ・バントは、捕った所から一塁(走者一塁で 2 アウト未満なら二塁も)へ
 // 間に合うかを掛ける(打者は打って約 4.45 秒で一塁、一塁走者は約 3.6 秒で二塁)。
-export function outProb(d, pl) {
-  const path = pl.batted && pl.batted.path; if (!path) return 0.5;
+export function outProb(d, pl) { return outProbParts(d, pl).p; }
+// 12/2 uzr1202: outProb の中身(走って届く・飛び込めば・跳べば の 3 つの見込みと、内野ゴロの送球の見込み)も返す。UZR の打球の分け方(uzrBucket)に使う
+//   12/2 m: 野手の見立てを変える(UZR の外野の箱分けで使う。無ければ前と同じ = 対戦の見積もりは変わらない)
+export function outProbParts(d, pl, m = null) {
+  const path = pl.batted && pl.batted.path; if (!path) return { p: 0.5, run: 0.5, act: 0, thr: 1 };
   const at = d.homeOf(d.my), of = OFS.includes(d.my);
-  const V = d.my === 'P' ? 7.0 : d.my === 'C' ? 6.6 : 8.0, R = 1.3, REACT = d.my === 'P' ? 0.40 : d.my === 'C' ? 0.50 : 0.30;
+  const V = m && m.V ? m.V : d.my === 'P' ? 7.0 : d.my === 'C' ? 6.6 : 8.0, R = m && m.R ? m.R : 1.3, REACT = m && m.REACT != null ? m.REACT : d.my === 'P' ? 0.40 : d.my === 'C' ? 0.50 : 0.30;
   const e1 = path.events.find((e) => e.type === 'bounce' || e.type === 'roll' || e.type === 'wall'), b1 = e1 ? e1.t : 1e9;
   const rF = Math.hypot(at.x, at.z), gr = !!(e1 && e1.p && Math.hypot(e1.p.x, e1.p.z) < 50);
   let need = 1e9, needDive = 1e9, needJump = 1e9, first = null;
@@ -223,11 +275,12 @@ export function outProb(d, pl) {
     if (y > -0.2 && y < 1.3) needDive = Math.min(needDive, dh - R - 1.1 - avail);
     if (y > 2.4 && y < 3.2) needJump = Math.min(needJump, dh - R - avail + 0.3);
   }
-  let p = Math.max(sig(-need / 0.9), 0.35 * sig(-needDive / 0.6), 0.4 * sig(-needJump / 0.5));
+  const run = sig(-need / 0.9), act = Math.max(0.35 * sig(-needDive / 0.6), 0.4 * sig(-needJump / 0.5));
+  let p = Math.max(run, act), pt = 1;
   const ty = pl.batted.type;
   if (!of && (ty === 'grounder' || ty === 'bunt') && first) {
     const thr = (bx, bz, runT) => sig((runT - (first.t + 0.75 + Math.hypot(first.x - bx, first.z - bz) / 31)) / 0.3);
-    let pt = thr(19.07, -19.4, 4.45);
+    pt = thr(19.07, -19.4, 4.45);
     const g = d.g; if (g && g.bases && g.bases[0] && g.outs < 2) {
       const p2 = thr(0, -38.8, 3.6); pt = Math.max(pt, p2);
       // 11/26 UZR の併殺(DPR): 普通の野手がこのゴロで併殺にする割合 = 二塁で先の走者を刺す × 二塁からの転送が打者より先に一塁へ(受けて投げるまで 0.6 秒・27.4 m を 31 m/s)
@@ -236,7 +289,7 @@ export function outProb(d, pl) {
     }
     p *= pt;
   }
-  return clamp(p, 0.02, 0.98);
+  return { p: clamp(p, 0.02, 0.98), run, act, thr: pt };
 }
 
 // ------------------------------------------------------------ 最終評価(通算から)
@@ -468,7 +521,19 @@ class Career {
     d.startPlay = function (...x) {
       const r = sp.apply(this, x);
       try { const pl = this.play; if (C.game && this.kind === 'game' && pl && this.g) pl._carSit = { r1: !!(this.g.bases && this.g.bases[0]), outs: this.g.outs || 0 }; } catch (e) { console.warn(e); }
-      try { const pl = this.play; if (C.game && this.kind === 'game' && pl && pl.opt.fielder === this.my && pl.batted && !pl.steal) pl._car = { p: outProb(this, pl), of: OFS.includes(this.my) }; } catch (e) { console.warn(e); }
+      try { const pl = this.play; if (C.game && this.kind === 'game' && pl && this.g) { pl._carSit.bases = (this.g.bases || []).slice(); pl._carR0 = (this.runners || []).map((r) => [r, r.base]); } } catch (e) { console.warn(e); }   // 12/2 外野の肩(ARM)の走者の進み方を見る
+      try {
+        const pl = this.play;
+        if (C.game && this.kind === 'game' && pl && pl.opt.fielder === this.my && pl.batted && !pl.steal) {
+          const pp = outProbParts(this, pl), of = OFS.includes(this.my);
+          if (OLDUZR3()) pl._car = { p: pp.p, of };
+          else {
+            const foul = foulLand(pl.batted), bk = uzrBucket(of ? outProbParts(this, pl, UZR_OF_MODEL) : pp, pl.batted.type, foul);   // 12/2 外野の箱はゲームの外野手の速さで分ける
+            pl._car = { p: uzrP(this.my, bk, pp.p), raw: pp.p, bk, of, foul, pp };
+            if (window.__uzrAlt) pl._car.alt = window.__uzrAlt.map((m) => { const q = outProbParts(this, pl, m); return [+q.p.toFixed(4), +q.act.toFixed(3)]; });   // 試験だけ: 野手の見立てを変えた見積もり
+          }
+        }
+      } catch (e) { console.warn(e); }
       return r;
     };
     const rc = d.reachClass;   // 打球の種類の見極めは標準の野手で(能力で打球が難しくならないように)
@@ -581,11 +646,30 @@ class Career {
     this.ui.pop('お手玉!', 'bad');
     d.updatePad && d.updatePad();
   }
+  // 12/2 uzr1202 外野の肩(ARM): 打った時に塁にいた走者ごとに、次の塁を止めた(held)・刺した(kill)・進まれた(adv)を RE24 の値(ARM_V)で数え、平均の外野手の値(ARM_AVG)を引く
+  armOF(d, pl, caught, outs) {
+    const sit = pl._carSit || {}, o = Math.min(2, sit.outs || 0), R0 = pl._carR0 || [], br = d.batterRunner;
+    const flyOut = !!(caught && pl.fly && !pl.flyDropped && br && br.out);
+    let sum = 0; const L = [];
+    for (const [r, b0] of R0) {
+      const k = !flyOut && b0 === 2 ? 'H2' : !flyOut && b0 === 1 ? 'H1' : flyOut && o < 2 && b0 === 3 ? 'F3' : flyOut && o < 2 && b0 === 2 ? 'F2' : null;
+      if (!k || !r) continue;
+      if (r.out && !pl._carA) continue;   // 自分の送球でない走塁死(飛び出し等)は肩に入れない
+      const got = r.scored ? 4 : r.base, need = k === 'H2' || k === 'F3' ? 4 : k === 'H1' ? 3 : 3;
+      const res = r.out ? 'kill' : got >= need ? 'adv' : 'held';
+      const V = ARM_V[k], v = res === 'kill' ? V.kill[o] : res === 'held' ? V.held[o] : 0;
+      const avg = ARM_AVG[k] && ARM_AVG[k][o] != null ? ARM_AVG[k][o] : 0;
+      sum += v - avg; L.push({ k, o, res });
+    }
+    pl._carArm = L;
+    return sum;
+  }
   afterPlay(d, pl) {
     const G = this.game; if (!G) return;
     if (pl.label === 'ホームラン') return;
     const mine = !!pl._car && !pl.notMine, caught = pl.fieldedBy === 'me' && !pl.missed;   // 11/28 夕 自分が触れる前にほかの野手が捕った打球は自分の機会にしない(defense.js の onCatch の notMine)
-    if (pl.label === 'ファウル' && !caught) return;
+    const U3 = !OLDUZR3() && !!pl._car && pl._car.bk != null;   // 12/2 uzr1202 の数え方(箱の基準 p)
+    if (pl.label === 'ファウル' && !caught && !(U3 && mine && pl._car.foul)) return;   // 12/2 自分のファウルフライを捕れなかった時も数える(範囲 −p×0.25・落球は失策)
     const lt = pl.lastThrow, outs = pl.outs || 0, of = OFS.includes(d.my);
     // 失策: 捕れる打球を落とした・悪送球・大きくそれた送球を受け手が捕れなかった・お手玉でアウトにできなかった
     let err = 0;
@@ -628,6 +712,24 @@ class Career {
       } else if (err) part.err -= 0.3;
       if (pl.stealC) { const cs = (pl.outs || 0) > 0; part.arm += cs ? 0.43 : -0.18; G.chances++; }
       else if (pl._carA && of) part.arm += 0.45;
+    } else if (U3 || (!pl._car && !OLDUZR3())) {
+      // 12/2 uzr1202(上の uzrBucket・UZR_TAB の説明)
+      const EAVG = of ? EAVG3_OF : EAVG3_IF, fl = !!(pl._car && pl._car.foul), rv = fl ? FOUL_RV : RV;
+      // 内野のライナー・小飛球・外野のゴロは本物の UZR と同じく範囲に入れない(失策だけ)。12/2 ファウルのフライ(一塁・三塁・捕手・左右翼)は 0.25 点の大きさで範囲に入れる
+      const ifLine = !fl && !of && ty === 'liner', ifAir = !fl && ((!of && (ty === 'pop' || ty === 'foulfly' || pl.label === 'ファウル')) || (of && (ty === 'grounder' || ty === 'bunt')));
+      if (mine && !ifLine) {
+        const p = pl._car.p, ok = caught && outs > 0;
+        if (err) part.err -= (1 - EAVG) * rv;
+        else part.err += EAVG * rv;
+        if (pl._carDpR != null && caught && !err && sit.r1 && sit.outs < 2) part.dpr += (outs >= 2 ? 1 - pl._carDpR : -pl._carDpR) * DP_RV[sit.outs];
+        if (!ifAir) { G.chances++; part.rng += uzrRange3(p, err ? 'err' : ok ? 'out' : (!caught && outs > 0) ? 'other' : 'miss', rv); }
+      } else if (err && !mine) part.err -= 0.3;
+      if (!mine && !err && pl._carPiv && (d.my === '2B' || d.my === 'SS') && ty === 'grounder' && sit.r1 && sit.outs < 2)
+        part.dpr += (outs >= 2 ? 1 - PIV_R : -PIV_R) * DP_RV[sit.outs];
+      if (!err && outs >= 3 && sit.outs === 0 && ((mine && caught) || pl._carPiv)) { part.dpr += TP_RV; G.tp = (G.tp || 0) + 1; this.ui.pop('トリプルプレー!', 'good'); }
+      // 捕手の盗塁: 平均の阻止率 CS_AVG と比べる(刺せば +(1−CS_AVG)×0.61・許せば −CS_AVG×0.61)
+      if (pl.stealC) { const cs = (pl.outs || 0) > 0; part.arm += cs ? (1 - CS_AVG) * SB_RV : -CS_AVG * SB_RV; G.chances++; }
+      else if (of && mine && !fl) part.arm += this.armOF(d, pl, caught, outs);
     } else {
       // 11/28 本物の基準(上の DP_RV などの説明)
       const EAVG = of ? EAVG_OF : EAVG_IF, base = UZR_BASE[d.my] || 0;
@@ -744,7 +846,7 @@ class Career {
       ups: G.ups, ab: { ...D.ab }, xp: { ...G.xp }, promoted, passed, won, score2: r.g ? { us: r.g.score.us, them: r.g.score.them } : null, need, rankOK, uzrOK, enough, t: Date.now(), parts: { ...G.parts }, uzrOld: G.uzrOld,
       needRank, abAvg: avg, boost: this.boostRes(G) };
     res.tp = G.tp || 0;   // 12/1 この試合のトリプルプレーの数(結果の画面・記録)
-    D.hist.push({ stage: res.stage, pos: res.pos, po: res.po, a: res.a, e: res.e, uzr: Math.round(res.uzr * 100) / 100, rank, won, t: res.t, ch: G.chances, park: G.park || undefined, tp: res.tp || undefined });
+    D.hist.push({ stage: res.stage, pos: res.pos, po: res.po, a: res.a, e: res.e, uzr: Math.round(res.uzr * 100) / 100, rank, won, t: res.t, ch: G.chances, park: G.park || undefined, tp: res.tp || undefined, uv: OLDUZR3() ? undefined : 3 });   // 12/2 uv: 3 = uzr1202 の数え方の試合(前の記録には無い。並べる時の印)
     if (D.hist.length > 60) D.hist.shift();
     if (!promoted && need) res.prog = promoInfo(D);
     // 11/28 案 2: 昇格に届かなかった時、「成長ブースト(持っている人は 特訓チケットを毎試合)なら あと N 試合」(今のままより早い時だけ。案内は career_ui.js の nudge)
