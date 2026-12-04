@@ -356,6 +356,7 @@ export function iconHtml(id, lv, cls, st) {
   return `<i class="gcIc r${x.rar} s-${x.slot}${st ? ' st' + st : ''}${cls ? ' ' + cls : ''}" style="--gc:${x.col}"><i class="gcArt" style="background-image:url('img/gear/items/${x.art}.webp')${f ? `;filter:${f}` : ''}"></i><em>${x.rar}</em>${lv ? `<b>Lv${lv}</b>` : ''}${st ? `<i class="gcStar" aria-label="☆${st}">${'★'.repeat(st)}</i>` : ''}</i>`;
 }
 const stIcon = (id, cls) => `<i class="gcIc rST${cls ? ' ' + cls : ''}"><i class="gcArt st" style="background-image:url('img/stadium_thumbs/${id}.jpg')"></i><em>球場</em></i>`;
+let moreOpen = false;   // 12/3 ガチャの画面の「くわしく」が開いているか
 let el = null, busy = false, onClose = null, view = 'main', toast = '', toastT = 0;   // 12/1 toastT: 開いた時の知らせ(ログイン・毎週の課題の券)は 8 秒のあいだ 描き直しても消さない(予定表を読み終えた描き直しで すぐ消えていた)
 function root() {
   if (el) return el;
@@ -363,6 +364,7 @@ function root() {
   document.body.appendChild(el);
   for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'wheel', 'keydown']) el.addEventListener(ev, (e) => e.stopPropagation());
   el.addEventListener('click', onClick);
+  el.addEventListener('toggle', (e) => { const d = e.target; if (d && d.classList && d.classList.contains('gcMore')) moreOpen = d.open; }, true);   // 12/3 「くわしく」の開け閉めを描き直しても残す
   return el;
 }
 // その日のログイン(BP・イベントのボーナス)。キャリアの画面とガチャの画面を開いた時に呼ぶ。返り: 受け取った物の文
@@ -421,14 +423,20 @@ function render() {
   if (view.startsWith('evshop:')) { el.innerHTML = evShopHtml(view.slice(7)); return; }
   if (view === 'cosbp') { el.innerHTML = cosBpHtml(load()); return; }   // 12/1 夜 第7弾の BP で買える着せ替え
   const S = load(), bp = Pt.balance(), T = rarTable(), pool = stPool(), owned = Object.keys(S.own).filter((id) => BY_ID[id]).length, mul = Ev.bpMul(), sto = bpStore();
-  el.innerHTML = `<div class="gcSheet">
+  // 12/3 持ち主「ガチャの要件ごちゃごちゃしていて見づらい」: 並べ方と見せ方だけを変えた(文の中身・確率・値段・引く仕組みはそのまま)。
+  //   上から: 見出し → 知らせ・有償の BP → 道具の札(短く) → レア度ごとの確率(全部出す)と「出る物と確率」 → 引くボタン → 半額・ステップアップ(gachaplus.js)
+  //   → 天井・球場メダル → 球場の札 → イベント → 課題 → 付けている道具 → 「くわしく」(中身の数・Lv と☆・BP の決まり。開くと出る)。
+  //   並びは DOM の順(gcTidy。ui_renew.css の order は gacha_tidy.css で消す)。確率の一覧は「出る物と確率」の画面に全部ある(隠さない)。
+  const kinds = `グラブ・スパイク・リストバンド・アームスリーブ${ITEMS.filter((x) => !x.cos).length}種${ITEMS.some((x) => x.cos) ? `・着せ替え${ITEMS.filter((x) => x.cos).length}種(見た目だけ)` : ''}${pool.length ? `・まだ開いていない球場${pool.length}つ` : ''}`;
+  el.innerHTML = `<div class="gcSheet gcTidy">
     <div class="gcTop"><button class="gcBack" data-act="close">戻る</button><h1>ガチャ</h1><span class="gcBp"><i>BP</i>${bp.toLocaleString()}</span>${sto ? '<button class="gcBpPlus" data-act="bpbuy" aria-label="BP を買う">＋</button>' : ''}</div>
     ${toast ? `<div class="gcToast">${esc(toast).replace(/\n/g, '<br>')}</div>` : ''}
     ${paidHtml()}
-    ${eventsHtml()}
-    <div class="gcHero"><div class="gcHeroArt"></div><div class="gcHeroTx"><b>守備の道具${pool.length ? ' と球場' : ''}</b><small>グラブ・スパイク・リストバンド・アームスリーブ${ITEMS.filter((x) => !x.cos).length}種${ITEMS.some((x) => x.cos) ? `・着せ替え${ITEMS.filter((x) => x.cos).length}種(見た目だけ)` : ''}${pool.length ? `・まだ開いていない球場${pool.length}つ` : ''}</small><small>BP は試合・課題・ログインでたまります${mul > 1 ? `・いまイベントで${mul}倍` : ''}</small></div></div>
-    ${stBanHtml(pool, T)}
-    <div class="gcRates">${T.ST ? `<span class="rST">球場${pct(T.ST)}</span>` : ''}<span class="rSSR">SSR ${pct(T.SSR)}</span><span class="rSR">SR ${pct(T.SR)}</span><span class="rR">R ${pct(T.R)}</span><span class="rN">N ${pct(T.N)}</span><button class="gcLink" data-act="rates">出る物と確率 ›</button></div>
+    <div class="gcHero"><div class="gcHeroArt"></div><div class="gcHeroTx"><b>守備の道具${pool.length ? ' と球場' : ''}</b><small>BP は試合・課題・ログインでたまります${mul > 1 ? `・いまイベントで${mul}倍` : ''}</small></div></div>
+    <div class="gcKey">
+      <div class="gcRates">${T.ST ? `<span class="rST">球場${pct(T.ST)}</span>` : ''}<span class="rSSR">SSR ${pct(T.SSR)}</span><span class="rSR">SR ${pct(T.SR)}</span><span class="rR">R ${pct(T.R)}</span><span class="rN">N ${pct(T.N)}</span></div>
+      <button class="gcLink" data-act="rates">出る物と確率 ›</button>
+    </div>
     <div class="gcPulls">
       <button class="gcPull" data-pull="bp1"${lackAttr(Pt.COST1, bp)}>1回<small>${Pt.COST1} BP</small></button>
       <button class="gcPull ten" data-pull="bp10"${lackAttr(Pt.COST10, bp)}>10回<small>${Pt.COST10} BP</small><em>10回目は SR 以上</em></button>
@@ -439,11 +447,17 @@ function render() {
     </div>
     <div class="gcPity"><div class="gcBar"><i style="width:${Math.min(100, S.pt)}%"></i></div><span>道具の天井${Math.min(S.pt, PITY)} / ${PITY}</span>${S.pt >= PITY ? '<button class="gcPull sm" data-act="pity">SSR を選ぶ</button>' : `<small>あと${PITY - S.pt}回で SSR を1つ選べます</small>`}</div>
     ${pool.length ? `<div class="gcPity st"><div class="gcBar"><i style="width:${Math.min(100, S.stm / ST_MEDALS * 100)}%"></i></div><span>球場メダル${Math.min(S.stm, ST_MEDALS)} / ${ST_MEDALS}</span>${S.stm >= ST_MEDALS ? '<button class="gcPull sm" data-act="stx">球場を選ぶ</button>' : '<small>1回引くごとに1枚</small>'}</div>` : ''}
+    ${stBanHtml(pool, T)}
+    ${eventsHtml()}
     ${missionsHtml()}
     <h2 class="gcH">付けている道具 <small>集めた${owned} / ${ITEMS.length}</small></h2>
     ${slotsHtml(S)}
+    <details class="gcMore"${moreOpen ? ' open' : ''}><summary><b>くわしく</b><small>中身・確率の一覧・Lv と☆・BP の決まり</small></summary><div class="gcMoreIn">
+    <p class="gcNote"><b>中身</b>${kinds}</p>
+    <button class="gcMoreRates" data-act="rates">出る物と確率(道具ごとの確率の一覧) ›</button>
     <p class="gcNote">同じ道具が出ると Lv が上がります(Lv${LV_MAX}まで。その後は天井の点と、被った数で☆1〜☆${STAR_MAX}が付きます。☆は見た目だけで、能力は上がりません)。道具の点は能力に足して効き、上限は1つあたり+${RAR.SSR.max}です。道具の差は小さく、打球の読みと捕り方(腕前)が一番効きます。</p>
     <p class="gcNote">${sto ? 'BP は遊んでたまるほか、ショップで買えます(有償の BP は購入から180日で消え、払い戻しはできません。引く時は遊んでためた BP から先に使います)。券・メダルは遊んでたまる物だけです。' : 'BP・券・メダルは遊んでたまる物だけです(お金では買えません)。'}集めた数の節目でもらえるのは見た目(称号・カードの枠)だけで、道具・BP・券はもらえません。</p>
+    </div></details>
     <div class="gcRes hide"></div>
   </div>`;
   if (Date.now() - toastT > 8000) toast = '';
@@ -512,7 +526,11 @@ function ratesHtml() {
   const { one, ten, T } = rateTable(), pool = stPool();
   const rows = (tbl, keys) => keys.map((r) => `<tr class="h"><th colspan="3">${r}合計${pct(inRar(r).reduce((s, x) => s + tbl[x.id], 0))}</th></tr>${inRar(r).map((x) => `<tr><td>${iconHtml(x.id, 0, 'sm')}</td><td>${esc(x.name)}<small>${x.cos ? `着せ替え・${esc(slotWhat(x))}` : `${esc(SLOTS[x.slot].name)}・${esc(SLOTS[x.slot].what)} +${bonusOf(x.id, 1)}〜+${bonusOf(x.id, LV_MAX)}`}</small></td><td class="p">${pct(tbl[x.id])}</td></tr>`).join('')}`).join('');
   const stRows = pool.length ? `<tr class="h" id="gcStRows"><th colspan="3">球場合計${pct(T.ST)}</th></tr><tr class="stIntro"><td colspan="3">まだ開いていない球場だけが出ます。当たった球場はキャリアや試合で使えます。出てから30日の新しい球場は入りません。球場メダル${ST_MEDALS}枚でも好きな球場と交換できます。</td></tr>${pool.map((s) => `<tr><td>${stIcon(s.id, 'sm')}</td><td>${esc(s.name)}<small>球場が開きます</small></td><td class="p">${pct(one['st:' + s.id])}</td></tr>`).join('')}` : '';
-  return `<div class="gcSheet"><div class="gcTop"><button class="gcBack" data-act="main">戻る</button><h1>出る物と確率</h1></div>
+  // 12/3 上にレア度ごとの確率の表(1回ごと・10回目)をまとめて出す。下の道具ごとの表は今まで通り全部出す
+  const tenT = { SSR: TEN_SR.SSR, SR: TEN_SR.SR };
+  const sumRows = (T.ST ? [['ST', '球場']] : []).concat(RAR_KEYS.map((r) => [r, r])).map(([k, nm]) => `<tr class="r${k}"><th><span class="gcRk r${k}">${nm}</span></th><td>${pct(T[k] || 0)}</td><td>${tenT[k] ? pct(tenT[k]) : '-'}</td></tr>`).join('');
+  return `<div class="gcSheet gcTidy gcRatesV"><div class="gcTop"><button class="gcBack" data-act="main">戻る</button><h1>出る物と確率</h1></div>
+    <table class="gcT gcSumT"><caption>レア度ごとの確率</caption><tr><th></th><th>1回ごと</th><th>10回の10回目</th></tr>${sumRows}</table>
     <p class="gcNote">1回ずつ・10回の1〜9回目は左の表、10回の10回目は右の表(SR 以上)で決まります。${pool.length ? '球場はまだ開いていない物だけが出ます。' : ''}</p>
     ${bpStore() || Pt.paidBalance() > 0 ? '<p class="gcNote gcPaidNote">有償の BP(ショップで買った BP)で引いても、確率・中身・10回目の確定・天井・球場メダル・毎日の半額・ステップアップはすべて同じです。引く時は遊んでためた BP から先に使います。</p>' : ''}
     <div class="gcTbls"><table class="gcT"><caption>1回ごと</caption>${stRows}${rows(one, RAR_KEYS)}</table><table class="gcT"><caption>10回目(SR 以上)</caption>${rows(ten, ['SSR', 'SR'])}</table></div>
@@ -604,8 +622,10 @@ function showResults(res, head) {
   gx = { res, top, tm: [], phase: 'charge', open: res.map(() => false), q: null, scene: false };
   const card = (r, i) => {
     const t = gxTierOf(r);
-    const face = r.st ? `${stIcon(r.st)}<b>${esc(stName(r.st))}</b><small class="gxTag nw">球場が開いた</small>`
-      : `${iconHtml(r.id, r.lv, '', r.star)}<b>${esc(BY_ID[r.id].name)}</b><small class="gxTag${r.kind === 'new' ? ' nw' : r.kind === 'lvup' ? ' lv' : r.kind === 'star' ? ' star' : ''}">${r.kind === 'new' ? 'NEW' : r.kind === 'lvup' ? `Lv${r.lv}に UP` : r.kind === 'star' ? `☆${r.star}に UP・天井+${r.pt}` : `天井+${r.pt}`}</small>${r.eq ? '<small class="gxEq">付けた</small>' : ''}${r.cos ? `<small class="gxEq gxCosT">${esc(COS_KIND[r.cos] || '着せ替え')}</small>` : ''}`;
+    // 12/3 持ち主「引いたときにアイテムの文字が見づらい」: 名前・印は暗い板(gxTx)の上に。レア度の札(gxRk)を左上に
+    const rk = `<i class="gxRk r${t}">${t === 'ST' ? '球場' : t}</i>`;
+    const face = r.st ? `${rk}${stIcon(r.st)}<span class="gxTx"><b>${esc(stName(r.st))}</b><span class="gxTags"><small class="gxTag nw">球場が開いた</small></span></span>`
+      : `${rk}${iconHtml(r.id, r.lv, '', r.star)}<span class="gxTx"><b>${esc(BY_ID[r.id].name)}</b><span class="gxTags"><small class="gxTag${r.kind === 'new' ? ' nw' : r.kind === 'lvup' ? ' lv' : r.kind === 'star' ? ' star' : ''}">${r.kind === 'new' ? 'NEW' : r.kind === 'lvup' ? `Lv${r.lv}に UP` : r.kind === 'star' ? `☆${r.star}に UP・天井+${r.pt}` : `天井+${r.pt}`}</small>${r.eq ? '<small class="gxEq">付けた</small>' : ''}${r.cos ? `<small class="gxEq gxCosT">${esc(COS_KIND[r.cos] || '着せ替え')}</small>` : ''}</span></span>`;
     return `<button class="gxCard b${t}" data-gx="${i}" style="--i:${i}"><i class="gxAura"></i><span class="gxIn"><i class="gxBack"><i class="gxEmb">BP</i></i><span class="gxFace r${t}">${face}</span></span><i class="gxPop"></i></button>`;
   };
   const dots = gxBits(22, 'gxDot', (i) => `--a:${(i * 360 / 22 + Math.random() * 10).toFixed(0)}deg;--r:${(34 + Math.random() * 26).toFixed(0)}vmax;--d:${(Math.random() * 0.8).toFixed(2)}s`);

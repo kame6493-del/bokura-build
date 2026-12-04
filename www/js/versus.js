@@ -431,7 +431,7 @@ class Versus {
   }
   // 11/30 夜 持ち主「切断した方が敗北になるように 切断されたら無効試合に」:
   //   対戦の途中で窓を閉じた・通信が切れた・アプリが落ちた人は、次に開いた時に負けを数える(端末の戦績とランキング)。
-  //   相手に切断された人は「無効試合」(勝ち・負け・BP なし。戦績にも数えない)。
+  //   相手に切断された人は「無効試合」(勝ち・負け・BP なし。戦績にも数えない)。→ 12/3 持ち主「切断されたら勝ち」で、切断された人は勝ちに変えた(finish)。
   penalizeDrop() {
     const L = LS.get(LIVE_KEY, null); if (!L || !L.mid || L.bot) { if (L) LS.set(LIVE_KEY, null); return; }
     LS.set(LIVE_KEY, null);
@@ -439,7 +439,8 @@ class Versus {
     const R = this.rec; R.l++; R.ks = 0; R.ug = (R.ug || 0) + 1; R.hist.unshift({ o: 'l', a: 0, b: 0, bot: false, pos: L.pos, t: Date.now(), drop: true }); R.hist = R.hist.slice(0, 30); LS.set(KEY, R);
     this.note('drop penalty ' + L.mid);
     let w = null;
-    try { w = this.net.req(`m/${L.mid}/${L.me}`, 'PUT', { t: { '.sv': 'timestamp' }, n: this.name(), p: this.rec.want || 'any', i: 0, r: '', u: '', z: { o: 'q', a: 0, b: 0, c: '', e: '' } }).catch(() => {}); } catch (e) { /* */ }
+    // 12/3 閉じる時の quitBeacon が z(o = 'q')をもう書いていたら書き直さない(ルールは z の o・a・b を変える上書きを断る)
+    try { w = this.net.req(`m/${L.mid}/${L.me}`, 'GET').catch(() => null).then((j) => (j && j.z && typeof j.z === 'object' ? null : this.net.req(`m/${L.mid}/${L.me}`, 'PUT', { t: { '.sv': 'timestamp' }, n: this.name(), p: this.rec.want || 'any', i: 0, r: '', u: '', z: { o: 'q', a: 0, b: 0, c: '', e: '' } }))).catch(() => {}); } catch (e) { /* */ }
     Promise.resolve(w).then(() => this.sendRank({ mid: L.mid, opp: { uid: L.opp }, pos: L.pos }, 'l', 0)).then((r) => { if (r !== 'ok') { this.rec.pend.push({ mid: L.mid, opp: L.opp, o: 'l', a: 0, b: 0, c: '', e: '', t: Date.now(), ok: true, n: 0, pos: L.pos }); LS.set(KEY, this.rec); } });   // UZR は 0 で数える(切断した人のプラスは数えない)
     this.dropNote = '前の対戦は途中で切れたので、負けになりました';
     this.daily(false);   // 12/2 夜 日ごとの集計(切断の負けも 1 つ)
@@ -1404,7 +1405,7 @@ class Versus {
     if (M.bot) { const t0 = Date.now(); while (M.opp.r.length < BALLS && Date.now() - t0 < 9000) await sleep(200); }
     const T = this.totals(), myC = M.my.map((x) => x || 'N').join('').padEnd(BALLS, 'N'), opC = M.opp.r.padEnd(BALLS, 'N');
     let o = T.a > T.b ? 'w' : T.a < T.b ? 'l' : 'd';
-    if (oppQuit) o = 'x';   // 無効試合(相手が切断)
+    if (oppQuit) o = 'w';   // 12/3 持ち主「切断されたら勝ち」: 相手が途中で抜けたら残った側の勝ち(BP・勝ち越し・ランキングも。ルールは相手の z.o が 'q' なら勝ちを通す)。11/30 の「無効試合」は取り消し
     const z = { o, a: T.a, b: T.b, c: myC, e: opC };
     M.z = z;
     this.note(`finish ${o} ${T.a} ${T.b} ${myC} ${opC}`);
@@ -1430,7 +1431,11 @@ class Versus {
       const zOk = await this.pushMine(z); if (!zOk) this.note('push z failed ' + M.mid);   // 書けなくてもランキングの前(sendRank の zfix)で書き直す
       // 2 人の端末の結果がそろったか(12/1 から 25 秒まで待つ。前は 4 秒)。そろった対戦・相手が抜けた対戦だけランキングに数える
       let ok = false, Z = null;
-      if (oppQuit) { if (pe) { R.pend = R.pend.filter((x) => x !== pe); LS.set(KEY, R); } res.agreed = false; res.void = true; if (this.lastRes === res && this.state === 'result') this.renderResult(res); setTimeout(() => this.net.req(`m/${M.mid}/${M.me}`, 'DELETE').catch(() => {}), 60000); return; }
+      if (oppQuit) {   // 12/3 相手が抜けた: 相手の z.o = 'q' がそろえばすぐランキングへ。まだ無ければ確定待ち(相手が次に開いた時に 'q' が書かれる)
+        Z = M.opp.z && typeof M.opp.z === 'object' && M.opp.z.o === 'q' ? M.opp.z : null;
+        if (!Z) { try { const j = await this.net.req(`m/${M.mid}/${M.opp.uid}`, 'GET'); if (j && j.z && typeof j.z === 'object' && j.z.o === 'q') Z = M.opp.z = j.z; } catch (e) { /* 確定待ちへ */ } }
+        ok = !!Z;
+      }
       else {
         const t0 = Date.now();
         while (Date.now() - t0 < VERIFY_MS) {
@@ -1470,6 +1475,7 @@ class Versus {
   // 相手の z が自分の結果と食い違っていないか(2 人の 5 球の記号・UZR・勝ち負けが逆の形で同じ)
   //   12/1 夜 どちらかが相手の最後の球を待ちきれず「N」で締めた時は、記号の違いがその後ろの N だけなら、勝ち負けが逆の形でそろっていれば同じ結果と見る(UZR の合計は見ない)
   agree(Z, o, a, b, myC, opC) {
+    if (Z && Z.o === 'q' && o === 'w') return true;   // 12/3 相手が抜けた対戦は残った側の勝ち
     if (!Z || Z.o !== ({ w: 'l', l: 'w', d: 'd' })[o]) return false;
     if (Z.c === opC && Z.e === myC && +Z.a === b && +Z.b === a) return true;
     const tailN = (x, y) => typeof x === 'string' && typeof y === 'string' && x.length === y.length && [...x].every((c, i) => c === y[i] || /^N*$/.test(x.slice(i)) || /^N*$/.test(y.slice(i)));
@@ -1519,7 +1525,7 @@ class Versus {
           let j = null; try { j = await this.net.req(`m/${p.mid}/${p.opp}`, 'GET'); } catch (e) { continue; }
           const Z = j && j.z && typeof j.z === 'object' ? j.z : null;
           if (!Z) { if (now - p.t > KEEP_MS) drop('nc'); continue; }
-          if (Z.o === 'q') { drop('void'); this.voidLocal(p); continue; }
+          if (Z.o === 'q' && p.o !== 'w') { drop('void'); this.voidLocal(p); continue; }   // 12/3 勝ちの対戦は相手が抜けていても勝ちのまま数える
           if (!this.agree(Z, p.o, p.a, p.b, p.c, p.e)) { drop('nc'); continue; }
           p.ok = true; LS.set(KEY, R);
         }
@@ -1830,7 +1836,7 @@ class Versus {
       rows.push(`<tr><th>${k + 1}${sl ? `<small>${esc(sl)}</small>` : ''}</th><td class="${A.c}">${codeT(a || 'N', r.pos, M && M.balls[k] && M.balls[k].foul)}<small>${uTxt((M && M.myU[k]) || 0)}</small></td><td class="${B.c}">${codeT(b || 'N', r.pos, M && M.balls[k] && M.balls[k].foul)}<small>${uTxt(M ? this.oppU(k) : 0)}</small></td><td class="rp">${M && M.rp && M.rp[k] ? `<button type="button" data-rp="${k}">プレーを見る</button>` : ''}${Pov.btnHtml(this, k)}</td></tr>`);
     }
     const bp = r.bp ? `<div class="vsBp">+${r.bp.bp} BP${r.bp.bot ? '<small>ボット戦は半分</small>' : r.bp.soft ? '<small>今日20戦を超えた分は半分</small>' : ''}${r.bp.mul > 1 ? `<small>イベント×${r.bp.mul}</small>` : ''}${window.__bpGear ? '<button type="button" class="cGearLk vsGacha" data-a="gacha">ガチャ ›</button>' : ''}</div>` : '';   // 12/1 夜 BP の使い道へ(押した時だけ。道具は対戦には効かない)
-    const rk = r.o === 'x' ? '相手の通信が切れたので無効試合です(勝ち負け・BP なし)' : r.bot ? 'ボット戦はランキングに数えません' : r.pend ? '相手の結果を待っています。そろったらランキングに入ります(確定待ち)' : r.agreed == null ? '結果を相手と確かめています…' : r.agreed ? (r.rank === 'ok' ? 'ランキングに入れました' : 'ランキングは準備中です(戦績には入りました)') : '相手と結果がそろわなかったので、ランキングには数えません';
+    const rk = r.o === 'x' ? '相手の通信が切れたので無効試合です(勝ち負け・BP なし)' : r.bot ? 'ボット戦はランキングに数えません' : r.oppQuit && r.pend ? '相手の通信が切れたので、あなたの勝ちです(ランキングには相手の切断が確かめられたら入ります)' : r.oppQuit && r.agreed && r.rank === 'ok' ? '相手の通信が切れたので、あなたの勝ちです(ランキングに入れました)' : r.pend ? '相手の結果を待っています。そろったらランキングに入ります(確定待ち)' : r.agreed == null ? '結果を相手と確かめています…' : r.agreed ? (r.rank === 'ok' ? 'ランキングに入れました' : 'ランキングは準備中です(戦績には入りました)') : '相手と結果がそろわなかったので、ランキングには数えません';
     this.show(`${this.bg(P.id)}<div class="carSheet vsSheet vsRes">
       <div class="vsBig ${r.o}${r._fxShown ? '' : ' fx'}">${big}</div>
       <div class="vsScore"><span>${uTxt(r.T.a)}</span><i>UZR</i><span>${uTxt(r.T.b)}</span></div>

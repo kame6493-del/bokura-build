@@ -1,0 +1,134 @@
+/* 12/3 ガチャの画面を見やすく(持ち主 8:30「ガチャの要件ごちゃごちゃしていて見づらい」「引いたときにアイテムの文字が見づらい」)。
+   並べ方と見せ方だけ。文の中身・確率・値段・抽選は js/gear.js のまま。index.html で ui_renew.css などの後に読む(後の物が勝つ)。
+   1. 画面(.gcSheet.gcTidy): 並びは DOM の順(ui_renew.css の order を消す)。上に「確率の札・引くボタン・天井」、細かい決まりは「くわしく」(details.gcMore)。
+   2. 結果(.gcRes.gx): 名前と印は暗い板(.gxTx)の上・字を大きく太く・左上にレア度の札(.gxRk)。10 回は狭い画面で 2 列の横長の札、広い画面は 5 列の大きな札。
+      札を並べた後は後ろの光を暗くする(.gcRes.deal::before)。色は夜の球場の紺と金 */
+
+/* ---------------------------------------------------------------- 1. ガチャの画面 */
+.gcSheet.gcTidy{gap:14px}
+.gcSheet.gcTidy>*{order:0!important}
+.gcTidy .gcHero{min-height:0!important}
+.gcTidy .gcHeroTx{padding:14px 14px 16px;max-width:66%}
+.uiR .gcTidy .gcHero{min-height:clamp(104px,30vw,140px)!important}
+.uiR .gcTidy .gcHeroTx small{font-size:12.5px;font-weight:800}
+
+/* 要点の札: レア度ごとの確率(全部)と「出る物と確率」 */
+.gcKey{display:flex;flex-direction:column;gap:6px;padding:10px 10px 6px;border-radius:14px;background:rgba(0,0,0,.32)}
+.uiR .gcKey{background:var(--u-panel);box-shadow:var(--u-edge)}
+.gcKey .gcRates{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.uiR .gcKey .gcRates span{height:28px;min-width:0;padding:0 9px;font-size:12px}
+.gcKey .gcRates{gap:4px}
+.gcKey .gcLink{align-self:flex-end;margin:0;min-height:32px;font-size:14px}
+
+/* 引くボタンのすぐ下の 半額・ステップアップ・今日のピックアップ・図鑑(gachaplus.js)は間をそろえる */
+.gcTidy .gpPanel{gap:12px}
+.gcTidy .gpHalf{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:8px 12px}
+.gcTidy .gpHalf small{font-size:12px}
+.gcTidy .gpDots small{font-size:10.5px;line-height:1.3}
+
+/* 天井・メダル: 数字を大きく、説明は 1 行 */
+.gcTidy .gcPity{gap:4px 10px}
+.uiR .gcTidy .gcPity span{font-size:14.5px}
+.gcTidy .gcPity small{font-size:12px}
+
+/* 見出しの大きさと間をそろえる */
+.gcTidy .gcH{margin:6px 0 -4px;font-size:17px}
+.uiR .gcTidy .gcMis>b{font-size:15px}
+.gcTidy .gcMis{gap:6px}
+.gcTidy .gcMis div{font-size:13px;line-height:1.4}
+
+/* イベントの札: 紺と金にそろえ、字の間を広く */
+.uiR .gcTidy .gcEv{background:var(--u-panel);box-shadow:var(--u-edge)}
+.uiR .gcTidy .gcEv.next{background:rgba(10,24,66,.85);box-shadow:0 0 0 1.5px rgba(255,211,74,.45)}
+.gcTidy .gcEv p,.gcTidy .gcEv small{line-height:1.55}
+.gcTidy .gcEvPk{flex-wrap:wrap;gap:6px}
+.gcTidy .gcEvPk small{flex:1 1 100%;font-size:12px;line-height:1.55}
+.gcTidy .gcEvH{gap:10px}.gcTidy .gcEvH small{flex:none;white-space:nowrap}
+.uiR .gcTidy .gcEvH b{-webkit-text-stroke-color:var(--u-ink)}
+
+/* くわしく(開くと出る) */
+.gcMore{border-radius:14px;background:rgba(0,0,0,.32);overflow:hidden}
+.uiR .gcMore{background:var(--u-panel);box-shadow:var(--u-edge)}
+.gcMore>summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+.gcMore>summary::-webkit-details-marker{display:none}
+.gcMore>summary::after{content:"";flex:none;margin-left:auto;width:9px;height:9px;border-right:3px solid #ffd34a;border-bottom:3px solid #ffd34a;transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+.gcMore[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.gcMore>summary b{font-size:16px;font-weight:900;color:#ffd34a;white-space:nowrap}
+.uiR .gcMore>summary b{font-family:var(--u-head);font-weight:400;-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill}
+.gcMore>summary small{font-size:12px;font-weight:700;color:#cfe0ff;line-height:1.35}
+.gcMoreIn{display:flex;flex-direction:column;gap:10px;padding:4px 14px 14px;border-top:1px solid rgba(255,211,74,.25)}
+.gcMoreIn .gcNote{font-size:13px;line-height:1.65;padding-top:8px}
+.gcMoreIn .gcNote b{display:block;font-size:13.5px;color:#ffd34a}
+.gcMoreRates{min-height:46px;padding:6px 14px;border:2px solid rgba(255,211,74,.7);border-radius:12px;background:rgba(5,12,38,.6);color:#fff;font:800 14px/1.3 inherit;font-family:inherit;cursor:pointer;text-align:left}
+.gcMoreRates:active{translate:0 2px}
+
+/* 出る物と確率の画面: 上にレア度ごとの表 */
+.gcRatesV .gcNote{font-size:13px;line-height:1.6}
+.gcSumT th,.gcSumT td{padding:6px 10px;font-size:14px}
+.gcSumT td{text-align:right;font-weight:900;font-variant-numeric:tabular-nums}
+.gcSumT tr:first-of-type th{font-size:12px;color:#cfe0ff;text-align:right}
+.gcRk{display:inline-block;min-width:44px;padding:2px 8px;border-radius:6px;text-align:center;font-weight:900;font-size:13px;background:#9aa7b8;color:#061a46}
+.gcRk.rR{background:#3f8cff;color:#fff}.gcRk.rSR{background:#b45cff;color:#fff}
+.gcRk.rSSR{background:linear-gradient(90deg,#ffe58a,#ffc21a);color:#3a2200}
+.gcRk.rST{background:linear-gradient(90deg,#ff4d6d,#ffb21a,#3ddc84,#3fa9ff,#b45cff);color:#fff;text-shadow:0 1px 2px #000}
+
+/* ---------------------------------------------------------------- 2. 引いた結果 */
+/* 札を並べたら、後ろの光・3D を暗くして字を読みやすく */
+.gcRes.gx.deal::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 70% 60% at 50% 50%,rgba(3,8,30,.72),rgba(3,8,30,.4) 75%,rgba(3,8,30,.25));animation:gxIn .3s both;opacity:0}
+.gcRes.gx.deal{overflow-y:auto;align-items:safe center}
+.gxBoard{padding:8px 0}
+.uiR .gxBoard h2{-webkit-text-stroke:5px var(--u-ink);text-shadow:0 2px 0 rgba(0,0,0,.6)}
+.gxBoard h2{text-shadow:0 2px 0 rgba(0,0,0,.6)}
+
+/* 札の表: レア度の札(左上)・名前と印の暗い板 */
+.gxFace{gap:4px;padding:6px 5px}
+.gxRk{position:absolute;left:4px;top:4px;z-index:1;padding:1px 6px;border-radius:6px;font:900 10px/1.35 sans-serif;font-style:normal;background:#9aa7b8;color:#061a46;box-shadow:0 1px 2px rgba(0,0,0,.6)}
+.gxRk.rR{background:#3f8cff;color:#fff}.gxRk.rSR{background:#b45cff;color:#fff}
+.gxRk.rSSR{background:linear-gradient(90deg,#fff3b0,#ffc21a);color:#3a2200}
+.gxRk.rST{background:#fff;color:#7a1a8c}
+.gxTx{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;min-width:0;padding:4px 4px 5px;border-radius:8px;background:rgba(3,8,30,.8);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);box-sizing:border-box}
+.gxTags{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px 4px}
+.gxFace .gxTx b,.uiR .gxFace .gxTx b{font-size:11.5px;font-weight:900;line-height:1.25;color:#fff;max-height:none;overflow:visible;word-break:normal;overflow-wrap:anywhere;text-shadow:0 1px 2px #000;-webkit-text-stroke:0}
+.gxTx .gxTag{font-size:10px;padding:1px 6px}
+.gxTx .gxEq{font-size:10px;font-weight:900;color:#ffe58a}
+.gxFace.rSSR .gxTx,.gxFace.rST .gxTx{box-shadow:inset 0 0 0 1px rgba(255,229,138,.5)}
+
+/* 1 回: 札を大きく、名前は 18px */
+.gxCards.n1{width:min(64vw,250px)}
+.gxCards.n1 .gxFace{gap:10px;padding:14px 10px 12px}
+.gxCards.n1 .gxRk{left:8px;top:8px;font-size:13px;padding:2px 9px}
+.gxCards.n1 .gxTx{padding:8px 8px 9px;gap:6px;border-radius:10px}
+.gxCards.n1 .gxFace .gxTx b,.uiR .gxCards.n1 .gxFace .gxTx b{font-size:18px;line-height:1.3}
+.gxCards.n1 .gxTx .gxTag{font-size:13px;padding:2px 10px}
+.gxCards.n1 .gxTx .gxEq{font-size:13px}
+
+/* 10 回(狭い画面): 2 列の横長の札。絵は左・名前は右の暗い板 */
+@media (max-width:559px){
+  .gxCards.n10{grid-template-columns:1fr 1fr;gap:8px}
+  .gxCards.n10 .gxCard{aspect-ratio:auto;height:68px}
+  .gxCards.n10 .gxEmb{width:auto;height:62%;font-size:12px}
+  .gxCards.n10 .gxFace{flex-direction:row;justify-content:flex-start;gap:6px;padding:5px 5px 5px 6px}
+  .gxCards.n10 .gxFace .gcIc{width:50px;height:50px}
+  .gxCards.n10 .gxFace.rST .gcIc{width:54px;height:40px}
+  .gxCards.n10 .gxRk{left:3px;top:3px;font-size:9px;padding:0 5px}
+  .gxCards.n10 .gxTx{flex:1;align-items:flex-start;align-self:stretch;justify-content:center;padding:3px 6px;text-align:left}
+  .gxCards.n10 .gxTags{justify-content:flex-start}
+  .gxCards.n10 .gxFace .gxTx b,.uiR .gxCards.n10 .gxFace .gxTx b{font-size:12px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+}
+/* 10 回(広い画面): 5 列の大きな札 */
+@media (min-width:560px){
+  .gcRes.gx.many .gxBoard{width:min(720px,100%)}
+  .gxCards.n10{gap:10px}
+  .gxCards.n10 .gxFace .gcIc{width:68px;height:68px}
+  .gxCards.n10 .gxFace .gxTx b,.uiR .gxCards.n10 .gxFace .gxTx b{font-size:13.5px}
+  .gxCards.n10 .gxTx .gxTag,.gxCards.n10 .gxTx .gxEq{font-size:11px}
+  .gxCards.n10 .gxEmb{font-size:18px}
+}
+
+/* 数えの帯・案内の字 */
+.uiR .gxSum span{height:30px;font-size:14px;-webkit-text-stroke-width:4px}
+.gxHint{text-shadow:0 1px 3px #000}
+
+
+/* 確定の札(SR 確定! など): 光の筋の上でも読めるよう、字の後ろに暗いぼかしの帯 */
+.gxBan::before{content:"";position:absolute;inset:-14px -34px;z-index:-1;border-radius:50%;background:radial-gradient(ellipse at center,rgba(3,8,30,.88) 35%,rgba(3,8,30,.55) 58%,rgba(3,8,30,0) 72%);-webkit-text-stroke:0}

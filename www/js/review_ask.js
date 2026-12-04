@@ -9,8 +9,10 @@
 // 殻の部品: @capacitor-community/in-app-review(InAppReview.requestReview)。@capawesome/capacitor-app-review(AppReview.requestReview)でも動く。無ければ何もしない。
 // ?norvcard=1 で 11/27 の形(札なしで OS の窓を直に頼む・起動 3 回目から)。
 // あわせて、一時停止の画面の「不具合・要望を送る」(index.html の #supportLink)を外のブラウザで開く。
+// 12/3 持ち主「ゲームやったら感謝しながらレビュー要求してください」: 札の文をお礼から始める・オンライン対戦の結果でも出す(勝ち・引き分け、または3戦目から)・
+//   初めて起動した日でも2試合遊んだら出す・「あとで」の間を30日→7日。ストアの決まり(質問にしない・振り分けない・引き換えなし・OS の窓は1年3回まで)はそのまま。
 const KEY = 'r4walk.reviewAsk.v1';
-const DAY = 864e5, GAP_WRITE = 60, GAP_LATER = 30, MAX_YEAR = 3, MIN_GAMES = 5, DELAY_MS = 1600;
+const DAY = 864e5, GAP_WRITE = 60, GAP_LATER = 7, MAX_YEAR = 3, MIN_GAMES = 5, DELAY_MS = 1600;
 const OLD = /[?&]norvcard=1/.test(location.search);
 export const SUPPORT_URL = 'https://yurustudio.github.io/support/';
 const cap = () => window.Capacitor;
@@ -35,7 +37,7 @@ export function canAsk(t = now()) {
   const s = load(), year = (s.asks || []).filter((x) => t - x < 365 * DAY);
   if (year.length >= MAX_YEAR) return false;
   if (OLD) { if ((s.launches || 0) < 3) return false; if (year.length && t - Math.max(...year) < GAP_WRITE * DAY) return false; return true; }
-  if (!s.first || s.first === dayStr(t)) return false;   // 初めて起動した日は出さない
+  if (!s.first || (s.first === dayStr(t) && (s.games || 0) < 2)) return false;   // 初めて起動した日は2試合遊ぶまで出さない
   if (s.shown && t - s.shown < (s.act === 'write' ? GAP_WRITE : GAP_LATER) * DAY) return false;
   return true;
 }
@@ -50,9 +52,9 @@ const CSS = `#bpRvCard{position:fixed;left:50%;bottom:calc(14px + env(safe-area-
 #bpRvCard button{flex:1;min-height:46px;border-radius:999px;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer}
 #bpRvCard .rvWrite{border:2px solid #fff;background:linear-gradient(180deg,#2c6fe0,#0b3a9c);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.35)}
 #bpRvCard .rvLater{flex:0 0 34%;border:2px solid rgba(255,255,255,.55);background:transparent;color:#d1eefd}`;
-const onResult = () => ['result', 'carRes'].some((id) => { const e = document.getElementById(id); return e && !e.classList.contains('hide'); });
+const onResult = () => (window.__vs && window.__vs.state === 'result') || ['result', 'carRes'].some((id) => { const e = document.getElementById(id); return e && !e.classList.contains('hide'); });
 let card = null, watch = 0;
-export function cardText() { return `楽しんでいただけていたら、${isIOS() ? 'App Store' : 'Google Play'}のレビューで教えてもらえるとうれしいです。`; }
+export function cardText() { return `遊んでいただき、ありがとうございます!楽しんでいただけていたら、${isIOS() ? 'App Store' : 'Google Play'}のレビューで教えてもらえるとうれしいです。`; }
 function closeCard(act) {
   clearInterval(watch); watch = 0;
   if (!card) return; const c = card; card = null; c.classList.remove('on'); setTimeout(() => c.remove(), 300);
@@ -67,7 +69,7 @@ function showCard(why) {
   if (!document.getElementById('bpRvCss')) { const st = document.createElement('style'); st.id = 'bpRvCss'; st.textContent = CSS; document.head.appendChild(st); }
   const s = load(); s.shown = now(); s.act = 'later'; s.lastWhy = why; save(s);   // 出した時点で 30 日あける(押さずに閉じても同じ)
   card = document.createElement('div'); card.id = 'bpRvCard'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'レビューのお願い');
-  card.innerHTML = `<p>${cardText().replace(' のレビューで', ' の<br>レビューで')}</p><div class="rvBtns"><button type="button" class="rvLater">あとで</button><button type="button" class="rvWrite">レビューを書く</button></div>`;
+  card.innerHTML = `<p>${cardText().replace('ありがとうございます!', 'ありがとうございます!<br>')}</p><div class="rvBtns"><button type="button" class="rvLater">あとで</button><button type="button" class="rvWrite">レビューを書く</button></div>`;
   const stop = (e) => { e.stopPropagation(); };
   card.addEventListener('pointerdown', stop); card.addEventListener('touchstart', stop, { passive: true });
   card.querySelector('.rvLater').addEventListener('click', (e) => { e.stopPropagation(); closeCard('later'); });
@@ -127,6 +129,11 @@ function hookGame() {
   };
   ui.__rvHooked = true; return true;
 }
+// 12/3 オンライン対戦の結果(versus.js が結果の画面を出した直後に bp:versus を出す)。無効試合(x)は数えない
+window.addEventListener('bp:versus', (e) => {
+  try { const r = e.detail || {}; if (!r.o || r.o === 'x' || r.void) return; const n = countGame();
+    if (r.o === 'w' || r.o === 'd' || n >= 3) maybeAsk('vs'); } catch (er) { /* なし */ }
+});
 { let n = 0; const t = setInterval(() => { const a = hookCareer(), b = hookGame(); if ((a && b) || ++n > 240) clearInterval(t); }, 500); }
 
 // ---------------------------------------------------------------- 不具合・要望を送る
