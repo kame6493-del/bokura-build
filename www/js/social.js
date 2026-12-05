@@ -615,9 +615,10 @@ body.replayOn #socRing,body.photo #socRing,body.replayOn #socChase{display:none!
   }
 }
 
+const WEBLIM = (() => { try { const C = window.Capacitor; if ((window.IPPOME_APP && !window.IPPOME_APP.web) || (C && C.isNativePlatform && C.isNativePlatform())) return false; } catch (e) { /* */ } return !new URLSearchParams(location.search).has('webfull'); })();   // 12/4 持ち主「ブラウザ版は機能を限定」: アプリでない時はオンラインの機能を止める(?webfull=1 で試験)
 let inst = null;
 const boot = () => {
-  if (params.has('nosocial') || params.has('noonline')) return;
+  if (params.has('nosocial') || params.has('noonline') || WEBLIM) return;   // 1204weblim
   if (!window.__online || !window.__online.inst || !window.__online.EMOTES) { setTimeout(boot, 300); return; }
   inst = new Social();
   window.__social = {

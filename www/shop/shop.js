@@ -13,7 +13,7 @@
 // 試験では window.__IPPOME_PURCHASES に RevenueCat の Purchases と同じ形の物を入れて動かす(tools/check_app.py・tools/shop2_test_1126.py)。
 import { STADIUMS } from '../js/stadiums.js';
 import COS from '../js/cosmetics.js';
-import { SINGLE, SETS, ALL as LOCKER_ALL, STARTER, FIRST, PASS, TIX, GROW, GACHA, BPPACK, BPFIRST, BP_N, BPPASS, EVPACK, single, ent, productsFor, ALL_IDS } from './products.js';
+import { SINGLE, SETS, ALL as LOCKER_ALL, STARTER, FIRST, PASS, TIX, GROW, GACHA, BPPACK, BPFIRST, BP_N, BPPASS, BPPASS_Y, EVPACK, single, ent, productsFor, ALL_IDS } from './products.js';
 // 12/1 11 時 持ち主「長く楽しめるようなバランス」「課金圧も良い感じで」: BP 月パス(grantBpPass・bppassHtml)と期間限定のパック(evpackHtml)。
 //   どちらも BP を買う画面(openBpBuy)とショップの BP の棚にだけ出す。ガチャの画面からは「BP を買う」の下の 1 行だけ(site の js/gear.js の passHintHtml)。
 //   月パスの BP は有償の BP(180 日で消える)。入った日の 1,000 BP は 入った日の印(権利の latestPurchaseDate)ごとに 1 回、毎日の 300 BP は日付ごとに 1 回。
@@ -137,7 +137,7 @@ function agePaint(box) {
   if (r.dataset.h !== html) { r.innerHTML = html; r.dataset.h = html; const b = r.querySelector('[data-age]'); if (b) b.addEventListener('click', async (e) => { e.stopPropagation(); const v = await askAge(true); if (v) setBand(v); r.dataset.h = ''; agePaint(box); }); }
 }
 // サブスクに入ったことがあるか(はじめての人向けの値段で数えるかの見当)
-const hadSub = (id) => (id === BPPASS.id ? !!(cos.bppStart || cos.bppass) : id === PASS.id ? !!cos.pass : false);
+const hadSub = (id) => (id === BPPASS.id || id === BPPASS_Y.id ? !!(cos.bppStart || cos.bppass) : id === PASS.id ? !!cos.pass : false);
 
 function plugin() {
   if (window.__IPPOME_PURCHASES) return window.__IPPOME_PURCHASES;
@@ -173,10 +173,10 @@ function setCos(r, replace) {
   if (pe) { const ex = Date.parse(pe.expirationDate || '') || 0; pass = ex > Date.now() ? ex : Date.now() + 24 * 3600 * 1000; }
   const boost = !!act[GROW.boost.ent] || bought.has(GROW.boost.id) || (!replace && !!cos.boost);   // 11/27 成長ブースト
   // 12/1 BP 月パス(権利 bokura_bppass)。期限と 入った日の印(更新ごとに変わる)
-  const be = act[BPPASS.ent]; let bppass = replace ? 0 : (cos.bppass || 0), bppStart = replace ? '' : (cos.bppStart || '');
-  if (be) { const ex = Date.parse(be.expirationDate || '') || 0; bppass = ex > Date.now() ? ex : Date.now() + 24 * 3600 * 1000; bppStart = String(be.latestPurchaseDate || be.originalPurchaseDate || bppStart || 'start'); }
+  const be = act[BPPASS.ent]; let bppass = replace ? 0 : (cos.bppass || 0), bppStart = replace ? '' : (cos.bppStart || ''), bppPid = replace ? '' : (cos.bppPid || '');   // 12/5 bppPid: 月パスか年パスか
+  if (be) { const ex = Date.parse(be.expirationDate || '') || 0; bppass = ex > Date.now() ? ex : Date.now() + 24 * 3600 * 1000; bppStart = String(be.latestPurchaseDate || be.originalPurchaseDate || bppStart || 'start'); bppPid = String(be.productIdentifier || ''); }
   const boostNew = boost && !cos.boost;
-  cos = { items, pass, starter: cos.starter || bought.has(STARTER.id), bought: [...bought].filter((p) => ALL_IDS.includes(p)), boost, first: (!replace && !!cos.first) || bought.has(FIRST.id), bppass, bppStart };
+  cos = { items, pass, starter: cos.starter || bought.has(STARTER.id), bought: [...bought].filter((p) => ALL_IDS.includes(p)), boost, first: (!replace && !!cos.first) || bought.has(FIRST.id), bppass, bppStart, bppPid };
   if (boostNew) { try { dispatchEvent(new CustomEvent('bp:boost')); } catch (e) { /* なし */ } }
   LS.set('bp.store.v1', cos);
   // パスの月の季節の着せ替えを受け取る(受け取った物はパスをやめても残る)
@@ -327,29 +327,44 @@ function grantBpPass() {
   if (!bppassActive()) return 0;
   const L = LS.get('bp.bppass.v1', null) || { starts: {}, days: {} }; L.starts = L.starts || {}; L.days = L.days || {};
   const got = []; let n = 0;
-  const sk = cos.bppStart || 'start';
-  if (!L.starts[sk]) { L.starts[sk] = Date.now(); const a = addPaidBp(BPPASS.start, 'bppass-start-' + sk, Date.now(), BPPASS.id); n += a; if (a) got.push(`入った日の ${a.toLocaleString()} BP`); }
+  // 12/5 annual1205: 年パスは入った日から 30 日ごとに 1 区切り(月パスの「更新の日の 1,000 BP」と同じだけ届く)
+  const yr = bppYear(); let sk = cos.bppStart || 'start';
+  if (yr) { const t0 = Date.parse(cos.bppStart || '') || 0; if (t0) sk += '#m' + Math.max(0, Math.floor((Date.now() - t0) / (30 * 864e5))); }
+  if (!L.starts[sk]) { L.starts[sk] = Date.now(); const a = addPaidBp(BPPASS.start, 'bppass-start-' + sk, Date.now(), BPPASS.id); n += a; if (a) got.push(yr && !sk.endsWith('#m0') ? `30 日ごとの ${a.toLocaleString()} BP` : `入った日の ${a.toLocaleString()} BP`); }   // 12/5 toast1205: 年パスの 2 区切り目からは「30 日ごとの」
   const d = bppDay();
   if (!L.days[d]) { L.days[d] = Date.now(); const a = addPaidBp(BPPASS.daily, 'bppass-day-' + d, Date.now(), BPPASS.id); n += a; if (a) got.push(`今日の ${a} BP`); }
   const ks = Object.keys(L.days).sort(); for (const k of ks.slice(0, Math.max(0, ks.length - 60))) delete L.days[k];
   LS.set('bp.bppass.v1', L);
-  if (got.length) toast(`BP 月パス: ${got.join('・')}(有償の BP・180 日で消えます)`);
+  if (got.length) toast(`BP ${bppYear() ? '年' : '月'}パス: ${got.join('・')}(有償の BP・180 日で消えます)`);
   return n;
 }
-const bppassInfo = () => { if (!bppassActive()) return null; const L = LS.get('bp.bppass.v1', null) || {}; return { until: cos.bppass, daily: BPPASS.daily, start: BPPASS.start, today: !!(L.days && L.days[bppDay()]) }; };
+const bppYear = () => String(cos.bppPid || '').startsWith(BPPASS_Y.id);   // 12/5 年パス
+const bppassInfo = () => { if (!bppassActive()) return null; const L = LS.get('bp.bppass.v1', null) || {}; return { until: cos.bppass, year: bppYear(), daily: BPPASS.daily, start: BPPASS.start, today: !!(L.days && L.days[bppDay()]) }; };
 const bppassOffer = () => { const p = pp[BPPASS.id]; return p ? { price: p.price, value: p.value, cur: p.cur || '', start: BPPASS.start, daily: BPPASS.daily, days: BPPASS.days, intro: bppIntro() } : null; };
 // 12/1 夜 月パスの初月の値引き(ストアのはじめての人向けの値引き)。RevenueCat の introPrice がある時だけ・この端末で入ったことのある人には出さない
 const bppIntro = () => { const p = pp[BPPASS.id]; return p && p.intro && !NOPRICE && !hadSub(BPPASS.id) && p.intro.unit === 'MONTH' && p.intro.n === 1 ? { price: p.intro.price, value: p.intro.value, cycles: p.intro.cycles, after: p.price } : null; };
 const bppassMax = () => BPPASS.start + BPPASS.daily * BPPASS.days;
+// 12/5 annual1205 BP 年パス(月パスの隣。加入中は月パスの欄が「加入中」を出すので出さない)。値段はストア、読めない時は ¥4,800 の予備
+const bppYearCheaper = () => { const y = pp[BPPASS_Y.id], m = pp[BPPASS.id]; return !!(y && y.value && m && m.value && y.value / 12 < m.value && !bppassActive()); };
+function bppYearHtml() {
+  const y = pp[BPPASS_Y.id]; if (!y || bppassActive()) return '';
+  const m = pp[BPPASS.id], price = y.price || `¥${BPPASS_Y.yen.toLocaleString()}`;
+  const per = !NOPRICE && y.value && m && m.value ? Math.round(y.value / 12) : null;
+  const packs = Object.keys(BPPACK).filter((id) => pp[id] && pp[id].value).map((id) => pp[id].value / BPPACK[id]);
+  const best = !NOPRICE && bppYearCheaper() && packs.length && y.value / 12 / bppassMax() < Math.min(...packs);
+  return `<div class="bbPass bbYear" id="bbYear"><div><b>BP 年パス${best ? '<em>1 BP あたり いちばん安い</em>' : ''}</b>
+    <small>中身は月パスと同じです(入った日と、そのあと 30 日ごとに ${BPPASS_Y.start.toLocaleString()} BP ・ 毎日 アプリを開くと ${BPPASS_Y.daily} BP ・ 対戦の目線のリプレイ)。${per ? `1 か月あたり ${esc(fmt(per, y).replace('￥', '¥'))}(月パスは ${esc(m.price)})。` : '月パスの 10 か月分の値段で 12 か月です。'}</small>
+    <small class="bbPassSub">1 年ごとの自動更新です。開かなかった日の分は届きません。やめる時は ${platform() === 'ios' ? 'App Store' : 'Google Play'} の「サブスクリプション」から(次の更新の 24 時間前まで)。BP は有償の BP として 180 日で消えます。</small></div>${btn(BPPASS_Y.id, NOPRICE ? () => '加入する' : () => `${price} / 年`)}</div>`;
+}
 function bppassHtml() {
-  const p = pp[BPPASS.id], I = bppassInfo(); if (!p && !I) return '';
-  if (I) return `<div class="bbPass on" id="bbPass"><div><b>BP 月パス<em>加入中</em></b><small>${I.today ? `今日の ${I.daily} BP は受け取り済み` : `今日の ${I.daily} BP は アプリを開くと届きます`} ・ ${ymd(I.until)} まで(自動更新)</small></div></div>`;   // 加入中は値引きの行を出さない
+  const p = pp[BPPASS.id], I = bppassInfo(); if (!p && !I) return bppYearHtml();
+  if (I) return `<div class="bbPass on" id="bbPass"><div><b>BP ${I.year ? '年' : '月'}パス<em>加入中</em></b><small>${I.today ? `今日の ${I.daily} BP は受け取り済み` : `今日の ${I.daily} BP は アプリを開くと届きます`} ・ ${ymd(I.until)} まで(自動更新)</small></div></div>`;   // 加入中は値引きの行を出さない
   const per = p.value ? p.value / bppassMax() : null, packs = Object.keys(BPPACK).filter((id) => pp[id] && pp[id].value).map((id) => pp[id].value / BPPACK[id]);
-  const best = per != null && packs.length && per < Math.min(...packs);
+  const best = per != null && packs.length && per < Math.min(...packs) && !bppYearCheaper();   // 12/5 年パスの方が安い時は年パスに札
   const IN = bppIntro();   // 12/1 夜 初月の値引き
   return `<div class="bbPass" id="bbPass"><div><b>BP 月パス${best ? '<em>1 BP あたり いちばん安い</em>' : ''}</b>${IN ? `<span class="bbIntro">はじめての方は 初月 ${esc(IN.price)} → 2か月目から ${esc(IN.after)}</span>` : ''}
-    <small>入った日に ${BPPASS.start.toLocaleString()} BP ・ 30 日のあいだ 毎日 アプリを開くと ${BPPASS.daily} BP(ガチャ ${Math.floor(BPPASS.daily / 100)} 回分。合わせて最大 ${bppassMax().toLocaleString()} BP${per && !NOPRICE ? ` ・ 1,000 BP あたり ${esc(fmt(per * 1000, p).replace('￥', '¥'))} ・ ガチャ 10 回あたり ${esc(yen10(per, p))}` : ''})</small>
-    <small class="bbPassSub">1 か月ごとの自動更新です(更新の日にも ${BPPASS.start.toLocaleString()} BP)。${IN ? `初月の値引きは はじめて加入する方だけで(ストアが決めます)、2か月目からは ${esc(IN.after)} / 月 で自動で更新されます。` : ''}開かなかった日の分は届きません。やめる時は ${platform() === 'ios' ? 'App Store' : 'Google Play'} の「サブスクリプション」から(次の更新の 24 時間前まで)。BP は有償の BP として 180 日で消えます。</small></div>${btn(BPPASS.id, NOPRICE ? () => '加入する' : (pr) => (IN ? `初月 ${IN.price}` : `${pr.price} / 月`))}</div>`;
+    <small>入った日に ${BPPASS.start.toLocaleString()} BP ・ 30 日のあいだ 毎日 アプリを開くと ${BPPASS.daily} BP(ガチャ ${Math.floor(BPPASS.daily / 100)} 回分。合わせて最大 ${bppassMax().toLocaleString()} BP${per && !NOPRICE ? ` ・ 1,000 BP あたり ${esc(fmt(per * 1000, p).replace('￥', '¥'))} ・ ガチャ 10 回あたり ${esc(yen10(per, p))}` : ''})。対戦の目線のリプレイ(相手・自分)も見られます</small>
+    <small class="bbPassSub">1 か月ごとの自動更新です(更新の日にも ${BPPASS.start.toLocaleString()} BP)。${IN ? `初月の値引きは はじめて加入する方だけで(ストアが決めます)、2か月目からは ${esc(IN.after)} / 月 で自動で更新されます。` : ''}開かなかった日の分は届きません。やめる時は ${platform() === 'ios' ? 'App Store' : 'Google Play'} の「サブスクリプション」から(次の更新の 24 時間前まで)。BP は有償の BP として 180 日で消えます。</small></div>${btn(BPPASS.id, NOPRICE ? () => '加入する' : (pr) => (IN ? `初月 ${IN.price}` : `${pr.price} / 月`))}</div>` + bppYearHtml();   // 12/5 年パスを隣に
 }
 // 12/1 期間限定のパック(その期間だけ・1 回だけ・中身は決まっている)。期間は日本時間。?evnow= の試験は site の js/events.js の nowT を見る
 const evNow = () => { try { const E = window.__bpEvents; return E && E.nowT ? E.nowT() : Date.now(); } catch (e) { return Date.now(); } };
@@ -974,7 +989,7 @@ async function buyProduct(id) {
   if (!pl || !p || busy) return;
   if (id === BPFIRST.id && bpFirstDone()) { hubMsg = 'はじめての BP パックは受け取り済みです'; renderHub(); return; }   // 12/1 1 回だけ
   if (EVPACK[id] && (evpackDone(id) || !evpackLive().includes(id))) { hubMsg = evpackDone(id) ? `${EVPACK[id].name}は受け取り済みです` : `${EVPACK[id].name}の期間は終わりました`; renderHub(); return; }   // 12/1 期間限定のパック
-  if (id === BPPASS.id && bppassActive()) { hubMsg = 'BP 月パスに入っています'; renderHub(); return; }
+  if ((id === BPPASS.id || id === BPPASS_Y.id) && bppassActive()) { hubMsg = `BP ${bppYear() ? '年' : '月'}パスに入っています`; renderHub(); return; }   // 12/5 年パス
   if (id === FIRST.id && (cos.first || !firstLive())) { hubMsg = cos.first ? 'はじめてパックは受け取り済みです' : 'はじめてパックの期間は終わりました'; renderHub(); return; }   // 11/29 48 時間を過ぎたら買えない
   const useIntro = !!(p.intro && !hadSub(id));   // 12/1 夜 はじめての人向けの値段で数える(サブスク)
   if (!(await ageGate(p, useIntro))) { renderHub(); render(); return; }   // 12/1 夜 未成年の月の上限(買う前に止める)
@@ -1012,7 +1027,7 @@ async function buyProduct(id) {
     } else if (id === GROW.boost.id) {
       hubMsg = cos.boost ? '成長ブーストが有効になりました。キャリアの経験値がずっと 1.5 倍です' : '購入を確かめられませんでした。「購入を復元」をお試しください';
     } else if (id === PASS.id) { hubMsg = passActive() ? 'シーズンパスが始まりました。ありがとうございます' : '購入を確かめられませんでした。「購入を復元」をお試しください'; dailyTix(); }
-    else if (id === BPPASS.id) { const n = grantBpPass(); hubMsg = bppassActive() ? `BP 月パスが始まりました。${n > 0 ? `${n.toLocaleString()} BP を足しました(有償の BP)。` : ''}30 日のあいだ 毎日 ${BPPASS.daily} BP が届きます` : '購入を確かめられませんでした。「購入を復元」をお試しください'; }   // 12/1
+    else if (id === BPPASS.id || id === BPPASS_Y.id) { const n = grantBpPass(); hubMsg = bppassActive() ? `BP ${id === BPPASS_Y.id ? '年' : '月'}パスが始まりました。${n > 0 ? `${n.toLocaleString()} BP を足しました(有償の BP)。` : ''}${id === BPPASS_Y.id ? '入っているあいだ' : '30 日のあいだ'} 毎日 ${BPPASS.daily} BP が届きます` : '購入を確かめられませんでした。「購入を復元」をお試しください'; }   // 12/1
     else hubMsg = 'ありがとうございます。ロッカーで使えます';
     if (id === STARTER.id) { cos.starter = true; LS.set('bp.store.v1', cos); hubMsg = 'お得パックを開きました。ありがとうございます'; }
   } catch (e) { hubMsg = cancelled(e) ? '購入をやめました' : '購入できませんでした。時間をおいてもう一度お試しください'; }
@@ -1280,7 +1295,7 @@ if (C.mode === 'shop') {
     get grow() { return growSold(); }, boostOn, boostUntil, price: (pid) => (pp[pid] && pp[pid].price) || null, growNow,   // 11/29 boostOn は はじめてパックの日数つきも含む
     get gacha() { return gachaSold(); }, buyGacha,   // 11/28 夜 道具ガチャ(site の js/gear.js が見る)
     get bp() { return bpSold(); }, openBp: openBpBuy, closeBp: closeBpBuy,   // 12/1 BP を買う(site の js/gear.js の「＋」・「BP を買う」が見る)
-    get bppass() { return !!pp[BPPASS.id]; }, bppassActive, bppassInfo, bppassOffer, evpackOffer,
+    get bppass() { return !!(pp[BPPASS.id] || pp[BPPASS_Y.id]); }, bppassActive, bppassInfo, bppassOffer, evpackOffer,
     agePaint, ageNow,   // 12/1 夜 オプションの「データ」の行(site の js/options.js)   // 12/1 夜 evpackOffer: ガチャの画面の期間限定の 1 行   // 12/1 BP 月パス(js/gear.js の 1 行の案内・入っている時の行)
   };
   offerWatch();

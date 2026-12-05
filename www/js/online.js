@@ -977,8 +977,10 @@ function sanitize(d) {
 //   窓が出ている間は捕まえを外す
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && (document.getElementById('onlTerms') || document.getElementById('onlNameAsk'))) { try { document.exitPointerLock(); } catch (e) { /* */ } } });
 setInterval(() => { if (document.pointerLockElement && (document.getElementById('onlTerms') || document.getElementById('onlNameAsk'))) { try { document.exitPointerLock(); } catch (e) { /* */ } } }, 500);
+// 1204weblim
+const WEBLIM = (() => { try { const C = window.Capacitor; if ((window.IPPOME_APP && !window.IPPOME_APP.web) || (C && C.isNativePlatform && C.isNativePlatform())) return false; } catch (e) { /* */ } return !new URLSearchParams(location.search).has('webfull'); })();   // 12/4 持ち主「ブラウザ版は機能を限定」: アプリでない時はオンラインの機能を止める(?webfull=1 で試験)
 let inst = null;
-if (!params.has('noonline')) {
+if (!params.has('noonline') && !WEBLIM) {
   inst = new Online();
   window.__online = { get inst() { return inst; }, stats, STAMPS, cleanName, lookOf, myLook, buildFigure,
     peers: () => [...inst.peers.values()].map((p) => ({ uid: p.uid, n: cleanName(p.d.n), c: p.d.c, dist: Math.round(p.dist * 10) / 10, shown: inst.shown.includes(p), visible: !!(p.F && p.F.root.visible), near: !!(p.F && p.F.near.visible), bub: !!p.bub, wave: p.wave > 0, a: p.d.a })),

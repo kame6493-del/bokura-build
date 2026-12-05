@@ -24,9 +24,10 @@ import * as Ev from './events.js?v=1130a';
 import * as Ugc from './ugc_report.js?v=1201rp';   // 12/1 相手の名前の「通報する」「この人を隠す」(Apple 1.2)。隠した相手は「対戦相手」と出す
 import { VsProfile } from './vs_profile.js?v=1202uzr3';   // 12/2 プロフィールカード・累計 UZR ランキング・位置ごとの通算・自己紹介(js/vs_profile.js)
 import * as Pov from './vs_pov.js?v=1202uzr3';
-import * as Mon from './vs_mon.js?v=1202uzr3';   // 12/2 夜 課金の仕組み(上位の見た目・書き出し・成績表・シーズン・指名・リプレイと分析。js/vs_mon.js)   // 12/2 持ち主「マッチング後に相手の目線が見えるリプレイ」: 対戦の後、同じ打球を相手の一人称の目線で見る(js/vs_pov.js。記録は m/{mid}/{uid}/pv)
+import * as Mon from './vs_mon.js?v=1205annual';   // 12/2 夜 課金の仕組み(上位の見た目・書き出し・成績表・シーズン・指名・リプレイと分析。js/vs_mon.js)   // 12/2 持ち主「マッチング後に相手の目線が見えるリプレイ」: 対戦の後、同じ打球を相手の一人称の目線で見る(js/vs_pov.js。記録は m/{mid}/{uid}/pv)
 
 const params = new URLSearchParams(location.search);
+const WEBLIM = (() => { try { const C = window.Capacitor; if ((window.IPPOME_APP && !window.IPPOME_APP.web) || (C && C.isNativePlatform && C.isNativePlatform())) return false; } catch (e) { /* */ } return !new URLSearchParams(location.search).has('webfull'); })();   // 12/4 持ち主「ブラウザ版は機能を限定」: アプリでない時はオンラインの機能を止める(?webfull=1 で試験)
 const ROOT = 'bokura_vs/v1';
 const LOCALDB = (() => { const d = params.get('vsdb'); return d && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(d) ? d : null; })();
 const PROD_DB = 'https://oekakirace-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -109,8 +110,8 @@ export function vsParkOf(t) {
 }
 // 12/1 持ち主: iOS アプリの中だけ「テスト版」を「NEW」にする(App Store 2.2 への用心)。ブラウザ版・Android は「テスト版」のまま
 const IS_IOS_APP = (() => { try { const C = window.Capacitor; return !!(C && C.getPlatform && C.getPlatform() === 'ios'); } catch (e) { return false; } })();
-const BETA_TAG = IS_IOS_APP ? 'NEW' : 'テスト版';
-const BETA_ROW = IS_IOS_APP ? '<div class="vsBetaRow"><em class="vsBeta">NEW</em><span>新しく入った対戦です。内容は変わることがあります</span></div>' : '<div class="vsBetaRow"><em class="vsBeta">テスト版</em><span>試しに公開中です。内容は変わることがあります</span></div>';
+const BETA_TAG = '';   // 12/4 持ち主「テスト版外していいよオンライン対戦」: 札を外す(iOS の NEW も)
+const BETA_ROW = '';   // 12/4 持ち主: 「テスト版」の行を外す
 // 対戦の id から守る位置(A = uid の小さい方の希望、B = 大きい方の希望)
 export function pickPos(mid, wa, wb) {
   const h = hash32('pos:' + mid), first = h & 1;
@@ -165,7 +166,8 @@ const SC_OF = {
 //   sc: 合う場面(内野 G = ゴロの場面 併殺・本塁・進塁・三重殺、A = 帰塁(ライナー)、外野 T = タッチアップ、C = 前に落ちそうな当たり(本塁へ・三塁へ)、F = 2 死・走者なし(何でも))、
 //   only: その位置だけ。ファウルのゴロ(線の外へ転がるゴロ)は probe で道筋から見て使わない(一塁・三塁の「深い所のゴロ」の半分ほどが線の外へ切れていた)。
 //   打球の作り方が変わったので、前の版と組まないように版の印(VS_VER)を待ち行列の j と対戦の id に入れる(下の qTag・midVer)
-export const VS_VER = 4;   // 12/2 深夜 4: 献立に新しい種類(foul1202 の打球)を足した(打球が変わるので前の版と組まない)。3: UZR の数え方を career.js の新しい式に   // 12/2 夜 3: UZR の数え方を career.js の新しい式(箱の基準 p・uzrRange3・EAVG3)にそろえた。点の数え方が違う版とは組まない
+// 12/5 5: 人が届かない打球を外した(human1205。打球の作り方が変わるので 4 の版とは組まない)
+export const VS_VER = 5;   // 12/2 深夜 4: 献立に新しい種類(foul1202 の打球)を足した(打球が変わるので前の版と組まない)。3: UZR の数え方を career.js の新しい式に   // 12/2 夜 3: UZR の数え方を career.js の新しい式(箱の基準 p・uzrRange3・EAVG3)にそろえた。点の数え方が違う版とは組まない
 const MENU_IF = [
   { id: 'shomen', g: 'ゴロ', cat: 'grounder', want: 'easy', band: 'A', sc: 'GF' },   // 正面のゴロ・ゆるいゴロ・正面の高く跳ねるゴロ
   { id: 'yoko', g: 'ゴロ', cat: 'grounder', want: 'step', band: 'M', sc: 'GF' },   // 横・引っぱった・流し打ち・ベース寄り
@@ -206,6 +208,7 @@ const MENU_OF = [
 ];
 export const NB_MAX = 2;   // 新しい種類は 5 球のうち 2 つまで
 const NB_OFF = params.get('vsnb') === '0';   // 試験: 新しい種類を出さない(前の献立と同じ)
+const HUMAN_OFF = params.get('oldhuman') === '1';   // 12/5 試験: 人が届くかで選ばない前の形(defense.js の ?oldhuman=1 と一緒に)
 const scKey = (sc, of) => (of ? (sc.k === 'tagup' ? 'T' : sc.k === 'hit' || sc.k === 'first3' ? 'C' : 'F') : (sc.k === 'liner' ? 'A' : sc.k === 'two' || sc.k === 'none' ? 'F' : 'G'));
 // 5 球の献立(2 人で同じ。乱数は menu:{mid}:{pos} の種から)。決まりの強い場面(G・A・T・C)から先に決め、2 死・走者なしは残りから
 // 12/2 深夜 持ち主「良い感じのバランス」「オンライン対戦は難易度高めの打球が比較的出るように」: 5 球を先に 易しい 1・ふつう 1〜2・難しい 2〜3 の枠に分け(種 tier:{mid}:{pos})、
@@ -579,10 +582,11 @@ class Versus {
   // ------------------------------------------------ 画面
   build() {
     const modes = $('modes');
+    if (WEBLIM && modes) { const w = modes.querySelector('[data-mode="watch"] small'); if (w) w.remove(); }   // 1204weblim ブラウザ版はほかの人が出ないので(オンライン)を外す
     if (modes && !modes.querySelector('[data-mode="versus"]')) {
       const b = document.createElement('button');
       b.className = 'mode'; b.dataset.mode = 'versus';
-      b.innerHTML = '<span class="ic ic-vs"></span><b>オンライン対戦</b><em class="vsBeta">' + BETA_TAG + '</em>';   // 12/1 持ち主「オンライン対戦は今入れているのがテスト版であることを示して」
+      b.innerHTML = '<span class="ic ic-vs"></span><b>オンライン対戦</b>' + ((WEBLIM ? 'アプリ版' : BETA_TAG) ? '<em class="vsBeta">' + (WEBLIM ? 'アプリ版' : BETA_TAG) + '</em>' : '');   // 12/1 持ち主「オンライン対戦は今入れているのがテスト版であることを示して」
       const after = modes.querySelector('[data-mode="career"]') || modes.querySelector('[data-mode="game"]');
       if (after) after.after(b); else modes.prepend(b);
       b.addEventListener('click', (e) => { e.stopPropagation(); this.open(); });
@@ -614,7 +618,18 @@ class Versus {
       + `<span class="vsUz ${uz > 0 ? 'pos' : uz < 0 ? 'neg' : ''}">累計UZR ${uzTxt(uz)}${ug ? `<small>1試合${uzTxt(Math.round(uz / ug))}</small>` : ''}</span>`
       + (pn || diff ? `<small class="vsRecSub">ランキングの数${pn ? `・確定待ち ${pn}試合` : ''}${diff ? `・この端末の記録 ${R.w}勝${R.l}敗${R.d}分` : ''}</small>` : '') + `</div>`;
   }
+  webGate() {
+    const u = navigator.userAgent || '', d = /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/i.test(u) ? 'android' : 'pc';
+    const store = `<a class="cBtn vsGo" href="https://apps.apple.com/jp/app/id6837152603" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:10px">${d === 'pc' ? 'App Store で見る(iPhone)' : 'App Store で入れる(iPhone)'}</a>`;
+    const and = `<div class="vsRule" style="text-align:center;margin-top:10px">Android 版は近日公開します</div>`;
+    return `${this.bg(vsParkOf(Date.now()).id)}<div class="carSheet vsSheet">
+      <div class="cTop"><button class="cBack" data-a="back">戻る</button><h1 class="cLogo">オンライン対戦</h1></div>
+      <div class="cPanel cDark" style="padding:18px;line-height:1.8"><b style="font-size:17px">オンライン対戦はアプリ版で遊べます</b><br>ほかのプレイヤーと同じ打球で守備を競う対戦、球場でほかの人と会う機能、チャットはアプリ版だけです。ブラウザ版ではキャリア(高校まで)と浜風の球場をお試しで遊べます。</div>
+      ${d === 'android' ? and : store + and}
+    </div>`;
+  }
   open() {
+    if (WEBLIM) { this.state = 'web'; this.show(this.webGate()); return; }   // 1204weblim ブラウザ版はアプリへ案内
     if (!this.hooked) return;
     this.state = 'menu'; this.confirmReset = false;
     this.renderMenu();
@@ -1171,7 +1186,9 @@ class Versus {
     const o = { batted }; let p = 0.5;
     try { if (this.K && this.K.outProb) p = this.K.outProb(d, o); } catch (e) { /* */ }
     const fo = fairOf(batted && batted.path, batted && batted.type);   // 12/2 ファウルのゴロ(線の外へ転がる)は使わない
-    return { seed, want, p: Math.round(p * 1000) / 1000, dpR: o._carDpR != null ? o._carDpR : null, kb: vb.label || '', kind: vb.kind || '', type: vb.type, L: vb.L, star: vb.star, make: vb.make, foulG: fo.foul && fo.ground, foul: vb.kind === 'foul' || NO_CHANCE.test(vb.label || '') || (fo.foul && fo.ground) };
+    // 12/5 human1205 持ち主「人間の反応だと到底取れない打球が結構飛んでくる」: 人が 0.45 秒(defense.js の HUMAN_RT)で動き出して 走る・飛び込む・跳ぶ で届く余り(m。defense.js の humanMargin)。0 未満は選ばない(planScene)
+    let hm = null; try { if (!HUMAN_OFF && d.humanMargin && batted && batted.path) hm = Math.round(d.humanMargin(batted.path) * 100) / 100; } catch (e) { /* */ }
+    return { seed, want, hm, p: Math.round(p * 1000) / 1000, dpR: o._carDpR != null ? o._carDpR : null, kb: vb.label || '', kind: vb.kind || '', type: vb.type, L: vb.L, star: vb.star, make: vb.make, foulG: fo.foul && fo.ground, foul: vb.kind === 'foul' || NO_CHANCE.test(vb.label || '') || (fo.foul && fo.ground) };
   }
   * planScene(d, i) {
     const M = this.m, sc = M.scenes[i], t0 = performance.now();
@@ -1196,11 +1213,12 @@ class Versus {
       if (c) this.note(`cand ${i} ${j} ${mine ? it.id : '-'} ${c.want} ${c.kind} ${c.p}${c.foul ? (c.foulG ? ' foulG' : ' foul') : ''}`);
       if (!c || (c.foul && !(mine && it.foulOk && c.kind === 'foul' && !c.foulG && it.lab.test(c.kb)))) continue;   // 12/2 深夜 壁際のファウルフライ(nbFoulF)だけは使う
       if (mine && it.nb && !it.lab.test(c.kb)) continue;   // 新しい種類が作れなかった(別の打球に替わった)時は使わない
+      const hOk = c.hm == null || c.hm >= 0 || !!(mine && it.anyP);   // 12/5 human1205: 人が届く打球(フェンス直撃は捕れない作りなので問わない)
       c.j = j; c.item = mine ? it.id : ''; c.bk = bk;
       // 帯からの離れ。0.3 未満(普通の野手でもまず捕れない)は帯に一番近くても選ばない(ほかに無い時だけ)。前の場面と同じ打ち方は少し避ける。
       // 12/2 帯 C(前に落ちそうな当たり)は飛び込む物と献立の前の当たり・外野の前のゴロ(捕って本塁・三塁で刺すかの判断)を帯の中と見る。
       //   (抜ける当たり through は誰も捕れないので帯の中と見ない)。献立の種類から外れた物(前の決め方)は、献立の物が全部ファウルのゴロ・0.3 未満の時だけ使う(+1)
-      const dist = (bk === 'C' && (c.kind === 'dive' || (mine && c.kind !== 'through'))) || (mine && it.dv && c.kind === 'dive') || (mine && it.tier === 'H' && (c.kind === 'dive' || c.kind === 'jump')) ? (M.plan.some((x) => x && x.kb === c.kb) ? 0.05 : 0) : (c.p < band[0] ? band[0] - c.p : c.p > band[1] ? c.p - band[1] : 0) + (M.plan.some((x) => x && x.kb === c.kb) ? 0.05 : 0) + (c.p < 0.3 ? 1 : 0) + (it && !mine ? 1 : 0);
+      const dist = ((bk === 'C' && (c.kind === 'dive' || (mine && c.kind !== 'through'))) || (mine && it.dv && c.kind === 'dive') || (mine && it.tier === 'H' && (c.kind === 'dive' || c.kind === 'jump')) ? (M.plan.some((x) => x && x.kb === c.kb) ? 0.05 : 0) : (c.p < band[0] ? band[0] - c.p : c.p > band[1] ? c.p - band[1] : 0) + (M.plan.some((x) => x && x.kb === c.kb) ? 0.05 : 0) + (c.p < 0.3 ? 1 : 0) + (it && !mine ? 1 : 0)) + (hOk ? 0 : 2 - Math.max(-1, c.hm) * 0.1);   // 12/5 人が届かない物は帯に入っても選ばない(ほかに無い時は、届かない幅の小さい物)
       if (mine && it.nb) { if (it.anyP || dist === 0) pick = c; continue; }   // 12/2 深夜 新しい種類は際どい帯(G)に入った物だけ(フェンス直撃は捕れないので p は問わない)。無ければ前の決め方へ
       if (dist === 0) pick = c; else if (dist < bestD) { bestD = dist; best = c; }
     }
@@ -1212,15 +1230,16 @@ class Versus {
       let c = null; try { c = this.probe(d, { ...sc, cat: it.cat }, candSeed(M.mid, i, j), wh); } catch (e) { this.note('probe ' + e.message); }
       tries++;
       if (c) this.note(`cand ${i} ${j} hard ${wh} ${c.kind} ${c.p}${c.foul ? ' foul' : ''}`);
-      if (c && !c.foul && (c.kind === 'dive' || c.kind === 'jump' || (c.p >= 0.3 && c.p <= 0.65))) { pick = c; pick.j = j; pick.item = it.id + '+h'; pick.bk = 'G'; }
+      if (c && !c.foul && (c.hm == null || c.hm >= 0) && (c.kind === 'dive' || c.kind === 'jump' || (c.p >= 0.3 && c.p <= 0.65))) { pick = c; pick.j = j; pick.item = it.id + '+h'; pick.bk = 'G'; }   // 12/5 人が届く物だけ
     }
-    if (!pick) pick = best;
+    if (!pick && best && !(best.hm != null && best.hm < 0 && !(it && it.anyP))) pick = best;   // 12/5 一番近い物も人が届かない時は、下の何でもから届く物を探す
     for (let j = 99; !pick && j < 104; j++) {   // 12/2 何でもから選ぶ時もファウルのゴロは使わない(5 本まで。最後は何でも)
       if (j > 99) yield;
       if (this.m !== M) return;
       const c = this.probe(d, { ...sc, cat: null }, candSeed(M.mid, i, j), null);
-      if (c && (!c.foul || j === 103)) { pick = c; pick.j = j; pick.item = ''; pick.bk = sc.band; }
+      if (c && ((!c.foul && (c.hm == null || c.hm >= 0)) || (j === 103 && !best))) { pick = c; pick.j = j; pick.item = ''; pick.bk = sc.band; }   // 12/5 人が届く物から
     }
+    if (!pick) pick = best;
     if (this.m !== M) return;
     pick.band = pick.bk || sc.band;
     M.plan[i] = pick;
@@ -1697,7 +1716,7 @@ class Versus {
     const box = document.createElement('div'); box.className = 'vsRp';
     box.innerHTML = `<div class="vsRpIn"><div class="vsRpH">${k + 1} 球目のプレー${M.scenes && M.scenes[k] ? `<small>${esc(sceneText(M.scenes[k]))}</small>` : ''}</div><canvas width="600" height="520"></canvas>
       <div class="vsRpLeg"><span class="b">打球</span><span class="me">あなた: ${codeT(M.my[k] || 'N', M.pos)}</span><span class="op">${esc(M.opp.n)}: ${opp ? codeT(M.opp.r[k] || 'N', M.pos) : M.bot ? 'ボットは記録なし' : '記録なし'}</span></div>
-      <div class="vsRpNote">○ 捕った所・点線投げた先</div>
+      <div class="vsRpNote">○ 捕った所・点線 送球</div><div class="vsRpThr"></div>
       <div class="cRow2"><button class="cBtn" data-a="rpagain" data-k="${k}">もう一度</button><button class="cBtn vsGray" data-a="rpclose">閉じる</button></div></div>`;
     this.el.querySelector('.vsRes').append(box);
     box.scrollIntoView({ block: 'center' });
@@ -1710,7 +1729,11 @@ class Versus {
     const P = (x, z) => [ox + (x - x0) * sc, H - oy - (z - z0) * sc - (H - 2 * oy - (z1 - z0) * sc)];
     const Q = (x, z) => [ox + (x - x0) * sc, oy + (z - z0) * sc];
     void P;
-    const T = Math.max(3, (ball ? ball.length : 0) / 10, mine ? mine.tr.length / 10 : 0, opp ? opp.tr.length / 10 : 0);
+    // 12/5 持ち主「プレーを見るのところから見れるのはどこに送球したかも見れるようにして」(rpthrow1205): 送球は球が飛んでいく線で描き、行き先の塁の名前を線の先に出す。下の行にも 2 人の送球先
+    const thrOf = (v) => { if (!v || !v.th) return null; const [t, x, z] = v.th; let nm = '', bd = 1e9; for (const [b, q] of Object.entries(BASE_XZ)) { const dd = Math.hypot(q[0] - x, q[1] - z); if (dd < bd) { bd = dd; nm = ['本塁', '一塁', '二塁', '三塁'][b]; } } const p = v.tr[Math.min(v.tr.length - 1, Math.round(t * 10))]; return { t, to: [x, z], from: p || [x, z], nm: bd <= 6 ? nm : '中継', fly: p ? Math.max(0.25, Math.hypot(p[0] - x, p[1] - z) / 30) : 0.3, after: v.ct != null ? t - v.ct : null }; };
+    const thMe = thrOf(mine), thOp = thrOf(opp);
+    { const tx = (who, th, v) => `<span class="${who}">${who === 'me' ? 'あなた' : esc(M.opp.n)}: ${th ? `${th.nm}へ送球${th.after != null && th.after >= 0 ? `(捕って${th.after.toFixed(1)}秒)` : ''}` : v && v.ct != null ? '送球なし' : '-'}</span>`; const el = box.querySelector('.vsRpThr'); if (el) el.innerHTML = `${tx('me', thMe, mine)}${opp || !M.bot ? tx('op', thOp, opp) : ''}`; }
+    const T = Math.max(3, (ball ? ball.length : 0) / 10, mine ? mine.tr.length / 10 : 0, opp ? opp.tr.length / 10 : 0, thMe ? thMe.t + thMe.fly + 0.8 : 0, thOp ? thOp.t + thOp.fly + 0.8 : 0);
     const line = (L, n, col, w, dash) => { if (!L || n < 1) return; g.beginPath(); g.setLineDash(dash || []); g.strokeStyle = col; g.lineWidth = w; L.slice(0, n).forEach((p, j) => { const [x, y] = Q(p[0], p[1]); if (j) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); };
     const dot = (p, col, r) => { if (!p) return; const [x, y] = Q(p[0], p[1]); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 2; g.strokeStyle = '#061a46'; g.stroke(); };
     const field = () => {
@@ -1723,7 +1746,13 @@ class Versus {
       if (!v) return;
       line(v.tr, n, col, 4); dot(v.tr[Math.min(n, v.tr.length) - 1], col, 7);
       if (v.ct != null && tt >= v.ct) { const p = v.tr[Math.min(v.tr.length - 1, Math.round(v.ct * 10))]; if (p) { const [x, y] = Q(p[0], p[1]); g.beginPath(); g.arc(x, y, 12, 0, 7); g.lineWidth = 3; g.strokeStyle = col; g.stroke(); } }
-      if (v.th && tt >= v.th[0]) { const p = v.tr[Math.min(v.tr.length - 1, Math.round(v.th[0] * 10))]; if (p) line([p, [v.th[1], v.th[2]]], 2, col, 3, [8, 6]); }
+      const th = who === 'me' ? thMe : thOp;
+      if (th && tt >= th.t) {
+        const f = Math.min(1, (tt - th.t) / th.fly), hx = th.from[0] + (th.to[0] - th.from[0]) * f, hz = th.from[1] + (th.to[1] - th.from[1]) * f;
+        line([th.from, [hx, hz]], 2, col, 3, [8, 6]);
+        if (f < 1) dot([hx, hz], '#fff', 5);
+        else { const [x, y] = Q(th.to[0], th.to[1]); g.strokeStyle = col; g.lineWidth = 3; g.strokeRect(x - 9, y - 9, 18, 18); g.font = '700 17px sans-serif'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.55)'; const lx = x + (who === 'me' ? 14 : -14), ly = y + (who === 'me' ? -10 : 22); g.textAlign = who === 'me' ? 'left' : 'right'; g.strokeText(th.nm, lx, ly); g.fillStyle = col; g.fillText(th.nm, lx, ly); g.textAlign = 'left'; }
+      }
     };
     const t0 = performance.now(); let raf = 0;
     const draw = () => {

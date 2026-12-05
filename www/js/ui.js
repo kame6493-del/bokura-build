@@ -437,7 +437,7 @@ body.photo #callBanner{display:none}@media (max-height:460px){ #callBanner{top:2
     $('optCheer')?.classList.toggle('hide', s.mode !== 'knock' && s.mode !== 'game' && s.mode !== 'watch');
     $('setTitle').textContent = { game: '試合の設定', knock: 'ノックの設定' }[s.mode] || MODE_TITLE[s.mode];   // 見本5の見出し
     // 11/29 夜 持ち主「途切れているところあるので修正して ボールパークで過ごす(オンライン」: (オンライン) は 2 行目に小さく(見出しの帯からはみ出さない)
-    if (s.mode === 'watch') { const t = $('setTitle'); t.textContent = 'ボールパークで過ごす'; const sm = document.createElement('small'); sm.textContent = '(オンライン)'; sm.style.cssText = 'display:block;font-size:.55em;line-height:1;margin-top:2px;opacity:.9'; t.appendChild(sm); }
+    if (s.mode === 'watch') { const t = $('setTitle'); t.textContent = 'ボールパークで過ごす'; const sm = document.createElement('small'); sm.textContent = (window.IPPOME_APP && window.IPPOME_APP.web && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) ? '' : '(オンライン)';   /* 1204weblim */ sm.style.cssText = 'display:block;font-size:.55em;line-height:1;margin-top:2px;opacity:.9'; t.appendChild(sm); }
     $('setGo').textContent = MODE_GO[s.mode];
     $('setGo').classList.toggle('knock', s.mode === 'knock');
     const best = this.app.knockBest ? this.app.knockBest()[`${s.pos}_${s.count}`] : null;

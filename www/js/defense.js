@@ -121,6 +121,12 @@ const CAMFOUL_P = 45;   // 三塁・一塁のファウルフライ(種類 foul)�
 //      ファウルゾーンのフェンス際のフライ(一塁・三塁)・バックネット際のファウルフライ(捕手)。一塁・三塁のファウルフライは打球の 1 割前後。
 //   オンライン対戦(versus.js が _vbOpt.vs を付けて呼ぶ)は前のまま(古い版の相手と同じ打球になるように)。?oldball1202=1 で全部前の形
 const NEWBALL_OFF = typeof location !== 'undefined' && /[?&]oldball1202=1/.test(location.search);
+// 12/5 持ち主「人間の反応だと到底取れない打球が結構飛んでくる … 頑張ってギリギリなんとか捕れるくらいの打球を全体的に」「外野だと前ヒットになる打球があったりする」(human1205):
+//   打球の種類を決める reachClass は「打った 0.02 秒後から全力」で見ていたので、人が見て動き出す(0.4〜0.5 秒)と、飛び込む・前に落ちる打球は 2〜3 m 足りなかった。
+//   人が操作する時の見立て(HUMAN_RT 秒で動き出す)で分ける: オンライン対戦は全位置、ほかのモード(試合・キャリア・ノック)は外野だけ(前に落ちる打球)。
+//   humanMargin は同じ見立てで、走る・飛び込む・跳ぶ のどれかで届く余り(m)。対戦の打球選び(versus.js の probe・planScene)で 0 未満の物を外す。?oldhuman=1 で前の形
+const HUMAN_OFF = typeof location !== 'undefined' && /[?&]oldhuman=1/.test(location.search);
+export const HUMAN_RT = 0.45;   // 人が打球を見て動き出すまで(秒)。0.4 で試すと、際どい打球は反応 0.5 秒の人の 4 割が届かなかったので 0.45
 const FOUL_W_CORNER = 5.5;
 const FOUL_SCENE_P = 0.22;   // 一塁・三塁の試合のファウルの場面(fp)のうち、ファウルフライの場面にする割合(前は 0.55 がフライ・残りがファウルのゴロの場面)。種類 foul と合わせて 1 割前後   // 一塁・三塁の種類 foul の重み(ほかの位置は KIND_W.foul = 5)。試合のファウルの場面と合わせて、一塁・三塁の打球の 1 割前後(tools の試験で数えた)
 const ACC_COV = COVFIX_OFF ? 6.5 : 8.5;   // 塁に入る人の走り出しの加速(m/s²)
@@ -149,7 +155,8 @@ export class Defense {
     this.group = new THREE.Group(); this.group.visible = false; this.scene.add(this.group);
     this.fig = {};
     for (const k of Object.keys(POS)) {
-      const f = new Person(KIT.home, { mitt: k === 'C' ? 'c' : k === '1B' && !/[?&]nomitt1b=1/.test(location.search) ? 'fb' : false, mask: k === 'C', number: String(NUM[k]), of: !!POS[k].of });
+      // 12/5 持ち主「ファーストミット…普通の他が使ってるグローブになる感じに」(1205fb): 一塁手もふつうのグラブ(三人称)。?fbmitt=1 で前の形
+      const f = new Person(KIT.home, { mitt: k === 'C' ? 'c' : k === '1B' && /[?&]fbmitt=1/.test(location.search) ? 'fb' : false, mask: k === 'C', number: String(NUM[k]), of: !!POS[k].of });
       this.group.add(f.root); this.fig[k] = f;
     }
     this.batter = new Person(KIT.away, { bat: true, helmet: true, glove: false });
@@ -4250,6 +4257,7 @@ export class Defense {
   // 返す: 'easy'(2 m 以内)・'step'(5 m 以内)・'run'・'dive'・'jump'・'through'
   reachClass(path) {
     const at = this.homeOf(this.my), v = (this.D || DIFF.std).speed, R = (this.D || DIFF.std).reach, of = !!POS[this.my].of;
+    const rt = !HUMAN_OFF && ((this._vbOpt && this._vbOpt.vs) || of) ? HUMAN_RT : 0.02;   // 12/5 human1205: 人が動き出すまで(対戦の全位置・外野)
     const e1 = path.events.find((e) => e.type === 'bounce' || e.type === 'roll' || e.type === 'wall'), b1 = e1 ? e1.t : 1e9;
     const rF = Math.hypot(at.x, at.z), gr = !!(e1 && e1.p && Math.hypot(e1.p.x, e1.p.z) < 50);   // 外野へのゴロ(内野で跳ねた球)
     let run = null, dive = false, jump = false;
@@ -4257,7 +4265,7 @@ export class Defense {
       const t = i * path.dt, x = path.pts[i * 4], y = path.pts[i * 4 + 1], z = path.pts[i * 4 + 2], r = Math.hypot(x, z);
       if ((!of || gr) && r > rF + 5 && t > b1) break;   // 内野・外野へのゴロ: 地面に着いてから守備位置の 5 m 後ろを抜けたら抜けた当たり(内野の飛球・ライナーは落ちるまで見る)
       if (of && !gr && t > b1) break;   // 外野の飛球・ライナー: 落ちる前に捕れなければ安打(11/20: 前は落ちて 0.6 秒まで見ていて、前に落ちる当たりが「走れば届く」になっていた)
-      const avail = Math.max(0, t - 0.02) * v, dh = Math.hypot(x - at.x, z - at.z);   // 自分は打った直後から D.speed(8.3 m/s)で走れる(測った: 1 秒で 8.4 m)
+      const avail = Math.max(0, t - rt) * v, dh = Math.hypot(x - at.x, z - at.z);   // 自分は打った直後から D.speed(8.3 m/s)で走れる(測った: 1 秒で 8.4 m)。12/5 対戦・外野は人が動き出す HUMAN_RT 秒から
       if (y > -0.1 && y < 2.4 && dh - R <= avail) { run = run == null ? dh : Math.min(run, dh); if (run < 2) break; }
       // 飛び込む: 走っている所から体を投げ出す(updateAct: 0.5 秒で約 2 m 前へ、グラブは体の 0.95 m 前で R+0.55 m の輪)。
       // 走り続けた時より先へ届くのは約 1.5 m(飛び込みの 0.04 秒目)まで。前は 2.8 m 先まで届く見込みで、自分の速さでは届かない球も「飛び込む」にしていた
@@ -4267,6 +4275,25 @@ export class Defense {
     }
     if (run != null) return run < 2 ? 'easy' : run < 5 ? 'step' : 'run';
     return dive ? 'dive' : jump ? 'jump' : 'through';
+  }
+  // 12/5 human1205: 人が操作して届くかの余り(m)。守備位置から rt 秒で動き出し、D.speed でまっすぐ走る。走る(届く幅 D.reach)・飛び込む(+DIVE_EXTRA、球の高さ 1.3 m まで)・
+  //   跳ぶ(頭の上 2.4〜3.2 m、フェンス際 3.9 m、0.3 秒の余分)の一番大きい余り。見る範囲は reachClass と同じ(外野の飛球は落ちるまで・ゴロは守備位置の 5 m 後ろを抜けるまで)
+  humanMargin(path, rt = HUMAN_RT) {
+    if (!path || !path.events) return -99;
+    const at = this.homeOf(this.my), v = (this.D || DIFF.std).speed, R = (this.D || DIFF.std).reach, of = !!POS[this.my].of;
+    const e1 = path.events.find((e) => e.type === 'bounce' || e.type === 'roll' || e.type === 'wall'), b1 = e1 ? e1.t : 1e9;
+    const rF = Math.hypot(at.x, at.z), gr = !!(e1 && e1.p && Math.hypot(e1.p.x, e1.p.z) < 50);
+    let m = -99;
+    for (let i = 0; i < path.n; i++) {
+      const t = i * path.dt, x = path.pts[i * 4], y = path.pts[i * 4 + 1], z = path.pts[i * 4 + 2], r = Math.hypot(x, z);
+      if ((!of || gr) && r > rF + 5 && t > b1) break;
+      if (of && !gr && t > b1) break;
+      const av = Math.max(0, t - rt) * v, need = Math.hypot(x - at.x, z - at.z) - R;
+      if (y > -0.1 && y < 2.4) m = Math.max(m, av - need);
+      if (y > -0.2 && y < 1.3) m = Math.max(m, av - (need - DIVE_EXTRA));
+      if (y > 2.4 && y < 3.9) { const ang = Math.atan2(x, -z) / D2R, nearF = Math.abs(ang) <= 45 && this.fenceInfo(ang).dist - r < 1.4; if (y < (nearF ? 3.9 : 3.2)) m = Math.max(m, av - 0.3 - need); }
+    }
+    return m;
   }
   // 風で流れる: 横回転を足して、落ちる所が横へずれる
   windBall(type, T, l) {

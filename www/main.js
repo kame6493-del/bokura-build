@@ -2449,7 +2449,9 @@ function fpPocket(amt) {
 //   捕手・一塁を守って一人称になったら読み始め、読めたら次に出す時から使う(読めるまで・読めない時は上の作った形)。閉じる動きは模型の形の変化 close、
 //   色・柄・糸の色はスキャンのグラブと同じ着せ替えのシェーダー(cosmetics の patchGlove)。?oldmitt=1 で 11/28 の作った形
 const FPM = { kind: 'g', meshes: {}, samp: {}, base: null, glb: {}, ready: {}, U: {}, cosKey: {} };
-function fpMittKind() { if (params.has('nomitt')) return 'g'; const my = defense && defense.my; return my === 'C' ? 'c' : my === '1B' ? 'fb' : 'g'; }
+// 12/5 持ち主「ファーストミットですがなんか腕が出て気持ち悪くなってるので出さないように」「やっぱり変な感じなので普通の他が使ってるグローブになる感じに」(1205fb):
+//   一塁もほかの位置と同じふつうのグラブ(スキャンのグラブ)にする。ミットの形・構え・前腕(fbArm)は一塁では使わなくなる(fbOn が偽)。?fbmitt=1 で前の形(一塁はファーストミット)
+function fpMittKind() { if (params.has('nomitt')) return 'g'; const my = defense && defense.my; return my === 'C' ? 'c' : my === '1B' && params.has('fbmitt') ? 'fb' : 'g'; }
 function fpMittSet() {
   if (!fpGloveMesh || !fpGlove) return;
   const kind = fpMittKind();

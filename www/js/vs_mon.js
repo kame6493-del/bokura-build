@@ -437,20 +437,29 @@ export class VsMon {
   curRec() { const M = this.V.m; return (M && this.syncRec(M)) || LS.get(K_MT, [])[0] || null; }
   matches() { return LS.get(K_MT, []); }
   unlocked(rec) { return this.pass() || !!(rec && this.st.unl[rec.mid]); }
+  // 12/5 持ち主「相手目線の記録もリプレイも見れるようにして … これは月パス契約とかで見れるようにして」「プレイヤー目線のリプレイも年パス課金に」(povpass1205):
+  //   目線のリプレイ(相手の目線・自分の目線)は BP 月パスか BP 年パス(どちらも権利 bokura_bppass。shop.js の bppassInfo)の人だけ。上から見た「プレーを見る」はだれでも。
+  //   この版より前に BP で買った試合(st.unl にあって st.unp に無い)は買った時の約束どおり見られる。この版から BP で買った試合は打球の分析だけ(st.unp に印)
+  povOk(rec) { return this.pass() || !!(rec && this.st.unl[rec.mid] && !(this.st.unp || {})[rec.mid]); }
+  povNote() { return this.passOffer() ? '<p class="vsmCmp vsmPovLock">目線のリプレイは月パス・年パスで見られます <button type="button" class="vsmB" data-s="pass">パスを見る</button></p>' : '<p class="vsmCmp vsmPovLock">目線のリプレイは月パス・年パスの人が見られます</p>'; }
 
   // ================================================================ 相手の目線のリプレイ(vs_pov)の入口。true なら開いてよい
   //   無料は 1 日 FREE_POV_DAY 回で最後の 1 球だけ。月パス・BP で買った試合は全部
-  povGate(k) {
-    const rec = this.curRec(); if (!rec) return true;
-    if (this.unlocked(rec)) return true;
-    if (k === 4 && this.cnt('pov') < FREE_POV_DAY) { this.use('pov'); return true; }
-    this.offerMatch(rec, k === 4 ? `今日の無料の1回は使いました。` : `無料で見られるのは、1日1回・最後の5球目だけです。`, () => { const b = this.V.el && this.V.el.querySelector(`[data-pov="${k}"]`); try { Pov.openFor(this.V, k, b, { sceneText: this.H.sceneText, codeT: this.H.codeT }); } catch (e) { /* */ } });
+  //   12/5 povpass1205: 相手の目線は月パス(と、この版より前に BP で買った試合)だけ。1 日 1 回の無料・この版からの BP の 1 試合買いでは見られない
+  povGate(k) { return this.povGateRec(this.curRec(), k); }
+  povGateRec(rec, k) {
+    if (!rec) return true;
+    if (this.povOk(rec)) return true;
+    // 12/5 webpass1205: 買えない所(ブラウザ版)は「月パス・年パスの人が見られます」とだけ出す(「アプリで」の案内は出さない。12/5 0 時の決まり)
+    void k; if (!this.passOffer()) { this.sheet('目線のリプレイ', '<p class="vsmP">目線のリプレイ(相手の目線・自分の目線)は、月パス・年パスの人が見られます。</p>', () => {}); return false; }
+    this.offerPass('目線のリプレイ(相手の目線・自分の目線)は月パス・年パスの特典です。');
     return false;
   }
   // 過去の対戦の目線(月パス・BP)
   playPast(rec, k, who) {
     const mv = rec.mv && rec.mv[k] ? Pov.dec(rec.mv[k]) : null, ov = rec.ov && rec.ov[k] ? Pov.dec(rec.ov[k]) : null;
-    const views = {}; if (ov) views.opp = { rec: ov, name: rec.on, res: codeT(rec.op[k], rec.pos) }; if (mv) views.me = { rec: mv, name: '自分', res: codeT(rec.my[k], rec.pos) };
+    // 12/5 povpass1205: 相手の目線も自分の目線も、月パス・年パスの人だけ(povOk)
+    const views = {}; if (ov && this.povOk(rec)) views.opp = { rec: ov, name: rec.on, res: codeT(rec.op[k], rec.pos) }; if (mv && this.povOk(rec)) views.me = { rec: mv, name: '自分', res: codeT(rec.my[k], rec.pos) };
     if (!views.opp && !views.me) return false;
     this.closeSheet(true);
     const back = () => this.anaSheet(rec, k);
@@ -460,7 +469,7 @@ export class VsMon {
   // ================================================================ 打球の分析(2 人を並べる)。無料は結果だけ
   anaSheet(rec, focus, nudge) {
     if (!rec) { this.sheet('打球の分析', '<p class="vsmP">まだ対戦の記録がありません</p>', null); return; }
-    const open = this.unlocked(rec);
+    const open = this.unlocked(rec), povOk = this.povOk(rec);
     if (nudge && !open) { this.offerMatch(rec, '', () => this.anaSheet(rec, focus)); return; }
     const rows = [];
     for (let k = 0; k < 5; k++) {
@@ -481,16 +490,18 @@ export class VsMon {
           <dt>一歩目</dt><dd><span class="me">${f(mi && mi.react, 1, '秒')}</span><span class="op">${f(oi && oi.react, 1, '秒')}</span></dd>
           <dt>走った道のり</dt><dd><span class="me">${f(mi && mi.dist, 1, 'm')}</span><span class="op">${f(oi && oi.dist, 1, 'm')}</span></dd>
           <dt>動き</dt><dd><span class="me">${act(mi)}</span><span class="op">${act(oi)}</span></dd></dl>
-          ${cmp.length ? `<p class="vsmCmp">${cmp.map(esc).join('。')}</p>` : !oi ? '<p class="vsmCmp">相手の目線の記録がありません</p>' : ''}
+          ${cmp.length ? `<p class="vsmCmp">${cmp.map(esc).join('。')}</p>` : !oi ? '<p class="vsmCmp">相手の目線の記録が届いていません</p>' : ''}
+          ${(oi || mi) && !povOk ? this.povNote() : ''}
           <div class="vsmBtns">${oi ? `<button type="button" class="vsmB" data-s="pv" data-k="${k}" data-w="opp">相手の目線</button>` : ''}${mi ? `<button type="button" class="vsmB" data-s="pv" data-k="${k}" data-w="me">自分の目線</button>` : ''}</div></div>`;
       }
       rows.push(`<li class="vsmBall${focus === k ? ' focus' : ''}"><div class="vsmBh"><b>${k + 1}球目</b><small>${esc((rec.sc && rec.sc[k]) || '')}</small></div>
         <div class="vsmRes"><span class="me"><small>あなた</small>${esc(codeT(a, rec.pos))}<em class="${cl(ua)}">${uz(ua)}</em></span><span class="op"><small>${esc(rec.on || '相手')}</small>${esc(codeT(b, rec.pos))}<em class="${cl(ub)}">${uz(ub)}</em></span></div>${det}</li>`);
     }
-    const foot = open ? '' : `<div class="vsmOff"><p>打球の速さ・角度、一歩目、走った道のり、捕った所、2人の目線は、月パスか、この試合だけ ${MATCH_BP} BP で見られます。</p><button type="button" class="vsmB gold" data-s="unlock">詳しく見る</button></div>`;
+    const foot = open ? '' : `<div class="vsmOff"><p>打球の速さ・角度、一歩目、走った道のり、捕った所は、月パス・年パスか、この試合だけ ${MATCH_BP} BP で見られます。相手と自分の目線のリプレイは月パス・年パスで見られます。</p><button type="button" class="vsmB gold" data-s="unlock">詳しく見る</button></div>`;
     this.sheet('打球の分析', `<p class="vsSub vsmSub">${esc(POS_L[rec.pos] || '')}・${esc(rec.on || '')}さんとの対戦</p><ul class="vsmBalls">${rows.join('')}</ul>${foot}`, (a, box, btn) => {
-      if (a === 'pv') this.playPast(rec, +btn.dataset.k, btn.dataset.w);
+      if (a === 'pv') { if (!this.povOk(rec)) { this.closeSheet(true); this.povGateRec(rec); return; } this.playPast(rec, +btn.dataset.k, btn.dataset.w); }   // 12/5 webpass1205: ボタンは出して、押した時に門
       if (a === 'unlock') this.offerMatch(rec, '', () => this.anaSheet(rec, focus));
+      if (a === 'pass') { this.closeSheet(true); this.openPass(); }
     });
     if (focus != null && this.sheetEl) { const f = this.sheetEl.querySelector('.vsmBall.focus'); if (f) setTimeout(() => f.scrollIntoView({ block: 'center' }), 50); }
   }
@@ -512,17 +523,18 @@ export class VsMon {
   // 「この試合を詳しく見る」の案内(あおらない。パスか BP。BP が足りない時は押せない)
   offerMatch(rec, lead, after) {
     const bp = this.bp(), p = this.passOffer();
-    this.sheet('この試合を詳しく見る', `<p class="vsmP">${esc(lead)}この試合の5球ぜんぶの、相手と自分の目線のリプレイと、打球の分析(速さ・角度・一歩目・走った道のり・捕った所)を見られます。見るだけで、勝ち負けやランキングには関係ありません。</p>
+    this.sheet('この試合を詳しく見る', `<p class="vsmP">${esc(lead)}この試合の5球ぜんぶの、打球の分析(速さ・角度・一歩目・走った道のり・捕った所)を見られます。相手と自分の目線のリプレイは月パス・年パスで見られます。見るだけで、勝ち負けやランキングには関係ありません。</p>
       <ul class="vsmOpts"><li><b>この試合だけ</b><span>${MATCH_BP} BP<small>持っている BP ${bp.toLocaleString()}</small></span><button type="button" class="vsmB gold" data-s="buy"${bp < MATCH_BP ? ' disabled' : ''}>${MATCH_BP} BP で見る</button></li>
-      <li><b>月パス</b><span>どの試合も全部(端末に残っている過去の対戦も)・書き出し・成績表・挑戦状</span>${p ? '<button type="button" class="vsmB" data-s="pass">月パスを見る</button>' : '<small class="vsmLock">月パスはアプリ版で入れます</small>'}</li></ul>`, (a) => {
-      if (a === 'buy') { if (!Points.spend(MATCH_BP, '対戦の詳しい見方')) return; this.st.unl[rec.mid] = Date.now(); const ks = Object.keys(this.st.unl); if (ks.length > 60) delete this.st.unl[ks[0]]; LS.set(K, this.st); this.closeSheet(true); if (after) after(); }
+      <li><b>月パス・年パス</b><span>どの試合も全部(端末に残っている過去の対戦も)・相手と自分の目線のリプレイ・書き出し・成績表・挑戦状</span>${p ? '<button type="button" class="vsmB" data-s="pass">パスを見る</button>' : '<small class="vsmLock">月パス・年パスの人が見られます</small>'}</li></ul>`, (a) => {
+      // 12/5 povpass1205: この版からの BP の 1 試合買いは打球の分析だけ(目線のリプレイは月パス・年パス。st.unp に印)
+      if (a === 'buy') { if (!Points.spend(MATCH_BP, '対戦の詳しい見方')) return; this.st.unl[rec.mid] = Date.now(); (this.st.unp || (this.st.unp = {}))[rec.mid] = 1; for (const x of Object.keys(this.st.unp)) if (!this.st.unl[x] && x !== rec.mid) delete this.st.unp[x]; const ks = Object.keys(this.st.unl); if (ks.length > 60) delete this.st.unl[ks[0]]; LS.set(K, this.st); this.closeSheet(true); if (after) after(); }
       if (a === 'pass') { this.closeSheet(true); this.openPass(); }
     });
   }
   offerPass(lead) {
     const p = this.passOffer();
-    this.sheet('月パスの特典', `<p class="vsmP">${esc(lead)}</p><p class="vsmSub">月パスでできること: 対戦の全部の球のリプレイと分析・過去の対戦・好プレーの書き出し(何本でも)・詳しい成績表・挑戦状と部屋・上位の人の好プレーを見る。どれも見た目と見るだけで、強さには効きません。</p>
-      ${p ? '<button type="button" class="vsmB gold wide" data-s="pass">月パスを見る</button>' : '<p class="vsmLock">月パスはアプリ版で入れます</p>'}`, (a) => { if (a === 'pass') { this.closeSheet(true); this.openPass(); } });
+    this.sheet('月パス・年パスの特典', `<p class="vsmP">${esc(lead)}</p><p class="vsmSub">月パス・年パスでできること: 対戦の全部の球の分析・相手と自分の目線のリプレイ・過去の対戦・好プレーの書き出し(何本でも)・詳しい成績表・挑戦状と部屋・上位の人の好プレーを見る。どれも見た目と見るだけで、強さには効きません。</p>
+      ${p ? '<button type="button" class="vsmB gold wide" data-s="pass">月パス・年パスを見る</button>' : ''}`, (a) => { if (a === 'pass') { this.closeSheet(true); this.openPass(); } });
   }
 
   // ================================================================ 結果の画面(versus.js の renderResult から)

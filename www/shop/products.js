@@ -56,6 +56,9 @@ export const BPFIRST = { id: 'bp_bp_first', bp: 3000 };
 //     「いちばんお得」の札は shop.js の evpackDeal で 1 円あたりを比べて、本当にそうな時だけ(はじめての BP パック・月パスの方が安い間は「BP のパックの中で」)。
 //     7,000 BP は 第7弾の BP で買える着せ替え(site の js/cosmetics.js の W7: SR 2,800・R 1,400)の SR 2 つと R 1 つにちょうど足りる数。
 export const BPPASS = { id: 'bp_bppass_monthly', ent: 'bokura_bppass', start: 1000, daily: 300, days: 30 };
+// 12/5 annual1205 持ち主「プレイヤー目線のリプレイも年パス課金に」「年パスは月パスの10か月分で」: BP 年パス。自動更新(1 年)・月パスと同じ権利 bokura_bppass・同じサブスクのグループ(月↔年の切り替え)。
+//   特典は月パスと同じ(入った日と、その後 30 日ごとに 1,000 BP・開いた日ごとに 300 BP・対戦の目線のリプレイ)。値段はストアから読む。読めない時の表示の予備 ¥4,800(月 ¥480 の 10 か月分)
+export const BPPASS_Y = { id: 'bp_bppass_yearly', ent: 'bokura_bppass', start: 1000, daily: 300, days: 30, yen: 4800 };
 export const EVPACK = {
   bp_evpack_winter: { name: '冬のナイター パック', bp: 7000, items: ['gp_snow', 'frame_snow'], from: '2026-12-22T00:00', to: '2026-12-31T23:59' },
   bp_evpack_newyear: { name: 'お正月パック', bp: 7000, items: ['gp_kohaku', 'frame_newyear'], from: '2027-01-01T00:00', to: '2027-01-07T23:59' },
@@ -74,4 +77,4 @@ export function productsFor(id) {
   for (const [p, s] of Object.entries(EVPACK)) if (s.items.includes(id)) out.push(p);   // 12/1 期間限定のパック
   return out;
 }
-export const ALL_IDS = [...SINGLE.map(single), ...Object.keys(SETS), ALL.id, STARTER.id, FIRST.id, PASS.id, ...Object.keys(TIX), GROW.boost.id, ...Object.keys(GROW.train), ...Object.keys(GROW.abup), ...Object.keys(GACHA), ...Object.keys(BP_N), BPPASS.id];
+export const ALL_IDS = [...SINGLE.map(single), ...Object.keys(SETS), ALL.id, STARTER.id, FIRST.id, PASS.id, ...Object.keys(TIX), GROW.boost.id, ...Object.keys(GROW.train), ...Object.keys(GROW.abup), ...Object.keys(GACHA), ...Object.keys(BP_N), BPPASS.id, BPPASS_Y.id];

@@ -131,6 +131,7 @@ body.photo #vsHud,body.replayOn #vsHud{display:none}
 .vsRpLeg span::before{content:"";display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:4px;vertical-align:middle;background:currentColor}
 .vsRpLeg .b{color:#fff0a0}.vsRpLeg .me{color:#ffd23a}.vsRpLeg .op{color:#6fc3ff}
 .vsRpNote{text-align:center;font-size:11px;color:#cfe0ff}
+.vsRpThr{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:12.5px;font-weight:800}.vsRpThr .me{color:#ffd23a}.vsRpThr .op{color:#6fc3ff}   /* 12/5 rpthrow1205 2 人の送球先 */
 /* ユニフォームの色の小さな札(#vsIntro span・ランキングの span の決まりに負けないように) */
 #vsIntro .vsCard .vsUni,.vsRankT td.pl .vsNm .vsUni{display:inline-block;flex:none;width:12px;height:14px;margin:0;padding:0;border-radius:3px 3px 2px 2px;border:1.5px solid #fff;box-shadow:none;
   background:linear-gradient(90deg,var(--uni) 0 40%,var(--uni2,var(--uni)) 40% 60%,var(--uni) 60%)!important}
