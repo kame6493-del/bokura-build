@@ -22,9 +22,9 @@ import { STADIUMS } from './stadiums.js';
 import * as Points from './points.js?v=1130a';
 import * as Ev from './events.js?v=1130a';
 import * as Ugc from './ugc_report.js?v=1201rp';   // 12/1 相手の名前の「通報する」「この人を隠す」(Apple 1.2)。隠した相手は「対戦相手」と出す
-import { VsProfile } from './vs_profile.js?v=1205rankpos';   // 12/5 rankpos1205 他人の守った位置。12/2 プロフィールカード・累計 UZR ランキング・位置ごとの通算・自己紹介(js/vs_profile.js)
-import * as Pov from './vs_pov.js?v=1202uzr3';
-import * as Mon from './vs_mon.js?v=1205annual';   // 12/2 夜 課金の仕組み(上位の見た目・書き出し・成績表・シーズン・指名・リプレイと分析。js/vs_mon.js)   // 12/2 持ち主「マッチング後に相手の目線が見えるリプレイ」: 対戦の後、同じ打球を相手の一人称の目線で見る(js/vs_pov.js。記録は m/{mid}/{uid}/pv)
+import { VsProfile } from './vs_profile.js?v=1213uzr2';   // 12/5 rankpos1205 他人の守った位置。12/2 プロフィールカード・累計 UZR ランキング・位置ごとの通算・自己紹介(js/vs_profile.js)
+import * as Pov from './vs_pov.js?v=1213monet';   // 12/5 monet1213(vs_mon.js と同じ ?v= にする。違うと 2 つ読まれる)
+import * as Mon from './vs_mon.js?v=1213monet';   // 12/2 夜 課金の仕組み(上位の見た目・書き出し・成績表・シーズン・指名・リプレイと分析。js/vs_mon.js)   // 12/2 持ち主「マッチング後に相手の目線が見えるリプレイ」: 対戦の後、同じ打球を相手の一人称の目線で見る(js/vs_pov.js。記録は m/{mid}/{uid}/pv)
 
 const params = new URLSearchParams(location.search);
 const WEBLIM = (() => { try { const C = window.Capacitor; if ((window.IPPOME_APP && !window.IPPOME_APP.web) || (C && C.isNativePlatform && C.isNativePlatform())) return false; } catch (e) { /* */ } return !new URLSearchParams(location.search).has('webfull'); })();   // 12/4 持ち主「ブラウザ版は機能を限定」: アプリでない時はオンラインの機能を止める(?webfull=1 で試験)
@@ -172,7 +172,8 @@ const SC_OF = {
 // 12/5 7: 人が届かないスタンドイン(壁の向こう・席に落ちるファウル・本塁打)を選ばない・UZR に数えない(standin1205。届くかの見立てが変わり打球の選び方が変わるので 6 の版とは組まない)
 // 12/5 6: 味方(CPU)が先に・同じころに届く打球を外し、難しさの配分をギリギリ寄りに(mikata1205。打球の選び方が変わるので 5 の版とは組まない)
 // 12/5 5: 人が届かない打球を外した(human1205。打球の作り方が変わるので 4 の版とは組まない)
-export const VS_VER = 7;   // 12/2 深夜 4: 献立に新しい種類(foul1202 の打球)を足した(打球が変わるので前の版と組まない)。3: UZR の数え方を career.js の新しい式に   // 12/2 夜 3: UZR の数え方を career.js の新しい式(箱の基準 p・uzrRange3・EAVG3)にそろえた。点の数え方が違う版とは組まない
+export const VS_VER = 8;   // 12/5 8: UZR を現実の作り(uzrreal1213。区域 × 種類 × 速さの箱・成分ごと)に。点の数え方が違うので 7 の版とは組まない
+// (前の 7)   // 12/2 深夜 4: 献立に新しい種類(foul1202 の打球)を足した(打球が変わるので前の版と組まない)。3: UZR の数え方を career.js の新しい式に   // 12/2 夜 3: UZR の数え方を career.js の新しい式(箱の基準 p・uzrRange3・EAVG3)にそろえた。点の数え方が違う版とは組まない
 const MENU_IF = [
   { id: 'shomen', g: 'ゴロ', cat: 'grounder', want: 'easy', band: 'A', sc: 'GF' },   // 正面のゴロ・ゆるいゴロ・正面の高く跳ねるゴロ
   { id: 'yoko', g: 'ゴロ', cat: 'grounder', want: 'step', band: 'M', sc: 'GF' },   // 横・引っぱった・流し打ち・ベース寄り
@@ -344,6 +345,7 @@ const uzTxt = (n) => (n >= 0 ? '+' : '−') + (Math.abs(n) / 100).toFixed(2);
 //  12/1 夜 走者のいる場面: 外野の D は補殺(範囲はアウト + ARM 0.45)。外野へのゴロは範囲に入れない(career.js と同じ。本物の UZR は外野のゴロを数えない)
 export function ballUZR(K, pos, b, code) {
   if (!K || !b || !code || code === 'N') return 0;
+  if (b.v4) return ballParts4(K, pos, b, code).sum;   // 12/5 uzrreal1213 現実の UZR(js/uzr_real.js)
   if (b.v3) return ballUZR3(K, pos, b, code);
   const of = OFS.includes(pos), RV = of ? 0.83 : 0.75, EAVG = of ? K.EAVG_OF : K.EAVG_IF;
   const noRng = of && (b.type === 'grounder' || b.type === 'bunt');
@@ -352,6 +354,20 @@ export function ballUZR(K, pos, b, code) {
   if (of && code === 'D') u += ARM_OF;
   else if (b.dpR != null && b.r1 && b.outs < 2 && (code === 'O' || code === 'F' || code === 'D')) u += (code === 'D' ? 1 - b.dpR : -b.dpR) * K.DP_RV[b.outs];
   return u;
+}
+// 12/5 uzrreal1213 持ち主「UZRの計算方法ですが現実世界の計算方法と完全に合わせるような形で」: 現実の UZR(FanGraphs・DELTA)の作り。式は js/uzr_real.js の ballParts。
+//   b.z: 打球の箱の基準(uzr_real.js の baseFor。守備位置から見た区域(届く余り・時間・向き・送球・ほかの野手)で、平均の野手が各位置でアウトにした割合・得点価値・併殺の割合)。
+//   記号 → O・F・D(内野)= アウト、D(外野)= アウト + 補殺(肩 ARM_OF)、H = 安打(−p自分 × 価値)、T = ほかの野手がアウト(0)、E = 失策、N = 0。
+//   併殺の機会(一塁に走者・2 アウト未満のゴロを自分がアウトにした)は D なら併殺、O・F なら併殺にできなかった。乱数を使わないので 2 人で同じ数
+export function ballParts4(K, pos, b, code) {
+  const z = { rng: 0, err: 0, dpr: 0, arm: 0, xo: 0, sum: 0 }, U = K && K.UR;
+  if (!U || !b || !b.z || !code || code === 'N') return z;
+  const of = OFS.includes(pos), how = code === 'E' ? 'err' : code === 'H' ? 'miss' : code === 'T' ? 'other' : 'out';
+  const dp = !of && how === 'out' && b.r1 && b.outs < 2 && b.z.ty === 'G' ? (code === 'D' ? 'dp' : 'no') : null;
+  const r = U.ballParts(pos, b.z, how, dp, true);
+  if (of && code === 'D') r.arm += ARM_OF;
+  r.sum = U.sumParts(r);
+  return r;
 }
 // 12/2 夜 持ち主「全部のポジションで実際の基準どおりに」: career.js の新しい UZR(uzr1202)と同じ式。
 //   p は箱の基準(K.uzrP: 位置 × 型 × 難しさの箱で、ふつうの自動の選手が実際にアウトにした割合)。範囲は K.uzrRange3(アウト +(1−p)×差・できない −p×差・ほかの野手 0)。
@@ -669,7 +685,7 @@ class Versus {
   }
   // 11/30 夜 持ち主「オンライン対戦選択したら(ランキングが)見れるように」: 対戦の画面に上位 20 人をそのまま出す(持ち主「上位20人出して」)
   // 12/2 持ち主「累計UZRランキングとかオンラインは入れてください」: 「勝ち越し」と「累計UZR」のタブ。上位 20 人と自分の順位。行を押すとプロフィール
-  tabsHtml() { const k = this.rkKind || 's'; return `<div class="vsTabs" role="tablist">${[['s', '勝ち越し'], ['uz', '累計UZR']].map(([x, t]) => `<button type="button" role="tab" data-rkt="${x}" aria-selected="${x === k}" class="${x === k ? 'on' : ''}">${t}</button>`).join('')}<small>上位20人</small></div>${k === 'uz' ? '<small class="vsUzNew">12/2 から UZR の数え方が新しくなりました(それより前の試合は前の数え方のまま累計に入っています)</small>' : ''}`; }
+  tabsHtml() { const k = this.rkKind || 's'; return `<div class="vsTabs" role="tablist">${[['s', '勝ち越し'], ['uz', '累計UZR']].map(([x, t]) => `<button type="button" role="tab" data-rkt="${x}" aria-selected="${x === k}" class="${x === k ? 'on' : ''}">${t}</button>`).join('')}<small>上位20人</small></div>${k === 'uz' ? '<small class="vsUzNew">12月の更新で UZR の数え方を本物の UZR に合わせました(それより前の試合は前の数え方のまま累計に入っています)</small>' : ''}`; }
   async loadTop() {
     const box = () => (this.state === 'menu' && this.el ? this.el.querySelector('.vsTopIn') : null);
     const kind = this.rkKind || 's';
@@ -758,6 +774,7 @@ class Versus {
     if (b.dataset.rkt) { this.rkKind = b.dataset.rkt; if (this.state === 'rank') this.openRank(); else if (this.state === 'menu') { const t = this.el.querySelector('.vsTabs'); if (t) t.outerHTML = this.tabsHtml(); const m = this.el.querySelector('.vsMyRk'); if (m) m.innerHTML = ''; this.loadTop(); } return; }   // 12/2 勝ち越し・累計UZR のタブ
     if (b.dataset.a === 'myprof') { this.openMyProf(); return; }
     if (b.dataset.rp != null) { this.showReplay(+b.dataset.rp); return; }
+    if (b.dataset.povs != null) { this.mon.seenOpen(+b.dataset.povs, b, { sceneText, codeT }); return; }   // 12/5 monet1213 「相手はこう見えていた」
     if (b.dataset.pov != null) { if (!this.mon.povGate(+b.dataset.pov)) return; Pov.openFor(this, +b.dataset.pov, b, { sceneText, codeT }); return; }   // 12/2 相手の目線で見る(js/vs_pov.js)
     if (b.dataset.a === 'rpagain') { this.showReplay(+b.dataset.k); return; }
     if (b.dataset.a === 'rpclose') { const x = this.el.querySelector('.vsRp'); if (x) x.remove(); return; }
@@ -1043,12 +1060,13 @@ class Versus {
     if (!this._introGuard) {   // 札を押しても下の守備の操作に渡さない(飛ばすのは無し)
       this._introGuard = true;
       for (const ev of ['pointerdown', 'touchstart', 'mousedown']) el.addEventListener(ev, (e) => { if (el.classList.contains('show')) e.stopPropagation(); }, { passive: true });
-      el.addEventListener('click', (e) => { const c = e.target.closest('.vsCard.op[data-prof]'); const M = this.m; if (c && M && !M.bot && M.opp && el.classList.contains('show')) { e.stopPropagation(); this.openOppProf(M.opp.uid, M.opp.raw || M.opp.n, M.opp.rec ? { ...M.opp.rec } : null, M.opp.cos, 'opp'); } });   // 12/2 相手の札を押すとプロフィール
+      el.addEventListener('click', (e) => { const g = e.target.closest('.vsmTopGl'); if (g && el.classList.contains('show')) { e.stopPropagation(); this.mon.topGlTap(g); return; }   // 12/5 monet1213
+        const c = e.target.closest('.vsCard.op[data-prof]'); const M = this.m; if (c && M && !M.bot && M.opp && el.classList.contains('show')) { e.stopPropagation(); this.openOppProf(M.opp.uid, M.opp.raw || M.opp.n, M.opp.rec ? { ...M.opp.rec } : null, M.opp.cos, 'opp'); } });   // 12/2 相手の札を押すとプロフィール
     }
     const card = (who, nm, cos, inner, me) => {
       const L = cosLook(cos), u = L.uni ? L.uni.split(',') : null;
       return `<div class="vsCard ${L.cls || 'plain'}${me ? ' me' : ' op'}"${!me && M && !M.bot ? ' data-prof="1" role="button" aria-label="相手のプロフィール"' : ''}${u ? ` style="--uni:${u[0]};--uni2:${u[1] || u[0]}"` : ''}>`
-        + `${L.ttl ? `<em class="vsTtl ${L.tc}">${esc(L.ttl)}</em>` : ''}<small>${esc(who)}</small><b>${u ? '<span class="vsUni"></span>' : ''}${L.crown ? CROWN : ''}${esc(nm)}${this.mon.glChip(cos)}</b>${inner}</div>`;
+        + `${L.ttl ? `<em class="vsTtl ${L.tc}">${esc(L.ttl)}</em>` : ''}<small>${esc(who)}</small><b>${u ? '<span class="vsUni"></span>' : ''}${L.crown ? CROWN : ''}${esc(nm)}${this.mon.glChip(cos)}</b>${!me && M ? this.mon.topGlHtml(M) : ''}${inner}</div>`;   // 12/5 monet1213 相手が上位100人のグラブなら小さく
     };
     let cards = '';
     if (M) {
@@ -1288,7 +1306,7 @@ class Versus {
   }
   onPlay(d, pl) {
     const M = this.m, c = M.cur, K = this.K;
-    let p = 0.5, raw = 0.5, dpR = null, v3 = false, bk = '', foul = false;
+    let p = 0.5, raw = 0.5, dpR = null, v3 = false, bk = '', foul = false, z = null;
     try {
       if (K && K.outProb) { p = raw = K.outProb(d, pl); dpR = pl._carDpR != null ? pl._carDpR : null; }
       // 12/2 夜 新しい UZR: 箱の基準 p(career.js と同じ。?olduzr3=1 の時は前の形)
@@ -1297,13 +1315,17 @@ class Versus {
         foul = !!(K.foulLand && K.foulLand(pl.batted)); bk = K.uzrBucket(pp, pl.batted && pl.batted.type, foul);   // 12/5 standin1205 1.2.10 から注釈の中に入っていて効いていなかった(箱の基準・ファウル 0.25・捕れず)
         p = K.uzrP(M.pos, bk, raw); v3 = true;
       }
+      // 12/5 uzrreal1213 現実の UZR: 打球の形(区域・種類・速さ)と打者の左右・陣形から箱の基準を引く(乱数なし。2 人で同じ)。?olduzr4=1 で前の形
+      if (K && K.UR && !(K.OLDUZR4 && K.OLDUZR4()) && pl.batted && pl.batted.path) {
+        z = K.UR.baseFor(d, M.pos, pl.batted);   // 12/5 21時 区域は守備位置から見た形(届くまでの余り・時間・向き)
+      }
     } catch (e) { console.warn('versus outProb', e); }
     const g = d.g || {};
     let sn = false; try { sn = !!(d.standNoReach && pl.batted && d.standNoReach(pl.batted.path)); } catch (e) { sn = false; }   // 12/5 standin1205 人が届かないスタンドイン
-    const b = { p, raw, bk, foul, v3, sn, dpR, r1: !!(g.bases && g.bases[0]), r23: !!(g.bases && (g.bases[1] || g.bases[2])), outs: g.outs || 0, type: pl.batted && pl.batted.type, plan: M.plan && M.plan[c.i] ? M.plan[c.i].p : null, band: M.plan && M.plan[c.i] ? M.plan[c.i].band : '' };
+    const b = { p, raw, bk, foul, v3, v4: !!z, z, sn, dpR, r1: !!(g.bases && g.bases[0]), r23: !!(g.bases && (g.bases[1] || g.bases[2])), outs: g.outs || 0, type: pl.batted && pl.batted.type, plan: M.plan && M.plan[c.i] ? M.plan[c.i].p : null, band: M.plan && M.plan[c.i] ? M.plan[c.i].band : '' };
     pl._vs = { i: c.i };
     M.balls[c.i] = b;
-    this.note(`ball ${c.i} ${b.type} p=${p.toFixed(3)} raw=${raw.toFixed(3)} ${bk} ${b.band} ${pl.kb || ''}`);
+    this.note(`ball ${c.i} ${b.type} p=${p.toFixed(3)} raw=${raw.toFixed(3)} ${bk} ${b.band} ${pl.kb || ''}${z ? ` z=${z.key || z.ex || '-'} m=${z.m} pt=${z.pt.toFixed(3)} px=${z.px.toFixed(3)} rv=${z.rv}` : ''}`);
     if (b.plan != null && Math.abs(b.plan - raw) > 0.002) this.note(`plan-diff ${c.i} ${b.plan} ${raw.toFixed(3)}`);   // 献立の見積もりは前の p(raw)のまま(打球の作り方は変えない)
     if (M.bot) this.botBall(c.i, b);
   }
@@ -1311,9 +1333,11 @@ class Versus {
   botBall(i, b) {
     const M = this.m, of = OFS.includes(M.pos), r = Math.random;
     let code;
-    if (r() < b.p) {   // 12/2 夜 箱の基準 p が平均の野手の実際の割合なので、そのまま(前は見積もり p × 0.97)
-      if (r() < (of ? 0.015 : 0.03)) code = 'E';
-      else if (!of && b.dpR != null && b.r1 && b.outs < 2 && r() < b.dpR) code = 'D';
+    const zc = b.v4 && b.z && b.z.cnt && b.z.rv, u0 = zc ? r() : 0;   // 12/5 uzrreal1213 ボットは箱の平均の野手(自分の位置の割合 px でアウト、残りの全体の割合でほかの野手)
+    if (zc && u0 >= b.z.px) code = u0 < b.z.pt ? 'T' : 'H';
+    else if (zc || r() < b.p) {   // 12/2 夜 箱の基準 p が平均の野手の実際の割合なので、そのまま(前は見積もり p × 0.97)
+      if (r() < (zc ? (of ? 0.005 : 0.008) : of ? 0.015 : 0.03)) code = 'E';
+      else if (!of && (zc ? b.z.dp : b.dpR) != null && b.r1 && b.outs < 2 && r() < (zc ? b.z.dp : b.dpR)) code = 'D';
       else if (of && (b.r1 || b.r23) && b.outs < 2 && r() < 0.15) code = 'D';
       else code = b.p < 0.45 && r() < 0.75 ? 'F' : 'O';
     } else code = of && b.r23 && r() < 0.12 ? 'D' : 'H';
@@ -1409,7 +1433,7 @@ class Versus {
         for (let k = O.r.length; k < r.length; k++) this.oppShow(k, r[k]);
         O.r = r; O.u = u; O.i = +j.i || 0; if (typeof j.v === 'string' && j.v.length <= 6000) O.v = j.v;
         if (j.pv && typeof j.pv === 'object') O.pv = Pov.fromDb(j.pv);
-        if (typeof j.cs === 'string' && !Ugc.isHidden(O.uid) && !O._cs) { O._cs = 1; const c = this.mon.csOf(j.cs); if (Object.keys(c).length) { O.cos = { ...c, ...(O.cos || {}) }; this._hudKey = null; } }   // 12/2 夜 待ち行列に無かった見た目(古いルール)   // 12/2 相手の目線
+        if (typeof j.cs === 'string' && !Ugc.isHidden(O.uid) && !O._cs) { O._cs = 1; const c = this.mon.csOf(j.cs); if (Object.keys(c).length) { O.cos = { ...c, ...(O.cos || {}) }; this._hudKey = null; if (this._introOn) this.mon.topGlLate(M, this.introEl); } }   // 12/2 夜 待ち行列に無かった見た目(古いルール)   // 12/2 相手の目線
         if (j.z && typeof j.z === 'object') { const was = O.z; O.z = j.z; if (!was && j.z.o === 'q' && !M.ended) { this.note('opp quit'); this.finish(true); } }
         if (chg) this.renderHud();
       }
@@ -1428,6 +1452,32 @@ class Versus {
   }
   // 相手の UZR: 自分の画面で出した同じ打球の p と相手の記号で計算し直す(無ければ相手の送った数)
   oppU(k) { const M = this.m, c = M.opp.r[k]; if (!c) return 0; return M.balls[k] ? toI(ballUZR(this.K, M.pos, M.balls[k], c)) : (M.opp.u[k] || 0); }
+  // 12/5 uzrreal1213 5 球の UZR の内訳(範囲・失策・併殺・肩・期待アウト)。who 'me' は自分の記号、'opp' は相手の記号を自分の画面の同じ打球で数え直す
+  partsOf(M, who) {
+    const t = { rng: 0, err: 0, dpr: 0, arm: 0, xo: 0, v4: false };
+    for (let k = 0; k < BALLS; k++) {
+      const b = M.balls[k], c = who === 'me' ? M.my[k] : M.opp.r[k]; if (!b || !b.v4 || !c) continue;
+      const r = ballParts4(this.K, M.pos, b, c); t.v4 = true;
+      for (const q of ['rng', 'err', 'dpr', 'arm', 'xo']) t[q] += r[q];
+    }
+    return t;
+  }
+  // 戦績に内訳を足す(端末だけ。uzp: 範囲 r・失策 e・併殺 d・肩 a の合計 ×100、x: 期待アウト ×100、g: 新しい数え方の試合数、ps: 位置ごと)
+  addParts(R, M) {
+    try {
+      const t = this.partsOf(M, 'me'); if (!t.v4) return;
+      const P = R.uzp || (R.uzp = { r: 0, e: 0, d: 0, a: 0, x: 0, g: 0, ps: {} });
+      P.r += toI(t.rng); P.e += toI(t.err); P.d += toI(t.dpr); P.a += toI(t.arm); P.x += toI(t.xo); P.g++;
+      const Q = P.ps[M.pos] || (P.ps[M.pos] = { u: 0, x: 0, g: 0 }); Q.u += toI(t.rng + t.err + t.dpr + t.arm); Q.x += toI(t.xo); Q.g++;
+    } catch (e) { /* 内訳が無くても戦績は残す */ }
+  }
+  // 結果の画面の内訳の 1 行(控えめに)
+  partsHtml(M) {
+    if (!M || !this.K || !this.K.UR) return '';
+    const a = this.partsOf(M, 'me'), b = this.partsOf(M, 'opp'); if (!a.v4) return '';
+    const f = (t) => `範囲 ${uTxt(toI(t.rng))}・失策 ${uTxt(toI(t.err))}・${OFS.includes(M.pos) ? '肩' : '併殺'} ${uTxt(toI(OFS.includes(M.pos) ? t.arm : t.dpr))}`;
+    return `<div class="vsUzP"><div><span>あなた</span>${f(a)}</div>${b.v4 ? `<div><span>相手</span>${f(b)}</div>` : ''}</div>`;
+  }
   totals() {
     const M = this.m;
     let a = 0, b = 0;
@@ -1460,7 +1510,7 @@ class Versus {
     this.hudHide();
     // 戦績・BP
     const R = this.rec, res = { o, T, myC, opC, bot: M.bot, oppQuit, opp: M.opp.n, oppUid: M.bot ? null : M.opp.uid, oppRaw: M.opp.raw || M.opp.n, oppRec: M.opp.rec || null, oppCos: M.opp.cos || null, mid: M.mid, pos: M.pos, sec: Math.round((Date.now() - M.t0) / 100) / 10, agreed: null, rank: null };
-    if (o === 'x') R.x = (R.x || 0) + 1; else if (M.bot) R['b' + o]++; else { R[o]++; R.uz = (R.uz || 0) + T.a; R.ug = (R.ug || 0) + 1; R.ks = o === 'w' ? (R.ks || 0) + 1 : 0; R.kb = Math.max(R.kb || 0, R.ks); }   // 12/1 連勝(ks: 今の連勝・kb: いちばん長い連勝。人との対戦だけ。引き分け・負けで 0)
+    if (o === 'x') R.x = (R.x || 0) + 1; else if (M.bot) R['b' + o]++; else { R[o]++; R.uz = (R.uz || 0) + T.a; R.ug = (R.ug || 0) + 1; this.addParts(R, M); R.ks = o === 'w' ? (R.ks || 0) + 1 : 0; R.kb = Math.max(R.kb || 0, R.ks); }   // 12/1 連勝(ks: 今の連勝・kb: いちばん長い連勝。人との対戦だけ。引き分け・負けで 0)
     R.hist.unshift({ o, a: T.a, b: T.b, bot: M.bot, pos: M.pos, t: Date.now() }); R.hist = R.hist.slice(0, 30);
     LS.set(KEY, R);
     this.daily(M.bot);   // 12/2 夜 日ごとの集計
@@ -1888,7 +1938,7 @@ class Versus {
     for (let k = 0; k < BALLS; k++) {
       const a = r.myC[k], b = r.opC[k], A = CODE[a] || CODE.N, B = CODE[b] || CODE.N;
       const sc = M && M.scenes ? M.scenes[k] : null, sl = sc ? `${BASE_S(sc.bases).replace('走者', '')} ${sc.outs}死` : '';
-      rows.push(`<tr><th>${k + 1}${sl ? `<small>${esc(sl)}</small>` : ''}</th><td class="${A.c}">${codeT(a || 'N', r.pos, M && M.balls[k] && M.balls[k].foul, M && M.balls[k] && M.balls[k].sn)}<small>${uTxt((M && M.myU[k]) || 0)}</small></td><td class="${B.c}">${codeT(b || 'N', r.pos, M && M.balls[k] && M.balls[k].foul, M && M.balls[k] && M.balls[k].sn)}<small>${uTxt(M ? this.oppU(k) : 0)}</small></td><td class="rp">${M && M.rp && M.rp[k] ? `<button type="button" data-rp="${k}">プレーを見る</button>` : ''}${Pov.btnHtml(this, k)}</td></tr>`);
+      rows.push(`<tr><th>${k + 1}${sl ? `<small>${esc(sl)}</small>` : ''}</th><td class="${A.c}">${codeT(a || 'N', r.pos, M && M.balls[k] && M.balls[k].foul, M && M.balls[k] && M.balls[k].sn)}<small>${uTxt((M && M.myU[k]) || 0)}</small></td><td class="${B.c}">${codeT(b || 'N', r.pos, M && M.balls[k] && M.balls[k].foul, M && M.balls[k] && M.balls[k].sn)}<small>${uTxt(M ? this.oppU(k) : 0)}</small></td><td class="rp">${M && M.rp && M.rp[k] ? `<button type="button" data-rp="${k}">プレーを見る</button>` : ''}${Pov.btnHtml(this, k, this.mon.seenRow(r, k))}</td></tr>`);   // 12/5 monet1213
     }
     const bp = r.bp ? `<div class="vsBp">+${r.bp.bp} BP${r.bp.bot ? '<small>ボット戦は半分</small>' : r.bp.soft ? '<small>今日20戦を超えた分は半分</small>' : ''}${r.bp.mul > 1 ? `<small>イベント×${r.bp.mul}</small>` : ''}${window.__bpGear ? '<button type="button" class="cGearLk vsGacha" data-a="gacha">ガチャ ›</button>' : ''}</div>` : '';   // 12/1 夜 BP の使い道へ(押した時だけ。道具は対戦には効かない)
     const rk = r.o === 'x' ? '相手の通信が切れたので無効試合です(勝ち負け・BP なし)' : r.bot ? 'ボット戦はランキングに数えません' : r.oppQuit && r.pend ? '相手の通信が切れたので、あなたの勝ちです(ランキングには相手の切断が確かめられたら入ります)' : r.oppQuit && r.agreed && r.rank === 'ok' ? '相手の通信が切れたので、あなたの勝ちです(ランキングに入れました)' : r.pend ? '相手の結果を待っています。そろったらランキングに入ります(確定待ち)' : r.agreed == null ? '結果を相手と確かめています…' : r.agreed ? (r.rank === 'ok' ? 'ランキングに入れました' : 'ランキングは準備中です(戦績には入りました)') : '相手と結果がそろわなかったので、ランキングには数えません';
@@ -1897,14 +1947,17 @@ class Versus {
       <div class="vsScore"><span>${uTxt(r.T.a)}</span><i>UZR</i><span>${uTxt(r.T.b)}</span></div>
       <div class="vsWho"><b>あなた</b><span>${esc(POS_L[r.pos] || '')}${r.oppQuit ? '・相手が切断' : ''}</span><b>${r.oppUid ? (() => { const C2 = Ugc.isHidden(r.oppUid) ? {} : r.oppCos || {}, L = cosLook(C2); return `<button type="button" class="ugcName${L.cls ? ' vsmResNm ' + L.cls : ''}" data-ugc="opp" aria-label="${esc(this.oppShown(r.oppUid, r.oppRaw || r.opp))}: プロフィールを見る">${L.crown ? CROWN : ''}${esc(this.oppShown(r.oppUid, r.oppRaw || r.opp))}${this.mon.glChip(C2)}</button>`; })() : esc(r.opp)}</b></div>
       <table class="vsTbl"><tbody>${rows.join('')}</tbody></table>
+      ${this.partsHtml(M)}
+      ${rows.some((x) => x.includes('vsPovB')) ? this.mon.eyeFreeLine() : ''}
       ${this.mon.resultHtml(r)}
-      ${bp}
+      ${bp}${this.mon.resultPromoHtml(r)}
       ${this.recLine()}
       <div class="vsNote">${esc(rk)}</div>
       ${r.o === 'w' && !r.bot ? '<button class="cBtn vsBrag" data-a="brag">X で勝ちを自慢する</button>' : ''}
       <button class="cGo" data-a="again">もう一戦</button>
       <div class="cRow2"><button class="cBtn" data-a="menu">対戦の画面へ</button><button class="cBtn vsGray" data-a="quit">やめる</button></div>
     </div>`);
+    this.mon.topGlAfter();   // 12/5 monet1213 VS の札で「上位100人のグラブ」を押していたら、シーズンの品のその品を開く
   }
 
   // 12/1 持ち主「オンライン対戦ですが勝ったら戦績を自慢できるようにツイートができる機能を入れてください」: 勝った結果の画面の「X で勝ちを自慢する」。

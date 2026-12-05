@@ -155,6 +155,13 @@ body.vsPovOn>*:not(#vsPov):not(#view):not(script):not(style):not(link){visibilit
 #vsPov button[data-p=close]{background:#fff}
 #vsPov button[data-p=who]{flex-basis:100%}
 @media (min-width:600px){#vsPov button[data-p=who]{flex-basis:auto}}
+#vsPov .vpvGate{text-align:center}
+#vsPov .vpvGate p{margin:2px 0 4px;font:900 15px/1.4 var(--v5-body,sans-serif);color:#ffd23a}
+#vsPov .vpvGate small{display:block;margin:0 0 6px;font-size:12px;font-weight:700;opacity:.9}
+#vsPov .vpvGate small:empty{display:none}
+#vsPov .vpvGate div{display:flex;gap:6px}
+#vsPov .vpvGate button[data-g=pass]{background:#ffd23a;color:#3a2300}
+#vsPov .vpvGate button[data-g=close]{background:#fff}
 `;
 let cssOn = false;
 const EVT = { c: '捕った!', t: '送球', d: '飛び込み', j: 'ジャンプ' };
@@ -168,7 +175,7 @@ class PovPlayer {
     if (!A || !R || !d || !d.ctx || !d.ctx.camera) return false;
     if (R.on) return false;
     if (!cssOn) { const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); cssOn = true; }
-    this.o = o; this.who = o.who || 'opp'; this.speed = 1; this.playing = true;
+    this.o = o; this.who = o.who || 'opp'; this.speed = 1; this.playing = true; this.gated = false;
     const cam = this.cam = d.ctx.camera;
     this.saved = { pos: cam.position.clone(), rot: cam.rotation.clone(), fov: cam.fov, near: cam.near };
     // 世界の時計を止めて、こちらの tick で描く(main.js はリプレイ(js/replay.js)の on の間、世界を進めずに replay.tick だけ呼ぶ。その口を借りる)
@@ -183,7 +190,7 @@ class PovPlayer {
     A.scene.add(this.ball);
     this.el = document.createElement('div'); this.el.id = 'vsPov';
     this.el.innerHTML = `<div class="vpvTop"><b></b><small></small></div><div class="vpvPop"></div>
-      <div class="vpvBot"><div class="vpvBar"><i></i></div><div class="vpvBtns">
+      <div class="vpvBot"><div class="vpvBar"><i></i></div><div class="vpvGate" hidden></div><div class="vpvBtns">
         <button type="button" data-p="play">一時停止</button><button type="button" data-p="slow">0.5倍</button><button type="button" data-p="again">もう一度</button>
         <button type="button" data-p="close">閉じる</button><button type="button" data-p="who"></button></div></div>`;
     for (const t of ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'wheel']) this.el.addEventListener(t, (e) => e.stopPropagation(), t === 'touchstart' || t === 'wheel' ? { passive: true } : undefined);
@@ -206,7 +213,7 @@ class PovPlayer {
     this.t = this.tA; this.popT = -1; this.shown = new Set();
     const q = this.el.querySelector('.vpvTop');
     q.querySelector('b').textContent = `${v.name}${V === 'me' ? '' : 'さん'}の目線・${this.o.k + 1}球目`;
-    q.querySelector('small').textContent = [this.o.scene, v.res ? `結果: ${v.res}` : ''].filter(Boolean).join('・');
+    q.querySelector('small').textContent = [this.o.scene, v.res ? `結果: ${v.res}` : '', this.o.note || ''].filter(Boolean).join('・');   // 12/5 monet1213 note: 今週の無料で見ている時
     const w = this.el.querySelector('[data-p=who]'), other = V === 'opp' ? 'me' : 'opp';
     w.textContent = this.o.views[other] ? (other === 'me' ? '自分の目線に切り替える' : `${this.o.views.opp.name}さんの目線に切り替える`) : '';
     w.classList.toggle('hide', !this.o.views[other]); w.style.display = this.o.views[other] ? '' : 'none';
@@ -214,6 +221,8 @@ class PovPlayer {
   }
   onClick(e) {
     const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+    if (b.dataset.g) { const o = this.o; if (b.dataset.g === 'close') this.close(); else if (o && o.gateAct) o.gateAct(b.dataset.g); return; }   // 12/5 monet1213 1 秒で止めた後の札
+    if (this.gated) return;
     const p = b.dataset.p;
     if (p === 'play') this.toggle();
     else if (p === 'slow') { this.speed = this.speed === 1 ? 0.5 : 1; }
@@ -222,7 +231,15 @@ class PovPlayer {
     else if (p === 'close') { this.close(); return; }
     this.paint();
   }
-  toggle() { if (!this.playing && this.t >= this.tB - 0.01) { this.t = this.tA; this.shown = new Set(); } this.playing = !this.playing; this.paint(); }
+  // 12/5 monet1213: 止めて、下の板のボタンを「続きは月パス・年パスで」の札に替える(閉じるは同じ大きさのまま)
+  gate() {
+    this.gated = true; this.playing = false; this.t = Math.min(this.t, this.tA + this.o.preview);
+    const g = this.el && this.el.querySelector('.vpvGate'), bs = this.el && this.el.querySelector('.vpvBtns'); if (!g) return;
+    g.innerHTML = this.o.gate ? this.o.gate(this) : '<div><button type="button" data-g="close">閉じる</button></div>';
+    g.hidden = false; if (bs) bs.style.display = 'none';
+    this.paint();
+  }
+  toggle() { if (this.gated) return; if (!this.playing && this.t >= this.tB - 0.01) { this.t = this.tA; this.shown = new Set(); } this.playing = !this.playing; this.paint(); }
   paint() {
     if (!this.el) return;
     const pb = this.el.querySelector('[data-p=play]'); pb.textContent = this.playing ? '一時停止' : '再生';
@@ -241,6 +258,7 @@ class PovPlayer {
   tick(dt) {
     if (!this.on) return;
     if (this.playing) { this.t += dt * (this.o && this.o.speedAt ? this.o.speedAt(this.t, this) : this.speed); /* 12/2 vsmon: 書き出しは捕る前後をゆっくり(speedAt) */ if (this.t >= this.tB) { this.t = this.tB; this.playing = false; this.paint(); } }
+    if (this.o && this.o.preview && !this.gated && this.t >= this.tA + this.o.preview) this.gate();   // 12/5 monet1213 最初の o.preview 秒だけ
     const cam = this.cam, P = this.pose(this.t, this._p || (this._p = [0, 0, 0, 0, 0]));
     cam.position.set(P[0], P[1], P[2]); cam.rotation.set(P[4], P[3], 0);
     if (Math.abs(cam.fov - lastFov) > 0.01) { cam.fov = lastFov; cam.updateProjectionMatrix(); }
@@ -290,13 +308,15 @@ export { putN, reader };   // 12/2 vsmon: 打球の道筋・好プレーを同�
 
 // ---------------------------------------------------------------- 結果の画面のボタン(versus.js から呼ぶ)
 const BTN_CSS = '.vsTbl td.rp button{display:block;width:100%}.vsTbl td.rp button+button{margin-top:4px}.vsTbl td.rp button.vsPovB{background:linear-gradient(180deg,#123a8c,#06143a);color:#ffd23a}'
-  + '.vsTbl td.rp button.vsPovB[disabled]{opacity:.6;cursor:default}.vsTbl td.rp button.vsPovNo{white-space:normal;max-width:8.5em;font-size:11px;line-height:1.25;padding:4px 8px;color:#fff}@media (max-width:480px){.vsPovB .vpvL{display:none}}';
+  + '.vsTbl td.rp button.vsPovB[disabled]{opacity:.6;cursor:default}.vsTbl td.rp button.vsPovNo{white-space:normal;max-width:8.5em;font-size:11px;line-height:1.25;padding:4px 8px;color:#fff}@media (max-width:480px){.vsPovB .vpvL{display:none}}'
+  + '.vsTbl td.rp button.vsPovSeen{white-space:normal;max-width:6.6em;min-height:34px;padding:3px 8px;line-height:1.2;border-radius:12px}';   // 12/5 monet1213 「相手はこう見えていた」は 2 行に折り返す(スマホの幅に収める)
 let btnCss = false;
 // ボタンの字: 人との対戦だけ(ボット戦は出さない)。ルールが出る前(自分の pv が断られた)は「準備中」
-export function btnHtml(V, k) {
+export function btnHtml(V, k, seen) {   // 12/5 monet1213 seen: 取れなかった・相手が取った打球の行は「相手はこう見えていた」(押した時は vs_mon.js の seenOpen)
   const M = V.m; if (!M || M.bot || OFF) return '';
   if (!btnCss) { const st = document.createElement('style'); st.textContent = BTN_CSS; document.head.append(st); btnCss = true; }
   if (V.extPv === false) return `<button type="button" class="vsPovB" data-pov="${k}" disabled><span class="vpvL">相手の</span>目線 準備中</button>`;
+  if (seen) return `<button type="button" class="vsPovB vsPovSeen" data-povs="${k}">相手はこう見えていた</button>`;
   return `<button type="button" class="vsPovB" data-pov="${k}">相手の目線<span class="vpvL">で見る</span></button>`;
 }
 // h: { sceneText, codeT }(versus.js の物)。字はボタンに出す
@@ -310,7 +330,7 @@ export async function openFor(V, k, btn, h = {}) {
     if (btn) btn.textContent = '読み込み中…';
     try { const j = await V.net.req(`m/${M.mid}/${O.uid}/pv`, 'GET'); O.pv = fromDb(j); raw = O.pv[k]; } catch (e) { /* */ }
     if (V.m !== M) return;
-    if (btn) btn.innerHTML = '相手の目線<span class="vpvL">で見る</span>';
+    if (btn) btn.innerHTML = btn.dataset.povs != null ? '相手はこう見えていた' : '相手の目線<span class="vpvL">で見る</span>';
   }
   const opp = raw ? dec(raw) : null;
   if (!opp) { say('この相手の目線の記録はありません'); return; }
@@ -320,5 +340,7 @@ export async function openFor(V, k, btn, h = {}) {
   const sc = M.scenes && M.scenes[k] && h.sceneText ? h.sceneText(M.scenes[k]) : '';
   const views = { opp: { rec: opp, name: oppName, res: O.r && O.r[k] ? codeT(O.r[k], M.pos) : '' } };
   if (mine) views.me = { rec: mine, name: '自分', res: M.my && M.my[k] ? codeT(M.my[k], M.pos) : '' };
-  if (!player.open({ views, who: 'opp', path: M.bp && M.bp[k], k, scene: sc })) say('いまは再生できません');
+  // 12/5 monet1213 h.preview(秒)・h.gate(止めた後の札)・h.gateAct・h.note。1 秒だけの時は自分の目線への切り替えも出さない
+  if (h.preview) delete views.me;
+  if (!player.open({ views, who: 'opp', path: M.bp && M.bp[k], k, scene: sc, preview: h.preview || 0, gate: h.gate, gateAct: h.gateAct, note: h.note || '' })) say('いまは再生できません');
 }

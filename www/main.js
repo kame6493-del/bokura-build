@@ -98,7 +98,12 @@ const LITEQ = (q) => q === 'lite' || q === 'auto' || ((q === 'std' || q === 'hig
 //   // 自動も模型は軽量と同じ lite の glb(中の建物は読まない)   // PC の初めは「標準」(11/18 持ち主「Chrome ちょっと重い」。高画質・最高は選んだ人だけ、選んだ段は覚える)
 const MODEL_LITE = LITEQ(quality);   // 12/1 読んだ模型が lite か(PC で軽量版を切り替えた時、模型は次に開いた時から)
 const NO_IN = (q) => LITEQ(q) && params.has('nolitein');   // 11/21 共通: スマホ(軽量・自動)でも中の建物 interior.glb を読む(コンコース・売店・トイレの道)。?nolitein=1 で前の形(読まない)
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') });
+// 12/5 夜 loadfix1205 描く所が作れない時(描く所を何度も失った後・記憶が足りない)は、軽い設定(なめらかな縁なし・省電力の GPU 指定なし)でもう一度だけ作ってみる。
+//   それでも作れなければ例外のまま止まり、index.html の抜け道(#bootRescue)が「開き直す」を出す。前は「読み込みの準備中…」のまま止まっていた
+const renderer = (() => {
+  try { return new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') }); }
+  catch (e) { console.warn('描く所をもう一度作る', e); return new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: params.has('shot') }); }
+})();
 renderer.setPixelRatio(QUALS[quality].pr(devicePixelRatio || 1, IS_TOUCH));
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;

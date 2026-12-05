@@ -16,12 +16,13 @@ const DOT = { '1B': [42, 26], '2B': [36, 15], SS: [24, 15], '3B': [18, 26], LF: 
 // 11/26 持ち主「説明とかも入れてください 分からない人居ると思うので uzr の注釈として」: UZR の横の小さな「?」。押した時だけ短い注釈を出す
 const Q = '<button type="button" class="cQ" data-act="uzrq" aria-label="UZR とは">?</button>';
 // 11/28 持ち主「リアルの基準を徹底的に調べてそれに沿った採点に」: 本物の UZR(FanGraphs・Lichtman・DELTA)の基準と目安に合わせた
+// 12/5 uzrreal1213 現実の UZR(FanGraphs・DELTA)の作りに合わせた説明。?olduzr4=1 の時も文は同じ
 const UZR_HELP = ['同じ守備位置の「平均的な守備の選手」と比べて、何点ぶん失点を防いだかの数です(平均が0)。',
-  '打球ごとに平均的な選手がアウトにできる割合と比べます。難しい打球を捕れば大きくプラス、易しい打球を落とせば大きくマイナス。',
-  '守備範囲・併殺(二遊間は二塁で受けて投げる分も)・失策・肩(外野の補殺)を足します。捕手は盗塁を刺した分。',
-  '1プレーは安打とアウトの差約0.75点(外野0.83)、併殺は0.2〜0.4点。1試合の UZR は小さな数です。',
-  '「平均的な選手」はゲームで守る人の平均に合わせて、本物の野手より少し甘くしてあります。易しい打球を確実に捕ればマイナスにならず、だれも届かない打球は引きません。',
-  '本物の目安は UZR/150(1シーズン150試合の守備機会にならした数): +15ゴールドグラブ級・+10上手い・+5平均より上・0平均・−10下手(FanGraphs)。'];
+  '打球は、自分の守備位置から落ちる所までの距離と、使える時間(滞空時間・ゴロが来るまで)で分けます。走って届く余り・前/横/後ろ・ゴロは送球が間に合うか・ほかの野手も届くかで区域にします。',
+  'その区域で平均的な選手がアウトにした割合と比べ、アウトにすると「1 − 割合」ぶんプラス、安打になるとその区域で自分が受け持つ割合ぶんマイナス。だれも届かない区域の安打は引きません。',
+  '内野はゴロ・ライナー・小フライ・ファウルフライ、外野はライナーとフライを数えます。本塁打とファウルのゴロは数えません。',
+  '守備範囲・失策・併殺(内野)・肩(外野。捕手は盗塁)を足します。1つのアウトの重さは区域ごとの安打の値(単打0.45・二塁打0.78・三塁打1.14)+アウト0.26。',
+  '本物の目安は UZR/150(1シーズン150試合ぶん): +15ゴールドグラブ級・+10上手い・+5平均より上・0平均・−10下手(FanGraphs)。'];
 // 11/27 ランキングの点(早さ+守備)の「?」。式は ranking.js の rankPts
 const PQ = '<button type="button" class="cQ" data-act="ptsq" aria-label="点の出し方">?</button>';
 // 11/28 課金の誘い(持ち主「全部入れてください」・「くどくならないか」の歯止め)。数え方は docs/アプリ化の引き継ぎ.md の 11/28 の節
@@ -158,7 +159,7 @@ export class CareerUI {
   }
   renderHub() {
     const C = this.C, D = C.data, K = this.K, st = C.stage, T = D.tot;
-    const need = st.need;
+    const need = st.need ? { ...st.need, uzr: K.needUzr(D.stage, D.pos) } : null;   // 12/5 夜 UZR の基準は今の守備位置ごと
     const nextName = need ? K.STAGES[D.stage + 1].name : '';
     const left = K.FINAL_GAMES - D.stageGames[2];
     const fe = K.finalEval(D);
@@ -272,7 +273,7 @@ export class CareerUI {
         <div class="cRibbon green">守備評価</div>
         <div class="cRankBox"><div class="cShine"></div><div class="cStamp r${esc(r.rank)}"><span>${esc(r.rank)}</span></div>
           <div class="cScore">${r.score != null ? `<b data-to="${r.score}">0</b><small>/ 100</small>` : '<small>守る機会がありませんでした</small>'}</div></div>
-        ${this.table([['刺殺', r.po], ['補殺', r.a], ['失策', r.e], ['守備率', K.fpctText(r.po, r.a, r.e)], ['UZR', K.uzrText(r.uzr), r.uzr >= 0 ? 'pos' : 'neg'], ...(r.nr ? [['捕れない打球', `${r.nr}<small>(UZRに数えない)</small>`]] : []), ...(r.tp ? [['トリプルプレー', r.tp, 'pos']] : [])])}
+        ${this.table([['刺殺', r.po], ['補殺', r.a], ['失策', r.e], ['守備率', K.fpctText(r.po, r.a, r.e)], ['UZR', K.uzrText(r.uzr), r.uzr >= 0 ? 'pos' : 'neg'], ...(r.parts && r.xo != null ? [['内訳', this.partsTxt(r.parts, r.pos)]] : []), ...(r.nr ? [['捕れない打球', `${r.nr}<small>(UZRに数えない)</small>`]] : []), ...(r.tp ? [['トリプルプレー', r.tp, 'pos']] : [])])}
       </div>
       <div class="cPanel cLight cAbP"><div class="cAbs">${this.abRows(r.ab, r.ups, null)}${anyUp ? '' : '<div class="cNote">能力は上がらなかった(経験は少しずつたまっています)</div>'}${this.xpBadge(r)}</div></div>
       ${this.nudge(r)}${this.gearLine(r)}${band}${fin}
@@ -406,15 +407,23 @@ export class CareerUI {
       `能力が高いほど守れる範囲が広がり、評価と UZR が上がりやすくなります。社会人は能力の平均${co.abAvg}以上で評価${co.rankAb}でも基準を超えます。`,
       `れい: プロまで${R.TO_PRO_MIN + 2}試合・UZR +1.5→早さ${ex.speed} + 守備${ex.def} = ${ex.total}点`]);
   }
+  // 12/5 uzrreal1213 UZR の内訳(範囲・失策・内野は併殺/外野と捕手は肩)。結果の画面と守った記録に小さく出す
+  partsTxt(P, pos) {
+    const K = this.K, s = (v) => `<span class="${v >= 0 ? 'pos' : 'neg'}">${K.uzrText(v || 0)}</span>`, of = ['LF', 'CF', 'RF', 'C'].includes(pos);
+    return `<small class="cUzP">範囲 ${s(P.rng)}・失策 ${s(P.err)}・${of ? '肩' : '併殺'} ${s(of ? P.arm : P.dpr)}</small>`;
+  }
   // 11/28 持ち主「何試合どこどこで守ったみたいなの キャリアモード残して」: この選手の 守備位置ごと(試合・刺殺・補殺・失策・UZR)と 球場ごとの試合数。押した時だけ開く
   recHelp() {
     const D = this.C.data, K = this.K;
     const pos = Object.entries(D.byPos || {}).filter(([, s]) => s && s.games > 0).sort((x, y) => y[1].games - x[1].games);
     const park = Object.entries(D.byPark || {}).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1]);
     const t1 = pos.length ? `<table class="cRecT"><tr><th>位置</th><th>試合</th><th>刺殺</th><th>補殺</th><th>失策</th><th>UZR</th></tr>${pos.map(([p, s]) => `<tr><th>${esc(K.POS_NAME[p] || p)}</th><td>${s.games}</td><td>${s.po}</td><td>${s.a}</td><td>${s.e}</td><td class="${s.uzr >= 0 ? 'pos' : 'neg'}">${K.uzrText(s.uzr)}</td></tr>`).join('')}</table>` : '<p>まだ試合がありません</p>';
+    // 12/5 uzrreal1213 現実の数え方の試合だけの内訳と UZR/150(守備試合数 = 期待アウト ÷ この位置の 1 試合の期待アウト)
+    const p4 = pos.filter(([, s]) => s.u4 && s.u4.g > 0);
+    const t4 = p4.length && K.UR ? `<table class="cRecT"><tr><th>位置</th><th>試合</th><th>範囲</th><th>失策</th><th>併殺</th><th>肩</th><th>UZR/150</th></tr>${p4.map(([p, s]) => { const Q = s.u4, c = (v) => `<td class="${v >= 0 ? 'pos' : 'neg'}">${K.uzrText(v)}</td>`, u = K.UR.uzr150(p, Q.uzr, Q.xo); return `<tr><th>${esc(K.POS_NAME[p] || p)}</th><td>${Q.g}</td>${c(Q.rng)}${c(Q.err)}${c(Q.dpr)}${c(Q.arm)}<td class="${u >= 0 ? 'pos' : 'neg'}">${Q.xo > 0.5 ? K.uzr150Text(u) : '-'}</td></tr>`; }).join('')}</table>` : '';
     const t2 = park.length ? `<table class="cRecT park">${park.map(([id, n]) => `<tr><th>${esc(STADIUM_NAMES[id] || id)}</th><td>${n}試合</td></tr>`).join('')}</table>` : '';
     const note = D.parkFrom > 0 ? `<p class="cRecNote">球場はこの版から数えています(前の${D.parkFrom}試合は球場の記録がありません)</p>` : '';
-    this.help('守った記録', [], `<div class="cRecSub">守備位置</div>${t1}${park.length || note ? `<div class="cRecSub">球場</div>${t2}${note}` : ''}`);
+    this.help('守った記録', [], `<div class="cRecSub">守備位置</div>${t1}${t4 ? `<div class="cRecSub">UZRの内訳(12月の数え方から)</div>${t4}` : ''}${park.length || note ? `<div class="cRecSub">球場</div>${t2}${note}` : ''}`);
   }
   help(title, lines, html) {
     let el = $('carHelp');
@@ -702,7 +711,7 @@ export class CareerUI {
     if (tab === 'pos') {
       sub = `<div class="cChips pos">${POS7.map((p) => `<button class="${'pos_' + p === b ? 'on' : ''}" data-board="pos_${p}" aria-label="${esc(K.POS_NAME[p])}">${POS_SHORT[p]}</button>`).join('')}</div>`;
       cap = `${esc(K.POS_NAME[b.slice(4)] || '')}の UZR`; capS = 'プロ5試合をその位置で終えた選手';
-    } else if (SB[tab]) { cap = `${SB[tab][1]}の UZR`; capS = tab === 'season_pro' ? 'プロ5試合(1シーズン)の UZR' : `${SB[tab][0]}で守った1シーズン(上がるまでの全試合)の UZR`; }
+    } else if (SB[tab]) { cap = `${SB[tab][1]}の UZR`; capS = (tab === 'season_pro' ? 'プロ5試合(1シーズン)の UZR' : `${SB[tab][0]}で守った1シーズン(上がるまでの全試合)の UZR`) + `・${this.K.Rank.SEASON.name}`; }   // 12/5 21時 シーズンで区切る(ranking.js の SEASON)
     let body;
     if (tab === 'hof') {
       const H = this.C.hof().slice().reverse();
@@ -874,8 +883,8 @@ export class CareerUI {
         t: ['高校→社会人→プロと上がっていきます。', 'プロで5試合を終えるとキャリア完了。', '高校・社会人・プロそれぞれの UZR(守備の上手さの数)でランキングを競います。'] },
       { h: '守る位置は自由', pic: `<div class="tutField">${fieldPic}</div>`,
         t: ['投手から右翼まで、9つの位置から好きに選べます。', '途中で替えても大丈夫。能力と成績はそのまま続きます。', 'どこを守っても、その位置の「平均の選手」と比べます。'] },
-      { h: '上がる条件', pic: `<div class="tutPromo"><div><b>${esc(hs.name)}</b><span>${hs.min}試合以上</span><span>評価${hs.need.rank}以上か UZR ${K.uzrText(hs.need.uzr)}以上</span></div><i></i><div><b>${esc(co.name)}</b><span>${co.min}試合以上</span><span>評価${co.need.rank}以上か UZR ${K.uzrText(co.need.uzr)}以上</span><span>能力の平均${co.need.abAvg}以上なら評価${co.need.rankAb}でも可</span></div><i></i><div class="pro"><b>プロ</b><span>${K.FINAL_GAMES}試合で完了</span></div></div>`,
-        t: [`${hs.name}は${hs.min}試合以上、${co.name}は${co.min}試合以上守ります。`, '最近の3試合のうち2試合で上の基準を超えたら、次へ上がります(評価は S が一番上、A・B・C・D)。', `${co.name}は能力の平均が${co.need.abAvg}以上になると、評価${co.need.rankAb}でも基準を超えます。`] },
+      { h: '上がる条件', pic: `<div class="tutPromo"><div><b>${esc(hs.name)}</b><span>${hs.min}試合以上</span><span>評価${hs.need.rank}以上か UZR が位置ごとの基準以上</span></div><i></i><div><b>${esc(co.name)}</b><span>${co.min}試合以上</span><span>評価${co.need.rank}以上か UZR が位置ごとの基準以上</span><span>能力の平均${co.need.abAvg}以上なら評価${co.need.rankAb}でも可</span></div><i></i><div class="pro"><b>プロ</b><span>${K.FINAL_GAMES}試合で完了</span></div></div>`,
+        t: [`${hs.name}は${hs.min}試合以上、${co.name}は${co.min}試合以上守ります。`, '最近の3試合のうち2試合で上の基準を超えたら、次へ上がります(評価は S が一番上、A・B・C・D)。', 'UZR の基準は守る位置ごとに違います(ふつうの人の上位1割くらい。内野は +0.07 前後、外野は +0.3〜0.4)。', `${co.name}は能力の平均が${co.need.abAvg}以上になると、評価${co.need.rankAb}でも基準を超えます。`] },
       { h: '能力と S〜G', pic: abPic,
         t: ['肩は送球の速さと正確さ、守備は一歩目・走る速さ・届く幅。', '強さは S(一番上)から G までの文字で出ます。段が上がるほど動きが目に見えて良くなります。', `試合で守るほど経験がたまって伸びていきます。${K.storeOn() ? '成長ブースト・特訓でも早く伸ばせます。' : ''}`] },
       { h: '成績の言葉', pic: `<div class="tutWords"><div><b>刺殺</b><span>自分で捕ったりタッチしたりしてアウトにした数</span></div><div><b>補殺</b><span>送球してアウトを手伝った数</span></div><div><b>失策</b><span>エラー(捕り損ね・悪い送球)</span></div><div><b>守備率</b><span>エラーをしなかった割合</span></div></div>`,

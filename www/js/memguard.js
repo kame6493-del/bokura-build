@@ -67,7 +67,7 @@ export function memGuard({ renderer, touch, getSound, getQuality, chooseQuality,
     const hi = getQuality() === 'high';   // 12/1 16:30 高画質の人には「標準」も選べるように
     const el = document.createElement('div'); el.id = 'memAsk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
     const done = (v) => { api.asked = v; try { el.remove(); } catch (e) { } if (after) try { after(v); } catch (e) { console.warn(e); } };
-    el.style.cssText = 'position:fixed;inset:0;z-index:99997;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,8,28,.62)';
+    el.style.cssText = 'position:fixed;inset:0;z-index:2147483599;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,8,28,.62)';
     el.innerHTML = `<div style="width:min(360px,100%);box-sizing:border-box;padding:20px 18px 16px;border-radius:18px;background:linear-gradient(180deg,rgba(20,42,108,.98),rgba(5,12,38,.98));box-shadow:0 0 0 2px #ffd34a,0 0 0 5px rgba(5,12,38,.9),0 12px 30px rgba(0,0,0,.5);color:#fff;text-align:center;font:600 15px/1.65 ${FONT}">`
       + `<div style="font:800 17px/1.4 ${FONT};color:#ffd34a;margin-bottom:8px">前回、途中で止まったようです</div>`
       + (hi ? '<div>動きが重い・落ちる時は<br>画質を「標準」か「軽量」にすると直ることがあります。</div>' : '<div>動きが重い・落ちる時は<br>画質を「軽量」にすると直ることがあります。</div>')
@@ -88,43 +88,74 @@ export function memGuard({ renderer, touch, getSound, getQuality, chooseQuality,
   }
 
   // ---------------------------------------------------------------- 1) 描く所が失われた時
-  let box = null, waitT = 0;
+  // 12/5 夜 loadfix1205(ブラウザ版の声(アプリにも同じ作り)「開くと 軽い画質で開き直す/このまま開き直す が出て、押すと文字がバグってロードが永遠に終わらない」Pixel 9a・Android 17):
+  //   ・幕(#memLost)と案内(#memAsk)を、チュートリアル・お知らせ・対戦の札(z-index 2147482000〜)より上に出す(前は 99999 で下に隠れて押せないことがあった)
+  //   ・失う→戻る→失う をくり返す時(GPU が落ち続ける)も「作り直しています」のまま止まらないよう、最初に失ってから 8 秒で必ず選べる形にする(前は失うたびに 6 秒を数え直した)
+  //   ・「開き直す」を押した時は、失った描く所で画質の作り直し(setQuality)をせず、覚える値だけ書いて読み直す(前は失った描く所で模型の読み替えも始めていた)
+  //   ・開き直して 3 分の内にまた失った時は、アプリを一度終わらせる・ほかのアプリを閉じる案内を出す(同じ開き直しのくり返しにしない)
+  //   前の形は docs\_bak_play_1205web8\js\memguard.js
+  const Z_TOP = 2147483600;
+  const K_REOPEN = 'r4walk.reopen';
+  const reopened = (() => { try { const r = JSON.parse(sessionStorage.getItem(K_REOPEN) || 'null'); return r && now() - (r.t || 0) < 180000 ? r : null; } catch (e) { return null; } })();
+  api.reopened = reopened ? reopened.n : 0;
+  let box = null, waitT = 0, lostAt = 0, lostTimes = [];
+  const flapping = () => lostTimes.filter((t) => now() - t < 60000).length >= 2;   // 1 分の内に 2 回失った
+  const BTN1 = 'font:700 18px system-ui,sans-serif;padding:14px 26px;border-radius:14px;border:0;background:#f5c84a;color:#222;min-width:240px';
+  const BTN2 = 'font:700 16px system-ui,sans-serif;padding:12px 22px;border-radius:14px;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;min-width:240px';
   function overlay(kind) {
     if (!box) {
-      box = document.createElement('div'); box.id = 'memLost';
-      box.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(10,24,16,.92);color:#fff;font:600 17px/1.6 system-ui,sans-serif;text-align:center;padding:24px';
+      box = document.createElement('div'); box.id = 'memLost'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+      box.style.cssText = `position:fixed;inset:0;z-index:${Z_TOP};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(6,14,40,.96);color:#fff;font:600 16px/1.65 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box;overflow:auto`;
+      for (const ev of ['pointerdown', 'mousedown', 'touchstart']) box.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
       document.body.appendChild(box);
     }
     if (kind === 'hide') { box.style.display = 'none'; return; }
     box.style.display = 'flex';
-    if (kind === 'wait') box.innerHTML = '<div>画面を作り直しています…</div>';
-    else {
-      box.innerHTML = '<div>画面の準備がうまくいきませんでした。<br>開き直してください。<br>動きが重い時は軽い画質がおすすめです。</div>';   // 12/1 夕 押した人だけ軽量にする
-      const b = document.createElement('button'); b.id = 'memReopen'; b.textContent = '軽い画質で開き直す';
-      b.style.cssText = 'font:700 18px system-ui,sans-serif;padding:14px 26px;border-radius:14px;border:0;background:#f5c84a;color:#222';
+    if (kind === 'wait') { box.innerHTML = '<div>画面を作り直しています…</div>'; return; }
+    const again = api.reopened > 0;
+    const lite = getQuality() === 'lite';
+    box.innerHTML = again
+      ? '<div style="max-width:340px">開き直しても、画面の準備がうまくいきませんでした。<br>ほかのアプリを閉じるか、このアプリを一度終わらせてから開いてください。<br>' + (lite ? '' : '軽い画質にすると直ることがあります。') + '</div>'
+      : '<div style="max-width:340px">画面の準備がうまくいきませんでした。<br>開き直してください。<br>動きが重い時は軽い画質がおすすめです。</div>';   // 12/1 夕 押した人だけ軽量にする
+    if (!lite) {
+      const b = document.createElement('button'); b.type = 'button'; b.id = 'memReopen'; b.textContent = '軽い画質で開き直す';
+      b.style.cssText = BTN1;
       b.addEventListener('click', (e) => { e.stopPropagation(); reopen(true); });
-      const b2 = document.createElement('button'); b2.id = 'memReopenKeep'; b2.textContent = 'このまま開き直す';
-      b2.style.cssText = 'font:700 16px system-ui,sans-serif;padding:12px 22px;border-radius:14px;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff';
-      b2.addEventListener('click', (e) => { e.stopPropagation(); reopen(false); });
-      box.appendChild(b); box.appendChild(b2);
+      box.appendChild(b);
     }
+    const b2 = document.createElement('button'); b2.type = 'button'; b2.id = 'memReopenKeep'; b2.textContent = lite ? '開き直す' : 'このまま開き直す';
+    b2.style.cssText = lite ? BTN1 : BTN2;
+    b2.addEventListener('click', (e) => { e.stopPropagation(); reopen(false); });
+    box.appendChild(b2);
   }
   function reopen(lite) {
-    if (lite) try { chooseQuality('lite'); } catch (e) { }   // 12/1 夕 押した人だけ「軽量」にして覚える
+    // 12/5 loadfix1205 覚える値だけ書く(main.js の setQualPref と同じ置き場 r4walk.q4。失った描く所で画質を作り直さない)。?q= ?lite= は外して読み直す
+    if (lite) {
+      try { localStorage.setItem('r4walk.q4', JSON.stringify('lite')); } catch (e) { }
+      try { const u = new URL(location.href); u.searchParams.delete('q'); u.searchParams.delete('lite'); history.replaceState(history.state, '', u.toString()); } catch (e) { }
+    }
+    try { sessionStorage.setItem(K_REOPEN, JSON.stringify({ n: (api.reopened || 0) + 1, t: now() })); } catch (e) { }
     stopBeat(); api.leaving = true;
     location.reload();
   }
+  // 3 分落ちずに遊べたら、開き直しの数を忘れる
+  if (reopened) setTimeout(() => { if (!api.lost) try { sessionStorage.removeItem(K_REOPEN); } catch (e) { } }, 180000);
   canvas.addEventListener('webglcontextlost', (e) => {
     if (api.leaving) return;
     e.preventDefault();   // 戻せるようにする(しないと二度と描けない)
-    api.lost++;
+    api.lost++; lostTimes.push(now());
+    if (box && box.style.display !== 'none' && box.querySelector('button')) return;   // もう選べる形を出している
     overlay('wait');
-    clearTimeout(waitT); waitT = setTimeout(() => { if (renderer.getContext().isContextLost()) overlay('fail'); }, 6000);
+    // 12/5 loadfix1205 数えるのは最初に失った時から(失う・戻るをくり返しても 8 秒で選べる形にする)
+    if (!lostAt) lostAt = now();
+    clearTimeout(waitT); waitT = setTimeout(() => { let gone = true; try { gone = renderer.getContext().isContextLost(); } catch (er) { } if (gone || flapping()) overlay('fail'); else { overlay('hide'); lostAt = 0; } }, Math.max(500, 8000 - (now() - lostAt)));
   }, false);
   canvas.addEventListener('webglcontextrestored', () => {
     if (api.leaving) return;
-    clearTimeout(waitT);
+    if (box && box.style.display !== 'none' && box.querySelector('button')) { api.restored++; return; }   // 選べる形を出した後は、人が選ぶまでそのまま
     api.restored++;
+    if (flapping()) return;   // 1 分の内の 2 回目からは 8 秒の見張りが決める(戻ってもすぐまた失うことが多い)
+    clearTimeout(waitT); lostAt = 0;
     // 12/1 夕 ここで勝手に画質を下げない(前は記憶が足りないと見て 1 段下げ、「標準」を「自動」へ替えていた)
     // three が絵・形を送り直すのは次に描く時。描いて作る絵(環境の光・後処理)はここで作り直す
     setTimeout(() => { try { if (restoreGfx) restoreGfx(); overlay('hide'); } catch (err) { overlay('fail'); } }, 0);

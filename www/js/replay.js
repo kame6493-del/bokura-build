@@ -56,6 +56,11 @@ function eyeMode() {
   } catch (e) { return false; }
 }
 function eyePass() { try { const M = window.__vs && window.__vs.mon; return !!(M && M.pass()); } catch (e) { return false; } }
+// 12/5 monet1213: パスが無くても週に 1 回だけ無料(js/vs_mon.js の eyeTry。この端末で数える・週は月曜から)。同じリプレイの中で切り替え直すのは 1 回と数える
+const eyeKey = (R) => (R ? 'rp:' + (R._eid || (R._eid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6))) : '');
+function eyeTry(R) { try { const M = window.__vs && window.__vs.mon; return !!(M && M.eyeTry(eyeKey(R))); } catch (e) { return false; } }
+function eyeOkR(R) { try { const M = window.__vs && window.__vs.mon; return !!(M && M.eyeOkKey(eyeKey(R))); } catch (e) { return false; } }
+function eyeLeft() { try { const M = window.__vs && window.__vs.mon; return M ? M.eyeFreeLeft() : 0; } catch (e) { return 0; } }
 function eyeOffer() { try { const M = window.__vs && window.__vs.mon; return !!(M && M.passOffer()); } catch (e) { return false; } }
 export class Replay {
   // h: { camera, roots(): Object3D[], me(): Athlete, ball(): Mesh, athletes(): Athlete[], render(dt), hide(on) }
@@ -210,6 +215,7 @@ export class Replay {
   open(R, onClose) {
     if (!R) return;
     this.rec = R; this.onClose = onClose;
+    if (this.view === 'eye' && !eyeOkR(R)) this.view = 'behind';   // 12/5 monet1213 前のリプレイの無料の目線を次のリプレイへ持ち越さない
     this.saved = this._grab(R, 0);   // 閉じたら今の形へ戻す
     { const bv = this.h.ballView && this.h.ballView(); this.ballSave = bv ? { s: bv.mesh.scale.x, dot: !!(bv.dot && bv.dot.visible), hist: bv.hist.slice() } : null; }
     this.on = true; this.t = 0; this.playing = true; this.snapCam = true;
@@ -327,10 +333,16 @@ export class Replay {
     let el = ui.querySelector('.rpGate');
     if (!el) { el = document.createElement('div'); el.className = 'rpGate'; ui.appendChild(el); for (const t of ['pointerdown', 'click', 'wheel']) el.addEventListener(t, (e) => e.stopPropagation()); }
     const offer = eyeOffer();
-    el.innerHTML = `<p>自分の目線のリプレイは、月パス・年パスの人が見られます。</p><div>${offer ? '<button type="button" data-g="pass">パスを見る</button>' : ''}<button type="button" data-g="ok">とじる</button></div>`;
+    const used = eyeLeft() === 0 ? '<small>今週の無料の1回は使いました(月曜にまた1回見られます)</small>' : '';   // 12/5 monet1213
+    el.innerHTML = `<p>自分の目線のリプレイは、月パス・年パスの人が見られます。</p>${used}<div>${offer ? '<button type="button" data-g="pass">パスを見る</button>' : ''}<button type="button" data-g="ok">とじる</button></div>`;
     el.querySelector('[data-g=ok]').addEventListener('click', () => el.remove());
     const pb = el.querySelector('[data-g=pass]');
     if (pb) pb.addEventListener('click', () => { el.remove(); this.close(); try { window.__vs.mon.offerPass('自分の目線のリプレイは月パス・年パスの特典です。'); } catch (e) { /* */ } });
+  }
+  // 12/5 monet1213 「自分の目線」の横に今週の無料の残りを小さく(パスの人・この回を無料で開いた後は出さない)
+  paintEyeLeft() {
+    const el = this.ui && this.ui.querySelector('.rpEyeLeft'); if (!el) return;
+    const n = eyeLeft(); el.textContent = n == null || eyeOkR(this.rec) ? '' : n > 0 ? `今週の無料 あと${n}回` : '';
   }
   // ---------------------------------------------------------------- 画面
   buildUI() {
@@ -350,14 +362,17 @@ export class Replay {
 #rpUI .rpGate p{margin:0 0 10px;font-size:14px;font-weight:700;line-height:1.5}
 #rpUI .rpGate div{display:flex;gap:8px;justify-content:center}
 #rpUI button.rpEye{border-color:#ffd23a}
+#rpUI .rpEyeLeft{color:#fff;font:700 11px system-ui;opacity:.85;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+#rpUI .rpEyeLeft:empty{display:none}
+#rpUI .rpGate small{display:block;margin:-4px 0 10px;font-size:12px;opacity:.9}
 #rpUI .rpHint{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);color:#fff;background:rgba(10,16,40,.55);padding:4px 10px;border-radius:6px;font-size:12px;pointer-events:none}`;
     const ui = document.createElement('div'); ui.id = 'rpUI';
-    ui.innerHTML = `<style>${css}</style><div class="rpTop"><span class="rpTag">REPLAY</span>${VIEWS.map(([k, n]) => `<button data-v="${k}">${n}</button>`).join('')}${this.hasEye() ? `<button data-v="${EYE_V[0]}" class="rpEye">${EYE_V[1]}</button>` : ''}<button class="rpShare xShareBtn">X でシェア</button><button class="rpClose">とじる</button></div>
+    ui.innerHTML = `<style>${css}</style><div class="rpTop"><span class="rpTag">REPLAY</span>${VIEWS.map(([k, n]) => `<button data-v="${k}">${n}</button>`).join('')}${this.hasEye() ? `<button data-v="${EYE_V[0]}" class="rpEye">${EYE_V[1]}</button><span class="rpEyeLeft"></span>` : ''}<button class="rpShare xShareBtn">X でシェア</button><button class="rpClose">とじる</button></div>
 <div class="rpBot"><button class="rpPlay"></button><button class="rpBack" aria-label="最初から">⏮</button><input type="range" min="0" max="1000" value="0"><span class="rpTm"></span>${[0.25, 0.5, 1].map((s) => `<button data-s="${s}">${s === 1 ? '等速' : s === 0.5 ? '1/2' : '1/4'}</button>`).join('')}</div>`;
     document.body.appendChild(ui); this.ui = ui;
     const stop = (e) => e.stopPropagation();
     ui.querySelectorAll('button,input').forEach((b) => { b.addEventListener('pointerdown', stop); b.addEventListener('click', stop); });
-    ui.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.v === 'eye' && !eyePass()) { this.eyeGate(); return; } this.view = b.dataset.v; this.snapCam = true; this.paintBtns(); }));   // 12/5 selfpov1205 自分の目線は月パス・年パスだけ
+    ui.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.v === 'eye' && !eyePass() && !eyeTry(this.rec)) { this.eyeGate(); return; } if (b.dataset.v === 'eye') this.paintEyeLeft(); this.view = b.dataset.v; this.snapCam = true; this.paintBtns(); }));   // 12/5 selfpov1205 自分の目線は月パス・年パスだけ
     ui.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { this.speed = +b.dataset.s; this.paintBtns(); }));
     ui.querySelector('.rpClose').addEventListener('click', () => this.close());
     // 11/27 X でシェア: 押した時だけリプレイを流しながら数秒を録る(録れない所は今の場面の絵)。js/share_x.js
@@ -380,7 +395,7 @@ export class Replay {
     const up = (e) => { pts.delete(e.pointerId); if (!pts.size) drag = null; else if (drag) drag.d = null; };
     ui.addEventListener('pointerup', up); ui.addEventListener('pointercancel', up);
     ui.addEventListener('wheel', (e) => { e.preventDefault(); if (this.view !== 'free') { this.view = 'free'; this.orbFromCam(); this.paintBtns(); } this.orb.dist = Math.max(2, Math.min(40, this.orb.dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
-    this.paintBtns();
+    this.paintBtns(); this.paintEyeLeft();
   }
   orbFromCam() {
     const me = this.h.me(), c = me.root.getWorldPosition(V()).setY(me.root.position.y + 1.0), d = this.h.camera.position.clone().sub(c);

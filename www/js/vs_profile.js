@@ -14,7 +14,7 @@
 //   この版から: 自分の s が無ければ対戦の画面を開いた時に端末の記録から作る(seedStats)・他人の s が無い時は分かる範囲(あなたとの対戦・試合数)を出す
 //  端末: r4walk.vs.v1 の ps(位置ごと。ボット戦・無効試合は数えない)・psv(前の記録 hist から足し終えた印)・bio・bioS(送れた印)
 import * as Ugc from './ugc_report.js?v=1201rp';
-import { bioCheck, bioShow, BIO_MAX, BIO_DEFAULT } from './ranking.js?v=1130rk';
+import { bioCheck, bioShow, BIO_MAX, BIO_DEFAULT } from './ranking.js?v=1213uzr2';
 
 export const POS7 = ['1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF'];
 const POS_S = { '1B': '一', '2B': '二', '3B': '三', SS: '遊', LF: '左', CF: '中', RF: '右' };
@@ -449,10 +449,16 @@ export class VsProfile {
       : `<div class="vpCos"><span><small>枠</small>${esc(cn(cos.f, '標準'))}</span><span><small>ユニフォーム</small>${esc(cn(cos.c, 'チームのまま'))}</span><span><small>称号</small>${esc(cos.h ? (L.ttl || cn(cos.h, 'なし')) : 'なし')}</span></div>`;
     return `<div class="vpCard ${L.cls || 'plain'}${hid ? ' hid' : ''}"${u ? ` style="--uni:${u[0]};--uni2:${u[1] || u[0]}"` : ''}>${ttl}${top}${nm}${bio}
       ${hid || !this.V.mon ? '' : this.V.mon.profHtml(it, c)}
-      <div class="vpSec"><div class="vpH">オンライン対戦の通算</div>${st}</div>
+      <div class="vpSec"><div class="vpH">オンライン対戦の通算</div>${st}${me ? this.partsMine() : ''}</div>
       <div class="vpSec"><div class="vpH">守った位置</div>${pt}</div>
       <div class="vpSec"><div class="vpH">着せ替え</div>${cosRow}</div>
       <small class="vpFoot2">ランキングに入った対戦だけを数えます(ボット戦・無効試合は数えません)</small></div>`;
+  }
+  // 12/5 uzrreal1213 自分の UZR の内訳(この端末の戦績 rec.uzp。現実の数え方になった版からの対戦だけ。ほかの人の分はサーバーに無いので出さない)
+  partsMine() {
+    const P = this.V && this.V.rec && this.V.rec.uzp; if (!P || !P.g) return '';
+    const f = (v) => `<b class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${uzTxt(v)}</b>`;
+    return `<div class="vsUzP"><div><span>内訳</span>範囲 ${f(P.r)}・失策 ${f(P.e)}・併殺 ${f(P.d)}・肩 ${f(P.a)}</div><div><span></span><small>12月の数え方になってからの ${P.g} 試合(この端末)</small></div></div>`;
   }
   fieldSvg(ps, mp) {
     const mx = ps ? Math.max(...POS7.map((p) => ps[p].g), 1) : 1;

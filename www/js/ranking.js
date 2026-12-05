@@ -46,7 +46,12 @@ export function rankPts(toPro, uzr) {
   const def = Math.max(0, Math.round(50 + 20 * uzr));
   return { speed, def, total: speed + def };
 }
-const K = { auth: 'r4walk.rank.auth', cache: 'r4walk.rank.cache', mine: 'r4walk.rank.mine', pend: 'r4walk.rank.pend', busy: 'r4walk.rank.busy', closed: 'r4walk.rank.closed', dev: 'r4walk.rank.dev', lite: 'r4walk.rank.lite' };
+// 12/5 21時 持ち主「ランキングはシーズンで区切る」: 1.2.13 で UZR の数え方を本物に合わせたので、ここから新しいシーズン(サーバーの決まりは変えない)。
+//   板の場所はそのまま。SEASON.start より前の日付(day)の記録は表に出さない。自分の前のシーズンの記録は、初めて開いた時にサーバーから消して(自分の記録は消してよい決まり)端末の最高も 0 から。
+//   前のシーズンの記録は端末の prev に残す(画面には出さない)。start は 1.2.13 を出す日に合わせる
+export const SEASON = { id: 's1213', start: '2026-12-06', name: '12月から' };
+const inSeason = (e) => !!(e && typeof e.day === 'string' && e.day >= SEASON.start);
+const K = { auth: 'r4walk.rank.auth', cache: 'r4walk.rank.cache', mine: 'r4walk.rank.mine', pend: 'r4walk.rank.pend', busy: 'r4walk.rank.busy', closed: 'r4walk.rank.closed', dev: 'r4walk.rank.dev', lite: 'r4walk.rank.lite', season: 'r4walk.rank.season', prev: 'r4walk.rank.prev' };
 const LS = {
   get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 残せなくても遊べる */ } },
@@ -225,19 +230,31 @@ export async function top(board, opt = {}) {
   if (stats.session >= SESSION_READS) return fallback('limit');
   try {
     const a = await token();
-    stats.session++;
-    const j = await http(`${DOCS}/${ROOT}/${board}:runQuery`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.idToken },
-      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'entries' }], orderBy: [{ field: { fieldPath: posBoard(board) ? 'uzr' : 'val' }, direction: 'DESCENDING' }], limit: LIMIT } }) });
-    const rows = (Array.isArray(j) ? j : []).filter((x) => x && x.document).map((x) => rowOf(x.document)).filter((r) => Number.isFinite(r.val) && Number.isFinite(sortVal(board, r)));
-    stats.reads += Math.max(1, rows.length); stats.docs += rows.length;
+    await seasonStart(a);
+    // 12/5 21時 シーズン: 前のシーズンの記録を飛ばして、今のシーズンの上位 20 件になるまで 20 件ずつ読む(3 回まで。決まりは 1 回 20 件まで)
+    const fp = posBoard(board) ? 'uzr' : 'val', rows = [];
+    let after = null;
+    for (let pg = 0; pg < 3 && rows.length < LIMIT && (pg === 0 || stats.session < SESSION_READS); pg++) {
+      stats.session++;
+      const q = { from: [{ collectionId: 'entries' }], orderBy: [{ field: { fieldPath: fp }, direction: 'DESCENDING' }, { field: { fieldPath: '__name__' }, direction: 'DESCENDING' }], limit: LIMIT };
+      if (after) q.startAt = { values: [{ doubleValue: after.v }, { referenceValue: after.name }], before: false };
+      const j = await http(`${DOCS}/${ROOT}/${board}:runQuery`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.idToken }, body: JSON.stringify({ structuredQuery: q }) });
+      const docs = (Array.isArray(j) ? j : []).filter((x) => x && x.document).map((x) => x.document);
+      stats.reads += Math.max(1, docs.length); stats.docs += docs.length;
+      for (const d of docs) { const r = rowOf(d); if (Number.isFinite(r.val) && Number.isFinite(sortVal(board, r)) && inSeason(r)) rows.push(r); }
+      if (docs.length < LIMIT) break;
+      const last = docs[docs.length - 1], lv = fv((last.fields || {})[fp]); if (!Number.isFinite(+lv)) break;
+      after = { v: +lv, name: last.name };
+    }
+    rows.splice(LIMIT);
     C[board] = { t: Date.now(), rows, ...(posBoard(board) ? { o: 'uzr' } : {}) }; LS.set(K.cache, C);
     return { rows: merge(rows, board), from: 'net', at: C[board].t };
   } catch (e) { return fallback(e.code || 'error'); }
 }
 // 自分の記録を、表に無ければ足して並べ直す(自分の行に印)
 function merge(rows, board) {
-  const u = myUid(), m = mine()[board];
-  const R = rows.filter((r) => r && Number.isFinite(sortVal(board, r))).map((r) => ({ ...r, own: !!(u && r.uid === u) }));
+  const u = myUid(), m0 = mine()[board], m = inSeason(m0) ? m0 : null;
+  const R = rows.filter((r) => r && Number.isFinite(sortVal(board, r)) && inSeason(r)).map((r) => ({ ...r, own: !!(u && r.uid === u) }));
   if (m && Number.isFinite(sortVal(board, m)) && !R.some((r) => r.own)) R.push({ ...m, own: true, local: true });
   return R.sort((a, b) => sortVal(board, b) - sortVal(board, a)).slice(0, LIMIT + 1);
 }
@@ -255,6 +272,7 @@ export async function submit(board, e0) {
   if (isClosed() || isBusy()) { P[board] = { ...e, tries: (P[board] && P[board].tries) || 0 }; LS.set(K.pend, P); return { ok: false, why: isClosed() ? 'closed' : 'busy', pending: true }; }
   try {
     const a = await token();
+    await seasonStart(a);
     const name = `projects/${PROJECT}/databases/(default)/documents/${ROOT}/${board}/entries/${a.uid}`;
     const fields = { name: { stringValue: e.name }, num: { integerValue: String(e.num) }, pos: { stringValue: e.pos }, val: { doubleValue: e.val }, games: { integerValue: String(e.games) }, day: { stringValue: e.day }, v: { integerValue: pts ? '2' : '1' } };
     if (pts) { fields.toPro = { integerValue: String(e.toPro) }; fields.uzr = { doubleValue: e.uzr }; }
@@ -284,6 +302,37 @@ export async function submit(board, e0) {
     LS.set(K.pend, P);
     return { ok: false, why: err2.code || 'error', pending: true };
   }
+}
+// 12/5 21時 シーズンの始まり(この端末で 1 回): 自分の前のシーズンの記録をサーバーから消す(決まりは「良くなった時だけ書きかえ」なので、残すと新しいシーズンの数が書けない)。
+//   端末の最高(mine)・送り待ち・覚えた表は前のシーズンの物を外し、prev に残す。消せなかった板は次の時にもう一度
+let seasonP = null;
+function seasonStart(a) { if (!seasonP) seasonP = seasonStart0(a).finally(() => { seasonP = null; }); return seasonP; }
+async function seasonStart0(a) {
+  const st = LS.get(K.season) || {};
+  if (st.id === SEASON.id && !(st.left || []).length) return;
+  if (st.id !== SEASON.id) {
+    const m = mine(), prev = LS.get(K.prev) || {};
+    prev[SEASON.id] = { ...(prev[SEASON.id] || {}) }; for (const b of Object.keys(m)) if (!inSeason(m[b])) { prev[SEASON.id][b] = m[b]; delete m[b]; }
+    LS.set(K.prev, prev); LS.set(K.mine, m);
+    const P = LS.get(K.pend) || {}; for (const b of Object.keys(P)) if (!inSeason(P[b])) { prev[SEASON.id]['pend_' + b] = P[b]; delete P[b]; } LS.set(K.prev, prev); LS.set(K.pend, P);
+    LS.set(K.cache, {});
+    st.id = SEASON.id; st.left = BOARDS.slice();   // どの板に前の記録があるか分からないので、全部の板で自分の行を確かめる
+  }
+  const left = [];
+  for (const b of st.left || []) {
+    const url = `${DOCS}/${ROOT}/${b}/entries/${a.uid}`;
+    try {
+      const d = await http(url, { headers: { Authorization: 'Bearer ' + a.idToken } }).catch((e) => { if (e.code === 'http404') return null; throw e; });
+      if (d && d.fields && !inSeason(rowOf(d))) {
+        // 消す前に、サーバーの行そのものを端末に控える(控えが読み返せなければ消さない)。消すのは自分の uid の行だけ
+        if (String(d.name || '').split('/').pop() !== a.uid) continue;
+        const pv = LS.get(K.prev) || {}; pv[SEASON.id] = { ...(pv[SEASON.id] || {}), ['srv_' + b]: rowOf(d) }; LS.set(K.prev, pv);
+        const ck = LS.get(K.prev); if (!ck || !ck[SEASON.id] || !ck[SEASON.id]['srv_' + b]) { left.push(b); continue; }
+        await http(url, { method: 'DELETE', headers: { Authorization: 'Bearer ' + a.idToken } }, true); stats.writes++;
+      }
+    } catch (e) { left.push(b); }
+  }
+  st.left = left; LS.set(K.season, st);
 }
 // 送れていない物をもう一度(ランキングを開いた時に 1 回)
 let flushed = false;

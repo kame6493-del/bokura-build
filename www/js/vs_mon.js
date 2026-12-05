@@ -12,7 +12,7 @@
 //  データは端末に置く(対戦の記録・1 球ずつの記録・分析の元)。サーバーに足すのは s/{YYYYMM}(月のランキング)・p/{uid}/hl(公開した好プレー 3 つまで)・q の gl/e/x/rm・m の cs だけ。
 //  ルールの案は docs/rtdb_rules_live_after_vsmon_1202.json(本番には出していない)。試験は ?vsdb= の時だけ ?vsmonpass=1(パスがある形)。
 import * as Points from './points.js?v=1130a';
-import * as Pov from './vs_pov.js?v=1202uzr3';
+import * as Pov from './vs_pov.js?v=1213monet';   // 12/5 monet1213(versus.js と同じ ?v=)
 
 const params = new URLSearchParams(location.search);
 export const TOP_N = 100;                 // 上位の人数(12/2 持ち主「おすすめで」で確定)
@@ -23,6 +23,7 @@ export const CLIP_BP = 200;               // 2 本目からの書き出し
 export const FREE_POV_DAY = 1, FREE_CLIP_DAY = 1, NUDGE_DAY = 3;
 const PAIR_WAIT_MS = 120000, KEEP_MATCHES = 15, BALL_MAX = 800, HL_SLOTS = 3, CACHE_MS = 30000, DAY = 86400000;
 const K = 'r4walk.vsmon.v1', K_MT = 'r4walk.vsmon.mt', K_BL = 'r4walk.vsmon.balls';
+const K_PR = 'r4walk.vsmon.promo', FREE_EYE_WEEK = 1;   // 12/5 monet1213 案内の数(端末だけ)・目線のリプレイの週の無料
 const IMGS = ['frame_top', 'glove_top', 'ent_top', 'frame_rw1', 'frame_rw3', 'frame_rw10', 'frame_rw100', 'badge_1', 'badge_3', 'badge_10', 'badge_100', 'season_crest', 'frame_season', 'challenge_card', 'clip_mark', 'crown', 'ent_r1', 'glove_r1', 'glove_r3'];
 const TY = { grounder: 'ゴロ', liner: 'ライナー', fly: 'フライ', popup: '小飛球', pop: '小飛球', bunt: 'バント' };
 const TYK = ['grounder', 'liner', 'fly', 'popup', 'bunt'];
@@ -122,7 +123,7 @@ export class VsMon {
     this.css();
     setTimeout(() => this.checkSeasonEnd(), 10000);
   }
-  css() { if (document.querySelector('link[href*="vsmon.css"]')) return; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './vsmon.css?v=1202uzr3'; document.head.append(l); }
+  css() { if (document.querySelector('link[href*="vsmon.css"]')) return; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './vsmon.css?v=1213monet'; document.head.append(l); }
   load() { const d = { own: {}, day: '', cnt: { pov: 0, clip: 0, nudge: 0 }, unl: {}, set: '', fin: {}, hl: false, hlk: 0, nud: [] }; const j = LS.get(K, null); return j && typeof j === 'object' ? { ...d, ...j, cnt: { ...d.cnt, ...(j.cnt || {}) }, own: j.own || {}, unl: j.unl || {}, fin: j.fin || {}, nud: Array.isArray(j.nud) ? j.nud : [] } : d; }
   save() { LS.set(K, this.st); try { window.__bpCos && window.__bpCos.fire && window.__bpCos.fire(); } catch (e) { /* */ } }
   get net() { return this.V.net; }
@@ -313,6 +314,7 @@ export class VsMon {
     if (a === 'clip') return this.clipStart(this.curRec(), +b.dataset.k);
     if (a === 'ana') return this.anaSheet(this.curRec(), b.dataset.k != null ? +b.dataset.k : null);
     if (a === 'nudge') return this.anaSheet(this.curRec(), +b.dataset.k, true);
+    if (a === 'daypass') { this.stat('tap', 'day'); return this.openPassFrom('day'); }   // 12/5 monet1213 「パスなら今日 +300 BP」
   }
 
   // ================================================================ 指名・部屋(q.x・q.rm)
@@ -366,7 +368,7 @@ export class VsMon {
   }
 
   // ================================================================ シーズンの品(買う・使う・過去の称号)
-  shopSheet() {
+  shopSheet(focus) {   // 12/5 monet1213 focus: その品の所へ(VS の札の「上位100人のグラブ」から)
     const C = this.C(); if (!C) return;
     const ym = this.ym(), top = this.topOk(), bp = this.bp(), eq = C.eq();
     const item = (id, how) => {
@@ -376,7 +378,7 @@ export class VsMon {
       if (own) btn = on ? '<button type="button" class="vsmB on" disabled>使っています</button>' : `<button type="button" class="vsmB gold" data-s="eq" data-id="${id}">使う</button>`;
       else if (how === 'top' && !top) btn = `<span class="vsmLock">上位${TOP_N}人になると買えます</span>`;
       else btn = `<button type="button" class="vsmB gold" data-s="buy" data-id="${id}"${bp < it.bp ? ' disabled' : ''}>${it.bp.toLocaleString()} BP</button>`;
-      return `<li class="vsmIt k-${it.kind}">${this.prevHtml(it)}<div><b>${esc(it.name)}</b><small>${esc(it.desc)}</small></div>${btn}</li>`;
+      return `<li class="vsmIt k-${it.kind}${focus === id ? ' focus' : ''}" data-id="${id}">${this.prevHtml(it)}<div><b>${esc(it.name)}</b><small>${esc(it.desc)}</small></div>${btn}</li>`;
     };
     const mine = this.myTitles(), rw = ['frame_vsr1', 'frame_vsr3', 'frame_vsr10', 'frame_vsr100', 'entr_vsr1', ...Object.keys(this.st.own).filter((x) => /^gc_vs\d{6}r(1|3)$/.test(x))].filter((x) => C.owned(x));
     const r = this._my;
@@ -396,6 +398,7 @@ export class VsMon {
         this.give([id]); C.equip(id); this.shopSheet();
       }
     });
+    if (focus && this.sheetEl) { const f = this.sheetEl.querySelector(`.vsmIt[data-id="${focus}"]`); if (f) setTimeout(() => f.scrollIntoView({ block: 'center' }), 50); }   // 12/5 monet1213
   }
   prevHtml(it) {
     if (it.kind === 'gcolor') return `<i class="vsmPv gl${it.img ? ' im-' + it.img : ''}" style="--gl:${this.gloveHex(it.id)}"></i>`;
@@ -441,7 +444,8 @@ export class VsMon {
   //   目線のリプレイ(相手の目線・自分の目線)は BP 月パスか BP 年パス(どちらも権利 bokura_bppass。shop.js の bppassInfo)の人だけ。上から見た「プレーを見る」はだれでも。
   //   この版より前に BP で買った試合(st.unl にあって st.unp に無い)は買った時の約束どおり見られる。この版から BP で買った試合は打球の分析だけ(st.unp に印)
   povOk(rec) { return this.pass() || !!(rec && this.st.unl[rec.mid] && !(this.st.unp || {})[rec.mid]); }
-  povNote() { return this.passOffer() ? '<p class="vsmCmp vsmPovLock">目線のリプレイは月パス・年パスで見られます <button type="button" class="vsmB" data-s="pass">パスを見る</button></p>' : '<p class="vsmCmp vsmPovLock">目線のリプレイは月パス・年パスの人が見られます</p>'; }
+  povNote() { const f = this.eyeFreeLine('vsmFreeEye in');   // 12/5 monet1213 今週の無料の残り
+    return this.passOffer() ? `<p class="vsmCmp vsmPovLock">目線のリプレイは月パス・年パスで見られます <button type="button" class="vsmB" data-s="pass">パスを見る</button>${f}</p>` : `<p class="vsmCmp vsmPovLock">目線のリプレイは月パス・年パスの人が見られます${f}</p>`; }
 
   // ================================================================ 相手の目線のリプレイ(vs_pov)の入口。true なら開いてよい
   //   無料は 1 日 FREE_POV_DAY 回で最後の 1 球だけ。月パス・BP で買った試合は全部
@@ -450,20 +454,24 @@ export class VsMon {
   povGateRec(rec, k) {
     if (!rec) return true;
     if (this.povOk(rec)) return true;
+    if (k != null && this.eyeTry(`${rec.mid}:${k}`)) return true;   // 12/5 monet1213 週に 1 回の無料(同じ球の見直し・目線の切り替えは数えない)
     // 12/5 webpass1205: 買えない所(ブラウザ版)は「月パス・年パスの人が見られます」とだけ出す(「アプリで」の案内は出さない。12/5 0 時の決まり)
-    void k; if (!this.passOffer()) { this.sheet('目線のリプレイ', '<p class="vsmP">目線のリプレイ(相手の目線・自分の目線)は、月パス・年パスの人が見られます。</p>', () => {}); return false; }
-    this.offerPass('目線のリプレイ(相手の目線・自分の目線)は月パス・年パスの特典です。');
+    const used = this.eyeFreeLeft() === 0 && !this.monetOff() ? '今週の無料の1回は使いました(月曜にまた1回見られます)。' : '';   // 12/5 monet1213
+    if (!this.passOffer()) { this.sheet('目線のリプレイ', `<p class="vsmP">目線のリプレイ(相手の目線・自分の目線)は、月パス・年パスの人が見られます。</p>${used ? `<p class="vsmSub">${used}</p>` : ''}`, () => {}); return false; }
+    this.offerPass(`目線のリプレイ(相手の目線・自分の目線)は月パス・年パスの特典です。${used}`);
     return false;
   }
   // 過去の対戦の目線(月パス・BP)
   playPast(rec, k, who) {
     const mv = rec.mv && rec.mv[k] ? Pov.dec(rec.mv[k]) : null, ov = rec.ov && rec.ov[k] ? Pov.dec(rec.ov[k]) : null;
     // 12/5 povpass1205: 相手の目線も自分の目線も、月パス・年パスの人だけ(povOk)
-    const views = {}; if (ov && this.povOk(rec)) views.opp = { rec: ov, name: rec.on, res: codeT(rec.op[k], rec.pos) }; if (mv && this.povOk(rec)) views.me = { rec: mv, name: '自分', res: codeT(rec.my[k], rec.pos) };
+    const ok = this.povOk(rec) || this.eyeOkKey(`${rec.mid}:${k}`);   // 12/5 monet1213 今週の無料で開いた球
+    const views = {}; if (ov && ok) views.opp = { rec: ov, name: rec.on, res: codeT(rec.op[k], rec.pos) }; if (mv && ok) views.me = { rec: mv, name: '自分', res: codeT(rec.my[k], rec.pos) };
     if (!views.opp && !views.me) return false;
+    const note = !this.pass() && !this.povOk(rec) ? '今週の無料の1回で見ています' : '';
     this.closeSheet(true);
     const back = () => this.anaSheet(rec, k);
-    return Pov.player.open({ views, who: who && views[who] ? who : views.opp ? 'opp' : 'me', path: decPath(rec.bp && rec.bp[k]), k, scene: rec.sc && rec.sc[k], onClose: back });
+    return Pov.player.open({ views, who: who && views[who] ? who : views.opp ? 'opp' : 'me', path: decPath(rec.bp && rec.bp[k]), k, scene: rec.sc && rec.sc[k], note, onClose: back });
   }
 
   // ================================================================ 打球の分析(2 人を並べる)。無料は結果だけ
@@ -499,7 +507,7 @@ export class VsMon {
     }
     const foot = open ? '' : `<div class="vsmOff"><p>打球の速さ・角度、一歩目、走った道のり、捕った所は、月パス・年パスか、この試合だけ ${MATCH_BP} BP で見られます。相手と自分の目線のリプレイは月パス・年パスで見られます。</p><button type="button" class="vsmB gold" data-s="unlock">詳しく見る</button></div>`;
     this.sheet('打球の分析', `<p class="vsSub vsmSub">${esc(POS_L[rec.pos] || '')}・${esc(rec.on || '')}さんとの対戦</p><ul class="vsmBalls">${rows.join('')}</ul>${foot}`, (a, box, btn) => {
-      if (a === 'pv') { if (!this.povOk(rec)) { this.closeSheet(true); this.povGateRec(rec); return; } this.playPast(rec, +btn.dataset.k, btn.dataset.w); }   // 12/5 webpass1205: ボタンは出して、押した時に門
+      if (a === 'pv') { if (!this.povOk(rec) && !this.eyeTry(`${rec.mid}:${+btn.dataset.k}`)) { this.closeSheet(true); this.povGateRec(rec); return; } this.playPast(rec, +btn.dataset.k, btn.dataset.w); }   // 12/5 monet1213 週の無料   // 12/5 webpass1205: ボタンは出して、押した時に門
       if (a === 'unlock') this.offerMatch(rec, '', () => this.anaSheet(rec, focus));
       if (a === 'pass') { this.closeSheet(true); this.openPass(); }
     });
@@ -534,7 +542,7 @@ export class VsMon {
   offerPass(lead) {
     const p = this.passOffer();
     this.sheet('月パス・年パスの特典', `<p class="vsmP">${esc(lead)}</p><p class="vsmSub">月パス・年パスでできること: 対戦の全部の球の分析・相手と自分の目線のリプレイ・過去の対戦・好プレーの書き出し(何本でも)・詳しい成績表・挑戦状と部屋・上位の人の好プレーを見る。どれも見た目と見るだけで、強さには効きません。</p>
-      ${p ? '<button type="button" class="vsmB gold wide" data-s="pass">月パス・年パスを見る</button>' : ''}`, (a) => { if (a === 'pass') { this.closeSheet(true); this.openPass(); } });
+      ${p ? '<button type="button" class="vsmB gold wide" data-s="pass">月パス・年パスを見る</button>' : ''}`, (a) => { if (a === 'pass') { this.closeSheet(true); this.openPassFrom('gate'); } });   // 12/5 monet1213 数える
   }
 
   // ================================================================ 結果の画面(versus.js の renderResult から)
@@ -737,6 +745,133 @@ export class VsMon {
     if (a === 'm_hlv') { if (!this.pass()) { P.close(true); this.offerPass('上位の人の好プレーを見るのは月パスの特典です。'); return true; } this._hlOpen = this._hlOpen === it.uid ? null : it.uid; P.paint(0); return true; }
     if (a === 'm_hlp') { const H = this.hlCache.get(it.uid); const h = H && H.list[+btn.dataset.i]; if (h && this.pass()) this.hlPlay(h, P.nameOf(it, P.cache.get(it.uid), false)); return true; }
     return false;
+  }
+
+  // ================================================================ 12/5 monet1213 オンライン対戦の人への案内(持ち主「全部1.2.13で入れてください」)
+  //   1. 結果の「相手はこう見えていた」(取れなかった・相手が取った打球の行)。パスが無く今週の無料も無い時は、相手の目線を最初の 1 秒だけ流して止め「続きは月パス・年パスで」
+  //   2. 目線のリプレイ(相手・自分、対戦・試合・キャリア・ノック)は、パスが無くても週に 1 回だけ無料(この端末で数える・週は日本時間の月曜 0 時から)
+  //   3. 月パスの初月(ストアの値段)の案内を、対戦の 3 試合目が終わった後に 1 回だけ(出したら二度と出さない・パスの人・初月の値引きが無い人には出さない)
+  //   4. 結果の画面に「パスなら今日 +300 BP」の 1 行(パスの人・今日の分をもう受け取った人には出さない)
+  //   5. VS の札で、相手が上位 100 人のグラブを付けていたら「上位100人のグラブ」と小さく(押すと試合の後にシーズンの品のその品を開く)
+  //   自分から出す案内(3・4・5)は 1 回のプレイ(対戦 1 つ = 対戦の id)で 1 つだけ(promoSlot)。試合中は出さない。押した時の答え(1 の続き・パスの説明)は数に入れない。
+  //   ブラウザ版(パスを買えない所 = passOffer が false)は 3・4 を出さず、1・2 の文は「月パス・年パスの人が見られます」だけ(「アプリ」の字は出さない)。
+  //   数は端末だけに残す(r4walk.vsmon.promo: 出した数・押した数・パスの画面へ行った数。サーバーには送らない。試験は window.__vs.mon.promoStats())。?nomonet=1 で前の形
+  monetOff() { return params.has('nomonet'); }
+  // 日本時間の週(月曜 0 時から)の印
+  weekKey(t = this.now()) { const d = J(t), dow = (d.getUTCDay() + 6) % 7; const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow)); return `${m.getUTCFullYear()}-${m.getUTCMonth() + 1}-${m.getUTCDate()}`; }
+  eyeWeekUsed() { const w = this.st.ew; return w && w.w === this.weekKey() ? +w.n || 0 : 0; }
+  // 今週の無料の残り(パスの人は null)
+  eyeFreeLeft() { if (this.pass()) return null; if (this.monetOff()) return 0; return Math.max(0, FREE_EYE_WEEK - this.eyeWeekUsed()); }
+  // 目線のリプレイを開いてよいか(key = 何を見ているか。同じ物を見直す・相手と自分の目線を切り替えるのは 1 回と数える)。'pass' | 'free' | 'again' | false
+  eyeTry(key) {
+    if (this.pass()) return 'pass';
+    if (key && this._eyeKey === key) return 'again';
+    if (!this.eyeFreeLeft()) return false;
+    this.st.ew = { w: this.weekKey(), n: this.eyeWeekUsed() + 1 }; this._eyeKey = key || 'x'; LS.set(K, this.st);
+    this.stat('free', key && key.startsWith('rp:') ? 'self' : 'vs'); this.note('eye free ' + key);
+    return 'free';
+  }
+  eyeOkKey(key) { return this.pass() || (!!key && this._eyeKey === key); }
+  // 残りの回数の控えめな 1 行(パスの人は出さない)
+  eyeFreeLine(cls = 'vsmFreeEye') {
+    const n = this.eyeFreeLeft(); if (n == null || this.monetOff()) return '';
+    return `<small class="${cls}">${n > 0 ? `目線のリプレイ: 今週の無料 あと${n}回` : '目線のリプレイ: 今週の無料は使いました(月曜にまた1回)'}</small>`;
+  }
+  // 1 回のプレイで自分から出す案内は 1 つ(同じ案内を同じプレイで出し直すのは良い = 結果の画面の描き直し)
+  promoSlot(mid, kind) {
+    if (!mid) return false;
+    const P = this._promo && this._promo.mid === mid ? this._promo : (this._promo = { mid, kind: null });
+    if (P.kind && P.kind !== kind) return false;
+    if (!P.kind) { P.kind = kind; if (kind !== 'intro') this.stat('shown', kind); this.note(`promo ${kind} ${mid}`); }   // intro は札を出せた時に数える(introSheet)
+    return true;
+  }
+  promoKind(mid) { return this._promo && this._promo.mid === mid ? this._promo.kind : null; }
+  stat(what, kind) {
+    try { const S = LS.get(K_PR, {}); const o = S[what] || (S[what] = {}); o[kind] = (+o[kind] || 0) + 1; LS.set(K_PR, S); } catch (e) { /* */ }
+  }
+  promoStats() { return LS.get(K_PR, {}); }
+  openPassFrom(kind) { this.stat('pass', kind); this.openPass(); }
+  // ---- 1. 結果の行の「相手はこう見えていた」: 取れなかった(ヒット・エラー)か、相手が取った(ファイン・アウト・ゲッツー)打球
+  seenRow(r, k) { if (this.monetOff() || !r || r.bot || r.o === 'x') return false; const a = (r.myC || '')[k], b = (r.opC || '')[k]; return a === 'H' || a === 'E' || b === 'F' || b === 'O' || b === 'D'; }
+  // 押した時: パス → 全部・今週の無料 → 全部(使う)・どちらも無い → 最初の 1 秒だけ(止めて続きの案内)
+  seenOpen(k, btn, h) {
+    const M = this.V.m; if (!M || M.bot) return;
+    this.stat('tap', 'seen');
+    const key = `${M.mid}:${k}`, ok = this.eyeTry(key);
+    const note = ok === 'free' || (ok === 'again' && !this.pass()) ? '今週の無料の1回で見ています' : '';
+    if (ok) { Pov.openFor(this.V, k, btn, { ...h, note }); return; }
+    Pov.openFor(this.V, k, btn, { ...h, preview: 1, gate: (P) => this.previewGate(P), gateAct: (g) => this.previewAct(g) });
+  }
+  // 1 秒で止めた後の札(プレーヤーの中)。閉じるは大きいまま
+  previewGate(P) {
+    const offer = this.passOffer();
+    this.stat('shown', 'preview');
+    return `<p>続きは月パス・年パスで${offer ? '' : 'の人が見られます'}</p><small>${esc(this.eyeFreeLeft() === 0 ? '今週の無料の1回は使いました(月曜にまた1回見られます)' : '')}</small>`
+      + `<div>${offer ? '<button type="button" data-g="pass">パスを見る</button>' : ''}<button type="button" data-g="close">閉じる</button></div>`;
+  }
+  previewAct(a) { if (a === 'pass') { this.stat('tap', 'preview'); try { Pov.player.close(); } catch (e) { /* */ } this.openPassFrom('preview'); } }
+  // ---- 3. 月パスの初月の案内(対戦 3 試合目の後に 1 回だけ)
+  introInfo() { try { const B = window.__bpStore, o = B && B.bppassOffer && B.bppassOffer(); return o && o.intro ? { ...o.intro, daily: o.daily, start: o.start } : null; } catch (e) { return null; } }
+  gamesDone() { const R = this.V.rec || {}; return ['w', 'l', 'd', 'bw', 'bl', 'bd'].reduce((s, k) => s + (+R[k] || 0), 0); }
+  introDue(r) { return !this.monetOff() && !!r && r.o !== 'x' && !this.st.i3 && this.passOffer() && !this.pass() && this.gamesDone() >= 3 && !!this.introInfo(); }
+  // ---- 4. 「パスなら今日 +300 BP」
+  todayGot() { try { const L = LS.get('bp.bppass.v1', null), d = new Date(); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return !!(L && L.days && L.days[k]); } catch (e) { return false; } }
+  dayDue(r) { if (this.monetOff() || !r || r.o === 'x' || !this.passOffer() || this.pass() || this.todayGot()) return 0; try { const o = window.__bpStore.bppassOffer(); return o && +o.daily > 0 ? +o.daily : 0; } catch (e) { return 0; } }
+  // 結果の画面で、この対戦に出す案内を決める(3 と 4 は同じプレイに 1 つ。5 を VS の札で出した対戦は出さない)
+  resPromo(r) {
+    if (!r || !r.mid) return null;
+    const had = this.promoKind(r.mid); if (had && had !== 'intro' && had !== 'day') return null;
+    if (had === 'intro' || (!had && this.introDue(r))) { if (this.promoSlot(r.mid, 'intro')) { this.introLater(r); return 'intro'; } }
+    const n = this.dayDue(r); if (n && this.promoSlot(r.mid, 'day')) return { day: n };
+    return null;
+  }
+  introLater(r) {
+    if (this._i3T || this.st.i3) return;
+    this._i3T = setTimeout(() => {
+      this._i3T = null;
+      const V = this.V;
+      // 結果の画面のまま・ほかの札やリプレイが開いていない時だけ(出せなければ印は付けず、次の対戦の後に)
+      if (V.state !== 'result' || !V.lastRes || V.lastRes.mid !== r.mid || this.sheetEl || Pov.player.on || (window.__app && window.__app.replay && window.__app.replay.on) || !this.introDue(r)) { this.note('intro later skip'); return; }
+      this.st.i3 = Date.now(); LS.set(K, this.st);
+      this.introSheet();
+    }, 2900);   // 勝ちの演出(2.6 秒)の後
+  }
+  introSheet() {
+    const I = this.introInfo(); if (!I) return;
+    this.stat('shown', 'intro'); this.note('promo intro shown');
+    this.sheet('BP 月パス', `<p class="vsmP">はじめての方は 初月 ${esc(I.price)}(2か月目から ${esc(I.after)} / 月)</p>
+      <p class="vsmSub">入った日に ${(+I.start || 0).toLocaleString()} BP・毎日 ${+I.daily || 0} BP・対戦と試合の目線のリプレイ・打球の分析など。見た目と見るだけで、強さには効きません。1 か月ごとの自動更新です。初月の値引きは、はじめて加入する方だけです(ストアが決めます)。</p>
+      <div class="vsmBtns vsmI3"><button type="button" class="vsmB gold" data-s="pass">月パスを見る</button><button type="button" class="vsmB" data-s="close">閉じる</button></div>`, (a) => {
+      if (a === 'pass') { this.stat('tap', 'intro'); this.closeSheet(true); this.openPassFrom('intro'); }
+    });
+  }
+  // 結果の画面の BP の下の 1 行(4)。3 を出す対戦・5 を出した対戦は何も出さない
+  resultPromoHtml(r) {
+    const p = this.resPromo(r); if (!p || !p.day) return '';
+    return `<div class="vsmDay"><span>パスなら今日 +${p.day} BP</span><button type="button" data-mon="daypass">パスを見る</button></div>`;
+  }
+  // ---- 5. VS の札の「上位100人のグラブ」(相手の見た目が取れた時だけ・自分が持っていない時だけ)
+  topGlHtml(M) {
+    if (this.monetOff() || !M || M.bot || !M.opp || !M.opp.cos || M.opp.cos.gl !== 'gc_vtop') return '';
+    const C = this.C(); if (!C || !C.get('gc_vtop') || C.owned('gc_vtop')) return '';
+    if (!this.promoSlot(M.mid, 'top')) return '';
+    return `<button type="button" class="vsmTopGl" data-topgl="1">上位100人のグラブ</button>`;
+  }
+  // 相手の見た目が後から届いた時(対戦中の読み)。札がまだ出ていれば足す
+  topGlLate(M, el) {
+    if (!el || !el.classList.contains('show') || el.querySelector('.vsmTopGl')) return;
+    const h = this.topGlHtml(M); if (!h) return;
+    const b = el.querySelector('.vsCard.op > b'); if (b) b.insertAdjacentHTML('afterend', h);
+  }
+  // 押した時: VS の札の間は試合が始まるので、試合の後(結果の画面)にシーズンの品のその品を開く
+  topGlTap(btn) {
+    this.stat('tap', 'top'); this._topGlGo = (this.V.m && this.V.m.mid) || '';
+    if (btn) { btn.textContent = '試合のあとで品を開きます'; btn.disabled = true; }
+  }
+  topGlAfter() {
+    const mid = this._topGlGo; if (!mid) return; this._topGlGo = '';
+    if (!this.V.lastRes || this.V.lastRes.mid !== mid) return;   // その対戦の結果の時だけ(抜けた時は開かない)
+    setTimeout(() => { if (this.V.state === 'result' && !this.sheetEl && !Pov.player.on) this.shopSheet('gc_vtop'); }, 900);
   }
 
   // ================================================================ 小さな札(シート)

@@ -3,12 +3,15 @@
 // 守備の試合(defense.js)はそのまま使い、外から包む(begin・startPlay・onCatch・tagBase・tagRunner・evalPlay・makeBall・varietyBall・reachClass)。
 // defense.js に足したのは送球の 1 行(throwMod)だけ。画面は js/career_ui.js、見た目は career.css。
 // 進み具合は localStorage の r4walk.career.v1。
-import { CareerUI } from './career_ui.js?v=1201rp';
-import * as Rank from './ranking.js?v=1130rk';   // 11/30 夜 ランキングは UZR だけ(高校・社会人・プロ・守備位置)・選手の詳しい画面・自己紹介
+import { CareerUI } from './career_ui.js?v=1213uzr2';
+import * as Rank from './ranking.js?v=1213uzr2';   // 11/30 夜 ランキングは UZR だけ(高校・社会人・プロ・守備位置)・選手の詳しい画面・自己紹介
 import * as Gear from './gear.js?v=1130a';
 import * as Points from './points.js?v=1130a';   // 11/30 夜 BP(遊んでたまるポイント。ガチャに使う)
 import * as Events from './events.js?v=1130a';   // 11/30 夜 運用イベント(記念メダル)   // 11/28 夜 道具ガチャ(付けた道具の点を能力に足して効かせる。上限あり)
 import { STADIUMS } from './stadiums.js';
+import * as UR from './uzr_real.js?v=1213uzr2';   // 12/5 uzrreal1213 現実の UZR(区域 × 種類 × 速さの箱・範囲/失策/併殺/肩)
+export { UR };
+export const OLDUZR4 = () => { try { return /[?&]olduzr4=1/.test(location.search); } catch (e) { return false; } };   // 12/5 ?olduzr4=1 で 12/2 の数え方(uzr1202)
 
 // 11/28 夜 持ち主「球場を買った場合、キャリアモードはランダムに球場が出るように」「高校生は甲子園固定」「買わない場合は甲子園固定」:
 // 高校の段は浜風の球場(koshien)だけ。社会人・プロは「開いている球場」(アプリは shop/gate.js の __ippomeOpen = 買った・全部パック・お得パック・先行。
@@ -38,7 +41,16 @@ const AB_MIN = 30, AB_MAX = 99;
 // 段: evK 打球(ゴロ・ライナー)の速さの倍率、hard 難しい種類の打球を選ぶ割合、need 昇格の基準(評価がこれ以上 か UZR がこれ以上)
 // 11/25 夜 持ち主「全部いい感じに」: 1 試合で上がっていたのを、その段で min 試合以上・直近 3 試合のうち 2 試合で基準を超えたら上がる形に(各段 5〜10 試合ほど)
 // 11/26 持ち主「UZR は現実の基準に忠実に」: UZR の作りを本物(Lichtman の UZR。FanGraphs)に合わせたので、基準も決め直した(tools/uzr_1126.py で昇格の早さを比べて決めた)
-const UZR_NEED = [0.5, 0.4];
+const UZR_NEED = [0.5, 0.4];   // 前の基準(位置の表に無い時だけ)
+// 12/5 夜 uzrreal1213 持ち主「昇格の基準は位置ごとに・ふつうの人の上位1割くらい」: UZR を本物の大きさにしたので、1 試合の UZR の動く幅が位置で大きく違う
+//   (内野は ±0.1 ほど、外野は ±0.4 ほど)。人のまね(js/uzr_real.js の表を作った試験)で、ふつうの人が各位置を 1 試合守った時の UZR の分布(6000 試合)を出し、
+//   高校 = 上位 1 割、社会人 = 上位 15%(前の 0.5 と 0.4 の並びに合わせて少し下げる)の値にした。出し方は docs/uzrreal1213_tools/verify2.py の 5
+//   捕手だけは まねの試験に盗塁(肩)と三振の捕球が入らないので、自動の選手で捕手を 18 試合守った UZR の上位 1 割(盗塁を 1 つ刺すくらい)にした
+export const UZR_NEED_POS = [
+  { P: 0.25, C: 0.40, '1B': 0.07, '2B': 0.07, '3B': 0.10, SS: 0.07, LF: 0.43, CF: 0.27, RF: 0.43 },
+  { P: 0.22, C: 0.35, '1B': 0.06, '2B': 0.06, '3B': 0.09, SS: 0.07, LF: 0.34, CF: 0.24, RF: 0.31 },
+];
+export const needUzr = (stage, pos) => { const T = UZR_NEED_POS[stage]; return T && T[pos] != null ? T[pos] : UZR_NEED[stage]; };
 export const STAGES = [
   { key: 'hs', name: '高校', long: '高校野球', evK: 1.00, hard: 0.00, need: { rank: 'B', uzr: UZR_NEED[0] }, min: 5 },
   // 11/27 持ち主「課金したら良い感じに能力上がりやすい」「最速でプロ」: 社会人は 能力の平均が abAvg 以上なら、評価の基準が rankAb に下がる(能力を伸ばすほど早く上がれる)
@@ -347,7 +359,7 @@ class Career {
     this.active = false;   // キャリアの画面から試合を始めた(タイトルへ戻るまで)
     this.game = null;      // いまの試合の記録(キャリアの試合の間だけ)
     this.cnt = 0;          // tagBase・tagRunner で数えたアウト(onCatch の中のアウトと重ねて数えないため)
-    this.K = { POS_NAME, AB_NAME, AB_KEYS, STAGES, FINAL_GAMES, EFFECT, xpNeed, finalEval, fpctText, uzrText, uzr150, uzr150Text, uzr150All, AB_MAX, promoInfo, POS_ADJ, POS_BASE, adjUZR, mainPos, Rank,
+    this.K = { UR, POS_NAME, AB_NAME, AB_KEYS, STAGES, FINAL_GAMES, EFFECT, xpNeed, finalEval, fpctText, uzrText, uzr150, uzr150Text, uzr150All, AB_MAX, promoInfo, needUzr, UZR_NEED_POS, POS_ADJ, POS_BASE, adjUZR, mainPos, Rank,
       BOOST, boostState, boostSave, storeOn, boostOwned, abAvg, upsFrom };
     this.ui = new CareerUI(this);
     this.wait();
@@ -523,6 +535,13 @@ class Career {
     const sp = d.startPlay;
     d.startPlay = function (...x) {
       const r = sp.apply(this, x);
+      // 12/5 uzrreal1213 現実の UZR: 自分に向けた打球だけでなく、どの打球も箱の基準を引く(現実の UZR は、安打になった打球をその区域で捕っていた全員の割合で減らす)
+      try {
+        const pl = this.play;
+        if (C.game && this.kind === 'game' && pl && pl.batted && pl.batted.path && !pl.steal && !OLDUZR4()) {
+          pl._uz = UR.baseFor(this, this.my, pl.batted);   // 12/5 21時 区域は自分の守備位置から見た形(届くまでの余り・時間・向き)
+        }
+      } catch (e) { console.warn(e); }
       try { const pl = this.play; if (C.game && this.kind === 'game' && pl && this.g) pl._carSit = { r1: !!(this.g.bases && this.g.bases[0]), outs: this.g.outs || 0 }; } catch (e) { console.warn(e); }
       try { const pl = this.play; if (C.game && this.kind === 'game' && pl && this.g) { pl._carSit.bases = (this.g.bases || []).slice(); pl._carR0 = (this.runners || []).map((r) => [r, r.base]); } } catch (e) { console.warn(e); }   // 12/2 外野の肩(ARM)の走者の進み方を見る
       try {
@@ -625,7 +644,7 @@ class Career {
     let train = false;
     if (bs.useTrain && bs.train > 0) { bs.train--; train = true; boostSave(bs); }
     const mult = (owned ? BOOST.mult : 1) * (train ? BOOST.train : 1);
-    this.game = { po: 0, a: 0, e: 0, uzr: 0, uzrOld: 0, parts: { rng: 0, dpr: 0, arm: 0, err: 0 }, chances: 0, xp: { arm: 0, field: 0 }, xpPlay: { arm: 0, field: 0 }, ups: { arm: 0, field: 0 }, ab0: { ...ab }, plays: 0, stage: this.data.stage, pos: d.my,
+    this.game = { po: 0, a: 0, e: 0, uzr: 0, uzrOld: 0, parts: { rng: 0, dpr: 0, arm: 0, err: 0 }, xo: 0, chances: 0, xp: { arm: 0, field: 0 }, xpPlay: { arm: 0, field: 0 }, ups: { arm: 0, field: 0 }, ab0: { ...ab }, plays: 0, stage: this.data.stage, pos: d.my,
       mult, owned, train, xp0: { ...this.data.xp }, base: { arm: 0, field: 0 }, park: (window.__app && window.__app.stadium) || (window.__app && window.__app.ui && window.__app.ui.app && window.__app.ui.app.stadium) || '' };
     const st = this.stage, n = this.data.stageGames[this.data.stage] + 1;
     // 11/26 プロの 4 試合目は「優勝のかかった試合」、5 試合目は「最終戦」
@@ -719,6 +738,25 @@ class Career {
       } else if (err) part.err -= 0.3;
       if (pl.stealC) { const cs = (pl.outs || 0) > 0; part.arm += cs ? 0.43 : -0.18; G.chances++; }
       else if (pl._carA && of) part.arm += 0.45;
+    } else if (!OLDUZR4() && (pl._uz || pl.stealC)) {
+      // 12/5 uzrreal1213 現実の UZR(js/uzr_real.js の説明)。箱の基準 B(12/5 21時から 自分の守備位置から見た区域: 走って届く余り・使える時間・向き・ゴロの送球・ほかの野手)で
+      //   自分がアウト +(1 − p全体)× 価値 / 安打 −p自分 × 価値(自分に向けた打球でなくても、その区域を自分も捕っていれば)/ ほかの野手がアウト 0 / 失策は失策の分で
+      //   数えない打球(本塁打・ファウルのゴロ・外野のゴロ)は範囲 0。内野のライナー・ポップ・ファウルのフライは前のとおり数える(持ち主 12/5 21時)。失策は数える
+      const B = pl._uz, fl = !!(B && B.foul);
+      if (B) {
+        const how = err ? (mine ? 'err' : 'none') : (caught && outs > 0) ? 'out' : outs > 0 ? 'other' : 'miss';
+        const dp = how === 'out' && B.ty === 'G' && sit.r1 && sit.outs < 2 ? (outs >= 2 ? 'dp' : 'no') : null;
+        const r = UR.ballParts(d.my, B, how, dp);
+        part.rng += r.rng; part.err += r.err; part.dpr += r.dpr; G.xo = (G.xo || 0) + r.xo;
+        if (B.cnt && (B.px > 0.001 || how === 'out' || how === 'err')) G.chances++;
+        if (err && !mine) part.err -= 0.3;   // 自分の打球でない送球・中継の失策(現実の UZR の外。前のまま 1 つ進塁ぶん)
+        pl._uzHow = how;
+      }
+      if (!mine && !err && pl._carPiv && (d.my === '2B' || d.my === 'SS') && ty === 'grounder' && sit.r1 && sit.outs < 2)
+        part.dpr += (outs >= 2 ? 1 - PIV_R : -PIV_R) * UR.DP_RV;   // 二遊間の中継(DELTA は起点と中継を分けて数える)
+      if (!err && outs >= 3 && sit.outs === 0 && ((mine && caught) || pl._carPiv)) { part.dpr += TP_RV; G.tp = (G.tp || 0) + 1; this.ui.pop('トリプルプレー!', 'good'); }
+      if (pl.stealC) { const cs = (pl.outs || 0) > 0; part.arm += cs ? (1 - CS_AVG) * SB_RV : -CS_AVG * SB_RV; G.chances++; }
+      else if (of && mine && !fl) part.arm += this.armOF(d, pl, caught, outs);
     } else if (U3 || (!pl._car && !OLDUZR3())) {
       // 12/2 uzr1202(上の uzrBucket・UZR_TAB の説明)
       const EAVG = of ? EAVG3_OF : EAVG3_IF, fl = !!(pl._car && pl._car.foul), rv = fl ? FOUL_RV : RV;
@@ -829,7 +867,7 @@ class Career {
     const tc = G.po + G.a + G.e;
     // 試合の終わりの経験値: 出た分(2 つとも 2)+ 評価(S 6・A 4・B 3・C 1)。11/27 エラー回避を外したので、前の無失策の +3(エラー回避)は無い
     { const rb = { S: 6, A: 4, B: 3, C: 1 }[rank] || 0, g = (tc > 0 || (ev.n || 0) > 0) ? 2 + rb : 1; this.addXP({ arm: g, field: g }, true, G); }
-    const need = st.need;
+    const need = st.need ? { ...st.need, uzr: needUzr(st0, G.pos || D.pos) } : null;   // 12/5 夜 UZR の基準は守った位置ごと
     const avg = abAvg(D.ab), needRank = need ? (need.abAvg && avg >= need.abAvg ? need.rankAb : need.rank) : null;
     const rankOK = need && (RANK_N[rank] || 0) >= RANK_N[needRank];
     const uzrOK = need && G.uzr >= need.uzr;
@@ -846,14 +884,15 @@ class Career {
     if (!Array.isArray(D.stageTot) || D.stageTot.length !== 3) D.stageTot = [zt(), zt(), zt()];
     { const S = D.stageTot[st0]; S.games++; S.po += G.po; S.a += G.a; S.e += G.e; S.uzr += G.uzr; S.adj += adjUZR(G.pos, G.uzr, G.chances); S.ch += G.chances; S.pos[G.pos] = (S.pos[G.pos] || 0) + 1; }
     if (!D.byPos) D.byPos = {};
-    { const B = D.byPos[G.pos] || (D.byPos[G.pos] = { games: 0, po: 0, a: 0, e: 0, uzr: 0 }); B.games++; B.po += G.po; B.a += G.a; B.e += G.e; B.uzr += G.uzr; }
+    { const B = D.byPos[G.pos] || (D.byPos[G.pos] = { games: 0, po: 0, a: 0, e: 0, uzr: 0 }); B.games++; B.po += G.po; B.a += G.a; B.e += G.e; B.uzr += G.uzr;
+      if (!OLDUZR4()) { const Q = B.u4 || (B.u4 = { g: 0, uzr: 0, rng: 0, err: 0, dpr: 0, arm: 0, xo: 0 }); Q.g++; Q.uzr += G.uzr; for (const k of ['rng', 'err', 'dpr', 'arm']) Q[k] += G.parts[k]; Q.xo += G.xo || 0; } }   // 12/5 uzrreal1213 新しい数え方の試合だけの通算と内訳
     if (G.park) { if (!D.byPark || typeof D.byPark !== 'object') D.byPark = {}; D.byPark[G.park] = (D.byPark[G.park] || 0) + 1; }
     if (G.park) D.lastPark = G.park; D.curPark = null;   // 11/28 夜 次の試合は球場を選び直す(直前の球場は避ける)
     const res = { stage: D.stage, game: D.stageGames[D.stage], pos: G.pos, po: G.po, a: G.a, e: G.e, tc, uzr: G.uzr, chances: G.chances, rank, score: ev.n ? ev.score : null,
-      ups: G.ups, ab: { ...D.ab }, xp: { ...G.xp }, nr: G.noReach || 0, promoted, passed, won, score2: r.g ? { us: r.g.score.us, them: r.g.score.them } : null, need, rankOK, uzrOK, enough, t: Date.now(), parts: { ...G.parts }, uzrOld: G.uzrOld,
+      ups: G.ups, ab: { ...D.ab }, xp: { ...G.xp }, nr: G.noReach || 0, promoted, passed, won, score2: r.g ? { us: r.g.score.us, them: r.g.score.them } : null, need, rankOK, uzrOK, enough, t: Date.now(), parts: { ...G.parts }, xo: G.xo || 0, uzrOld: G.uzrOld,
       needRank, abAvg: avg, boost: this.boostRes(G) };
     res.tp = G.tp || 0;   // 12/1 この試合のトリプルプレーの数(結果の画面・記録)
-    D.hist.push({ stage: res.stage, pos: res.pos, po: res.po, a: res.a, e: res.e, uzr: Math.round(res.uzr * 100) / 100, rank, won, t: res.t, ch: G.chances, park: G.park || undefined, tp: res.tp || undefined, uv: OLDUZR3() ? undefined : 3 });   // 12/2 uv: 3 = uzr1202 の数え方の試合(前の記録には無い。並べる時の印)
+    D.hist.push({ stage: res.stage, pos: res.pos, po: res.po, a: res.a, e: res.e, uzr: Math.round(res.uzr * 100) / 100, rank, won, t: res.t, ch: G.chances, park: G.park || undefined, tp: res.tp || undefined, uv: OLDUZR4() ? (OLDUZR3() ? undefined : 3) : 4 });   // 12/5 uv: 4 = uzrreal1213 の数え方   // 12/2 uv: 3 = uzr1202 の数え方の試合(前の記録には無い。並べる時の印)
     if (D.hist.length > 60) D.hist.shift();
     if (!promoted && need) res.prog = promoInfo(D);
     // 11/28 案 2: 昇格に届かなかった時、「成長ブースト(持っている人は 特訓チケットを毎試合)なら あと N 試合」(今のままより早い時だけ。案内は career_ui.js の nudge)

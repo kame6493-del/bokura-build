@@ -524,3 +524,7 @@ body.vsBand #board .sb-diff{display:none}
 /* 12/3 戦績は何桁でも 1 行のまま、js/versus.js の fitRec が字を縮めて札に収める */
 #vsIntro .vsRecBig{flex-wrap:nowrap;white-space:nowrap;min-width:0;overflow:hidden} #vsIntro .vsRecRows dd{white-space:nowrap}
 #vsIntro>b{display:block;max-width:96vw;margin-left:auto;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 12/5 uzrreal1213 UZR の内訳(結果の画面・プロフィール)。控えめな小さい字 */
+.vsUzP{margin:6px 0 0;padding:4px 10px;border-radius:8px;background:rgba(5,12,38,.72);font-size:12px;line-height:1.6;color:rgba(255,255,255,.82);font-variant-numeric:tabular-nums}
+.vpCard .vsUzP{background:none;padding:4px 2px}
+.vsUzP span{display:inline-block;min-width:3.2em;color:rgba(255,255,255,.55)}

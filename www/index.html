@@ -2,6 +2,66 @@
 <html lang="ja" class="uiR"><!-- 12/1 UI 一新(ui_renew.css)。class を外すと前の見た目 -->
 <head>
 <meta charset="utf-8">
+<script>/* 12/5 夜 loadfix1205 ブラウザ版の声「ロードが永遠に終わらない」(Pixel 9a・Android 17。アプリも同じ作り): 読み込みが止まった時に、止まったままにせず抜け道を出す。
+   ・3D の画面(WebGL)が作れない(ブラウザが描く所を何度も失った後は、そのページで作らせないことがある)→ main.js が最初で止まり「読み込みの準備中…」のままだった
+   ・部品(js)が読めない・読み込みの表示が 30 秒動かない(画面が見えている間)→ 同じく抜け道を出す
+   出すのは「軽い画質で開き直す」「開き直す」(と、進みが止まっただけの時は「このまま待つ」)。開き直した数は js/memguard.js と同じ sessionStorage の r4walk.reopen に書く。?nobootrescue=1 で無し */
+(function(){
+if(/[?&]nobootrescue=1/.test(location.search))return;
+var DC='https://discord.gg/KNgwKned4Q',shown=null,last='',lastT=Date.now(),hidT=0,Z=2147483600;
+function ready(){try{return!!(window.__app&&window.__app.ready)}catch(e){return false}}
+function lostUp(){var m=document.getElementById('memLost');return!!(m&&m.style.display!=='none')}
+function sig(){var a=document.getElementById('loadtxt'),b=document.querySelector('#bar i'),c=document.querySelector('#loadScreen .lsBar i');return(a?a.textContent:'')+'|'+(b?b.style.width:'')+'|'+(c?c.style.width:'')}
+function reopened(){try{var r=JSON.parse(sessionStorage.getItem('r4walk.reopen')||'null');return r&&Date.now()-(r.t||0)<180000?r.n||0:0}catch(e){return 0}}
+function lite(){try{return JSON.parse(localStorage.getItem('r4walk.q4')||'null')==='lite'}catch(e){return false}}
+function reopen(toLite){
+  if(toLite){try{localStorage.setItem('r4walk.q4',JSON.stringify('lite'))}catch(e){}try{var u=new URL(location.href);u.searchParams.delete('q');u.searchParams.delete('lite');history.replaceState(history.state,'',u.toString())}catch(e){}}
+  try{sessionStorage.setItem('r4walk.reopen',JSON.stringify({n:reopened()+1,t:Date.now()}))}catch(e){}
+  try{localStorage.removeItem('r4walk.alive')}catch(e){}
+  location.reload();
+}
+function show(kind){
+  if(shown===kind||(shown&&kind==='stall'))return;
+  if(kind==='stall'&&(ready()||lostUp()))return;
+  var old=document.getElementById('bootRescue');if(old)old.remove();
+  if(!document.body){document.addEventListener('DOMContentLoaded',function(){show(kind)});return}
+  shown=kind;
+  var again=reopened()>0,lt=lite();
+  var msg=kind==='webgl'
+    ?'この端末で、3D の画面が作れなくなっています。'+(again?'<br>開き直しても直らない時は、このアプリを一度終わらせてから開いてください。それでも直らない時は端末を再起動してください。':'<br>開き直してください。直らない時は、このアプリを一度終わらせてから開いてください。')
+    :kind==='script'?'読み込みに失敗しました。<br>電波の良い所で開き直してください。'
+    :'読み込みが進んでいないようです。'+(again?'<br>ほかのアプリを閉じるか、このアプリを一度終わらせてから開いてください。':'<br>開き直すと直ることがあります。');
+  var el=document.createElement('div');el.id='bootRescue';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
+  el.style.cssText='position:fixed;inset:0;z-index:'+Z+';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;background:rgba(6,14,40,.96);color:#fff;font:600 16px/1.65 system-ui,sans-serif;text-align:center;overflow:auto';
+  var B1='font:700 18px system-ui,sans-serif;padding:14px 26px;border-radius:14px;border:0;background:#f5c84a;color:#222;min-width:240px',B2='font:700 16px system-ui,sans-serif;padding:12px 22px;border-radius:14px;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;min-width:240px';
+  var h='<div style="max-width:340px">'+msg+'</div>';
+  if(!lt&&kind!=='script')h+='<button type="button" data-k="lite" style="'+B1+'">軽い画質で開き直す</button>';
+  h+='<button type="button" data-k="re" style="'+(lt||kind==='script'?B1:B2)+'">開き直す</button>';
+  if(kind==='stall')h+='<button type="button" data-k="wait" style="'+B2+'">このまま待つ</button>';
+  h+='<div style="font-size:12.5px;color:#cfe0ff">直らない時は <a href="'+DC+'" style="color:#fff3b0">Discord で教えてください</a></div>';
+  el.innerHTML=h;
+  ['pointerdown','mousedown','touchstart','keydown'].forEach(function(t){el.addEventListener(t,function(e){e.stopPropagation()},t==='touchstart'?{passive:true}:false)});
+  el.addEventListener('click',function(e){var k=e.target&&e.target.getAttribute&&e.target.getAttribute('data-k');if(!k)return;e.stopPropagation();
+    if(k==='wait'){el.remove();shown=null;last='';lastT=Date.now();return}reopen(k==='lite')});
+  document.body.appendChild(el);
+  window.__bootRescue={kind:kind};
+}
+window.__bootRescueShow=show;
+addEventListener('error',function(e){
+  if(ready())return;
+  var m=String((e&&e.message)||(e&&e.error&&e.error.message)||'');
+  if(/WebGL/i.test(m)){show('webgl');return}
+  var t=e&&e.target;if(t&&t.tagName==='SCRIPT'&&t.type==='module'&&/main\.js/.test(t.src||''))show('script');
+},true);
+addEventListener('unhandledrejection',function(e){if(ready())return;var m=String(e&&e.reason&&e.reason.message||'');if(/WebGL/i.test(m))show('webgl')});
+setInterval(function(){
+  if(shown||ready())return;
+  if(document.hidden){hidT=Date.now();return}
+  if(hidT){hidT=0;lastT=Date.now()}
+  var s=sig();if(s!==last){last=s;lastT=Date.now();return}
+  if(Date.now()-lastT>30000)show('stall');
+},1000);
+})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ぼくらのボールパーク</title>
 <meta name="description" content="守って、歩いて、球場まるごと">
@@ -27,7 +87,7 @@ if(j){window.__lsBoot=j;document.documentElement.classList.add('lsBoot')}}catch(
 <link rel="stylesheet" href="./gear.css?v=1201monet2"><!-- 11/28 夜 道具ガチャ(js/gear.js)。12/1 ☆・月パスの 1 行・図鑑の節目 -->
 <link rel="stylesheet" href="./gacha3d.css?v=1201g3"><!-- 12/1 ガチャの 3D の演出・半額・ステップアップ・図鑑(js/gacha3d.js・js/gachaplus.js・js/gachasfx.js) -->
 <link rel="stylesheet" href="./locker.css?v=1201monet2"><!-- 11/26 着せ替え(ロッカー・コレクション・選手カードの枠) -->
-<link rel="stylesheet" href="./versus.css?v=1205rpthrow"><link rel="stylesheet" href="./vsmon.css?v=1202uzr3"><!-- 12/2 夜 対戦の課金の仕組み(js/vs_mon.js) --><!-- 11/30 夜 オンライン対戦(js/versus.js)。12/2 プロフィールカード・累計UZRのタブ(js/vs_profile.js) -->
+<link rel="stylesheet" href="./versus.css?v=1213uzr2"><link rel="stylesheet" href="./vsmon.css?v=1213monet"><!-- 12/2 夜 対戦の課金の仕組み(js/vs_mon.js) --><!-- 11/30 夜 オンライン対戦(js/versus.js)。12/2 プロフィールカード・累計UZRのタブ(js/vs_profile.js) -->
 <link rel="stylesheet" href="./ui_renew.css?v=1202load2"><!-- 12/1 UI 一新(持ち主「ホーム・ガチャ・モード・文字・全部」)。設計は site の外の ui_renew_1201\plan.md。12/1 13:10 演出の統一(--fx-* の決まり・最後の節) -->
 <link rel="stylesheet" href="./tutorial.css?v=1201tut2"><!-- 12/1 はじめての人むけのチュートリアル(js/tutorial.js) -->
 <link rel="stylesheet" href="./options.css?v=1201opt5"><!-- 12/1 夕 オプションの画面・一時停止を短く・タイトルの大ボタン 5 つ(js/options.js。作業 opt1201) -->
@@ -215,7 +275,7 @@ ls.classList.remove('hide')}catch(e){}document.documentElement.classList.remove(
   "./js/kanban.js": "./js/kanban.js?v=7b84e027",
   "./js/kanban_atlas.js": "./js/kanban_atlas.js?v=ba38264a",
   "./js/litesplit.js": "./js/litesplit.js?v=44b77daa",
-  "./js/memguard.js": "./js/memguard.js?v=1202vsreload",
+  "./js/memguard.js": "./js/memguard.js?v=1205loadfix",
   "./js/menufix.js": "./js/menufix.js?v=aa4e3e37",
   "./js/menus_real.js": "./js/menus_real.js?v=0bced62f",
   "./js/mocap.js": "./js/mocap.js?v=c75e608b",
@@ -230,7 +290,7 @@ ls.classList.remove('hide')}catch(e){}document.documentElement.classList.remove(
   "./js/pitches.js": "./js/pitches.js?v=f721e6b0",
   "./js/play.js": "./js/play.js?v=f119170a",
   "./js/propsolid.js": "./js/propsolid.js?v=32c68b7f",
-  "./js/replay.js": "./js/replay.js?v=1205selfpov",
+  "./js/replay.js": "./js/replay.js?v=1213monet",
   "./js/rules.js": "./js/rules.js?v=a39ee43e",
   "./js/scoreboard.js": "./js/scoreboard.js?v=9f85521b",
   "./js/seiretsu.js": "./js/seiretsu.js?v=16f14a28",
@@ -247,11 +307,11 @@ ls.classList.remove('hide')}catch(e){}document.documentElement.classList.remove(
 } }
 </script>
 <script src="./shop/config.js"></script><script src="./shop/gate.js"></script>
-<script type="module" src="./main.js?v=202612051400fb1205"></script>
+<script type="module" src="./main.js?v=202612052300loadfix"></script>
 <script type="module" src="./shop/shop.js"></script>
 <script type="module" src="./js/hype.js?v=1201vq"></script><!-- 12/1 演出の統一: 紙吹雪の色は ui_renew.css の --fx-conf・動きを減らす時は紙吹雪と花火なし -->
 <script type="module" src="./js/standcatch.js?v=1130n"></script><!-- 11/25 スタンドで捕る・ボールが飛んでくる券(js/standcatch.js) -->
-<script type="module" src="./js/career.js?v=1205standin"></script><!-- 11/25 守備のキャリア(js/career.js・js/career_ui.js) -->
+<script type="module" src="./js/career.js?v=1213uzr2"></script><!-- 12/5 uzrreal1213 現実の UZR(js/uzr_real.js・js/uzr_tab.js) --><!-- 11/25 守備のキャリア(js/career.js・js/career_ui.js) -->
 <script type="module" src="./js/locker.js?v=1202uzr3"></script><!-- 11/26 着せ替え(js/cosmetics.js・js/locker.js) -->
 <script type="module" src="./js/share_x.js?v=1128n"></script><!-- 11/27 X でシェア(結果・キャリア完了・リプレイの絵と動画) -->
 <script type="module" src="./js/review_ask.js?v=1203thanks"></script><!-- 11/28 夜 レビューのお願いの札(rvcard1128)。11/27 アプリだけ OS 標準のレビューの窓(昇格・キャリア完了・ファインプレーのある勝ち)・不具合・要望を送る -->
@@ -261,12 +321,12 @@ ls.classList.remove('hide')}catch(e){}document.documentElement.classList.remove(
 <script type="module" src="./js/interfere.js?v=1130p"></script><!-- 11/29 夜 ぶつかり(人・打球・野手)・乱入して捕ったらアウト・ホームランボールの記念(js/interfere.js) -->
 <script type="module" src="./js/mischief.js?v=1130j"></script><!-- 11/29 夜 やんちゃ(叩く・殴る・投げて当てる・奪う)と自由度(拾う・捨てる・よじ登る・ジャンプ)。アプリ版(noPunch)は暴力と奪うを出さない(js/mischief.js) -->
 <script type="module" src="./js/gamesync.js?v=1130r"></script><script type="module" src="./js/whereis.js?v=1130i"></script><!-- 11/29 夜 誰がどこにいるか(地図の点・一覧・端の矢印) --><!-- 11/29 夜 同じ部屋で観戦の試合を同じにする(親が 1 球ごとに状態と乱数の種を書く。js/gamesync.js) -->
-<script type="module" src="./js/versus.js?v=1205standin"></script><!-- 12/5 夜 人が届かないスタンドインを選ばない・UZR に数えない VS_VER 7(standin1205)。 12/5 人が届かない打球を外した・VS_VER 5(human1205)。 12/2 深夜 対戦の献立に新しい種類(際どい物だけ・5 球に 2 つまで)・VS_VER 4。 12/2 夜 UZR を career.js の新しい式にそろえた・VS_VER 3。 12/2 夜 課金の仕組み(js/vs_mon.js・vsmon.css・img/vsmon/。上位の見た目・好プレーの書き出し・成績表・シーズン・挑戦状と部屋・リプレイと分析)。 12/2 プロフィールカード(ランキングの行・VS の札・結果の相手・自分)・累計UZRランキング・位置ごとの通算・自己紹介(js/vs_profile.js)。 12/2 打球の種類(献立)・一塁三塁のファウルのゴロなし・版の印 v2。11/30 夜 オンライン対戦「同じ打球で対決」(5 球の UZR で勝負・日替わりの球場・勝ち越しランキング。js/versus.js) -->
+<script type="module" src="./js/versus.js?v=1213monet"></script><!-- 12/5 uzrreal1213 UZR を現実の作りに・内訳・VS_VER 8 --><!-- 12/5 夜 人が届かないスタンドインを選ばない・UZR に数えない VS_VER 7(standin1205)。 12/5 人が届かない打球を外した・VS_VER 5(human1205)。 12/2 深夜 対戦の献立に新しい種類(際どい物だけ・5 球に 2 つまで)・VS_VER 4。 12/2 夜 UZR を career.js の新しい式にそろえた・VS_VER 3。 12/2 夜 課金の仕組み(js/vs_mon.js・vsmon.css・img/vsmon/。上位の見た目・好プレーの書き出し・成績表・シーズン・挑戦状と部屋・リプレイと分析)。 12/2 プロフィールカード(ランキングの行・VS の札・結果の相手・自分)・累計UZRランキング・位置ごとの通算・自己紹介(js/vs_profile.js)。 12/2 打球の種類(献立)・一塁三塁のファウルのゴロなし・版の印 v2。11/30 夜 オンライン対戦「同じ打球で対決」(5 球の UZR で勝負・日替わりの球場・勝ち越しランキング。js/versus.js) -->
 <script type="module" src="./js/sns.js?v=1205ext"></script><!-- 12/1 公式 SNS の入口(タイトルの左上・設定のクレジットの上) -->
 <script type="module" src="./js/titlebgm.js?v=1202bgm"></script><!-- 12/1 タイトルの BGM(Suno で作った歌なしの曲。タイトルとモード・球場を選ぶ画面の間だけ。js/titlebgm.js) -->
 <script type="module" src="./js/tutorial.js?v=1201tut2"></script><!-- 12/1 持ち主「初心者でも分かるようにチュートリアル入れてください チュートリアルはスキップしますか?みたいなのも入れて下さい」(初めの「やりますか?」・一時停止の「もう一度見る」・タイトルの「あそびかた」。js/tutorial.js・tutorial.css・img/tut) -->
 <script type="module" src="./js/options.js?v=1205discord"></script><!-- 12/1 夕 持ち主「オプション設定を追加してください」: 今ある設定を 1 か所に(タイトルの下の帯・一時停止から。js/options.js・options.css) -->
-<script type="module" src="./js/discord.js?v=1205discord"></script><!-- 12/5 持ち主「不具合がある場合はゲーム内ですがディスコードとかにも案内できるようにしてください」: 不具合・ご意見の案内(オプション・一時停止の「不具合・要望を送る」・読み込みの失敗・落ちた後の案内から Discord へ。js/discord.js。作業 discord1205) -->
+<script type="module" src="./js/discord.js?v=1213ver"></script><!-- 12/5 持ち主「不具合がある場合はゲーム内ですがディスコードとかにも案内できるようにしてください」: 不具合・ご意見の案内(オプション・一時停止の「不具合・要望を送る」・読み込みの失敗・落ちた後の案内から Discord へ。js/discord.js。作業 discord1205) -->
 <script type="module" async src="./js/news.js?v=1202news3"></script><!-- 12/2 夜 持ち主「ソシャゲのニュース画面みたいに」: お知らせ(タイトル左上の入口・未読の点・重要は起動時に 1 回自動で開く。アプリも公開中の news.json を読む) -->
 </body>
 </html>

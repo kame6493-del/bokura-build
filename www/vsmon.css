@@ -245,3 +245,14 @@ html.vsmI-frame .vsmIt{grid-template-columns:64px 1fr auto}
   #vsIntro.vsmEnt.show::before{animation:none;opacity:1}
 }
 .vsUzNew{display:block;margin:4px 2px 0;font:700 11px/1.4 var(--v5-body,sans-serif);color:#cfe0ff;opacity:.9}   /* 12/2 夜 累計UZRのタブの「数え方が新しくなりました」 */
+/* 12/5 monet1213 オンライン対戦の人への案内(控えめに。角ばった中継の札の色だけ・飾りなし) */
+#vsIntro .vsCard .vsmTopGl{margin:1px 0 2px;padding:2px 8px;min-height:22px;border:1px solid #d9a826;border-radius:4px;background:#161514;color:#f3d27a;font:800 11px/1.2 var(--v5-body,sans-serif);cursor:pointer;pointer-events:auto}
+#vsIntro .vsCard .vsmTopGl[disabled]{opacity:.8;cursor:default}
+.carSheet.vsSheet>.vsmDay{align-self:center}
+.vsmDay{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 0;font:800 12.5px/1.3 var(--v5-body,sans-serif);color:#fff}
+.vsmDay button{min-height:30px;padding:3px 12px;border:1px solid rgba(255,255,255,.7);border-radius:6px;background:transparent;color:#fff;font:800 12px/1 var(--v5-body,sans-serif);cursor:pointer}
+.vsmFreeEye{display:block;margin:2px 4px 0;font:700 11.5px/1.4 var(--v5-body,sans-serif);color:#cfe0ff;text-align:right}
+.vsmFreeEye.in{text-align:left;margin:4px 0 0}
+.vsmI3{margin-top:10px}
+.vsmI3 .vsmB{min-height:42px;font-size:14px}
+.vsmIt.focus{outline:2px solid #f3d27a;outline-offset:-2px}
