@@ -18,7 +18,9 @@ const RELATED = [
 const relUrl = (r) => (isIOSApp() ? r.ios : r.web);
 const params = new URLSearchParams(location.search);
 const isNative = () => { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } };
-function go(url) { let w = null; try { w = window.open(url, '_blank', 'noopener'); } catch (e) { w = null; } if (!w && isNative()) location.href = url; }
+// 12/5 ext1205 外の URL は 1 つの仕組みだけで開く。アプリ(iOS・Android)は location だけ(Capacitor がページを動かさずに外のブラウザ・アプリへ渡す)。ブラウザ版は新しいタブだけ。
+//   前は window.open(…, 'noopener') が開けても null を返すので、アプリでは location も走って 2 回開いていた
+function go(url) { if (isNative()) { location.href = url; return; } try { window.open(url, '_blank', 'noopener'); } catch (e) { /* 開けない */ } }
 function css() {
   if (document.getElementById('snsCss')) return;
   const st = document.createElement('style'); st.id = 'snsCss';

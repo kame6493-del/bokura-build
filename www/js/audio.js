@@ -10,6 +10,7 @@ const FILES = {
 const LOWMEM = (() => { try { const q = location.search; return !/[?&]fullaudio=1/.test(q) && (/[?&]touch=1/.test(q) || (!/[?&]touch=0/.test(q) && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window))); } catch (e) { return false; } })();
 // 11/29 夜 くり返す場内放送(打者の紹介・ファウルの注意)は鳴らさない。?pa=1 で前のまま
 const PA_ON = (() => { try { return /[?&]pa=1/.test(location.search); } catch (e) { return false; } })();
+const OLDINIT = (() => { try { return /[?&]oldinit=1/.test(location.search); } catch (e) { return false; } })();   // 12/5 cheer1205 試験: 前の init(読み込み途中の 2 回目はすぐ返す)
 // manifest に無いときの代わり
 const FALLBACK = {
   bat_barrel: ['barrel', 'barrel3'], bat_solid: ['barrel2'], bat_jam: ['jam'], bat_foul: ['foultip'], bat_grounder: ['barrel2'],
@@ -33,10 +34,18 @@ export class Sound {
     this.atTitle = false; this._live = new Set();   // 12/1 タイトルに戻った時に球場の音を全部止める(titleQuiet)。_live = play で鳴らした・予約した音
   }
   async init() {
-    if (this.ctx) { if (this.ctx.state === 'suspended' && !this.bgHidden) try { await this.ctx.resume(); } catch (e) { } return; }
+    // 12/5 cheer1205 持ち主「オンラインのとき読み込み後に応援歌等が鳴らないことがある」: 対戦の「対戦する」・読み直し後の探す画面を押した時(versus.js の kickAudio)に
+    //   ここが先に呼ばれ、音を読んでいる途中で main.js の start() が 2 回目の init を呼ぶと、すぐ返っていた。start() の続き(setSound → ambience)が
+    //   読み終わる前に走り、ambience は ready でないので何もせず、観客のループ(crowd)が無いまま=応援歌(_songTick は loops.crowd を見る)・ざわめき・風が試合の間ずっと鳴らなかった。
+    //   読み込みの途中なら、読み終わるまで待ってから返す(続きの音量・消音の設定は start() がそのまま当てる)。?oldinit=1 で前の形
+    if (this.ctx) { if (this.ctx.state === 'suspended' && !this.bgHidden) try { await this.ctx.resume(); } catch (e) { } if (!this.ready && this._initP && !OLDINIT) await this._initP; return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     const c = this.ctx = new AC();
+    let initDone; this._initP = new Promise((r) => { initDone = r; });   // 12/5 cheer1205
+    try { await this._initLoad(c); } finally { initDone(); }
+  }
+  async _initLoad(c) {
     this._kickWire();   // 12/5 audioresume1205
     // 全体の出口: 少し下げてから、割れないようにリミッター(強く当たる所だけ抑える)
     this.master = c.createGain(); this.master.gain.value = this.levels.all;

@@ -128,6 +128,11 @@ const NEWBALL_OFF = typeof location !== 'undefined' && /[?&]oldball1202=1/.test(
 const HUMAN_OFF = typeof location !== 'undefined' && /[?&]oldhuman=1/.test(location.search);
 const MATE_R = 1.2, MATE_WIN = 0.5;   // 12/5 mikata1205: 味方が届く幅(m)と、自分より何秒遅くまでを「絡む」と見るか(mateClash)。?oldmikata=1 で味方を見ない前の形
 const MIKATA_OFF = typeof location !== 'undefined' && /[?&]oldmikata=1/.test(location.search);
+// 12/5 夜 持ち主「三塁手、一塁手で明らかに捕球できない打球がスタンドインしてUZRが減る」(standin1205): スタンドに入る打球(壁の向こう・席に落ちるファウル・本塁打)は、
+//   落ちた所でボールデッドなのに、人が届くかの見立て(humanMargin・humanRun・mateClash)と UZR の見積もり(career.js の outProbParts)が、壁の向こうの点や席で跳ねた後の点まで「届く」と見ていた。
+//   standInfo で、スタンドに入る打球の道筋のうち 壁の向こう(守備位置から高さ 0.5 m の光線が壁に当たる所)と最初に当たった後 を「届かない点」にする(カメラ席際のフライだけ、壁の向こう 1 m まで乗り出せる)。
+//   届かないスタンドインは UZR に数えない(career.js・versus.js)。対戦はこの見立てで届かない打球を選ばない(VS_VER 7)。?oldstandin=1 で前の形
+const STANDIN_OFF = typeof location !== 'undefined' && /[?&]oldstandin=1/.test(location.search);
 export const HUMAN_RT = 0.45;   // 人が打球を見て動き出すまで(秒)。0.4 で試すと、際どい打球は反応 0.5 秒の人の 4 割が届かなかったので 0.45
 const FOUL_W_CORNER = 5.5;
 const FOUL_SCENE_P = 0.22;   // 一塁・三塁の試合のファウルの場面(fp)のうち、ファウルフライの場面にする割合(前は 0.55 がフライ・残りがファウルのゴロの場面)。種類 foul と合わせて 1 割前後   // 一塁・三塁の種類 foul の重み(ほかの位置は KIND_W.foul = 5)。試合のファウルの場面と合わせて、一塁・三塁の打球の 1 割前後(tools の試験で数えた)
@@ -4233,6 +4238,7 @@ export class Defense {
     const B = u.clone().multiplyScalar(along), info = this.foulWallAt(B, n), dlt = o ? r2(o.dlt[0], o.dlt[1]) : r2(-1.3, 1.5);
     const b = this.makeBall('pop', B.clone().addScaledVector(n, info.w + dlt), 0.4, p0, { la: o ? r2(o.la[0], o.la[1]) : r2(64, 72) });
     b.camWell = { B, n, w: info.w, top: info.top, dlt: +dlt.toFixed(2) };
+    if (b.path) b.path.camWell = true;   // 12/5 standin1205 壁の向こうへ乗り出して捕れる打球(standInfo)
     return b;
   }
   // 12/2 バックネット際のファウルフライ(捕手): 本塁から後ろ斜め(本塁の真後ろから左右 15〜55 度)へ壁を測り、壁の 0.4〜1.5 m 手前に落ちる高いフライ
@@ -4298,6 +4304,47 @@ export class Defense {
     if (run != null) return run < 2 ? 'easy' : run < 5 ? 'step' : 'run';
     return dive ? 'dive' : jump ? 'jump' : 'through';
   }
+  // 12/5 standin1205: スタンドに入る打球か。本塁打か、最初に落ちる所(bounce・roll・stop)がファウルゾーンで、守備位置から見て壁の向こう(高さ 0.5 m の光線が手前で壁に当たる)・
+  //   席・屋根(高さ 0.8 m 超)・本塁打(フェアでフェンスを越える。pathHR)なら stand。stand の時は道筋の点ごとに届かない印 bey(1)を付ける:
+  //   最初に当たった後(ボールデッド)と、壁の向こうの点。カメラ席際のフライ(path.camWell)は壁の向こう 1 m・高さ 0.5〜2.6 m まで乗り出せる(myReachHit の lean)ので届く点のまま。
+  //   守備位置と道筋ごとに 1 度だけ測る(path._si)。乱数は引かない(対戦の 2 人で同じ)
+  standInfo(path) {
+    if (STANDIN_OFF || !path || !path.events || !path.pts) return null;
+    const at = this.homeOf(this.my), key = `${this.my}|${at.x.toFixed(2)}|${at.z.toFixed(2)}`;
+    if (path._si && path._si.key === key) return path._si;
+    const c = this.ctx, bvh = c && c.bvh;
+    const wallTo = (x, z) => {   // 守備位置から (x, z) までの間の壁までの距離(無ければ null)。フェンスの内側のフェアの所は測らない
+      if (!bvh) return null;
+      const dx = x - at.x, dz = z - at.z, L = Math.hypot(dx, dz); if (L < 1) return null;
+      if (isFair(x, z) && Math.hypot(x, z) < this.fenceInfo(Math.atan2(x, -z) / D2R).dist - 1.0) return null;
+      const h = bvh.raycastFirst(new THREE.Ray(V(at.x, 0.5, at.z), V(dx / L, 0, dz / L)), THREE.DoubleSide, 0, L - 0.3);
+      return h ? h.distance : null;
+    };
+    // 落ちる所は壁に当たった後の最初の bounce・roll・stop(フェンス・壁の面に当たって跳ね返り、グラウンドに落ちる打球はスタンドインでない。
+    //   三塁側は高い壁の面に当たってベンチの屋根・席に落ちる物がある)
+    const e1 = path.events.find((e) => e.type === 'bounce' || e.type === 'roll' || e.type === 'stop');
+    const q = e1 && e1.p ? e1.p : path.end, hr = !!this.pathHR(path);
+    const stand = hr || (!!q && !isFair(q.x, q.z) && (q.y > 0.8 || wallTo(q.x, q.z) != null));   // フェアの打球はフェンスの上・面に当たってもインプレー(スタンドインは本塁打だけ)
+    // ボールデッドの時刻: 最初に何かに当たった時(壁の面も。ファウルゾーンの壁・席に当たればその場でファウル = judgeFair)
+    const e0 = path.events.find((e) => e.type === 'bounce' || e.type === 'roll' || e.type === 'wall' || e.type === 'stop');
+    const S = { key, stand, hr, t1: e0 ? e0.t : 1e9, bey: null };
+    if (stand) {
+      const n = path.n, B = new Uint8Array(n), cw = !!path.camWell;
+      for (let i = 0; i < n; i++) {
+        const t = i * path.dt, x = path.pts[i * 4], y = path.pts[i * 4 + 1], z = path.pts[i * 4 + 2];
+        if (t > S.t1) { B[i] = 1; continue; }
+        if (y > 3.95) continue;   // 届かない高さ(どの見立ても見ない)
+        const w = wallTo(x, z); if (w == null) continue;
+        B[i] = cw && Math.hypot(x - at.x, z - at.z) - w < 1.0 && y > 0.5 && y < 2.6 ? 0 : 1;
+      }
+      S.bey = B;
+    }
+    path._si = S;
+    return S;
+  }
+  standBey(path) { const S = this.standInfo(path); return S && S.stand ? S.bey : null; }
+  // 12/5 standin1205: 人が届かないスタンドイン(UZR に数えない打球)か。スタンドに入り、壁の手前・乗り出せる所で人(humanMargin)が届かない
+  standNoReach(path) { const S = this.standInfo(path); return !!(S && S.stand && this.humanMargin(path) < 0); }
   // 12/5 human1205: 人が操作して届くかの余り(m)。守備位置から rt 秒で動き出し、D.speed でまっすぐ走る。走る(届く幅 D.reach)・飛び込む(+DIVE_EXTRA、球の高さ 1.3 m まで)・
   //   跳ぶ(頭の上 2.4〜3.2 m、フェンス際 3.9 m、0.3 秒の余分)の一番大きい余り。見る範囲は reachClass と同じ(外野の飛球は落ちるまで・ゴロは守備位置の 5 m 後ろを抜けるまで)
   humanMargin(path, rt = HUMAN_RT) {
@@ -4306,10 +4353,12 @@ export class Defense {
     const e1 = path.events.find((e) => e.type === 'bounce' || e.type === 'roll' || e.type === 'wall'), b1 = e1 ? e1.t : 1e9;
     const rF = Math.hypot(at.x, at.z), gr = !!(e1 && e1.p && Math.hypot(e1.p.x, e1.p.z) < 50);
     let m = -99;
+    const SB = this.standBey(path);   // 12/5 standin1205 スタンドに入る打球の届かない点
     for (let i = 0; i < path.n; i++) {
       const t = i * path.dt, x = path.pts[i * 4], y = path.pts[i * 4 + 1], z = path.pts[i * 4 + 2], r = Math.hypot(x, z);
       if ((!of || gr) && r > rF + 5 && t > b1) break;
       if (of && !gr && t > b1) break;
+      if (SB && SB[i]) continue;
       const av = Math.max(0, t - rt) * v, need = Math.hypot(x - at.x, z - at.z) - R;
       if (y > -0.1 && y < 2.4) m = Math.max(m, av - need);
       if (y > -0.2 && y < 1.3) m = Math.max(m, av - (need - DIVE_EXTRA));
@@ -4325,10 +4374,12 @@ export class Defense {
     const e1 = path.events.find((e) => e.type === 'bounce' || e.type === 'roll' || e.type === 'wall'), b1 = e1 ? e1.t : 1e9;
     const rF = Math.hypot(at.x, at.z), gr = !!(e1 && e1.p && Math.hypot(e1.p.x, e1.p.z) < 50);
     let m = -99;
+    const SB = this.standBey(path);   // 12/5 standin1205
     for (let i = 0; i < path.n; i++) {
       const t = i * path.dt, x = path.pts[i * 4], y = path.pts[i * 4 + 1], z = path.pts[i * 4 + 2], r = Math.hypot(x, z);
       if ((!of || gr) && r > rF + 5 && t > b1) break;
       if (of && !gr && t > b1) break;
+      if (SB && SB[i]) continue;
       if (y > -0.1 && y < 2.4) m = Math.max(m, Math.max(0, t - rt) * v - (Math.hypot(x - at.x, z - at.z) - R));
     }
     return m;
@@ -4346,10 +4397,12 @@ export class Defense {
     const rF = Math.hypot(at.x, at.z), gr = !!(e1 && e1.p && Math.hypot(e1.p.x, e1.p.z) < 50);
     const ks = Object.keys(POS).filter((k) => k !== this.my), hs = ks.map((k) => this.homeOf(k)), sk = ks.map(() => -99);
     let me = -99;
+    const SB = this.standBey(path);   // 12/5 standin1205 スタンドの中・壁の向こうは自分も味方も届かない
     for (let i = 0; i < path.n; i += 2) {
       const t = i * path.dt, x = path.pts[i * 4], y = path.pts[i * 4 + 1], z = path.pts[i * 4 + 2], r = Math.hypot(x, z);
       if ((!of || gr) && r > rF + 5 && t > b1) break;
       if (of && !gr && t > b1) break;
+      if (SB && SB[i]) continue;
       const need = Math.hypot(x - at.x, z - at.z) - R;
       if (y > -0.1 && y < 2.4) me = Math.max(me, t - rt - Math.max(0, need) / v);
       if (y > -0.2 && y < 1.3) me = Math.max(me, t - rt - Math.max(0, need - DIVE_EXTRA) / v);

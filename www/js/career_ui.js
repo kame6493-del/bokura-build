@@ -272,7 +272,7 @@ export class CareerUI {
         <div class="cRibbon green">守備評価</div>
         <div class="cRankBox"><div class="cShine"></div><div class="cStamp r${esc(r.rank)}"><span>${esc(r.rank)}</span></div>
           <div class="cScore">${r.score != null ? `<b data-to="${r.score}">0</b><small>/ 100</small>` : '<small>守る機会がありませんでした</small>'}</div></div>
-        ${this.table([['刺殺', r.po], ['補殺', r.a], ['失策', r.e], ['守備率', K.fpctText(r.po, r.a, r.e)], ['UZR', K.uzrText(r.uzr), r.uzr >= 0 ? 'pos' : 'neg'], ...(r.tp ? [['トリプルプレー', r.tp, 'pos']] : [])])}
+        ${this.table([['刺殺', r.po], ['補殺', r.a], ['失策', r.e], ['守備率', K.fpctText(r.po, r.a, r.e)], ['UZR', K.uzrText(r.uzr), r.uzr >= 0 ? 'pos' : 'neg'], ...(r.nr ? [['捕れない打球', `${r.nr}<small>(UZRに数えない)</small>`]] : []), ...(r.tp ? [['トリプルプレー', r.tp, 'pos']] : [])])}
       </div>
       <div class="cPanel cLight cAbP"><div class="cAbs">${this.abRows(r.ab, r.ups, null)}${anyUp ? '' : '<div class="cNote">能力は上がらなかった(経験は少しずつたまっています)</div>'}${this.xpBadge(r)}</div></div>
       ${this.nudge(r)}${this.gearLine(r)}${band}${fin}

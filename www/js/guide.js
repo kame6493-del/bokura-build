@@ -440,6 +440,9 @@ export class Guide {
     const bounced = b.path.events.some((e) => (e.type === 'bounce' || e.type === 'roll' || e.type === 'wall') && e.t <= tb);
     // 11/22 夜 Discord の感想「外した時は出さなくていい」: 捕り損ねた後(抜けた・フライを落とした・横や後ろを通り過ぎた)は案内も輪も出さない
     if (pl.missed || pl.throughK || pl._gMiss) return null;
+    // 12/5 standin1205 人が届かないスタンドイン(カメラ席の奥のファウル・本塁打)は「前へ! 全力で」などの案内も輪も出さない(打球ごとに一度だけ見る)
+    if (pl._gSN == null) { try { pl._gSN = !!(d.standNoReach && pl.batted && d.standNoReach(pl.batted.path)); } catch (e) { pl._gSN = false; } }
+    if (pl._gSN) return null;
     if (d.ballPos && pl.p0) {
       const bp = d.ballPos, dB = Math.hypot(bp.x - pl.p0.x, bp.z - pl.p0.z), dM = Math.hypot(P.x - pl.p0.x, P.z - pl.p0.z);
       const flyDrop = AIR.has(pl.batted.type) && bounced;

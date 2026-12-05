@@ -266,10 +266,13 @@ export function outProbParts(d, pl, m = null) {
   const e1 = path.events.find((e) => e.type === 'bounce' || e.type === 'roll' || e.type === 'wall'), b1 = e1 ? e1.t : 1e9;
   const rF = Math.hypot(at.x, at.z), gr = !!(e1 && e1.p && Math.hypot(e1.p.x, e1.p.z) < 50);
   let need = 1e9, needDive = 1e9, needJump = 1e9, first = null;
+  // 12/5 standin1205: スタンドに入る打球は、壁の向こう・席に当たった後の点を見ない(defense.js の standInfo。平均の野手もそこでは捕れない)
+  let SB = null; try { SB = d.standBey ? d.standBey(path) : null; } catch (e) { SB = null; }
   for (let i = 0; i < path.n; i += 2) {
     const t = i * path.dt, x = path.pts[i * 4], y = path.pts[i * 4 + 1], z = path.pts[i * 4 + 2], r = Math.hypot(x, z);
     if ((!of || gr) && r > rF + 5 && t > b1) break;
     if (of && !gr && t > b1) break;
+    if (SB && SB[i]) continue;
     const avail = Math.max(0, t - REACT) * V, dh = Math.hypot(x - at.x, z - at.z);
     if (y > -0.1 && y < 2.4) { const n = dh - R - avail; if (n < need) need = n; if (n <= 0 && !first) first = { t, x, z }; }
     if (y > -0.2 && y < 1.3) needDive = Math.min(needDive, dh - R - 1.1 - avail);
@@ -530,6 +533,7 @@ class Career {
           else {
             const foul = foulLand(pl.batted), bk = uzrBucket(of ? outProbParts(this, pl, UZR_OF_MODEL) : pp, pl.batted.type, foul);   // 12/2 外野の箱はゲームの外野手の速さで分ける
             pl._car = { p: uzrP(this.my, bk, pp.p), raw: pp.p, bk, of, foul, pp };
+            try { if (this.standNoReach && this.standNoReach(pl.batted.path)) pl._car.sn = true; } catch (e) { /* 見られなければ前のまま数える */ }   // 12/5 standin1205 人が届かないスタンドイン
             if (window.__uzrAlt) pl._car.alt = window.__uzrAlt.map((m) => { const q = outProbParts(this, pl, m); return [+q.p.toFixed(4), +q.act.toFixed(3)]; });   // 試験だけ: 野手の見立てを変えた見積もり
           }
         }
@@ -668,6 +672,9 @@ class Career {
     const G = this.game; if (!G) return;
     if (pl.label === 'ホームラン') return;
     const mine = !!pl._car && !pl.notMine, caught = pl.fieldedBy === 'me' && !pl.missed;   // 11/28 夕 自分が触れる前にほかの野手が捕った打球は自分の機会にしない(defense.js の onCatch の notMine)
+    // 12/5 standin1205 持ち主「三塁手、一塁手で明らかに捕球できない打球がスタンドインしてUZRが減る」: 人が届かないスタンドイン(壁の向こう・席に落ちるファウル)を捕れなかった時は
+    //   UZR に数えない(範囲も失策も 0・機会にも数えない)。結果の画面に「捕れない打球」の数を出す。捕れた時(乗り出して捕った等)は前のまま数える
+    if (mine && pl._car.sn && !caught) { G.noReach = (G.noReach || 0) + 1; this.ui.pop('捕れない打球', ''); return; }
     const U3 = !OLDUZR3() && !!pl._car && pl._car.bk != null;   // 12/2 uzr1202 の数え方(箱の基準 p)
     if (pl.label === 'ファウル' && !caught && !(U3 && mine && pl._car.foul)) return;   // 12/2 自分のファウルフライを捕れなかった時も数える(範囲 −p×0.25・落球は失策)
     const lt = pl.lastThrow, outs = pl.outs || 0, of = OFS.includes(d.my);
@@ -843,7 +850,7 @@ class Career {
     if (G.park) { if (!D.byPark || typeof D.byPark !== 'object') D.byPark = {}; D.byPark[G.park] = (D.byPark[G.park] || 0) + 1; }
     if (G.park) D.lastPark = G.park; D.curPark = null;   // 11/28 夜 次の試合は球場を選び直す(直前の球場は避ける)
     const res = { stage: D.stage, game: D.stageGames[D.stage], pos: G.pos, po: G.po, a: G.a, e: G.e, tc, uzr: G.uzr, chances: G.chances, rank, score: ev.n ? ev.score : null,
-      ups: G.ups, ab: { ...D.ab }, xp: { ...G.xp }, promoted, passed, won, score2: r.g ? { us: r.g.score.us, them: r.g.score.them } : null, need, rankOK, uzrOK, enough, t: Date.now(), parts: { ...G.parts }, uzrOld: G.uzrOld,
+      ups: G.ups, ab: { ...D.ab }, xp: { ...G.xp }, nr: G.noReach || 0, promoted, passed, won, score2: r.g ? { us: r.g.score.us, them: r.g.score.them } : null, need, rankOK, uzrOK, enough, t: Date.now(), parts: { ...G.parts }, uzrOld: G.uzrOld,
       needRank, abAvg: avg, boost: this.boostRes(G) };
     res.tp = G.tp || 0;   // 12/1 この試合のトリプルプレーの数(結果の画面・記録)
     D.hist.push({ stage: res.stage, pos: res.pos, po: res.po, a: res.a, e: res.e, uzr: Math.round(res.uzr * 100) / 100, rank, won, t: res.t, ch: G.chances, park: G.park || undefined, tp: res.tp || undefined, uv: OLDUZR3() ? undefined : 3 });   // 12/2 uv: 3 = uzr1202 の数え方の試合(前の記録には無い。並べる時の印)

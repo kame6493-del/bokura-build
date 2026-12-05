@@ -9,6 +9,9 @@
 //   bokura_vs/v1/p/{uid}/s  位置ごとの通算 { lm: 最後に足した対戦の id, t, kb: 一番長い連勝, ps: { 1B: { g, w, l, d, u }, …7 つ } }(u は UZR の合計 ×100)
 //                           足すのは対戦がランキングに入った時(r/{uid} の lm と同じ対戦)だけ、1 試合に 1。初めての時だけ端末の記録から入れる(ランキングの数を超えない範囲)
 //   bokura_vs/v1/p/{uid}/b  自己紹介 { s: 40 字まで, t }
+// 12/5 rankpos1205: 本番のルール(docs/rtdb_rules_live_after_pv_1205.json)は p/{uid} に hl しか無く、s・b の書き込みは断られていた(読むのは通る)ので、
+//   他人の守った位置が「まだ記録がありません」になっていた。s を足すルールの案は docs/rtdb_rules_proposal_rankpos_1205.json。
+//   この版から: 自分の s が無ければ対戦の画面を開いた時に端末の記録から作る(seedStats)・他人の s が無い時は分かる範囲(あなたとの対戦・試合数)を出す
 //  端末: r4walk.vs.v1 の ps(位置ごと。ボット戦・無効試合は数えない)・psv(前の記録 hist から足し終えた印)・bio・bioS(送れた印)
 import * as Ugc from './ugc_report.js?v=1201rp';
 import { bioCheck, bioShow, BIO_MAX, BIO_DEFAULT } from './ranking.js?v=1130rk';
@@ -59,6 +62,36 @@ export function backfill(R) {
   }
   R.ps = ps; R.psv = 1;
   return true;
+}
+// 12/5 rankpos1205 端末の位置ごとの数を、ランキングの行(r)の数に収まるまで削る(ルールの「初めて作る時」の決まりに合わせる)。
+//   試合・勝・負・分の合計が r を超えない・UZR の合計が r の uz と「残りの試合 × 15.00」の幅の中。削るのは試合の多い位置から 1 試合ずつ(UZR はその位置の 1 試合あたりで引く)
+export function fitPs(src, row) {
+  const ps = normPs(src);
+  if (!row || num(row.g) == null || num(row.uz) == null) return ps;
+  const G = +row.g, cap = { w: +row.w || 0, l: +row.l || 0, d: +row.d || 0 }, UZ = +row.uz;
+  for (let n = 0; n < 100000; n++) {
+    const g = psSum(ps, 'g'); if (g <= 0) break;
+    const over = ['w', 'l', 'd'].find((k) => psSum(ps, k) > cap[k]);
+    const uOk = Math.abs(psSum(ps, 'u') - UZ) <= 1500 * (G - g);
+    if (g <= G && !over && uOk) break;
+    const k = over || ['w', 'l', 'd'].reduce((b, x) => (psSum(ps, x) > psSum(ps, b) ? x : b), 'w');
+    let p = null; for (const q of POS7) if (ps[q][k] > 0 && (!p || ps[q].g > ps[p].g)) p = q;
+    if (!p) break;
+    const x = ps[p], du = Math.round(x.u / x.g);
+    x.g--; x[k]--; x.u -= du; if (!x.g) x.u = 0;
+  }
+  return ps;
+}
+// 12/5 rankpos1205 その人の位置ごとの通算がまだサーバーに無い時、この端末の対戦の記録(js/vs_mon.js の r4walk.vsmon.mt。新しい 15 試合)から、
+//   その人と自分の対戦だけを数える(人どうしの対戦は 2 人とも同じ位置を守る。勝ち負けは相手の側から見て逆。無効試合は数えない)
+export function psFromMatches(list, uid) {
+  const ps = emptyPs(); let n = 0;
+  for (const r of list || []) {
+    if (!r || !uid || r.ou !== uid || !POS7.includes(r.pos) || !['w', 'l', 'd'].includes(r.o)) continue;
+    const u = (r.oz || []).reduce((s, x) => s + (+x || 0), 0);
+    addPs(ps, r.pos, r.o === 'w' ? 'l' : r.o === 'l' ? 'w' : 'd', u); n++;
+  }
+  return n ? ps : null;
 }
 // 自己紹介を書く時の確かめ(ranking.js の bioCheck + 名前と同じ「なりすまし・数字の並び」)。{ ok, text } か { ok: false, why }
 export function bioOk(v) {
@@ -157,6 +190,7 @@ export class VsProfile {
       if (!row || num(row.g) == null) return 'skip';
       let ps = normPs(this.rec.ps);
       const G = +row.g, okSeed = (q) => { const g = psSum(q, 'g'), u = psSum(q, 'u'); return g >= 1 && g <= G && psSum(q, 'w') <= row.w && psSum(q, 'l') <= row.l && psSum(q, 'd') <= row.d && Math.abs(u - (+row.uz || 0)) <= 1500 * (G - g); };
+      if (!okSeed(ps)) ps = fitPs(ps, row);   // 12/5 rankpos1205 収まるまで削る(前はこの対戦だけにしていた)
       if (!okSeed(ps)) { ps = emptyPs(); addPs(ps, pos, o, a); }
       const rk = num(row.k) != null ? +row.k : 0;
       body = { lm: mid, t: { '.sv': 'timestamp' }, kb: Math.min(+row.w || 0, Math.max(rk, +this.rec.kb || 0)), ps };
@@ -180,7 +214,28 @@ export class VsProfile {
       R.bioS = 1; this.H.save(); this.stats.b++; this.cache.delete(uid); return 'ok';
     } catch (e) { if (e.code === 'denied') this.stats.bDenied++; this.note('bio ' + (e.code || e.message)); return e.code === 'denied' ? 'prep' : 'offline'; }
   }
-  sync() { if (this.rec.bio != null && !this.rec.bioS && !this._syncing) { this._syncing = true; this.pushBio().finally(() => { this._syncing = false; }); } }
+  sync() {
+    if (this.rec.bio != null && !this.rec.bioS && !this._syncing) { this._syncing = true; this.pushBio().finally(() => { this._syncing = false; }); }
+    // 断られた・つながらなかった時は 10 分あけて次に対戦の画面を開いた時にもう一度(ルールが後から出ても起動し直さずに届く)
+    if (!this._seedDone && Date.now() - (this._seedT || 0) > 600000) { this._seedT = Date.now(); setTimeout(() => this.seedStats().then((x) => { this.note('seed ' + x); if (['ok', 'have', 'none', 'norow'].includes(x)) this._seedDone = true; }).catch(() => {}), 1500); }
+  }
+  // 12/5 rankpos1205 持ち主「ランキングで守った位置がまだ記録がありませんと言った感じで他人の見れない」:
+  //   サーバーに自分の位置ごとの通算(p/{自分}/s)がまだ無ければ、次の対戦を待たずに端末の記録から作る(起動して対戦の画面を開いた時に 1 回)。
+  //   lm は今のランキングの行 r/{自分} の lm、数はその行に収まるように削る(ルールの「初めて作る時」と同じ決まり)。ルールが出ていない間は断られるだけ
+  async seedStats() {
+    const uid = this.net.uid(); if (!uid) return 'skip';
+    const R = this.rec; if (!R.ps || psSum(R.ps, 'g') < 1) return 'none';
+    let cur, row;
+    try { [cur, row] = await Promise.all([this.net.req(`p/${uid}/s`, 'GET'), this.net.req(`r/${uid}`, 'GET')]); }
+    catch (e) { if (e.code === 'denied') { this.stats.sDenied++; return 'prep'; } return 'offline'; }
+    if (cur && typeof cur === 'object' && cur.ps) return 'have';
+    if (!row || typeof row !== 'object' || typeof row.lm !== 'string' || num(row.g) == null || num(row.uz) == null) return 'norow';
+    const ps = fitPs(R.ps, row); if (psSum(ps, 'g') < 1) return 'none';
+    const rk = num(row.k) != null ? +row.k : 0;
+    const body = { lm: row.lm, t: { '.sv': 'timestamp' }, kb: Math.min(+row.w || 0, Math.max(rk, +R.kb || 0)), ps };
+    try { await this.net.req(`p/${uid}/s`, 'PUT', body); this.stats.s++; this.cache.delete(uid); return 'ok'; }
+    catch (e) { if (e.code === 'denied') this.stats.sDenied++; return e.code || 'err'; }
+  }
 
   // ---------------------------------------------- カード
   isOpen() { return !!(this.el && this.el.isConnected && !this.el.classList.contains('out')); }
@@ -329,7 +384,7 @@ export class VsProfile {
     const medal = rk[first] && rk[first] <= 3 ? ` m${rk[first]}` : '';
     const top = `<div class="vpTop">
       <div class="vpRk${medal}"><span class="lab">${lab[first]}</span><div class="big">${rkBig(first)}</div><span class="sub">${lab[second]} ${rk[second] ? `${rk[second]}位` : loading ? '…' : '-'}</span></div>
-      <div class="vpMp">${this.fieldSvg(ps, mp)}<div class="mpT"><span class="lab">主な位置</span>${mp ? `<b>${POS_S[mp]}</b><small>${POS_L[mp]}・${ps[mp].g}試合</small>` : psState === 'prep' ? '<b class="na">?</b><small>準備中</small>' : psState === 'load' ? sk('3em', 26) : '<b class="na">-</b><small>まだありません</small>'}</div></div>
+      <div class="vpMp">${this.fieldSvg(ps, mp)}<div class="mpT"><span class="lab">主な位置</span>${mp ? `<b>${POS_S[mp]}</b><small>${POS_L[mp]}・${ps[mp].g}試合</small>` : psState === 'prep' ? '<b class="na">?</b><small>準備中</small>' : psState === 'load' ? sk('3em', 26) : `<b class="na">-</b><small>${me ? 'まだありません' : '記録待ち'}</small>`}</div></div>
     </div>`;
     const ttl = L.ttl ? `<div class="vpTtl ${L.tc}">${esc(L.ttl)}</div>` : '';
     const nm = `<div class="vpNm"><small>${me ? 'あなた' : this.ctx === 'opp' ? '対戦相手' : 'プレイヤー'}</small><b>${u ? `<span class="vsUni" style="--uni:${u[0]};--uni2:${u[1] || u[0]}"></span>` : ''}${L.crown && !hid ? '<i class="vsmCrown" aria-label="1位"></i>' : ''}${esc(name)}</b></div>`;
@@ -375,7 +430,18 @@ export class VsProfile {
     } else if (psState === 'prep') pt = '<p class="vpNone">位置ごとの記録は準備中です</p>';
     else if (psState === 'load') pt = `<div>${sk('100%', 22)}${sk('100%', 22)}${sk('100%', 22)}</div>`;
     else if (psState === 'net') pt = '<p class="vpNone">つながりませんでした</p>';
-    else pt = `<p class="vpNone">${me ? 'ランキングに入った対戦から数えます' : 'まだ記録がありません'}</p>`;
+    else if (me) pt = '<p class="vpNone">ランキングに入った対戦から数えます</p>';
+    else {
+      // 12/5 rankpos1205 その人の通算がまだサーバーに無い(前の版で遊んだ・書き込みが通らなかった)時は、分かる範囲を出す:
+      //   あなたとの対戦(この端末に残っている分)で守った位置と、ランキングの試合数。「まだ記録がありません」とは出さない
+      const mine = !hid && this.V.mon && typeof this.V.mon.matches === 'function' ? psFromMatches(this.V.mon.matches(), it.uid) : null;
+      const games = r ? (+r.w || 0) + (+r.l || 0) + (+r.d || 0) : 0;
+      const head = games ? `<p class="vpNone">この人の位置ごとの通算はまだ届いていません(ランキングの対戦 ${games} 試合)。この人が次に対戦すると出ます</p>` : '<p class="vpNone">ランキングに入った対戦はまだありません</p>';
+      if (mine) {
+        const n = psSum(mine, 'g');
+        pt = `${head}<div class="vpPart" style="margin-top:8px"><span class="lab" style="margin-bottom:4px">あなたとの対戦で守った位置(${n} 試合)</span><table class="vpPsT"><thead><tr><th>位置</th><th>試合</th><th>勝-敗-分</th><th>UZR</th></tr></thead><tbody>${POS7.filter((p) => mine[p].g).map((p) => { const x = mine[p]; return `<tr><th>${POS_S[p]}<small>${p}</small></th><td class="g"><i style="--f:${(x.g / n).toFixed(3)}"></i><b>${x.g}</b></td><td>${x.w}-${x.l}-${x.d}</td><td class="${x.u > 0 ? 'pos' : x.u < 0 ? 'neg' : ''}">${uzTxt(x.u)}<small>${uzTxt(Math.round(x.u / x.g))}/試合</small></td></tr>`; }).join('')}</tbody></table></div>`;
+      } else pt = head;
+    }
     // ---- 着せ替え
     const C = (() => { try { return window.__bpCos || null; } catch (e) { return null; } })();
     const cn = (id, d) => { try { const x = id && C && C.get(id); return x && x.name ? x.name : d; } catch (e) { return d; } };

@@ -3,7 +3,7 @@
 //   新しい設定は作らない。中の値はそれぞれの仕組みの物をそのまま使う(二重に持たない):
 //     画質 = main.js の setQualPref(r4walk.q4)/ 音 = 一時停止の棒(#volAll など)と 入・切(#bgmBtn・#voiceBtn・#soundBtn)を押したのと同じ /
 //     ガイド・落下点・画面に出すもの = js/hudprefs.js / 視点 = ui.sel.view / チュートリアル = js/tutorial.js / 公式SNS = js/sns.js /
-//     クレジット = ui.credits() / 不具合・要望 = #supportLink(js/review_ask.js)/ ユーザーネーム = オンライン対戦の画面(js/versus.js の名前の欄を開く)
+//     クレジット = ui.credits() / 不具合・要望 = js/discord.js の案内の画面(12/5 discord1205。前は #supportLink = js/review_ask.js の窓口の頁)/ ユーザーネーム = オンライン対戦の画面(js/versus.js の名前の欄を開く)
 //   ?noopt=1 で入れない。試験は window.__bpOpt。
 const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -11,7 +11,9 @@ const A = () => window.__app;
 const TERMS_URL = 'https://yurustudio.github.io/bokuranoballpark/play/terms_online.html';
 const PRIVACY_URL = 'https://yurustudio.github.io/bokuranoballpark/privacy.html';
 const isNative = () => { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } };
-function openUrl(url) { let w = null; try { w = window.open(url, '_blank', 'noopener'); } catch (e) { w = null; } if (!w && isNative()) location.href = url; }
+// 12/5 ext1205 外の URL は 1 つの仕組みだけで開く。アプリ(iOS・Android)は location だけ(Capacitor がページを動かさずに外のブラウザ・アプリへ渡す)。ブラウザ版は新しいタブだけ。
+//   前は window.open(…, 'noopener') が開けても null を返すので、アプリでは location も走って 2 回開いていた
+function openUrl(url) { if (isNative()) { location.href = url; return; } try { window.open(url, '_blank', 'noopener'); } catch (e) { /* 開けない */ } }
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // 一時停止の棒と同じ並び(ui.js が r4walk.vol.* に覚える)
@@ -55,6 +57,9 @@ function build() {
       <small class="oHint">出さない物も、一時停止の画面からいつでも開けます</small></div>
     <div class="opt" id="oHelp"><div class="lab">あそびかた</div>
       <button type="button" class="oWide" data-o="tut">チュートリアルをもう一度見る</button></div>
+    <div class="opt" id="oBug"><div class="lab">不具合・ご意見</div>
+      <button type="button" class="oWide" data-o="bug">Discord で教える</button>
+      <small class="oHint">うまく動かない時や、こうしてほしい所があれば(版の番号と、書いてほしいことも出ます)</small></div>
     ${sns.length ? `<div class="opt" id="oSns"><div class="lab">公式SNS</div><div class="oSnsRow">${sns.map((s) => `<button type="button" class="oSnsB" data-sns="${s.k}"><i style="background:${s.bg};color:${s.fg}" aria-hidden="true">${s.t}</i>${esc(s.name)}</button>`).join('')}</div><small class="oHint">最新の動画・お知らせ</small></div>` : ''}
     <div class="opt" id="oData"><div class="lab">データ</div>
       ${row('ユーザーネーム', '<button type="button" class="oSmall" data-o="name">変える</button>', '<span data-o="nameNow"></span>')}
@@ -105,7 +110,7 @@ function onClick(e) {
   if (k === 'cred') { if (ui && ui.credits) ui.credits(); return; }
   if (k === 'terms') { openUrl(TERMS_URL); return; }
   if (k === 'privacy') { openUrl(PRIVACY_URL); return; }
-  if (k === 'support') { const s = $('supportLink'); if (s) s.click(); return; }
+  if (k === 'bug' || k === 'support') { const G = window.__bpBug; if (G && G.open && G.open()) return; const s = $('supportLink'); if (s) s.click(); return; }   // 12/5 discord1205 案内の画面(js/discord.js)。無い時は前の窓口の頁
   if (k === 'name') {
     if (from !== 'title') return;
     const V = window.__vs, vb = document.querySelector('#modes .mode[data-mode="versus"]');
