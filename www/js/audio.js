@@ -37,6 +37,7 @@ export class Sound {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     const c = this.ctx = new AC();
+    this._kickWire();   // 12/5 audioresume1205
     // 全体の出口: 少し下げてから、割れないようにリミッター(強く当たる所だけ抑える)
     this.master = c.createGain(); this.master.gain.value = this.levels.all;
     this.limiter = c.createDynamicsCompressor();
@@ -92,6 +93,29 @@ export class Sound {
     this.vPrime();
     try { if (this.bgHidden) await c.suspend(); else if (c.state === 'suspended') await c.resume(); } catch (e) { }
     if (!this._tqI) this._tqI = setInterval(() => { try { if (!this.atTitle && this._titleShown()) this.titleQuiet(); } catch (e) { } }, 100);   // 12/1 どの道でもタイトルが出たら止める
+  }
+  // 12/5 audioresume1205 App Store のレビュー(12/3 星4)「通知が来ると音が出なくなる」: iOS(WKWebView)は通知・電話・Siri などで音が割り込まれると、
+  //   音の台(AudioContext)が 'interrupted' か 'suspended' のまま戻らないことがある(前は 'suspended' の時しか起こしていなかった)。
+  //   表に戻った・窓に戻った・pageshow・Capacitor の resume・押した時・台の状態が変わった少し後に、'running' でなければ resume() する。
+  //   わざと止めている時(裏に回った bgHidden・画面が隠れている)は起こさない。Android・ブラウザでは 'running' のままなので何もしない。試験: window.__bpAudioKick()
+  kick() {
+    const c = this.ctx;
+    if (!c || c.state === 'running' || c.state === 'closed' || this.bgHidden) return;
+    try { if (document.visibilityState === 'hidden') return; } catch (e) { /* */ }
+    try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* */ }
+  }
+  _kickWire() {
+    if (this._kickOn) return; this._kickOn = true;
+    const k = () => this.kick();
+    const later = () => { k(); setTimeout(k, 400); setTimeout(k, 1500); };   // 割り込みの終わり直後は resume() が断られることがあるので、少しあけてもう一度
+    try {
+      document.addEventListener('visibilitychange', later);
+      addEventListener('focus', later); addEventListener('pageshow', later);
+      document.addEventListener('resume', later);   // Capacitor の表に戻った知らせ
+      for (const ev of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(ev, k, { capture: true, passive: true });
+      const c = this.ctx; if (c && c.addEventListener) c.addEventListener('statechange', () => { if (c.state !== 'running') setTimeout(later, 300); });
+    } catch (e) { /* */ }
+    globalThis.__bpAudioKick = k;
   }
   // 11/28 22.05kHz で解く台を 1 つだけ作って使い回す(前は実況の声・応援歌のファイルごとに OfflineAudioContext を作っていた)
   _lowDC() {

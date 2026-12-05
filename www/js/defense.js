@@ -126,6 +126,8 @@ const NEWBALL_OFF = typeof location !== 'undefined' && /[?&]oldball1202=1/.test(
 //   人が操作する時の見立て(HUMAN_RT 秒で動き出す)で分ける: オンライン対戦は全位置、ほかのモード(試合・キャリア・ノック)は外野だけ(前に落ちる打球)。
 //   humanMargin は同じ見立てで、走る・飛び込む・跳ぶ のどれかで届く余り(m)。対戦の打球選び(versus.js の probe・planScene)で 0 未満の物を外す。?oldhuman=1 で前の形
 const HUMAN_OFF = typeof location !== 'undefined' && /[?&]oldhuman=1/.test(location.search);
+const MATE_R = 1.2, MATE_WIN = 0.5;   // 12/5 mikata1205: 味方が届く幅(m)と、自分より何秒遅くまでを「絡む」と見るか(mateClash)。?oldmikata=1 で味方を見ない前の形
+const MIKATA_OFF = typeof location !== 'undefined' && /[?&]oldmikata=1/.test(location.search);
 export const HUMAN_RT = 0.45;   // 人が打球を見て動き出すまで(秒)。0.4 で試すと、際どい打球は反応 0.5 秒の人の 4 割が届かなかったので 0.45
 const FOUL_W_CORNER = 5.5;
 const FOUL_SCENE_P = 0.22;   // 一塁・三塁の試合のファウルの場面(fp)のうち、ファウルフライの場面にする割合(前は 0.55 がフライ・残りがファウルのゴロの場面)。種類 foul と合わせて 1 割前後   // 一塁・三塁の種類 foul の重み(ほかの位置は KIND_W.foul = 5)。試合のファウルの場面と合わせて、一塁・三塁の打球の 1 割前後(tools の試験で数えた)
@@ -4123,6 +4125,7 @@ export class Defense {
     if (want) { const C2 = C.filter((x) => x[0] === want); if (C2.length) C = C2; }
     if (NB && !want && this._wantFoul) { const C2 = C.filter((x) => x[0] === 'foul'); if (C2.length) C = C2; }   // 12/2 試合のファウルの場面(一塁・三塁・捕手): ファウルフライだけ
     if (NB && this._exLab && this._exLab.length) { const C2 = C.filter((x) => !this._exLab.includes(x[2])); if (C2.length) C = C2; }   // 12/2 ファウルのゴロにしかならなかった打ち方を外して選び直す
+    if (this._mkEx && this._mkEx.length) { const C2 = C.filter((x) => !this._mkEx.includes(x[2])); if (C2.length) C = C2; }   // 12/5 mikata1205 味方が絡む打球にしかならなかった打ち方を外して選び直す
     if (vo && vo.lab) { const C3 = C.filter((x) => vo.lab.test(x[2])); if (C3.length) C = C3; }   // 12/2 対戦: 打ち方の名前でしぼる(無ければしぼらない)
     const last = this._lastKinds || (this._lastKinds = []);
     const lastL = this._lastLabels || (this._lastLabels = []);   // 11/21 直前 4 本と同じ名前(打ち方)の打球も出にくくする(種類が増えたので、同じ打球が続かないように散らす)
@@ -4158,11 +4161,13 @@ export class Defense {
         // 境目を 2 つ探す: 走れば届く一番遠い所(hiR)と、飛び込めば届く一番遠い所(hiD)。飛び込むはその間、抜けるは hiD より 2〜5 m 先
         const bis = (ok) => { let lo = range[0], hi = range[1]; if (!ok(clsOf(f(lo)))) return lo; if (ok(clsOf(f(hi)))) return hi; for (let k = 0; k < 7; k++) { const m = (lo + hi) / 2; if (ok(clsOf(f(m)))) lo = m; else hi = m; } return hi; };
         const hiR = bis(runOK), hiD = Math.max(hiR, bis((c) => runOK(c) || c === 'dive'));
-        const x = kind0 === 'dive' ? hiR + (hiD - hiR) * (0.25 + rng() * 0.6) : hiD + 2 + rng() * 3;
+        // 12/5 mikata1205 対戦の「ふつう」(走って 1〜3 m 余る)の打球: 走れば届く一番遠い所(hiR)より 1〜3.5 m 手前(versus.js の planScene が _vbOpt.edgeN で頼む)
+        const edgeN = !!(this._vbOpt && this._vbOpt.edgeN) && kind0 === 'dive';
+        const x = edgeN ? Math.max(range[0], hiR - (1 + rng() * 2.5)) : kind0 === 'dive' ? hiR + (hiD - hiR) * (0.25 + rng() * 0.6) : hiD + 2 + rng() * 3;
         made = f(Math.min(range[1] * 1.4, x));
         let cls = clsOf(made);
         // 境目の探し方が外れた時(打球の道筋は距離に対してまっすぐ変わらない)は、範囲の中から選び直す(最大 8 回)
-        for (let tr = 0; tr < 8 && cls !== kind0; tr++) { const m2 = f(range[0] + rng() * (range[1] * 1.3 - range[0])), c2 = clsOf(m2); if (c2 === kind0) { made = m2; cls = c2; } }
+        for (let tr = 0; !edgeN && tr < 8 && cls !== kind0; tr++) { const m2 = f(range[0] + rng() * (range[1] * 1.3 - range[0])), c2 = clsOf(m2); if (c2 === kind0) { made = m2; cls = c2; } }
         if (cls !== kind0) { kind = cls; label = { easy: '正面の当たり', step: '少し動けば捕れる当たり', run: '全力で走れば届く当たり', dive: '飛び込めば届く当たり', jump: '跳べば届く当たり', through: '抜ける当たり' }[cls]; star = cls === 'easy' ? 1 : cls === 'step' || cls === 'run' ? 2 : 3; }
       } else for (let tr = 0; tr < 10; tr++) {
         const mk1 = f(), cls = clsOf(mk1);
@@ -4194,6 +4199,23 @@ export class Defense {
       if (bad) {
         if ((this._exLab || []).length < 4) { const ex0 = this._exLab; this._exLab = [...(ex0 || []), label0]; try { return this.varietyBall(cat, want); } finally { this._exLab = ex0; } }
       } else made = mk1;
+    }
+    // 12/5 mikata1205 持ち主「見方が処理してしまう打球とか絡む打球とかは極力なくしてください」: 試合・キャリア・ノックでも、味方(CPU)が先に・同じころに届く打球(mateClash)は
+    //   作り直す(届き方の種類が同じ物を 4 回まで。距離で境目を探した物は作り直さない)。だめならその打ち方を外して選び直す(3 回まで)。対戦は versus.js の planScene が選ぶので、ここでは見ない
+    if (!MIKATA_OFF && !(vo && vo.vs)) {
+      const p0 = this.contactPoint(), ranged = !!C[i][5], chk = CLS.includes(kind);
+      const clashOf = (mkx) => { this._coarse = true; try { const b1 = mkx(p0), q = b1 && b1.path ? this.mateClash(b1.path) : null; return { bad: !!(q && q.clash), b1 }; } finally { this._coarse = false; } };
+      let mk1 = made || f(), r1 = clashOf(mk1);
+      for (let tr = 0; r1.bad && !ranged && tr < 4; tr++) {
+        const m2 = f(), r2c = clashOf(m2);
+        if (r2c.bad) continue;
+        if (chk) { this._coarse = true; let ok; try { ok = this.reachClass(r2c.b1.path) === kind; } finally { this._coarse = false; } if (!ok) continue; }
+        if (NB && !/ファウル|ぎりぎり/.test(label0)) { const gf = this.groundFoul(r2c.b1.path, r2c.b1.type); if (gf.ground && (gf.foul || gf.m < 0.1)) continue; }
+        if (/ファウル|ぎりぎり/.test(label0) && !want && !this.catchableFoul(r2c.b1)) continue;
+        mk1 = m2; r1 = r2c;
+      }
+      made = mk1;
+      if (r1.bad && (this._mkEx || []).length < 3) { const ex0 = this._mkEx; this._mkEx = [...(ex0 || []), label0]; try { return this.varietyBall(cat, want); } finally { this._mkEx = ex0; } }
     }
     // 作り直しで種類が付け替わって、3 本続けて同じ種類になる時は、もう一度選び直す(1 回だけ)
     if (!want && !this._vbRetry && last.length >= 2 && last.every((k) => k === kind)) { this._vbRetry = true; try { return this.varietyBall(cat); } finally { this._vbRetry = false; } }
@@ -4294,6 +4316,49 @@ export class Defense {
       if (y > 2.4 && y < 3.9) { const ang = Math.atan2(x, -z) / D2R, nearF = Math.abs(ang) <= 45 && this.fenceInfo(ang).dist - r < 1.4; if (y < (nearF ? 3.9 : 3.2)) m = Math.max(m, av - 0.3 - need); }
     }
     return m;
+  }
+  // 12/5 mikata1205 持ち主「ちょっと難しいギリギリの打球がそこそこ 難易度高めが丁度いい」: 走るだけで届く余り(m。飛び込み・跳ぶは入れない。反応 rt 秒)。
+  //   対戦の打球の難しさ(versus.js の planScene: ギリギリ = 1 m 未満・ふつう = 1〜3 m・楽 = 3 m 以上)を分ける
+  humanRun(path, rt = 0.4) {
+    if (!path || !path.events) return -99;
+    const at = this.homeOf(this.my), v = (this.D || DIFF.std).speed, R = (this.D || DIFF.std).reach, of = !!POS[this.my].of;
+    const e1 = path.events.find((e) => e.type === 'bounce' || e.type === 'roll' || e.type === 'wall'), b1 = e1 ? e1.t : 1e9;
+    const rF = Math.hypot(at.x, at.z), gr = !!(e1 && e1.p && Math.hypot(e1.p.x, e1.p.z) < 50);
+    let m = -99;
+    for (let i = 0; i < path.n; i++) {
+      const t = i * path.dt, x = path.pts[i * 4], y = path.pts[i * 4 + 1], z = path.pts[i * 4 + 2], r = Math.hypot(x, z);
+      if ((!of || gr) && r > rF + 5 && t > b1) break;
+      if (of && !gr && t > b1) break;
+      if (y > -0.1 && y < 2.4) m = Math.max(m, Math.max(0, t - rt) * v - (Math.hypot(x - at.x, z - at.z) - R));
+    }
+    return m;
+  }
+  // 12/5 mikata1205 持ち主「見方が処理してしまう打球とか絡む打球とかは極力なくしてください」: 自分の打球に味方(CPU の野手)が先に・同じくらいに届くか。
+  //   余裕(秒) = 球がそこへ来る時刻 − そこへ着ける時刻 の、見る範囲(humanMargin と同じ)の一番大きい所。
+  //   自分は humanMargin の見立て(HUMAN_RT 秒で動き出し D.speed でまっすぐ・届く幅 D.reach・飛び込み +DIVE_EXTRA・跳ぶ)。
+  //   味方は守備位置から REACT 秒で動き出し、加速 ACC・最高速 VMAX で走って MATE_R(m)まで寄れば届く(高さ 2.4 m まで)。
+  //   返す { me, cpu, k, clash, first }: me・cpu は余裕(秒。届かなければ負)、k は一番余裕のある味方。
+  //   clash = 味方が届き(余裕 0 以上)、自分より MATE_WIN 秒少ないまでの余裕がある(取り合い・間に入る・先に捕る)。first = 味方の方が余裕がある
+  mateClash(path, rt = HUMAN_RT) {
+    if (!path || !path.events) return null;
+    const at = this.homeOf(this.my), v = (this.D || DIFF.std).speed, R = (this.D || DIFF.std).reach, of = !!POS[this.my].of;
+    const e1 = path.events.find((e) => e.type === 'bounce' || e.type === 'roll' || e.type === 'wall'), b1 = e1 ? e1.t : 1e9;
+    const rF = Math.hypot(at.x, at.z), gr = !!(e1 && e1.p && Math.hypot(e1.p.x, e1.p.z) < 50);
+    const ks = Object.keys(POS).filter((k) => k !== this.my), hs = ks.map((k) => this.homeOf(k)), sk = ks.map(() => -99);
+    let me = -99;
+    for (let i = 0; i < path.n; i += 2) {
+      const t = i * path.dt, x = path.pts[i * 4], y = path.pts[i * 4 + 1], z = path.pts[i * 4 + 2], r = Math.hypot(x, z);
+      if ((!of || gr) && r > rF + 5 && t > b1) break;
+      if (of && !gr && t > b1) break;
+      const need = Math.hypot(x - at.x, z - at.z) - R;
+      if (y > -0.1 && y < 2.4) me = Math.max(me, t - rt - Math.max(0, need) / v);
+      if (y > -0.2 && y < 1.3) me = Math.max(me, t - rt - Math.max(0, need - DIVE_EXTRA) / v);
+      if (y > 2.4 && y < 3.9) { const ang = Math.atan2(x, -z) / D2R, nearF = Math.abs(ang) <= 45 && this.fenceInfo(ang).dist - r < 1.4; if (y < (nearF ? 3.9 : 3.2)) me = Math.max(me, t - rt - 0.3 - Math.max(0, need) / v); }
+      if (y > -0.2 && y < 2.4) for (let j = 0; j < ks.length; j++) { const h = hs[j]; sk[j] = Math.max(sk[j], t - REACT - this.runTime(Math.max(0, Math.hypot(x - h.x, z - h.z) - MATE_R), VMAX[ks[j]] || AI_SPEED)); }
+    }
+    let j0 = 0; for (let j = 1; j < ks.length; j++) if (sk[j] > sk[j0]) j0 = j;
+    const cpu = sk[j0];
+    return { me: +me.toFixed(2), cpu: +cpu.toFixed(2), k: ks[j0], clash: cpu >= 0 && cpu >= me - MATE_WIN, first: cpu >= 0 && cpu > me };
   }
   // 風で流れる: 横回転を足して、落ちる所が横へずれる
   windBall(type, T, l) {

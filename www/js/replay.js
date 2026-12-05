@@ -27,10 +27,36 @@ const FEET = [['foot_l', 0.07], ['foot_r', 0.07], ['ball_l', 0.04], ['ball_r', 0
 // 骨から引いた厚みは少し厚め: 立った形(体の網の足の裏がちょうど地面)で、骨から引いた一番低い所は地面の 0.025 m 下になる(11/28 測った)。その分は許す
 const SOLE = 0.025;
 const _fv = new THREE.Vector3(), _fw = new THREE.Vector3();
+// 12/5 selfpov1205 持ち主「自分の目線もリプレイ見れるようにして ただしパス課金アイテムで」(対戦以外にも広げる): 試合・キャリア・ノックのリプレイに「自分の目線」
+//   (遊んでいた時のカメラそのもの。対戦の相手の目線(js/vs_pov.js)と同じく、目の位置と向きを覚えて、その通りにカメラを動かす)。覚えるのはこのリプレイと同じ 2 プレー分だけ・サーバーには送らない。
+//   見られるのは BP 月パス・年パスの人だけ(js/vs_mon.js の pass。対戦の目線と同じ判定)。ほかの視点は今まで通りだれでも。歩く・観戦・対戦では出さない。?noselfpov=1 で前の形
+const SELFPOV_OFF = typeof location !== 'undefined' && /[?&]noselfpov=1/.test(location.search);
+const EYE_V = ['eye', '自分の目線'];
 const VIEWS = [
   ['fp', '自分の目'], ['behind', '後ろから'], ['side', '横から'], ['high', '上から'], ['tv', 'バックネット裏'], ['ball', '球を追う'], ['free', '自由'],
 ];
 
+// 12/5 selfpov1205: 今の目の位置と向き [x, y, z, 左右, 上下](vs_pov.js の tick と同じ取り方。一人称はカメラ、ほかの視点は選手の目の所と向き)
+function eyeNow() {
+  try {
+    const d = window.__app && window.__app.defense, c = d && d.ctx; if (!c) return null;
+    const cam = c.camera, pp = c.player;
+    if (c.view === '1p' && cam) return new Float32Array([cam.position.x, cam.position.y, cam.position.z, cam.rotation.y, cam.rotation.x]);
+    if (pp) return new Float32Array([pp.pos.x, pp.pos.y + ((c.P && c.P.eye) || 1.6), pp.pos.z, pp.yaw, pp.pitch]);
+  } catch (e) { /* 無くてもリプレイは動く */ }
+  return null;
+}
+// 自分の目線を出してよい場面: 試合・キャリア・ノック(観戦・対戦・歩くは出さない)
+function eyeMode() {
+  if (SELFPOV_OFF) return false;
+  try {
+    const d = window.__app && window.__app.defense; if (!d || d.watching || d.intruder || !(d.kind === 'game' || d.kind === 'knock')) return false;
+    const V = window.__vs && window.__vs.v; if (V && V.m && !V.m.ended) return false;
+    return true;
+  } catch (e) { return false; }
+}
+function eyePass() { try { const M = window.__vs && window.__vs.mon; return !!(M && M.pass()); } catch (e) { return false; } }
+function eyeOffer() { try { const M = window.__vs && window.__vs.mon; return !!(M && M.passOffer()); } catch (e) { return false; } }
 export class Replay {
   // h: { camera, roots(): Object3D[], me(): Athlete, ball(): Mesh, athletes(): Athlete[], render(dt), hide(on) }
   constructor(h) {
@@ -80,7 +106,8 @@ export class Replay {
     const pb = R.pbones || [], BP = new Float32Array(pb.length * 3);
     for (let j = 0; j < pb.length; j++) { const p = pb[j].position; BP[j * 3] = p.x; BP[j * 3 + 1] = p.y; BP[j * 3 + 2] = p.z; }
     const fly = this.h.ballFly ? !!this.h.ballFly() : true;   // 11/28 打球が飛んでいる・転がっている間(持っている球は残像を出さない)
-    return { t, P, Q, Vis, BP, fly };
+    const E = this.on || SELFPOV_OFF ? null : eyeNow();   // 12/5 selfpov1205 目の位置と向き(リプレイを見ている間は覚えない)
+    return { t, P, Q, Vis, BP, fly, E };
   }
   // 見せる物: 今のプレーが終わっていれば今の、まだなら 1 つ前の
   pick(playEnded) {
@@ -211,7 +238,7 @@ export class Replay {
       if (this.t >= this.dur) { this.t = this.dur; this.playing = false; this.paintBtns(); }
     }
     this._seek(F[0].t + this.t);
-    { const me = this.h.me(); if (me) { if (this.view === 'fp') { this._meVis = me.root.visible; me.root.visible = false; } } }   // 自分の目の時は自分の頭を映さない(位置は覚えた形のまま)
+    { const me = this.h.me(); if (me) { if (this.view === 'fp' || this.view === 'eye') { this._meVis = me.root.visible; me.root.visible = false; } } }   // 自分の目の時は自分の頭を映さない(位置は覚えた形のまま)
     this.place(dt);
     this._ballLook();
     // 近くの人を薄くする処理(カメラが体の中に入った時)を、リプレイのカメラで計り直す
@@ -235,6 +262,7 @@ export class Replay {
     let P, L;
     const toB = V(tgt.x - mp.x, 0, tgt.z - mp.z); if (toB.lengthSq() < 0.01) toB.copy(fwd); toB.normalize();
     if (this.recDir) toB.copy(this.recDir);   // 11/27 X でシェアの結果の動画を録る間だけ: 向きを捕った時の向きに決めて、カメラが回り込まないように(js/share_x.js)
+    if (this.view === 'eye' && this._eyePose(cam)) return;   // 12/5 selfpov1205 自分の目線: 覚えたカメラそのもの
     switch (this.view) {
       case 'fp': {
         P = mp.clone().setY(mp.y + 1.62).addScaledVector(fwd, 0.18);
@@ -277,6 +305,33 @@ export class Replay {
     if (this.snapCam) { this.camP.copy(P); this.camL.copy(L); this.snapCam = false; }
     cam.position.copy(this.camP); cam.up.set(0, 1, 0); cam.lookAt(this.camL); cam.updateMatrixWorld(true);
   }
+  // 12/5 selfpov1205: 覚えた目の位置と向きを、今の時刻でなめらかにつないでカメラに当てる(左右の向きは ±π をまたいでもつなぐ)
+  _eyePose(cam) {
+    const F = this.rec.frames, t = F[0].t + this.t;
+    let i = Math.min(F.length - 2, Math.max(0, Math.floor(this.t * FPS)));
+    while (i > 0 && F[i].t > t) i--;
+    while (i < F.length - 2 && F[i + 1].t < t) i++;
+    const A = F[i] && F[i].E, B = (F[i + 1] && F[i + 1].E) || A; if (!A || !B) return false;
+    const u = F[i + 1] && F[i + 1].t > F[i].t ? Math.max(0, Math.min(1, (t - F[i].t) / (F[i + 1].t - F[i].t))) : 0, L = (a, b) => a + (b - a) * u;
+    cam.position.set(L(A[0], B[0]), L(A[1], B[1]), L(A[2], B[2]));
+    const yaw = A[3] + wrap(B[3] - A[3]) * u;
+    const o = cam.rotation.order; cam.rotation.order = 'YXZ'; cam.rotation.set(L(A[4], B[4]), yaw, 0); cam.rotation.order = o;
+    cam.updateMatrixWorld(true);
+    this.camP.copy(cam.position); this.camL.copy(cam.position).add(cam.getWorldDirection(V()));
+    return true;
+  }
+  hasEye(R = this.rec) { return !!(R && R.frames.length > 10 && R.frames[0].E && R.frames[R.frames.length - 1].E && eyeMode()); }
+  // 12/5 selfpov1205: 月パス・年パスでない人が「自分の目線」を押した時の案内(リプレイの画面の中に出す。ブラウザ版は案内だけ・アプリはパスを見るボタンも)
+  eyeGate() {
+    const ui = this.ui; if (!ui) return;
+    let el = ui.querySelector('.rpGate');
+    if (!el) { el = document.createElement('div'); el.className = 'rpGate'; ui.appendChild(el); for (const t of ['pointerdown', 'click', 'wheel']) el.addEventListener(t, (e) => e.stopPropagation()); }
+    const offer = eyeOffer();
+    el.innerHTML = `<p>自分の目線のリプレイは、月パス・年パスの人が見られます。</p><div>${offer ? '<button type="button" data-g="pass">パスを見る</button>' : ''}<button type="button" data-g="ok">とじる</button></div>`;
+    el.querySelector('[data-g=ok]').addEventListener('click', () => el.remove());
+    const pb = el.querySelector('[data-g=pass]');
+    if (pb) pb.addEventListener('click', () => { el.remove(); this.close(); try { window.__vs.mon.offerPass('自分の目線のリプレイは月パス・年パスの特典です。'); } catch (e) { /* */ } });
+  }
   // ---------------------------------------------------------------- 画面
   buildUI() {
     const css = `body.replayOn>*:not(#rpUI):not(#view):not(#bpXShare):not(script):not(style):not(link){visibility:hidden!important}
@@ -291,14 +346,18 @@ export class Replay {
 #rpUI .rpTm{color:#fff;font:600 13px system-ui;min-width:86px;text-align:right}
 #rpUI .rpPlay{min-width:48px;font-size:18px}
 @media (max-width:560px){#rpUI .rpBot{flex-wrap:wrap;gap:6px 6px;padding:7px 8px}#rpUI .rpBot input{flex:1 1 100%;order:-1;height:24px}#rpUI .rpBot button{padding:7px 9px}#rpUI .rpPlay{min-width:42px}#rpUI .rpTm{min-width:0;flex:1;font-size:12px}#rpUI .rpHint{bottom:112px}}
+#rpUI .rpGate{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 40px));box-sizing:border-box;padding:14px 16px;border-radius:12px;background:rgba(6,20,58,.92);border:2px solid #fff;color:#fff;text-align:center}
+#rpUI .rpGate p{margin:0 0 10px;font-size:14px;font-weight:700;line-height:1.5}
+#rpUI .rpGate div{display:flex;gap:8px;justify-content:center}
+#rpUI button.rpEye{border-color:#ffd23a}
 #rpUI .rpHint{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);color:#fff;background:rgba(10,16,40,.55);padding:4px 10px;border-radius:6px;font-size:12px;pointer-events:none}`;
     const ui = document.createElement('div'); ui.id = 'rpUI';
-    ui.innerHTML = `<style>${css}</style><div class="rpTop"><span class="rpTag">REPLAY</span>${VIEWS.map(([k, n]) => `<button data-v="${k}">${n}</button>`).join('')}<button class="rpShare xShareBtn">X でシェア</button><button class="rpClose">とじる</button></div>
+    ui.innerHTML = `<style>${css}</style><div class="rpTop"><span class="rpTag">REPLAY</span>${VIEWS.map(([k, n]) => `<button data-v="${k}">${n}</button>`).join('')}${this.hasEye() ? `<button data-v="${EYE_V[0]}" class="rpEye">${EYE_V[1]}</button>` : ''}<button class="rpShare xShareBtn">X でシェア</button><button class="rpClose">とじる</button></div>
 <div class="rpBot"><button class="rpPlay"></button><button class="rpBack" aria-label="最初から">⏮</button><input type="range" min="0" max="1000" value="0"><span class="rpTm"></span>${[0.25, 0.5, 1].map((s) => `<button data-s="${s}">${s === 1 ? '等速' : s === 0.5 ? '1/2' : '1/4'}</button>`).join('')}</div>`;
     document.body.appendChild(ui); this.ui = ui;
     const stop = (e) => e.stopPropagation();
     ui.querySelectorAll('button,input').forEach((b) => { b.addEventListener('pointerdown', stop); b.addEventListener('click', stop); });
-    ui.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { this.view = b.dataset.v; this.snapCam = true; this.paintBtns(); }));
+    ui.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.v === 'eye' && !eyePass()) { this.eyeGate(); return; } this.view = b.dataset.v; this.snapCam = true; this.paintBtns(); }));   // 12/5 selfpov1205 自分の目線は月パス・年パスだけ
     ui.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { this.speed = +b.dataset.s; this.paintBtns(); }));
     ui.querySelector('.rpClose').addEventListener('click', () => this.close());
     // 11/27 X でシェア: 押した時だけリプレイを流しながら数秒を録る(録れない所は今の場面の絵)。js/share_x.js

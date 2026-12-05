@@ -132,7 +132,10 @@ export const ballSeed = (mid, i) => hash32(`ball:${mid}:${i}`);
 //    確かめるのはその場面の始め(走者を置いて場面の札を出す前)で、1 こまに 14 ms まで(画面を止めない)。対戦の始めにまとめて計算しないので、始めの待ちは無い。
 export const BANDS = { E: [0.82, 0.98], M: [0.4, 0.8], H: [0.3, 0.4], C: [0.3, 0.8], A: [0.3, 0.99], G: [0.3, 0.65], N: [0.66, 0.94], EZ: [0.95, 0.99] };   // 12/2 深夜 枠の帯: 難しい G・ふつう N・易しい EZ(見積もり p は 0.98 付近と 0.4 以下に分かれやすいので、その区切りに合わせた)   // 12/2 深夜 G: 際どい(捕れるかぎりぎり)。新しい種類はこの帯に入った物だけ使う   // 飛び込む・跳ぶ打球は outProb の作りで 0.35・0.4 が上限なので、難しい H はその辺り。A(12/2): 種類で難しさが決まる物(守れる物なら何でも)
 export const candSeed = (mid, i, j) => (j === 0 ? ballSeed(mid, i) : hash32(`ball:${mid}:${i}:${j}`));
-const CAND_MAX = 4, PLAN_MS = 14, SIT_T = 0.55;   // 候補は 1 場面 4 まで・1 こま 14 ms まで。投げ始めまでの間 0.55 秒(投球の動き 1.05 秒と合わせて打つまで 1.6 秒)
+const CAND_MAX = 4, PLAN_MS = 14, SIT_T = 0.55;
+// 12/5 mikata1205 場面 i で狙う難しさ(G ギリギリ・N ふつう・E 楽)。種(mid)から決めるので 2 人で同じ
+const DC_W = [['G', 50], ['T', 17], ['N', 25], ['E', 8]];   // 測った結果に合わせた(狙いが外れた時はギリギリ・楽へ寄るので、狙いの割合は目標より少しずらす)
+function wantClass(mid, i) { let r = hash32(`dc:${mid}:${i}`) % 100; for (const [k, w] of DC_W) { if (r < w) return k; r -= w; } return 'G'; }   // 候補は 1 場面 4 まで・1 こま 14 ms まで。投げ始めまでの間 0.55 秒(投球の動き 1.05 秒と合わせて打つまで 1.6 秒)
 // 帯ごとに作る打球の種類(varietyBall の want。回っていく順に試す)
 const WANTS = {
   ground: { E: ['easy', 'step'], M: ['run', 'dive', 'charge', 'run'], H: ['dive', 'run', 'hop'] },
@@ -166,8 +169,9 @@ const SC_OF = {
 //   sc: 合う場面(内野 G = ゴロの場面 併殺・本塁・進塁・三重殺、A = 帰塁(ライナー)、外野 T = タッチアップ、C = 前に落ちそうな当たり(本塁へ・三塁へ)、F = 2 死・走者なし(何でも))、
 //   only: その位置だけ。ファウルのゴロ(線の外へ転がるゴロ)は probe で道筋から見て使わない(一塁・三塁の「深い所のゴロ」の半分ほどが線の外へ切れていた)。
 //   打球の作り方が変わったので、前の版と組まないように版の印(VS_VER)を待ち行列の j と対戦の id に入れる(下の qTag・midVer)
+// 12/5 6: 味方(CPU)が先に・同じころに届く打球を外し、難しさの配分をギリギリ寄りに(mikata1205。打球の選び方が変わるので 5 の版とは組まない)
 // 12/5 5: 人が届かない打球を外した(human1205。打球の作り方が変わるので 4 の版とは組まない)
-export const VS_VER = 5;   // 12/2 深夜 4: 献立に新しい種類(foul1202 の打球)を足した(打球が変わるので前の版と組まない)。3: UZR の数え方を career.js の新しい式に   // 12/2 夜 3: UZR の数え方を career.js の新しい式(箱の基準 p・uzrRange3・EAVG3)にそろえた。点の数え方が違う版とは組まない
+export const VS_VER = 6;   // 12/2 深夜 4: 献立に新しい種類(foul1202 の打球)を足した(打球が変わるので前の版と組まない)。3: UZR の数え方を career.js の新しい式に   // 12/2 夜 3: UZR の数え方を career.js の新しい式(箱の基準 p・uzrRange3・EAVG3)にそろえた。点の数え方が違う版とは組まない
 const MENU_IF = [
   { id: 'shomen', g: 'ゴロ', cat: 'grounder', want: 'easy', band: 'A', sc: 'GF' },   // 正面のゴロ・ゆるいゴロ・正面の高く跳ねるゴロ
   { id: 'yoko', g: 'ゴロ', cat: 'grounder', want: 'step', band: 'M', sc: 'GF' },   // 横・引っぱった・流し打ち・ベース寄り
@@ -208,7 +212,8 @@ const MENU_OF = [
 ];
 export const NB_MAX = 2;   // 新しい種類は 5 球のうち 2 つまで
 const NB_OFF = params.get('vsnb') === '0';   // 試験: 新しい種類を出さない(前の献立と同じ)
-const HUMAN_OFF = params.get('oldhuman') === '1';   // 12/5 試験: 人が届くかで選ばない前の形(defense.js の ?oldhuman=1 と一緒に)
+const HUMAN_OFF = params.get('oldhuman') === '1';
+const MIKATA_OFF = params.get('oldmikata') === '1';   // 12/5 mikata1205 試験: 味方が絡むかで選ばない前の形(defense.js の ?oldmikata=1 と一緒に)   // 12/5 試験: 人が届くかで選ばない前の形(defense.js の ?oldhuman=1 と一緒に)
 const scKey = (sc, of) => (of ? (sc.k === 'tagup' ? 'T' : sc.k === 'hit' || sc.k === 'first3' ? 'C' : 'F') : (sc.k === 'liner' ? 'A' : sc.k === 'two' || sc.k === 'none' ? 'F' : 'G'));
 // 5 球の献立(2 人で同じ。乱数は menu:{mid}:{pos} の種から)。決まりの強い場面(G・A・T・C)から先に決め、2 死・走者なしは残りから
 // 12/2 深夜 持ち主「良い感じのバランス」「オンライン対戦は難易度高めの打球が比較的出るように」: 5 球を先に 易しい 1・ふつう 1〜2・難しい 2〜3 の枠に分け(種 tier:{mid}:{pos})、
@@ -1176,9 +1181,9 @@ class Versus {
     this.renderHud();
   }
   // その場面の打球の候補を作って確かめる(startPlay の手前まで。打球の道筋は候補の種と場面だけで決まる)
-  probe(d, sc, seed, want, lab, nb) {
+  probe(d, sc, seed, want, lab, nb, edgeN) {
     d.rng = mulberry(seed); d._lastKinds = []; d._lastLabels = [];
-    let vb = null; d._vbOpt = { vs: true, lab: lab || null, nb: !!nb };   // 12/2 深夜 nb: 新しい種類(献立が名指しした時だけ)   // 12/2 対戦だけの種類・打ち方の名前でしぼる(defense.js の varietyBall)
+    let vb = null; d._vbOpt = { vs: true, lab: lab || null, nb: !!nb, edgeN: !!edgeN };   // 12/5 mikata1205 edgeN: ふつうの難しさ(走って 1〜3 m 余る)の打球を作る   // 12/2 深夜 nb: 新しい種類(献立が名指しした時だけ)   // 12/2 対戦だけの種類・打ち方の名前でしぼる(defense.js の varietyBall)
     try { vb = d.varietyBall(sc.cat, want); } finally { d._vbOpt = null; }
     if (!vb || !vb.make) return null;
     const sr = d._randEV; d._randEV = true;
@@ -1188,7 +1193,11 @@ class Versus {
     const fo = fairOf(batted && batted.path, batted && batted.type);   // 12/2 ファウルのゴロ(線の外へ転がる)は使わない
     // 12/5 human1205 持ち主「人間の反応だと到底取れない打球が結構飛んでくる」: 人が 0.45 秒(defense.js の HUMAN_RT)で動き出して 走る・飛び込む・跳ぶ で届く余り(m。defense.js の humanMargin)。0 未満は選ばない(planScene)
     let hm = null; try { if (!HUMAN_OFF && d.humanMargin && batted && batted.path) hm = Math.round(d.humanMargin(batted.path) * 100) / 100; } catch (e) { /* */ }
-    return { seed, want, hm, p: Math.round(p * 1000) / 1000, dpR: o._carDpR != null ? o._carDpR : null, kb: vb.label || '', kind: vb.kind || '', type: vb.type, L: vb.L, star: vb.star, make: vb.make, foulG: fo.foul && fo.ground, foul: vb.kind === 'foul' || NO_CHANCE.test(vb.label || '') || (fo.foul && fo.ground) };
+    // 12/5 mikata1205 持ち主「見方が処理してしまう打球とか絡む打球とかは極力なくしてください」: 味方(CPU)が先に・同じころに届く打球(defense.js の mateClash)は選ばない(planScene)
+    let mk = false; try { if (!MIKATA_OFF && d.mateClash && batted && batted.path) { const q = d.mateClash(batted.path); mk = !!(q && q.clash); } } catch (e) { /* */ }
+    // 12/5 mikata1205 持ち主「ちょっと難しいギリギリの打球がそこそこ 難易度高めが丁度いい」: 人(反応 0.4 秒)が走るだけで届く余り(m)で分ける。G ギリギリ(1 m 未満・飛び込み・跳ぶ)・N ふつう(1〜3 m)・E 楽(3 m 以上)
+    let dc = null; try { if (!MIKATA_OFF && d.humanRun && batted && batted.path) { const r = d.humanRun(batted.path, 0.4); dc = r < 1 ? (hm != null && hm < 0.42 ? 'T' : 'G') : r < 3 ? 'N' : 'E'; } } catch (e) { /* */ }   // T: ギリギリの中でも、反応 0.5 秒の人は届かないほど際どい物(余り 0.42 m 未満)
+    return { seed, want, hm, mk, dc, p: Math.round(p * 1000) / 1000, dpR: o._carDpR != null ? o._carDpR : null, kb: vb.label || '', kind: vb.kind || '', type: vb.type, L: vb.L, star: vb.star, make: vb.make, foulG: fo.foul && fo.ground, foul: vb.kind === 'foul' || NO_CHANCE.test(vb.label || '') || (fo.foul && fo.ground) };
   }
   * planScene(d, i) {
     const M = this.m, sc = M.scenes[i], t0 = performance.now();
@@ -1198,6 +1207,9 @@ class Versus {
     const W = (WANTS[sc.cat === 'grounder' ? 'ground' : sc.cat === 'liner' ? 'liner' : 'fly'] || WANTS.fly)[sc.band] || WANTS.fly.M;
     const w0 = hash32(`want:${M.mid}:${i}`) % W.length;
     let pick = null, best = null, bestD = 1e9, tries = 0, pmax = 0;
+    // 12/5 mikata1205 難しさの配分(持ち主「難易度高めが丁度いい」): 場面ごとに狙う難しさを種から決める(2 人で同じ)。ギリギリ 6 割・ふつう 2 割強・楽 2 割弱。
+    //   合わない物は帯からの離れに足して、合う物を先に選ぶ(届かない・味方が絡む物を外すのは前のまま)
+    const wc = MIKATA_OFF ? null : wantClass(M.mid, i), gT = (x) => (x === 'T' ? 'G' : x), cpen = (c) => !wc || !c.dc || c.dc === wc || /フェンス直撃/.test(c.kb || '') ? 0 : gT(c.dc) === gT(wc) ? 0.3 : gT(wc) === 'G' ? (c.dc === 'N' ? 0.6 : 0.9) : wc === 'N' ? 0.6 : (c.dc === 'N' ? 0.4 : 0.7);   // ギリギリの中の際どさ違い(T と G)は小さく
     const cmax = OFS.includes(M.pos) ? CAND_MAX + 2 : CAND_MAX;   // 外野は帯に入る打球が少ないので候補を 2 つ多く
     const cm2 = it && it.tier === 'H' ? cmax + 4 : cmax;   // 12/2 深夜 難しい枠は候補を 4 つ多く試す(際どい物・飛び込み・跳ぶ物が出るまで)
     const jmax = it ? cm2 + 2 : cm2;
@@ -1218,26 +1230,36 @@ class Versus {
       // 帯からの離れ。0.3 未満(普通の野手でもまず捕れない)は帯に一番近くても選ばない(ほかに無い時だけ)。前の場面と同じ打ち方は少し避ける。
       // 12/2 帯 C(前に落ちそうな当たり)は飛び込む物と献立の前の当たり・外野の前のゴロ(捕って本塁・三塁で刺すかの判断)を帯の中と見る。
       //   (抜ける当たり through は誰も捕れないので帯の中と見ない)。献立の種類から外れた物(前の決め方)は、献立の物が全部ファウルのゴロ・0.3 未満の時だけ使う(+1)
-      const dist = ((bk === 'C' && (c.kind === 'dive' || (mine && c.kind !== 'through'))) || (mine && it.dv && c.kind === 'dive') || (mine && it.tier === 'H' && (c.kind === 'dive' || c.kind === 'jump')) ? (M.plan.some((x) => x && x.kb === c.kb) ? 0.05 : 0) : (c.p < band[0] ? band[0] - c.p : c.p > band[1] ? c.p - band[1] : 0) + (M.plan.some((x) => x && x.kb === c.kb) ? 0.05 : 0) + (c.p < 0.3 ? 1 : 0) + (it && !mine ? 1 : 0)) + (hOk ? 0 : 2 - Math.max(-1, c.hm) * 0.1);   // 12/5 人が届かない物は帯に入っても選ばない(ほかに無い時は、届かない幅の小さい物)
+      const dist = ((bk === 'C' && (c.kind === 'dive' || (mine && c.kind !== 'through'))) || (mine && it.dv && c.kind === 'dive') || (mine && it.tier === 'H' && (c.kind === 'dive' || c.kind === 'jump')) ? (M.plan.some((x) => x && x.kb === c.kb) ? 0.05 : 0) : (c.p < band[0] ? band[0] - c.p : c.p > band[1] ? c.p - band[1] : 0) + (M.plan.some((x) => x && x.kb === c.kb) ? 0.05 : 0) + (c.p < 0.3 ? 1 : 0) + (it && !mine ? 1 : 0)) + (hOk ? 0 : 2 - Math.max(-1, c.hm) * 0.1) + (c.mk ? 2 : 0) + cpen(c);   // 12/5 mikata1205: 味方が絡む物も、帯に入っても選ばない(ほかに無い時だけ)。難しさが狙いと違う物は離れを足す   // 12/5 人が届かない物は帯に入っても選ばない(ほかに無い時は、届かない幅の小さい物)
       if (mine && it.nb) { if (it.anyP || dist === 0) pick = c; continue; }   // 12/2 深夜 新しい種類は際どい帯(G)に入った物だけ(フェンス直撃は捕れないので p は問わない)。無ければ前の決め方へ
       if (dist === 0) pick = c; else if (dist < bestD) { bestD = dist; best = c; }
     }
     // 12/2 深夜 難しい枠で際どい物が出なかった時は、飛び込み・跳べば届く打球を名指しして 4 つまで試す(献立の型より難しさを先に守る)
-    for (let j = 60; it && it.tier === 'H' && !pick && j < 64; j++) {
+    for (let j = 60; it && it.tier === 'H' && !pick && (!wc || wc === 'G' || wc === 'T') && j < 64; j++) {   // 12/5 mikata1205 狙いがふつう・楽の場面は、下の狙いの難しさの物を先に
       yield;
       if (this.m !== M) return;
       const of = OFS.includes(M.pos), wh = of ? (j % 2 ? 'jump' : 'dive') : (j % 2 && it.cat !== 'grounder' ? 'jump' : 'dive');
       let c = null; try { c = this.probe(d, { ...sc, cat: it.cat }, candSeed(M.mid, i, j), wh); } catch (e) { this.note('probe ' + e.message); }
       tries++;
       if (c) this.note(`cand ${i} ${j} hard ${wh} ${c.kind} ${c.p}${c.foul ? ' foul' : ''}`);
-      if (c && !c.foul && (c.hm == null || c.hm >= 0) && (c.kind === 'dive' || c.kind === 'jump' || (c.p >= 0.3 && c.p <= 0.65))) { pick = c; pick.j = j; pick.item = it.id + '+h'; pick.bk = 'G'; }   // 12/5 人が届く物だけ
+      if (c && !c.foul && (c.hm == null || c.hm >= 0) && !c.mk && (c.kind === 'dive' || c.kind === 'jump' || (c.p >= 0.3 && c.p <= 0.65))) { pick = c; pick.j = j; pick.item = it.id + '+h'; pick.bk = 'G'; }   // 12/5 人が届く物だけ
     }
-    if (!pick && best && !(best.hm != null && best.hm < 0 && !(it && it.anyP))) pick = best;   // 12/5 一番近い物も人が届かない時は、下の何でもから届く物を探す
+    // 12/5 mikata1205: 狙いの難しさの物が無かった時は、その難しさになりやすい種類を名指しして 4 つまで試す(届く・味方が絡まない・ファウルでない物だけ)
+    for (let j = 70; wc && !pick && j < (wc === 'N' ? 78 : 74); j++) {   // ふつうは作りにくいので 8 つまで
+      yield;
+      if (this.m !== M) return;
+      const cat = it ? it.cat : sc.cat, gnd = cat === 'grounder' || cat === 'bunt', of = OFS.includes(M.pos);
+      const WC = { G: of ? ['dive', 'jump', 'dive', 'jump'] : ['dive', 'dive', 'jump', 'dive'], T: of ? ['dive', 'jump', 'dive', 'jump'] : ['dive', 'dive', 'jump', 'dive'], N: ['dive', 'dive', 'dive', 'dive', 'dive', 'dive', 'dive', 'dive'], E: ['easy', 'step', 'easy', 'step'] }[wc];
+      let c = null; try { c = this.probe(d, { ...sc, cat: wc === 'N' ? (j % 2 ? cat : null) : cat }, candSeed(M.mid, i, j), WC[j - 70], null, false, wc === 'N'); } catch (e) { this.note('probe ' + e.message); }   // ふつうは飛び込む打球の境目の 1〜3.5 m 手前(edgeN)
+      tries++;
+      if (c && !c.foul && (c.hm == null || c.hm >= 0) && !c.mk && c.dc === wc && !(j < (wc === 'N' ? 76 : 72) && M.plan.some((x) => x && x.kb === c.kb))) { pick = c; pick.j = j; pick.item = (it ? it.id : '') + '+c';   /* 前の球と同じ打ち方は、最後の 2 つまで避ける */ pick.bk = it ? it.band : sc.band; }
+    }
+    if (!pick && best && !(best.hm != null && best.hm < 0 && !(it && it.anyP)) && !best.mk) pick = best;   // 12/5 mikata1205 味方が絡む物も、下の何でもから探す   // 12/5 一番近い物も人が届かない時は、下の何でもから届く物を探す
     for (let j = 99; !pick && j < 104; j++) {   // 12/2 何でもから選ぶ時もファウルのゴロは使わない(5 本まで。最後は何でも)
       if (j > 99) yield;
       if (this.m !== M) return;
       const c = this.probe(d, { ...sc, cat: null }, candSeed(M.mid, i, j), null);
-      if (c && ((!c.foul && (c.hm == null || c.hm >= 0)) || (j === 103 && !best))) { pick = c; pick.j = j; pick.item = ''; pick.bk = sc.band; }   // 12/5 人が届く物から
+      if (c && ((!c.foul && (c.hm == null || c.hm >= 0) && !c.mk) || (j === 103 && !best))) { pick = c; pick.j = j; pick.item = ''; pick.bk = sc.band; }   // 12/5 人が届く物から
     }
     if (!pick) pick = best;
     if (this.m !== M) return;

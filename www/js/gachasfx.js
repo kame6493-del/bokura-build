@@ -34,7 +34,7 @@ function out() {
 // 押した時(ユーザーの操作の中)に呼ぶ: 止まっている AudioContext を起こす
 export function unlock() {
   const o = out(); if (!o) return;
-  try { if (o.ctx.state === 'suspended') o.ctx.resume(); } catch (e) { /* */ }
+  try { if (o.ctx.state !== 'running' && o.ctx.state !== 'closed') o.ctx.resume(); } catch (e) { /* */ }   // 12/5 audioresume1205 iOS の 'interrupted' も起こす
   decodeAll(o.ctx);
 }
 export function preload() {
@@ -72,7 +72,7 @@ export function play(key, o = {}) {
     decodeAll(O.ctx);
     const ob = own && bufs.get(own); if (!ob || !ob[key]) return null;
     ownGain.gain.value = lv('all', 0.8) * lv('sfx', 1); O = { ctx: own, dest: ownGain, gain: 1 }; B = ob;
-    try { if (own.state === 'suspended') own.resume(); } catch (e) { /* */ }
+    try { if (own.state !== 'running' && own.state !== 'closed') own.resume(); } catch (e) { /* */ }   // 12/5 audioresume1205
   }
   try {
     const c = O.ctx, s = c.createBufferSource(), g = c.createGain();
