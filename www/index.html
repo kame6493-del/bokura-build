@@ -20,6 +20,19 @@ function reopen(toLite){
   try{localStorage.removeItem('r4walk.alive')}catch(e){}
   location.reload();
 }
+/* 12/6 webglfix1214 Chrome は GPU が落ちたサイトに、ブラウザを終わらせるまで 3D の画面を作らせないことがある(Pixel 9a・Android 17 の声。開き直すを押すたびに同じ札がくり返し出た)。
+   3D が作れない時は開き直すのボタンを出さず、ブラウザ(アプリの時はアプリ)を完全に閉じる手順だけを出す。js/memguard.js も同じ字(window.__glGuide)を使う。?nowebglfix=1 で前の形 */
+var NEWFIX=!/[?&]nowebglfix=1/.test(location.search);
+function glGuide(){
+  var C=window.Capacitor,app=false;try{app=!!(C&&C.isNativePlatform&&C.isNativePlatform())}catch(e){}
+  var ua=navigator.userAgent||'',and=/Android/i.test(ua),gsa=/GSA\//.test(ua);
+  if(app)return'この端末で、3D の画面が作れなくなっています。<br>このアプリを一度終わらせてから(使ったアプリの一覧から上へはらって閉じてから)開いてください。<br>それでも直らない時は、端末を再起動してください。';
+  var h='この端末のブラウザが、3D の画面を作らないようにしています。<br>このまま開き直しても直りません。';
+  if(and)h+='<ol style="text-align:left;margin:12px auto 0;padding-left:1.5em;max-width:320px"><li>画面の下から上へなぞって(または □ のボタンで)、使ったアプリの一覧を出す</li><li>'+(gsa?'Google アプリと Chrome':'Chrome(使っているブラウザ)')+'を上へはらって閉じる</li><li>Chrome を開き直して、このページを開く</li></ol>';
+  else h+='<br>ブラウザを一度完全に終わらせて(タブを閉じるだけでなく、ブラウザのアプリを終わらせて)から開いてください。';
+  return h+'<div style="margin-top:10px">それでも直らない時は、端末を再起動してください。</div>';
+}
+window.__glGuide=glGuide;
 function show(kind){
   if(shown===kind||(shown&&kind==='stall'))return;
   if(kind==='stall'&&(ready()||lostUp()))return;
@@ -35,8 +48,11 @@ function show(kind){
   el.style.cssText='position:fixed;inset:0;z-index:'+Z+';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;background:rgba(6,14,40,.96);color:#fff;font:600 16px/1.65 system-ui,sans-serif;text-align:center;overflow:auto';
   var B1='font:700 18px system-ui,sans-serif;padding:14px 26px;border-radius:14px;border:0;background:#f5c84a;color:#222;min-width:240px',B2='font:700 16px system-ui,sans-serif;padding:12px 22px;border-radius:14px;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;min-width:240px';
   var h='<div style="max-width:340px">'+msg+'</div>';
+  if(NEWFIX&&kind==='webgl')h='<div id="glGuide" style="max-width:360px">'+glGuide()+'</div>';   /* 12/6 webglfix1214 開き直すのボタンは出さない */
+  else{
   if(!lt&&kind!=='script')h+='<button type="button" data-k="lite" style="'+B1+'">軽い画質で開き直す</button>';
   h+='<button type="button" data-k="re" style="'+(lt||kind==='script'?B1:B2)+'">開き直す</button>';
+  }
   if(kind==='stall')h+='<button type="button" data-k="wait" style="'+B2+'">このまま待つ</button>';
   h+='<div style="font-size:12.5px;color:#cfe0ff">直らない時は <a href="'+DC+'" style="color:#fff3b0">Discord で教えてください</a></div>';
   el.innerHTML=h;
@@ -62,6 +78,7 @@ setInterval(function(){
   if(Date.now()-lastT>30000)show('stall');
 },1000);
 })();</script>
+<style>/* 12/6 webglfix1214 「押すと字が崩れる」: 3D が作れず main.js が止まると、題字が絵(ui.js)に替わらず、絵の為の行の高さ 0(ui_v4.css)のまま 2 行が重なって崩れて見えた。絵でない時は行の高さを付ける */#title h1.logo:not(:has(img)){line-height:1.15}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ぼくらのボールパーク</title>
 <meta name="description" content="守って、歩いて、球場まるごと">
@@ -248,8 +265,8 @@ ls.classList.remove('hide')}catch(e){}document.documentElement.classList.remove(
   "./js/ugc_report.js?v=1201rp": "./js/ugc_report.js?v=1202vsprof",
   "./js/adfix.js": "./js/adfix.js?v=5221b800",
   "./js/athletes.js": "./js/athletes.js?v=4aefbd62",
-  "./js/gachasfx.js?v=1201a": "./js/gachasfx.js?v=1205resume",
-  "./js/audio.js": "./js/audio.js?v=1205cheer",
+  "./js/gachasfx.js?v=1201a": "./js/gachasfx.js?v=1214audiofix",
+  "./js/audio.js": "./js/audio.js?v=1214audiofix",
   "./js/ball.js": "./js/ball.js?v=05d2685c",
   "./js/ballsim.js": "./js/ballsim.js?v=1201qj",
   "./js/batter.js": "./js/batter.js?v=bcb40cb6",
@@ -261,13 +278,13 @@ ls.classList.remove('hide')}catch(e){}document.documentElement.classList.remove(
   "./js/cosmetics.js": "./js/cosmetics.js?v=1202uzr3",
   "./js/crowd.js": "./js/crowd.js?v=4e7771dd",
   "./js/cursorplay.js": "./js/cursorplay.js?v=5c1bb7aa",
-  "./js/defense.js": "./js/defense.js?v=1205standin",
+  "./js/defense.js": "./js/defense.js?v=1214aimfix",
   "./js/fallguard.js": "./js/fallguard.js?v=a22e0354",
   "./js/figures.js": "./js/figures.js?v=5a5227fb",
   "./js/food_icons.js": "./js/food_icons.js?v=9ab923a3",
   "./js/fpmitt.js": "./js/fpmitt.js?v=1201mitt",
   "./js/freeplay.js": "./js/freeplay.js?v=4d5ba7dc",
-  "./js/gfx.js": "./js/gfx.js?v=1201opt3",
+  "./js/gfx.js": "./js/gfx.js?v=1214webglfix",
   "./js/gimmicks.js": "./js/gimmicks.js?v=1201sndleak",
   "./js/guide.js": "./js/guide.js?v=1205standin",
   "./js/hidskip.js": "./js/hidskip.js?v=ec3c5957",
@@ -275,7 +292,7 @@ ls.classList.remove('hide')}catch(e){}document.documentElement.classList.remove(
   "./js/kanban.js": "./js/kanban.js?v=7b84e027",
   "./js/kanban_atlas.js": "./js/kanban_atlas.js?v=ba38264a",
   "./js/litesplit.js": "./js/litesplit.js?v=44b77daa",
-  "./js/memguard.js": "./js/memguard.js?v=1205loadfix",
+  "./js/memguard.js": "./js/memguard.js?v=1214webglfix",
   "./js/menufix.js": "./js/menufix.js?v=aa4e3e37",
   "./js/menus_real.js": "./js/menus_real.js?v=0bced62f",
   "./js/mocap.js": "./js/mocap.js?v=c75e608b",
@@ -307,7 +324,7 @@ ls.classList.remove('hide')}catch(e){}document.documentElement.classList.remove(
 } }
 </script>
 <script src="./shop/config.js"></script><script src="./shop/gate.js"></script>
-<script type="module" src="./main.js?v=202612052300loadfix"></script>
+<script type="module" src="./main.js?v=202612062000r1214"></script>
 <script type="module" src="./shop/shop.js"></script>
 <script type="module" src="./js/hype.js?v=1201vq"></script><!-- 12/1 演出の統一: 紙吹雪の色は ui_renew.css の --fx-conf・動きを減らす時は紙吹雪と花火なし -->
 <script type="module" src="./js/standcatch.js?v=1130n"></script><!-- 11/25 スタンドで捕る・ボールが飛んでくる券(js/standcatch.js) -->
@@ -323,10 +340,10 @@ ls.classList.remove('hide')}catch(e){}document.documentElement.classList.remove(
 <script type="module" src="./js/gamesync.js?v=1130r"></script><script type="module" src="./js/whereis.js?v=1130i"></script><!-- 11/29 夜 誰がどこにいるか(地図の点・一覧・端の矢印) --><!-- 11/29 夜 同じ部屋で観戦の試合を同じにする(親が 1 球ごとに状態と乱数の種を書く。js/gamesync.js) -->
 <script type="module" src="./js/versus.js?v=1213monet"></script><!-- 12/5 uzrreal1213 UZR を現実の作りに・内訳・VS_VER 8 --><!-- 12/5 夜 人が届かないスタンドインを選ばない・UZR に数えない VS_VER 7(standin1205)。 12/5 人が届かない打球を外した・VS_VER 5(human1205)。 12/2 深夜 対戦の献立に新しい種類(際どい物だけ・5 球に 2 つまで)・VS_VER 4。 12/2 夜 UZR を career.js の新しい式にそろえた・VS_VER 3。 12/2 夜 課金の仕組み(js/vs_mon.js・vsmon.css・img/vsmon/。上位の見た目・好プレーの書き出し・成績表・シーズン・挑戦状と部屋・リプレイと分析)。 12/2 プロフィールカード(ランキングの行・VS の札・結果の相手・自分)・累計UZRランキング・位置ごとの通算・自己紹介(js/vs_profile.js)。 12/2 打球の種類(献立)・一塁三塁のファウルのゴロなし・版の印 v2。11/30 夜 オンライン対戦「同じ打球で対決」(5 球の UZR で勝負・日替わりの球場・勝ち越しランキング。js/versus.js) -->
 <script type="module" src="./js/sns.js?v=1205ext"></script><!-- 12/1 公式 SNS の入口(タイトルの左上・設定のクレジットの上) -->
-<script type="module" src="./js/titlebgm.js?v=1202bgm"></script><!-- 12/1 タイトルの BGM(Suno で作った歌なしの曲。タイトルとモード・球場を選ぶ画面の間だけ。js/titlebgm.js) -->
+<script type="module" src="./js/titlebgm.js?v=audiofix1214"></script><!-- 12/1 タイトルの BGM(Suno で作った歌なしの曲。タイトルとモード・球場を選ぶ画面の間だけ。js/titlebgm.js) -->
 <script type="module" src="./js/tutorial.js?v=1201tut2"></script><!-- 12/1 持ち主「初心者でも分かるようにチュートリアル入れてください チュートリアルはスキップしますか?みたいなのも入れて下さい」(初めの「やりますか?」・一時停止の「もう一度見る」・タイトルの「あそびかた」。js/tutorial.js・tutorial.css・img/tut) -->
 <script type="module" src="./js/options.js?v=1205discord"></script><!-- 12/1 夕 持ち主「オプション設定を追加してください」: 今ある設定を 1 か所に(タイトルの下の帯・一時停止から。js/options.js・options.css) -->
-<script type="module" src="./js/discord.js?v=1213ver"></script><!-- 12/5 持ち主「不具合がある場合はゲーム内ですがディスコードとかにも案内できるようにしてください」: 不具合・ご意見の案内(オプション・一時停止の「不具合・要望を送る」・読み込みの失敗・落ちた後の案内から Discord へ。js/discord.js。作業 discord1205) -->
+<script type="module" src="./js/discord.js?v=1214ver"></script><!-- 12/5 持ち主「不具合がある場合はゲーム内ですがディスコードとかにも案内できるようにしてください」: 不具合・ご意見の案内(オプション・一時停止の「不具合・要望を送る」・読み込みの失敗・落ちた後の案内から Discord へ。js/discord.js。作業 discord1205) -->
 <script type="module" async src="./js/news.js?v=1202news3"></script><!-- 12/2 夜 持ち主「ソシャゲのニュース画面みたいに」: お知らせ(タイトル左上の入口・未読の点・重要は起動時に 1 回自動で開く。アプリも公開中の news.json を読む) -->
 </body>
 </html>

@@ -244,10 +244,11 @@ function groundPatch(m, opt, U) {
 }
 
 // ---------------------------------------------------------------- 本体
-export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, shot, onAuto, autoStore, openView }) {
+export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, shot, onAuto, autoStore, openView, prCap }) {
   const stadium = dome ? 'dome' : 'koshien';
   const d = window.devicePixelRatio || 1;
   let qk = 'std', Q = QUALS.std, timeKey = 'day';
+  let prCapNow = prCap || 0;   // 12/6 webglfix1214 画面の細かさの上限(下の size)
   const sunDir = new THREE.Vector3(0, 1, 0);
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -368,7 +369,8 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
 
   // 後処理
   let composer = null, aoPass = null, bloom = null, grade = null;
-  function size() { const pr = Q.pr(d, touch); return { w: Math.round(innerWidth * pr), h: Math.round(innerHeight * pr), pr }; }
+  // 12/6 webglfix1214 画面の細かさの上限(prCap。Android のブラウザは 1.25・描く所を失って作り直した後は 1.0。main.js)。0 は上限なし
+  function size() { let pr = Q.pr(d, touch); if (prCapNow > 0) pr = Math.min(pr, prCapNow); return { w: Math.round(innerWidth * pr), h: Math.round(innerHeight * pr), pr }; }
   function buildComposer() {
     if (composer) { composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); composer = null; }
     if (aoPass) { aoPass.aoRT.dispose(); aoPass = null; }
@@ -635,6 +637,7 @@ export function createGfx({ renderer, scene, camera, sun, hemi, dome, touch, sho
   }
   return {
     sky, setQuality, setTime, update, render, patchModel, resize, autoTick, setLv, restore, setCeil,
+    setPrCap: (n) => { prCapNow = n > 0 ? n : 0; resize(); }, get prCap() { return prCapNow; },   // 12/6 webglfix1214
     setLiteCap: (n) => { liteCap = n == null ? AUTO_LV.length - 1 : Math.max(0, Math.min(AUTO_LV.length - 1, n | 0)); },   // 12/1 軽量版(次の setQuality から効く)
     get lv() { return autoLv; }, get ceil() { return memCeil; },
     // 11/26 サクサク: 後から足す小さな物(ボールパークで過ごすの売店・看板・ごみ箱など。半径 2.5m まで)も、球場の模型の小物と同じ決まりで遠くでは描かない(スマホの「自動」だけ。PC・ほかの画質は前のまま)

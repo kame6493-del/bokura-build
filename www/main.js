@@ -124,7 +124,10 @@ Object.assign(sun.shadow.camera, { left: -170, right: 170, top: 170, bottom: -17
 const CENTER = new THREE.Vector3(0, 0, -45);
 sun.target.position.copy(CENTER);
 scene.add(sun, sun.target);
-const gfx = createGfx({ renderer, scene, camera, sun, hemi, dome: INDOOR_ST, touch: IS_TOUCH, shot: params.has('shot'),
+// 12/6 webglfix1214 Android のブラウザ(アプリの殻でない)は、画面の細かさを 1.25 までにして GPU の負担を下げる(Pixel 9a の Chrome で描く所が失われ、
+//   Chrome がこのサイトの 3D を止めた声)。標準は 1.5 → 1.25(描く画素 約 7 割)。影・模型は前のまま。?noandcap=1 で前の形
+const ANDROID_WEB = (() => { try { const C = window.Capacitor; if (C && C.isNativePlatform && C.isNativePlatform()) return false; } catch (e) { /* */ } return /Android/i.test(navigator.userAgent || '') && !params.has('noandcap'); })();
+const gfx = createGfx({ renderer, scene, camera, sun, hemi, dome: INDOOR_ST, touch: IS_TOUCH, shot: params.has('shot'), prCap: ANDROID_WEB ? 1.25 : 0,
   autoStore: { get: () => load('r4walk.autoLv', null), set: (v) => store('r4walk.autoLv', v) },   // 自動の段は覚えて、次はそこから始める
   onAuto: (Q) => setAthleteLod(Q.lod),
   openView: () => { try { return mode !== 'walk' || (player.pos.y < 0.8 && Math.hypot(player.pos.x, player.pos.z + 45) < 110) || nearestSeat(4) >= 0; } catch (e) { return true; } } });   // 席・グラウンドにいる時は、屋内の物を近くだけ描く
@@ -2096,7 +2099,8 @@ function setSound(on) {
 document.querySelectorAll('#times button,#quals button').forEach((b) => b.classList.add('btn'));
 
 const sound = new Sound();
-const memg = memGuard({ renderer, touch: IS_TOUCH, getSound: () => sound, getQuality: () => quality, chooseQuality: (q) => setQualPref(q), restoreGfx: () => gfx.restore() });   // 11/26 記憶の見張り(js/memguard.js)。12/1 夕 勝手に画質を下げない・落ちた後は「軽量にする / このまま」を聞く
+const memg = memGuard({ renderer, touch: IS_TOUCH, getSound: () => sound, getQuality: () => quality, chooseQuality: (q) => setQualPref(q), restoreGfx: () => gfx.restore(),
+  safeGfx: () => { if (quality !== 'lite') setQuality('lite'); gfx.setPrCap(1); } });   // 12/6 webglfix1214 描く所が 1 回目に失われて戻った時: この起動の間だけ軽量・細かさ 1.0(覚えない)   // 11/26 記憶の見張り(js/memguard.js)。12/1 夕 勝手に画質を下げない・落ちた後は「軽量にする / このまま」を聞く
 // 12/1 タイトルの小さな案内「重い時は軽量版へ」(作業 qual1201): 前に遊んだ時に動きが重かった(遊んでいる間の 1 秒 35 こま未満が 20 秒のうち半分以上)・落ちた時だけ出す。
 //   押すと軽量版を入れる。× で閉じると、その後にまた重かった時まで出さない(落ちた印での案内は 14 日出さない)。軽量版が入っている時・?q= ?lite= ?nolitehint=1 では出さない
 const SLOW = { play: 0, slow: 0, saved: false };
@@ -2813,6 +2817,7 @@ function frame(...x) {
 function frameBody() {
   // 重さを抑える: 隠れている時は描かない。描くのは 1 秒 60 こままで。メニュー・一時停止・始める前は 1 秒 5 こま
   if (document.hidden) return;
+  if (memg.halted) return;   // 12/6 webglfix1214 描く所を 2 回失った・戻らない: もう描かない(作り直してまた落ちる輪を作らない。js/memguard.js)
   if (replay && replay.on) { const now = performance.now(); if (now - lastFrameAt < 1000 / 61) return; lastFrameAt = now; replay.tick(Math.min(clock.getDelta(), 0.1)); return; }   // 11/23 リプレイの間は世界を止めて、覚えた動きを見せる
   if (loadBusy) return;   // 11/21 読み込み中はタイトルの絵の裏なので描かない(描くと絵の作りで主スレッドが止まっていた)
   const now = performance.now();

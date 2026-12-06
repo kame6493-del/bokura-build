@@ -124,7 +124,13 @@ export class Sound {
       for (const ev of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(ev, k, { capture: true, passive: true });
       const c = this.ctx; if (c && c.addEventListener) c.addEventListener('statechange', () => { if (c.state !== 'running') setTimeout(later, 300); });
     } catch (e) { /* */ }
-    globalThis.__bpAudioKick = k;
+    // 12/6 audiofix1214 iOS の AppDelegate(iosaudio1205)が割り込みの後に呼ぶ window.__bpAudioKick で、タイトルの BGM(titlebgm.js)と
+    //   ガチャの自前の音の台(gachasfx.js)も起こす。前はゲームの音の台だけで、タイトル・ガチャの音は次に押すまで戻らないことがあった
+    globalThis.__bpAudioKick = () => {
+      k();
+      try { const t = globalThis.__titleBgm; if (t && t.wake) t.wake(); } catch (e) { /* */ }
+      try { const g = globalThis.__gachaSfx; if (g && g.wake) g.wake(); } catch (e) { /* */ }
+    };
   }
   // 11/28 22.05kHz で解く台を 1 つだけ作って使い回す(前は実況の声・応援歌のファイルごとに OfflineAudioContext を作っていた)
   _lowDC() {

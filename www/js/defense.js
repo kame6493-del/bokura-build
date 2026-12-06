@@ -100,6 +100,10 @@ const OLDTALK = typeof location !== 'undefined' && /[?&]oldtalk=1/.test(location
 const CAM30_OFF = typeof location !== 'undefined' && /[?&]oldcam1130=1/.test(location.search);
 // 12/1 持ち主「内野手目線 外野に飛んだあと投げ返してきたボールなんですが カメラがぐわんぐわん揺れて気持ち悪くなる」: 外野手が捕った後(返球の間)の内野手・捕手の視点(camCalm)。?oldcam1201=1 で前の形
 const CALM_OFF = typeof location !== 'undefined' && /[?&]oldcam1201=1/.test(location.search);
+// 12/6 aimfix1214 Discord の声(HELLO_STARDOM さん)「後ろへの打球で、手で向きを変えて落下点を探している時に自動で向きが変わり、見つけた落下点を見失う」:
+//   打球が飛んだ後に指・マウスで向きを動かしたら、その打球の間(誰かが捕る・投げるまで)は自動で向き(横・縦)を合わせない。前は手を離して 0.8 秒で自動に戻っていた。
+//   打球の作り・対戦の打球には触らない(向きの補助だけ)。?noaimfix=1 で前の形
+const AIMFIX_OFF = typeof location !== 'undefined' && /[?&]noaimfix=1/.test(location.search);
 const POPCAP_OFF = typeof location !== 'undefined' && /[?&]oldpop1130=1/.test(location.search);
 const CAMFOUL_OFF = typeof location !== 'undefined' && /[?&]nocamfoul=1/.test(location.search);
 const SCOREFIX_OFF = typeof location !== 'undefined' && /[?&]oldscore=1/.test(location.search);
@@ -2871,6 +2875,12 @@ export class Defense {
     this.camPullWant = 0;
     // 球を持ってから指で視点を動かしたら、その回は送球先へ向けない(aimThrow)
     if (pl && pl.dpAim && pl.dpAim.key === pl.caughtT && pl.holder === 'me' && c.lookIdle() < Math.min(0.8, pl.t - pl.caughtT)) pl.dpAim.off = true;
+    // 12/6 aimfix1214 打球が飛んだ後に手で向きを動かしたら、その打球の間は自動で合わせない(誰かが持つ・投げると自動に戻る)
+    if (!AIMFIX_OFF && pl && !c.fixedView && !this.dg) {
+      const live = !pl.holder && !pl.thrown && pl.batted && this.ball && this.ball.path === pl.batted.path;
+      if (live && c.lookIdle() < Math.min(0.8, Math.max(0, pl.t - this.ball.t0))) pl.manualAim = true;   // 打った後に動かした(打つ前から動かしていた分は数えない)
+      if (live && pl.manualAim) { this._yawV = 0; return; }
+    }
     if (c.fixedView || c.lookIdle() < 0.8 || this.dg) { this._yawV = 0; return; }   // 指で動かしている間(と離して 0.8 秒)はその向きのまま。離したら自動に戻る
     const NEW = !CAM30_OFF && !this.watching;
     let t = null, tB = null, quick = false, preferB = false;

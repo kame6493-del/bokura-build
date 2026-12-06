@@ -21,11 +21,12 @@ const isIosApp = () => { try { const C = window.Capacitor; return !!(C && C.getP
 const FONT = "'Hiragino Sans','Yu Gothic',system-ui,sans-serif";
 
 // getQuality(): 今の画質('std' | 'lite')/ chooseQuality(q): 人が選んだ画質にして覚える(main.js の setQualPref)/ restoreGfx(): 描く所が戻った時に作り直す
-export function memGuard({ renderer, touch, getSound, getQuality, chooseQuality, restoreGfx }) {
+// 12/6 webglfix1214 safeGfx(): 描く所が 1 回目に失われて戻った時に、この起動の間だけ軽くする(覚えない)
+export function memGuard({ renderer, touch, getSound, getQuality, chooseQuality, restoreGfx, safeGfx }) {
   const off = /[?&]nomemguard=1/.test(location.search);
   const canvas = renderer.domElement;
   const ios = isIosApp();
-  const api = { ios, safe: 0, crashed: false, lost: 0, restored: 0, leaving: false, resumed: null, asked: null, release, playing, resume, ask: (after) => askLite(after), info: () => ({ crashed: api.crashed, lost: api.lost, restored: api.restored, resumed: api.resumed, asked: api.asked, q: getQuality() }) };
+  const api = { ios, safe: 0, halted: false, crashed: false, lost: 0, restored: 0, leaving: false, resumed: null, asked: null, release, playing, resume, ask: (after) => askLite(after), info: () => ({ crashed: api.crashed, lost: api.lost, restored: api.restored, halted: api.halted, failKind: api.failKind, safe: api.safe, resumed: api.resumed, asked: api.asked, q: getQuality() }) };
   window.__memGuard = api;
   try { localStorage.removeItem('r4walk.memSafe'); } catch (e) { /* 前の記憶の天井はもう使わない */ }
   if (off) return api;
@@ -98,10 +99,34 @@ export function memGuard({ renderer, touch, getSound, getQuality, chooseQuality,
   const K_REOPEN = 'r4walk.reopen';
   const reopened = (() => { try { const r = JSON.parse(sessionStorage.getItem(K_REOPEN) || 'null'); return r && now() - (r.t || 0) < 180000 ? r : null; } catch (e) { return null; } })();
   api.reopened = reopened ? reopened.n : 0;
-  let box = null, waitT = 0, lostAt = 0, lostTimes = [];
+  // 12/6 webglfix1214(同じ方の続きの声。1.2.13 で「読み込みが終わる → 画面を作り直しています → うまくいきませんでした → 開き直す →
+  //   3D の画面が作れなくなっています」がくり返す。Pixel 9a・Android 17 の Chrome と Google アプリ。X の中のブラウザでは動く):
+  //   Chrome は GPU が落ちた(描く所が失われた)サイトに、ブラウザを終わらせるまで 3D の画面を作らせないことがある。そうなると開き直しても直らない。
+  //   ・1 回目に失った時: すぐには作り直さず、戻るのを待つ。戻ったら軽い画質(この起動の間だけ。覚えない)・画面の細かさ 1.0 で 1 回だけ作り直す(main.js の safeGfx)
+  //   ・10 分の内の 2 回目・8 秒で戻らない時: もう作り直さない(描くのを止める api.halted。落ちる→作り直す→また落ちる、の輪を作らない)。
+  //     新しい描く所が作れるかを試し、作れない(ブラウザが止めている)時と、開き直した後の時は「ブラウザを完全に閉じて開き直す」の案内だけを出す(開き直すのボタンは出さない)。
+  //     作れる時だけ「軽い画質で開き直す」を 1 回出す。案内の字は index.html の window.__glGuide と同じ。?nowebglfix=1 で前の形(loadfix1205)
+  //   前の形は docs\_bak_webglfix1214\js\memguard.js
+  const OLDFIX = /[?&]nowebglfix=1/.test(location.search);
+  let box = null, waitT = 0, lostAt = 0, lostTimes = [], failed = false;
+  api.halted = false; api.failKind = null;
   const flapping = () => lostTimes.filter((t) => now() - t < 60000).length >= 2;   // 1 分の内に 2 回失った
   const BTN1 = 'font:700 18px system-ui,sans-serif;padding:14px 26px;border-radius:14px;border:0;background:#f5c84a;color:#222;min-width:240px';
   const BTN2 = 'font:700 16px system-ui,sans-serif;padding:12px 22px;border-radius:14px;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;min-width:240px';
+  // 新しい描く所が作れるか(ブラウザが 3D を止めていると作れない)。作った物はすぐ手放す
+  function canMakeGL() {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 1;
+      const g = c.getContext('webgl2') || c.getContext('webgl');
+      if (!g || g.isContextLost()) return false;
+      try { const x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { }
+      return true;
+    } catch (e) { return false; }
+  }
+  const guideHtml = () => {
+    try { if (window.__glGuide) return window.__glGuide(); } catch (e) { }
+    return 'この端末で、3D の画面が作れなくなっています。<br>ブラウザ(アプリの時はこのアプリ)を一度完全に終わらせてから開いてください。<br>それでも直らない時は端末を再起動してください。';
+  };
   function overlay(kind) {
     if (!box) {
       box = document.createElement('div'); box.id = 'memLost'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
@@ -112,8 +137,24 @@ export function memGuard({ renderer, touch, getSound, getQuality, chooseQuality,
     if (kind === 'hide') { box.style.display = 'none'; return; }
     box.style.display = 'flex';
     if (kind === 'wait') { box.innerHTML = '<div>画面を作り直しています…</div>'; return; }
-    const again = api.reopened > 0;
     const lite = getQuality() === 'lite';
+    if (!OLDFIX) {
+      // 12/6 webglfix1214 案内だけ(guide)か、1 回だけ開き直せる形(fail)
+      if (kind === 'guide') {
+        box.innerHTML = '<div id="memGuide" style="max-width:360px">' + guideHtml() + '</div>'
+          + '<div style="font-size:12.5px;color:#cfe0ff">直らない時は <a href="https://discord.gg/KNgwKned4Q" target="_blank" rel="noopener" style="color:#fff3b0">Discord で教えてください</a></div>';
+        return;
+      }
+      // 覚えている画質で決める(作り直しで軽くした画質は覚えていないので、ここで軽量を覚える)
+      const savedLite = (() => { try { return JSON.parse(localStorage.getItem('r4walk.q4') || 'null') === 'lite'; } catch (e) { return false; } })();
+      box.innerHTML = '<div style="max-width:340px">画面の準備がうまくいきませんでした。<br>軽い画質で開き直してください。<br>(画質はあとからオプションで戻せます)</div>';
+      const b = document.createElement('button'); b.type = 'button'; b.id = 'memReopen'; b.textContent = savedLite ? '開き直す' : '軽い画質で開き直す';
+      b.style.cssText = BTN1;
+      b.addEventListener('click', (e) => { e.stopPropagation(); reopen(!savedLite); });
+      box.appendChild(b);
+      return;
+    }
+    const again = api.reopened > 0;
     box.innerHTML = again
       ? '<div style="max-width:340px">開き直しても、画面の準備がうまくいきませんでした。<br>ほかのアプリを閉じるか、このアプリを一度終わらせてから開いてください。<br>' + (lite ? '' : '軽い画質にすると直ることがあります。') + '</div>'
       : '<div style="max-width:340px">画面の準備がうまくいきませんでした。<br>開き直してください。<br>動きが重い時は軽い画質がおすすめです。</div>';   // 12/1 夕 押した人だけ軽量にする
@@ -128,6 +169,14 @@ export function memGuard({ renderer, touch, getSound, getQuality, chooseQuality,
     b2.addEventListener('click', (e) => { e.stopPropagation(); reopen(false); });
     box.appendChild(b2);
   }
+  // 12/6 webglfix1214 もう作り直さない: 描くのを止め(main.js の frameBody が api.halted を見る)、案内を出す
+  function giveUp() {
+    if (failed) return;
+    failed = true; api.halted = true; clearTimeout(waitT);
+    const blocked = !canMakeGL();
+    api.failKind = blocked ? 'blocked' : api.reopened > 0 ? 'again' : 'fail';
+    overlay(api.failKind === 'fail' ? 'fail' : 'guide');
+  }
   function reopen(lite) {
     // 12/5 loadfix1205 覚える値だけ書く(main.js の setQualPref と同じ置き場 r4walk.q4。失った描く所で画質を作り直さない)。?q= ?lite= は外して読み直す
     if (lite) {
@@ -140,6 +189,35 @@ export function memGuard({ renderer, touch, getSound, getQuality, chooseQuality,
   }
   // 3 分落ちずに遊べたら、開き直しの数を忘れる
   if (reopened) setTimeout(() => { if (!api.lost) try { sessionStorage.removeItem(K_REOPEN); } catch (e) { } }, 180000);
+  if (!OLDFIX) {
+    canvas.addEventListener('webglcontextlost', (e) => {
+      if (api.leaving) return;
+      api.lost++; lostTimes.push(now());
+      if (failed) return;
+      // 10 分の内の 2 回目(軽くして作り直した後にまた失った): もう作り直さない
+      if (lostTimes.filter((t) => now() - t < 600000).length >= 2) { giveUp(); return; }
+      e.preventDefault();   // 戻せるようにする(しないと二度と描けない)
+      overlay('wait');
+      lostAt = now();
+      clearTimeout(waitT); waitT = setTimeout(() => { let gone = true; try { gone = renderer.getContext().isContextLost(); } catch (er) { } if (gone) giveUp(); }, 8000);
+    }, false);
+    canvas.addEventListener('webglcontextrestored', () => {
+      if (api.leaving) return;
+      api.restored++;
+      if (failed) return;   // 案内を出した後は作り直さない(描くのも止めたまま)
+      clearTimeout(waitT); lostAt = 0;
+      // 1 回だけ、軽い画質(覚えない)と細かさ 1.0 で作り直す。three が絵・形を送り直すのは次に描く時。描いて作る絵(環境の光・後処理)はここで作り直す
+      setTimeout(() => {
+        try {
+          if (safeGfx) safeGfx();
+          if (restoreGfx) restoreGfx();
+          api.safe = 1; overlay('hide');
+          toast('画面を軽くして続けています。<br>画質はオプションで戻せます。', 4500);
+        } catch (err) { console.warn(err); giveUp(); }
+      }, 0);
+    }, false);
+    return api;
+  }
   canvas.addEventListener('webglcontextlost', (e) => {
     if (api.leaving) return;
     e.preventDefault();   // 戻せるようにする(しないと二度と描けない)

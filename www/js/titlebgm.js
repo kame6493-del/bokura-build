@@ -162,4 +162,14 @@ addEventListener('pagehide', () => onHide(true));
 addEventListener('pageshow', () => { if (document.visibilityState !== 'hidden') onHide(false); });   // 12/2 戻る/進むで戻った時に「裏にいる」のまま残らないように
 document.addEventListener('resume', () => { if (document.visibilityState !== 'hidden') onHide(false); });   // Capacitor の表に戻った知らせ
 if (!OFF) setInterval(tick, 250);
-window.__titleBgm = { get playing() { return playing; }, get loaded() { return !!buf; }, get ctxState() { return ctx ? ctx.state : null; }, get gain() { return gain ? gain.gain.value : 0; }, tick };
+// 12/6 audiofix1214 割り込み(通知・電話・Siri)の後に、鳴らしているはずの BGM の音の台が止まっていれば起こす(iOS の AppDelegate → window.__bpAudioKick から)。
+//   「音」「BGM」が切り・タイトルの外・裏にいる時は playing でないか hidden なので何もしない
+function wake() {
+  if (OFF || !ctx || !playing || hidden || ctx.state === 'running' || ctx.state === 'closed') return;
+  lastWake = Date.now(); resumeSoon();
+}
+window.__titleBgm = { get playing() { return playing; }, get loaded() { return !!buf; }, get ctxState() { return ctx ? ctx.state : null; }, get gain() { return gain ? gain.gain.value : 0; }, tick, wake };
+// 12/6 audiofix1214 まだ試合を始めていない(audio.js の音の台が無い)間は、ここで __bpAudioKick を用意する(audio.js が後で上書きし、その中からも wake を呼ぶ)
+if (!OFF && typeof window.__bpAudioKick !== 'function') {
+  window.__bpAudioKick = () => { wake(); try { const g = window.__gachaSfx; if (g && g.wake) g.wake(); } catch (e) { /* */ } };
+}

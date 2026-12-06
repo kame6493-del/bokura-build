@@ -37,6 +37,13 @@ export function unlock() {
   try { if (o.ctx.state !== 'running' && o.ctx.state !== 'closed') o.ctx.resume(); } catch (e) { /* */ }   // 12/5 audioresume1205 iOS の 'interrupted' も起こす
   decodeAll(o.ctx);
 }
+// 12/6 audiofix1214 割り込み(通知・電話・Siri)の後に、自前の音の台が止まったままなら起こす(押していない時。window.__bpAudioKick から)。
+//   「音」が切りの時・画面が隠れている時は起こさない。ゲームの音の台は audio.js の kick が起こす
+export function wake() {
+  if (!own || !enabled() || own.state === 'running' || own.state === 'closed') return;
+  try { if (document.visibilityState === 'hidden') return; } catch (e) { /* */ }
+  try { const p = own.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* */ }
+}
 export function preload() {
   if (loading || OFF) return loading;
   loading = (async () => {
@@ -104,4 +111,4 @@ export const fx = {
   stadium: () => { play('jajan', { gain: 0.9 }); play('fanfare', { gain: 1.0, at: 0.4 }); play('shine', { gain: 0.7, at: 0.2 }); play('cheer', { gain: 0.7, at: 0.3 }); },
 };
 export const ready = () => { const O = out(); const B = O && bufs.get(O.ctx); return !!B && Object.keys(raw).every((k) => B[k]); };
-try { window.__gachaSfx = { preload, unlock, play, fx, log, ready }; } catch (e) { /* */ }
+try { window.__gachaSfx = { preload, unlock, play, fx, log, ready, wake }; } catch (e) { /* */ }
