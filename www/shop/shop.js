@@ -622,7 +622,7 @@ function render(show) {
     return `<div class="ipRow${cls ? ' ' + cls : ''}">${cls === 'want' ? '' : thumb(k)}<div class="ipTxt"><b>${title}</b><small>${note}</small></div>${b}</div>`;
   };
   let rows = '';
-  if (want && rest.includes(want)) rows += `<img class="ipHero" src="img/stadium_thumbs/${want}.jpg" alt="${INFO[want].name}">` + row(want, INFO[want].name, onlyAll(want) ? `${INFO[want].desc}<br>この球場は、いまは全部パックで開けます。` : INFO[want].desc, 'want') + gachaStLine(want);
+  if (want && rest.includes(want)) rows += `<img class="ipHero" src="img/stadium_thumbs/${want}.jpg" alt="${INFO[want].name}">` + row(want, INFO[want].name, onlyAll(want) ? `${INFO[want].desc}<br>この球場は、いまは全部パックで開けます。` : INFO[want].desc, 'want') + gachaStLine(want) + vsTryHtml(want, 'ipVsTry');
   // 11/28 選んだ球場の単品のすぐ下に「全部パックなら全球場」(球場の写真を並べる・得の額はストアの値段から)。閉じるは下の「閉じる」・外を押す
   if (showAll(rest)) {
     const a = plans.all;
@@ -643,10 +643,22 @@ function render(show) {
   if (keep) { const sh = $('.ipSheet', s); if (sh) sh.scrollTop = keep; }
   s.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); buy(b.dataset.buy); }));
   s.querySelectorAll('[data-hub]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(); openHub(b.dataset.hub); }));
+  s.querySelectorAll('[data-vstry]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(); vsTry(); }));   // 12/6 stnext1215
   $('.ipRestore', s).addEventListener('click', (e) => { e.stopPropagation(); restore(); });
   $('.ipClose', s).addEventListener('click', (e) => { e.stopPropagation(); closeSheet(); });
 }
 
+// 12/6 夜 stnext1215 持ち主「球場の見せ方の手直しも進めてください」: 今日のオンライン対戦の球場(site の js/versus.js の vsParkOf)がまだ開いていない球場なら、
+//   「対戦なら買わずに守れます」を 1 行(gate.js の r4walk.vsGo の道で、対戦の間だけ開く今の作り)。押すと対戦の画面へ。それ以外の日は何も出さない
+function vsTryId() { try { const V = window.__vs; return V && V.vsParkOf && V.open ? V.vsParkOf(Date.now()).id : ''; } catch (e) { return ''; } }
+function vsTryHtml(k, cls) {
+  if (C.mode !== 'shop' || !k || isOpen(k) || vsTryId() !== k) return '';
+  return `<button type="button" class="${cls}" data-vstry="${esc(k)}"><b>今日のオンライン対戦はこの球場</b><small>対戦なら買わずにこの球場で守れます ›</small></button>`;
+}
+function vsTry() {
+  try { const a = window.__app; if (a && a.ui && a.ui.hideAll) a.ui.hideAll(); } catch (e) { /* なし */ }
+  try { window.__vs.open(); } catch (e) { /* なし */ }
+}
 // 12/1 夜 欲しい球場を見た時: ガチャでも当たる・メダルでも開ける(site の js/gear.js の ST_P・ST_MEDALS・stPool。ガチャに入る球場だけ)
 function gachaStLine(k) {
   try {
@@ -719,6 +731,15 @@ function decorate() {
     const hb = $('.ipAllHint', info);
     hb.addEventListener('click', (e) => { e.stopPropagation(); openSheet(pk.sel); });
     ['touchstart', 'pointerdown', 'mousedown'].forEach((ev) => hb.addEventListener(ev, (e) => e.stopPropagation(), { passive: true }));
+  }
+  // 12/6 stnext1215 今日のオンライン対戦の球場なら、買わずに守れる道を 1 行(その日の 1 球場だけ)
+  const oldV = $('.ipVsTryP', scr); if (oldV) oldV.remove();
+  const vh = info && pk && pk.sel ? vsTryHtml(pk.sel, 'ipVsTryP') : '';
+  if (vh) {
+    info.insertAdjacentHTML('beforeend', vh);
+    const vb = $('.ipVsTryP', info);
+    vb.addEventListener('click', (e) => { e.stopPropagation(); vsTry(); });
+    ['touchstart', 'pointerdown', 'mousedown'].forEach((ev) => vb.addEventListener(ev, (e) => e.stopPropagation(), { passive: true }));
   }
 }
 (function hookPicker(n) {

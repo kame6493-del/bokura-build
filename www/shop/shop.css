@@ -232,3 +232,7 @@
 .w7Buy .shBuy{min-width:96px;font-size:13px;line-height:1.2}
 .w7Buy .shBuy small{display:block;font-size:9.5px;opacity:.9}
 .w7Buy>div.own{opacity:.75}
+/* 12/6 stnext1215 今日のオンライン対戦の球場なら買わずに守れる、の 1 行(球場を選ぶ画面と球場を開く画面) */
+#stadiumScreen .ipVsTryP,#ippomeShop .ipVsTry{display:block;width:100%;margin:8px 0 0;padding:7px 10px;border-radius:12px;border:2px solid #7fc8ff;background:rgba(31,127,224,.18);color:#fff;text-align:left;cursor:pointer;font:inherit}
+#stadiumScreen .ipVsTryP b,#ippomeShop .ipVsTry b{display:block;font-size:13px;font-weight:800}
+#stadiumScreen .ipVsTryP small,#ippomeShop .ipVsTry small{display:block;font-size:11px;opacity:.9;margin-top:1px}

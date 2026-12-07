@@ -51,7 +51,8 @@
   font-family:var(--v5-head,sans-serif);font-weight:900;font-size:clamp(10px,2.9vw,14px);color:#0b2f55;letter-spacing:-.03em}
 #stadiumScreen .stCard .stTags{position:absolute;right:7%;top:9%;z-index:1;gap:3px}
 #stadiumScreen .stCard .stTags i:not(.stLock):not(.stFree){display:none}
-#stadiumScreen .stCard.locked .stImg::after{content:"";position:absolute;inset:0;background:rgba(8,24,48,.55) url("img/ui5_icon_lock.png") center/34% auto no-repeat}
+/* 12/6 stnext1215: 鍵の球場も絵が見えるように(前は 55% の紺を全面に重ねて真ん中に大きな鍵)。鍵は右上の橙の札と左下の小さな印だけ */
+#stadiumScreen .stCard.locked .stImg::after{content:"";position:absolute;left:5px;bottom:5px;width:22px;height:22px;border-radius:50%;background:rgba(6,38,74,.85) url("img/ui5_icon_lock.png") center/62% auto no-repeat}
 #stadiumScreen .stTags i, #stadiumScreen .stBigTags i{font-style:normal;font-size:12px;font-weight:900;padding:2px 9px;border-radius:999px;background:#fff;color:#0b2f55;display:inline-flex;align-items:center;gap:4px}
 #stadiumScreen .stTags .stFree, #stadiumScreen .stBigTags .stFree{background:#07851e;color:#fff}
 #stadiumScreen .stTags .stLock, #stadiumScreen .stBigTags .stLock{background:#ed6001;color:#fff;padding:2px 7px}
