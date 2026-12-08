@@ -8,7 +8,8 @@
 //  - 勝ち負け: 1 球ごとの UZR(career.js の uzrRange・失策・併殺の式。キャリアの UZR と同じ考え)を 0.01 の単位で足す。同点は引き分け。
 //    相手の UZR は、相手が送った結果(アウト・ファイン・エラー・ヒット…の記号)と、自分の画面で同じ打球から出した「普通の野手がアウトにする割合」で自分が計算し直す(数をごまかせない)。
 //  - 球場: 日替わり(日本時間の日付で決める。その日は全員同じ球場・同じ昼か夜)。課金の球場も対戦では使える。決める所は vsParkOf だけ。
-//  - マッチング: 待っている人がいなければ 20 秒待って、ボット(平均的な腕前)と対戦。ボット戦は BP 半分・ランキングに数えない。
+//  - マッチング: 待っている人がいなければ 60 秒まで探して、見つからなければ「マッチングしませんでした」で終える(ボット戦にはしない。12/7 vsmatch1216)。
+//    ?novsmatchfix=1 で前の形(20 秒待ってボット(平均的な腕前)と対戦。ボット戦は BP 半分・ランキングに数えない)。
 //  - BP: 勝ち 150・引き分け 100・負け 60。その日 20 戦を超えた分は半分。イベントの倍率(events.js の bpMul)を掛ける。points.js の決まり(r4walk.bp.v1)に足す。
 //  - 戦績: 勝ち・負け・引き分けと勝ち越し(勝ち − 負け)。r4walk.vs.v1。戦績のリセット(画面の中で確かめる)でランキングの数も 0 から。
 //  - ランキング(勝ち越し数): Realtime Database の bokura_vs/v1/r/{uid}。数えるのは 2 人の端末の結果(両者の 5 球の記号・合計)が一致した対戦と、相手が途中で抜けた対戦だけ。
@@ -17,7 +18,7 @@
 //   bokura_vs/v1/m/{mid}/{uid} 対戦の自分の分 { t, n, p, i: 次に始める球, r: 結果の記号, u: 自分の UZR(×100) , z: 終わり { o, a, b, c, e } }
 //   bokura_vs/v1/r/{uid}       ランキング { n, w, l, d, s: 勝ち越し, t, ep: リセットの回, lm: 最後の対戦の id, lo: 相手の uid }
 // ?vsdb=http://127.0.0.1:<port> で手元の試験のサーバー(tools/vs_mock_1130.py。ログインは試験用の仮の印)。?vswait=<秒> でマッチングの待ち時間。?vspark=<id> で球場を決める(試験)。
-// ?vsbot=1 ですぐボットと対戦。?novs=1 で入れない。試験は window.__vs。
+// ?vsbot=1 ですぐボットと対戦(開発の試験だけ。ふつうの画面からは入れない)。?novs=1 で入れない。試験は window.__vs。
 import { STADIUMS } from './stadiums.js';
 import * as Points from './points.js?v=1130a';
 import * as Ev from './events.js?v=1130a';
@@ -34,13 +35,18 @@ const PROD_DB = 'https://oekakirace-default-rtdb.asia-southeast1.firebasedatabas
 export const BALLS = 5;
 const LIVE_KEY = 'r4walk.vs.live';   // 11/30 夜 対戦中の印(切断を次に開いた時に負けにする)
 const WAIT_MS = 8000;                                                   // 相手を待つのは 1 球 8 秒まで
-const MATCH_WAIT_MS = Math.max(2, +(params.get('vswait') || 20)) * 1000; // マッチングの待ち(20 秒でボットへ)
+// 12/7 vsmatch1216 持ち主「探す待機時間は60秒くらい」「居ない場合はマッチングしませんでした」「BOT戦は無しに」: ランダムの相手探しは 60 秒まで・ボット戦にしない。
+//   待ち行列の書き込み(q の形)・組み方・VS_VER は前のまま(1.2.15・2.1.10 の人とも組める)。?novsmatchfix=1 で前の形(20 秒でボットへ)
+const MFIX = !params.has('novsmatchfix');
+const MATCH_WAIT_MS = Math.max(2, +(params.get('vswait') || (MFIX ? 60 : 20))) * 1000; // マッチングの待ち(60 秒。前は 20 秒でボットへ)
 const PLAY_CAP = 12;                                                    // 1 球は打ってから 12 秒で打ち切る
 const OLDHUD = params.has('vsoldhud');
 // 12/1 持ち主「自分は今 14勝0敗1分なのに、勝ち越しランキングでは 9-0-1」: 端末の戦績は対戦が終わると必ず足すが、ランキングは 2 人の結果(z)がそろった時だけ足す。
 //   前はそろうのを 4 秒しか待たず、来なければランキングに入れないままだった。待ちを 25 秒に延ばし、それでも来ない対戦は「確定待ち」(rec.pend)に残して、
 //   対戦の画面を開いた時・起動した時・対戦の後に m/{mid}/{相手} を読み直してランキングに足す(ルールが 20 秒に 1 回なので 1 件ずつ)。
 //   ルールはランキングに足す時に 2 人の z がサーバーに残っていることを見るので、自分の m は 60 秒で消さず 30 分残す(相手も確かめられるように)
+// 12/7 持ち主「プレーを見るを押すとなんか戻されたりすることあります 戻されないようにして」(rpfix1216): ?norpfix=1 で前の形
+const NORPFIX = params.has('norpfix');
 const VERIFY_MS = +(params.get('vsverify') || 25) * 1000, KEEP_MS = (+(params.get('vskeep') || 30 * 60)) * 1000, RANK_GAP_MS = 21000;   // 12/1 帯の前の書き方(試験で比べる)
 // 12/1 夜 持ち主「勝ち越しランキング 9勝以上してるのにそれ以上カウントされてない」(本番の行は 9-2-2。負け・分けは足されて勝ちだけ止まっていた)。勝ちが断られていた道と直し(試験 tools/vswin_1201.py):
 //   1. (手元のまねのサーバーで再現)起動して最初のランキングの書き込みが断られると(例: 相手が古い版で m を 60 秒で消した勝ちの送り直し)、putExt が「uz・g の欄はまだ無い」と
@@ -623,7 +629,7 @@ class Versus {
     el.addEventListener('click', (e) => this.onClick(e));
     for (const ev of ['keydown', 'keyup', 'keypress']) el.addEventListener(ev, (e) => { if (e.target && e.target.tagName === 'INPUT') { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') this.saveName(); } });   // 11/30 夜 ユーザーネームの入力をゲームの操作に渡さない
     for (const ev of ['touchstart', 'mousedown']) el.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
-    addEventListener('keydown', (e) => { if (e.code === 'Escape' && !Ugc.isOpen() && !this.prof.isOpen() && !(this.mon && this.mon.isOpen()) && this.isOpen() && (this.state === 'menu' || this.state === 'rank')) { e.stopPropagation(); this.close(); } }, true);
+    addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.state === 'nomatch' && this.isOpen()) { e.stopPropagation(); this.state = 'menu'; this.renderMenu(); return; }   /* 12/7 vsmatch1216 */ if (e.code === 'Escape' && !Ugc.isOpen() && !this.prof.isOpen() && !(this.mon && this.mon.isOpen()) && this.isOpen() && (this.state === 'menu' || this.state === 'rank')) { e.stopPropagation(); this.close(); } }, true);
   }
   bg(id) { return `<div class="carBg" style="--st:url('img/stadium_thumbs/${esc(id)}.jpg')"><i class="fwL"></i><i class="fwR"></i></div>`; }
   show(html) {
@@ -725,7 +731,7 @@ class Versus {
   ugcAfter() {   // 隠す・戻すの後に 今の画面を描き直す(ランキングは読み直さない)
     if (this.state === 'menu' && this.el) { const u = this.el.querySelector('.ugcUnhide'), html = Ugc.unhideLinkHtml(); if (u) u.outerHTML = html || ''; else if (html) { const t = this.el.querySelector('.vsTop'); if (t) t.insertAdjacentHTML('afterend', html); } this.paintTop(); }
     else if (this.state === 'rank') this.paintRank();
-    else if (this.state === 'result' && this.lastRes) { const r = this.lastRes; r._fxShown = true; if (this.m && this.m.opp && r.oppUid === this.m.opp.uid) this.m.opp.n = this.oppShown(r.oppUid, r.oppRaw || r.opp); this.renderResult(r); }
+    else if (this.state === 'result' && this.lastRes) { const r = this.lastRes; r._fxShown = true; if (this.m && this.m.opp && r.oppUid === this.m.opp.uid) this.m.opp.n = this.oppShown(r.oppUid, r.oppRaw || r.opp); this.resRefresh(r); }   // 12/7 rpfix1216
   }
   ugcActions(uid, name, x) {
     Ugc.openActions({ uid, name, hiddenName: OPP_HIDDEN, k: 'vs', x, reasons: ['name', 'bio', 'fake', 'other'], what: UGC_WHAT, onChange: () => this.ugcAfter(), onProfile: () => this.openOppProf(uid, name, null, null, 'opp'), ...this.ugcOpt() });
@@ -792,6 +798,9 @@ class Versus {
     if (a === 'reset') { if (this.confirmReset) { this.resetRec(); this.confirmReset = false; this.renderMenu('戦績をリセットしました'); } else { this.confirmReset = true; this.renderMenu(); } return; }
     if (a === 'resetno') { this.confirmReset = false; this.renderMenu(); return; }
     if (a === 'cancel') { this.cancelSearch(); return; }
+    if (a === 'retry') { if (this.state === 'nomatch') this.state = 'menu'; this.go(); return; }   // 12/7 vsmatch1216 もう一度探す
+    if (a === 'nmback') { this.state = 'menu'; this.renderMenu(); return; }   // 12/7 vsmatch1216 対戦の画面へ戻る
+    if (a === 'reterms') { try { const I = window.__online && window.__online.inst; if (I) I.declined = false; } catch (er) { /* */ } this._reterms = true; this.note('reterms'); if (this.state === 'nomatch') this.state = 'menu'; this.go(); return; }   // 12/7 夜 持ち主「同意し直すボタンも付けてください」
     if (a === 'brag') { this.brag(); return; }
     if (a === 'again') { this.go(); return; }
     if (a === 'quit') { this.state = 'idle'; this.hideScreen(); try { this.ui.app.toTitle(); this.ui.show('title', true); } catch (er) { /* */ } return; }
@@ -828,17 +837,34 @@ class Versus {
     const P = vsParkOf(this.net.now());
     this.show(`${this.bg(P.id)}<div class="carSheet vsSheet vsSearch">
       <div class="cTop"><h1 class="cLogo">オンライン対戦</h1></div>${BETA_ROW}
-      <div class="cPanel cDark vsFind"><div class="vsSpin"><i></i></div><b>${esc(line || '相手を探しています')}</b>${sec != null ? `<small>${sec}秒</small>` : ''}
+      <div class="cPanel cDark vsFind"><div class="vsSpin"><i></i></div><b>${esc(line || '相手を探しています')}</b>${sec != null ? (this.leftOn() ? `<small>残り ${Math.max(0, Math.ceil((MATCH_WAIT_MS - sec * 1000) / 1000))}秒</small><i class="vsQBar"><i style="width:${Math.max(0, Math.min(100, 100 - sec * 100000 / MATCH_WAIT_MS))}%"></i></i>` : `<small>${sec}秒</small>`) : ''}
       <span>希望: ${POS_S[this.rec.want || 'any']}</span>${this.mon.pairOn() ? `<span class="vsmPair">${esc(this.mon.searchLine())}</span>` : ''}</div>
       ${this._afterReload && !this.soundOn() ? '<div class="vsSndS">画面を一度押すと音が出ます</div>' : ''}
       <button class="cBtn" data-a="cancel">やめる</button>
     </div>`);
   }
-  // 名前・オンラインの決まり(online.js)。同意しない・名前を決めない時はボットとだけ
+  // 12/7 vsmatch1216 ランダムの相手探しは残りの秒と細い進みの線(挑戦状・部屋は前のまま経った秒)
+  leftOn() { return MFIX && !this.mon.pairOn(); }
+  // 12/7 vsmatch1216 見つからなかった・つながらなかった時の画面(ボット戦にしない)。kind: 'none' 60 秒で見つからない・'off' つながらない・'ng' オンラインの決まりに同意していない
+  noMatch(kind) {
+    this.state = 'nomatch'; this.note('nomatch ' + kind);
+    const P = vsParkOf(this.net.now());
+    const T = { none: ['マッチングしませんでした', '時間をおいて、もう一度試してください'], off: ['オンラインにつながりませんでした', '通信を確かめて、もう一度試してください'], ng: ['オンライン対戦は使えません', 'オンラインの決まりに同意すると対戦できます'] }[kind] || ['マッチングしませんでした', ''];
+    this.show(`${this.bg(P.id)}<div class="carSheet vsSheet vsSearch vsNoMatch">
+      <div class="cTop"><h1 class="cLogo">オンライン対戦</h1></div>${BETA_ROW}
+      <div class="cPanel cDark vsFind"><b>${esc(T[0])}</b>${T[1] ? `<span>${esc(T[1])}</span>` : ''}</div>
+      ${kind === 'ng' ? '<button class="cGo" data-a="reterms">決まりを読んで同意する</button>' : '<button class="cGo" data-a="retry">もう一度探す</button>'}
+      <button class="cBtn" data-a="nmback">戻る</button>
+    </div>`);
+  }
+  // 名前・オンラインの決まり(online.js)。同意しない・名前を決めない時は対戦しない(?novsmatchfix=1 の前の形はボットとだけ)
   async ready() {
-    const o = window.__online; if (LOCALDB || !o || !o.inst) return !!LOCALDB;
+    const o = window.__online; if (!o || !o.inst) return !!LOCALDB;
     const I = o.inst;
     if (I.declined) return false;
+    // 12/7 夜 「決まりを読んで同意する」から来た時は、同意が済んでいても決まりの窓を必ず出す(ボタンの文と動きを合わせる)
+    const force = !!this._reterms; this._reterms = false;
+    if (force && I.termsOk()) { I.askTerms(); const t0 = Date.now(); while (document.getElementById('onlTerms') && !I.declined && Date.now() - t0 < 120000 && this.state === 'search') await sleep(300); if (document.getElementById('onlTerms')) return false; }
     if (!I.termsOk()) { I.askTerms(); const t0 = Date.now(); while (!I.termsOk() && !I.declined && Date.now() - t0 < 120000 && this.state === 'search') await sleep(300); }
     if (!I.termsOk() || I.declined) return false;
     if (!I.nameReady()) { I.askName(); const t0 = Date.now(); while (!I.nameReady() && !I.declined && Date.now() - t0 < 120000 && this.state === 'search') await sleep(300); }
@@ -868,11 +894,16 @@ class Versus {
       catch (e) { online = false; this.note('q write ' + (e.code || e.message)); }
     }
     if (!online && this.mon.pairOn()) { this.mon.pairEnd(); this.state = 'menu'; this.renderMenu('オンラインにつながらないので、挑戦状・部屋の対戦はできませんでした'); return; }
+    if (!online && MFIX) { await this.leaveQueue(); if (this.sid === my && this.state === 'search') { let ng = false; try { ng = !!(window.__online && window.__online.inst && window.__online.inst.declined); } catch (e) { /* */ } this.noMatch(ng ? 'ng' : 'off'); } return; }   // 12/7 vsmatch1216 ボット戦にしない
     if (!online) { this.showSearch('オンラインにつながらないので、ボットと対戦します'); await sleep(1500); if (this.sid === my && this.state === 'search') this.startBot(); return; }
+    const tq = MFIX && !this.mon.pairOn() ? Date.now() : t0;   // 12/7 vsmatch1216 60 秒は待ち行列に入ってから数える(決まりの同意・名前の入力の間は数えない)
     while (this.sid === my && this.state === 'search') {
-      const sec = Math.floor((Date.now() - t0) / 1000);
-      const f = this.el.querySelector('.vsFind small'); if (f) f.textContent = `${sec}秒`;
-      if (Date.now() - t0 > this.mon.waitMs(MATCH_WAIT_MS) && !me.lock) { await this.leaveQueue(); if (this.sid === my && this.state === 'search') { if (this.mon.pairOn()) { this.state = 'menu'; this.renderMenu(this.mon.pairEnd('timeout')); } else this.startBot(); } return; }   // 12/2 夜 挑戦状・部屋は 2 分待ってボットにはしない
+      const el = Date.now() - tq, sec = Math.floor(el / 1000);
+      if (this.leftOn()) {
+        const f = this.el.querySelector('.vsFind small'); if (f) f.textContent = `残り ${Math.max(0, Math.ceil((MATCH_WAIT_MS - el) / 1000))}秒`;
+        const bar = this.el.querySelector('.vsQBar i'); if (bar) bar.style.width = `${Math.max(0, Math.min(100, 100 - el * 100 / MATCH_WAIT_MS))}%`;
+      } else { const f = this.el.querySelector('.vsFind small'); if (f) f.textContent = `${sec}秒`; }
+      if (el > this.mon.waitMs(MATCH_WAIT_MS) && !me.lock) { await this.leaveQueue(); if (this.sid === my && this.state === 'search') { if (this.mon.pairOn()) { this.state = 'menu'; this.renderMenu(this.mon.pairEnd('timeout')); } else if (MFIX) this.noMatch('none'); else this.startBot(); } return; }   // 12/7 vsmatch1216 ランダムは 60 秒で「マッチングしませんでした」(ボット戦にしない)   // 12/2 夜 挑戦状・部屋は 2 分待ってボットにはしない
       try { const done = await this.searchTick(me, P, want); if (done) return; } catch (e) { this.note('qtick ' + (e.code || e.message)); }
       await sleep(Q_POLL_MS);
     }
@@ -1548,7 +1579,7 @@ class Versus {
       else if (!Z) { delete pe.liveT; LS.set(KEY, R2); res.pend = true; this.note('pend ' + M.mid); }
       else if (Z.o === 'q') { un(); this.voidLocal(pe); res.void = true; }
       else { un(); R2.nc = (R2.nc || 0) + 1; LS.set(KEY, R2); }
-      if (this.lastRes === res && this.state === 'result') this.renderResult(res);
+      if (this.lastRes === res && this.state === 'result') this.resRefresh(res);   // 12/7 rpfix1216 リプレイを開いている間は描き直さない(閉じた後に)
       clearTimeout(this._swT); this._swT = setTimeout(() => this.rankSweep(), RANK_GAP_MS + 1000);
     }
   }
@@ -1931,6 +1962,33 @@ class Versus {
     fx.addEventListener('pointerdown', (e) => { e.stopPropagation(); end(); }, { once: true });
     clearTimeout(this._fxT); this._fxT = setTimeout(end, 2600);
   }
+  // 12/7 rpfix1216: 結果の画面の描き直し(相手と結果を確かめ終わった時・隠す/戻すの後)は show() で画面を丸ごと作り直し、上へ戻していた。
+  //   「プレーを見る」の図(.vsRp)は結果の画面の中にあるので一緒に消え、画面もいちばん上へ戻る(= 戻された)。相手の目線・リプレイ(vs_pov.js)や札の後ろでも上へ戻っていた。
+  //   開いている間は描き直さず覚えておき、閉じたら描き直す。描き直す時も見ていた所(scrollTop)のまま。?norpfix=1 で前の形
+  rpOpen() { return !!(this.el && this.el.querySelector('.vsRp')) || !!Pov.player.on || !!(this.mon && this.mon.isOpen()) || !!(this.prof && this.prof.isOpen && this.prof.isOpen()) || !!Ugc.isOpen(); }
+  rpBusy() { return !NORPFIX && this.state === 'result' && this.rpOpen(); }   // vs_mon.js の案内の札もこの間は出さない
+  resRefresh(r) {
+    if (NORPFIX) { this.renderResult(r); return; }
+    if (this.rpOpen()) { this._resPend = r; this.note('res later'); this.rpWait(); return; }
+    this.resKeep(r);
+  }
+  resKeep(r) { const el = this.el, st = el ? el.scrollTop : 0; this.renderResult(r); if (el) el.scrollTop = st; }
+  rpWait() {
+    if (this._rpWT) return;
+    this._rpWT = setInterval(() => {
+      const r = this._resPend;
+      if (!r || this.state !== 'result' || this.lastRes !== r) { clearInterval(this._rpWT); this._rpWT = 0; this._resPend = null; return; }   // もう一戦・やめる で結果の画面を出た
+      if (this.rpOpen()) return;
+      clearInterval(this._rpWT); this._rpWT = 0; this._resPend = null; this.resKeep(r);
+    }, 250);
+  }
+  // Android の戻るボタン(MainActivity から window.__bpBack())。開いている図・目線のリプレイを閉じたら true(アプリは閉じない)
+  rpBack() {
+    if (NORPFIX) return false;
+    if (Pov.player.on) { Pov.player.close(); return true; }
+    const x = this.el && this.state === 'result' ? this.el.querySelector('.vsRp') : null; if (x) { x.remove(); return true; }
+    return false;
+  }
   renderResult(r) {
     const M = this.m, P = vsParkOf(this.net.now());
     const big = { w: '勝ち!', l: '負け', d: '引き分け', x: '無効試合' }[r.o];
@@ -2007,7 +2065,7 @@ class Versus {
     const body = rows && rows.length ? `<table class="cRankT vsRankT vsRk-${kind}"><thead><tr>${th}</tr></thead><tbody>${rows.map((e, k) => this.rankRow(e, k, me, kind, 'rank')).join('')}</tbody></table>`
       : `<div class="vsNote">${esc(why || 'まだだれもいません')}</div>`;
     const s = R.rk.w - R.rk.l;
-    this.show(head + body + `<div class="vsMyRk"></div><div class="vsNote">あなた(ランキングの数): 勝ち越し${s > 0 ? '+' : ''}${s}(${R.rk.w}-${R.rk.l}-${R.rk.d})・累計UZR ${uzTxt(R.uz || 0)}<br>2人の結果がそろった対戦だけを数えます(ボット戦・無効試合は数えません)。名前の枠・称号はロッカーの着せ替え(見た目だけ)。行を押すとプロフィールが開きます</div>${Ugc.unhideLinkHtml()}</div>`);
+    this.show(head + body + `<div class="vsMyRk"></div><div class="vsNote">あなた(ランキングの数): 勝ち越し${s > 0 ? '+' : ''}${s}(${R.rk.w}-${R.rk.l}-${R.rk.d})・累計UZR ${uzTxt(R.uz || 0)}<br>2人の結果がそろった対戦だけを数えます(${MFIX ? '' : 'ボット戦・'}無効試合は数えません)。名前の枠・称号はロッカーの着せ替え(見た目だけ)。行を押すとプロフィールが開きます</div>${Ugc.unhideLinkHtml()}</div>`);
     if (this.el) this.el.scrollTop = top;
     this.paintMyRank(kind);
   }
@@ -2016,9 +2074,10 @@ class Versus {
 let V = null;
 if (!params.has('novs')) {
   V = new Versus();
+  if (!NORPFIX) { const prev = window.__bpBack; window.__bpBack = () => { try { if (V.rpBack()) return true; } catch (e) { /* */ } return typeof prev === 'function' ? !!prev() : false; }; }   // 12/7 rpfix1216
   window.__vs = {
     get v() { return V; }, get prof() { return V.prof; }, get state() { return V.state; }, get m() { return V.m; }, get rec() { return V.rec; }, get log() { return V.log; }, get last() { return V.lastRes; }, get net() { return V.net.stats; },
-    get mon() { return V.mon; }, open: () => V.open(), go: () => V.go(), search: () => V.search(), setWant: (p) => { V.rec.want = p; LS.set(KEY, V.rec); }, vsParkOf, vsPool, pickPos, ballSeed, scenesOf, rpEnc, rpDec, BALLS, BANDS, candSeed, sceneText, myCos, menuOf, midVer, VS_VER, qTag, qVerOk,
+    get mon() { return V.mon; }, rpBusy: () => V.rpBusy(), open: () => V.open(), go: () => V.go(), search: () => V.search(), setWant: (p) => { V.rec.want = p; LS.set(KEY, V.rec); }, vsParkOf, vsPool, pickPos, ballSeed, scenesOf, rpEnc, rpDec, BALLS, BANDS, candSeed, sceneText, myCos, menuOf, midVer, VS_VER, qTag, qVerOk,
   };
 }
 export default V;

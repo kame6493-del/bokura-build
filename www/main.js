@@ -1754,7 +1754,7 @@ function updateMe(dt) {
     if (anim.kind === 'throw') me.set('throw', { u: 1 - anim.t / anim.dur });
     else me.set('catch', { h: anim.h ?? 0 });
   } else if (sp > 0.4) { mePhase += dt * (6 + sp * 1.1); me.set('run', { phase: mePhase, speed: Math.min(1, sp / 6), v: sp }); }
-  else me.set(mode === 'defense' ? (defense.holding() ? 'stand' : 'ready') : 'stand');
+  else { me.kneeT = mode === 'defense' ? defense.kneeOn(defense.my, defense.play) : 0; me.set(mode === 'defense' ? (defense.holding() || !defense.lowStance(defense.play, null) ? 'stand' : 'ready') : 'stand'); }   // 12/7 夜 投球の間は両手を膝に   // 12/7 低い構えは打つ前だけ(defense.js の lowStance)
 }
 // 自分の手の位置(球を持つ)。一人称なら画面の右下、ほかは選手の右手
 function myHandPos() {

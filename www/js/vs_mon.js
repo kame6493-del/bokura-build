@@ -831,7 +831,7 @@ export class VsMon {
       this._i3T = null;
       const V = this.V;
       // 結果の画面のまま・ほかの札やリプレイが開いていない時だけ(出せなければ印は付けず、次の対戦の後に)
-      if (V.state !== 'result' || !V.lastRes || V.lastRes.mid !== r.mid || this.sheetEl || Pov.player.on || (window.__app && window.__app.replay && window.__app.replay.on) || !this.introDue(r)) { this.note('intro later skip'); return; }
+      if (V.state !== 'result' || !V.lastRes || V.lastRes.mid !== r.mid || this.sheetEl || Pov.player.on || (window.__app && window.__app.replay && window.__app.replay.on) || (V.rpBusy && V.rpBusy()) || !this.introDue(r)) { this.note('intro later skip'); return; }   // 12/7 rpfix1216 「プレーを見る」の図を開いている間も出さない
       this.st.i3 = Date.now(); LS.set(K, this.st);
       this.introSheet();
     }, 2900);   // 勝ちの演出(2.6 秒)の後
@@ -871,7 +871,7 @@ export class VsMon {
   topGlAfter() {
     const mid = this._topGlGo; if (!mid) return; this._topGlGo = '';
     if (!this.V.lastRes || this.V.lastRes.mid !== mid) return;   // その対戦の結果の時だけ(抜けた時は開かない)
-    setTimeout(() => { if (this.V.state === 'result' && !this.sheetEl && !Pov.player.on) this.shopSheet('gc_vtop'); }, 900);
+    setTimeout(() => { if (this.V.state === 'result' && !this.sheetEl && !Pov.player.on && !(this.V.rpBusy && this.V.rpBusy())) this.shopSheet('gc_vtop'); }, 900);   // 12/7 rpfix1216
   }
 
   // ================================================================ 小さな札(シート)

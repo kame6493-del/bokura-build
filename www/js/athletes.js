@@ -8,7 +8,10 @@ import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Person } from './figures.js';
 import { mittGeometry, mittMaterial3p } from './fpmitt.js';   // 11/28 夜 三人称のミットも一人称と同じ形(粗い形・全員で 1 つ)
-import { skipHidden } from './hidskip.js';   // 11/25 軽く: 隠れている人の行列を毎こま計算しない
+import { skipHidden } from './hidskip.js';
+import { kneeUndo, kneeApply } from './kneerest.js';
+import { BUNTANIM, buntRestore, buntApply } from './buntanim.js';   // 12/7 bunt1216 打者のバントの見た目(?nobuntfix=1 で前の形)
+import { thrUndo, thrApply } from './throwfix.js';   // 12/7 夜 自動の野手の送球の見た目(?nothrowfix=1 で前のまま)   // 12/7 夜 投球の間は両手を膝に(見た目だけ)   // 11/25 軽く: 隠れている人の行列を毎こま計算しない
 import { uniformUniforms, uniformShader, buildUniform, dressUniform, uniformKit, drawNumber, preloadUniform } from './uniform.js';   // 11/18 ユニフォーム(学校・胸の文字・記章・背番号・パイピング・汚れ)
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -454,6 +457,9 @@ export class Athlete {
     if (this.tick % every !== 0 && this.rig.cur) { if (this.groundY != null) this._groundClamp(); return; }
     dt = this.acc; this.acc = 0;
     const r = this.rig;
+    if (BUNTANIM) buntRestore(this);   // 12/7 bunt1216: 前のこまのバントの見た目の上書きを戻す(最後に重ねたので最初に戻す)
+    kneeUndo(this);   // 12/7 夜 膝に手の上書きを戻してから、前の動きを流す
+    thrUndo(this);   // 12/7 夜 送球の見た目の上書きを戻す(膝に手の後・fieldanim の前)
     let spec = pick(this.kind, this.popt, this);
     r.now = (r.now || 0) + dt;
     if (r.upA && !(this.kind === 'catch' && spec.clip === r.upName)) this._upperOff();
@@ -511,7 +517,10 @@ export class Athlete {
     this._hands(spec);
     if (this.lean) this._applyLean();   // 11/21 整列の礼・握手・ハイタッチ(js/seiretsu.js)
     if (this.reach) this._applyReach(this.reach);   // 11/26 正面の飛び込み: 両腕を頭の先へまっすぐ伸ばす(main.js の frontDivePose が 0〜1 を入れる)
+    thrApply(this, dt, base);   // 12/7 夜 送球の見た目(js/throwfix.js)
+    kneeApply(this, dt);   // 12/7 夜 投球の間は両手を膝に(js/kneerest.js)
     if (this.groundY != null) this._groundClamp();   // 11/27 飛び込みで体が地面に埋まらないように(main.js の frontDivePose が地面の高さを入れる)
+    if (BUNTANIM) buntApply(this, spec, base);   // 12/7 bunt1216: 打者のバント・打者走者の走り出しの見た目(js/buntanim.js)
   }
   // 11/27 持ち主「ダイビングキャッチですが埋まってる」: 頭・胴・膝・足・手の骨の位置から体の厚み(半径)を引いた一番低い所が地面(groundY)より下なら、その分だけ体を持ち上げる。下げはしない
   _groundClamp() {

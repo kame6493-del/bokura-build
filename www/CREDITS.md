@@ -27,6 +27,7 @@
 - VOICEVOX:雀松朱司(ノーマル)。聞き比べた 6 つの声(剣崎雌雄・玄野武宏・青山龍星 熱血ほか)のうち、文字起こしで言葉がいちばん正しく聞き取れた声(文字のずれ 0.13)。audio/call/。
 - 12/1 トリプルプレーの宣告(audio/call/triple_play_1・2「トリプルプレー!」): 同じ VOICEVOX:雀松朱司(ノーマル)。外で叫んだ響きを足し、ほかの審判の声と同じ大きさ(-16 LUFS ほど)にした(tools/ump_tp_1201.py)。クレジット「VOICEVOX:雀松朱司」。
 - 12/1 トリプルプレーの実況(audio/voice_v3/aida/triple_play_1〜5「トリプルプレー!」「なんと、トリプルプレー!」「一気にスリーアウト!トリプルプレー!」など): AivisSpeech:阿井田 茂(今までと同じ声・同じ作り方。audio/voice_v3/gen_v4.py と lines_tp1201.py)。歓声は今ある素材(stir・cheer_big・applause)を組み合わせた。
+- 12/7 外野の打球を追う実況(audio/voice_v3/aida/of_side_1〜5「横へ走る!」「回り込んで追う!」など、of_set_1〜5「正面、構えて待つ」「落下点に入った」など、of_front_1〜4「少し前へ出てくる」「前へ、前へ」など): AivisSpeech:阿井田 茂(今までと同じ声・同じ作り方。audio/voice_v3/gen_v4.py と lines_callfix1216.py)。声だけで、効果音は足していない。
 
 ### 効果音ラボ(https://soundeffect-lab.info/ 商用・非商用とも無料、クレジット不要、加工可。素材そのものの再配布は禁止。このゲームの中で鳴らすだけに使う)
 | ファイル | 元の音 |
@@ -107,4 +108,4 @@
 - Dela Gothic One(SIL Open Font License 1.1) https://github.com/syakuzen/DelaGothic
 
 ## ライブラリ(同梱)
-- three.js r169(MIT)・three-mesh-bvh 0.8.3(MIT)・Draco の展開(three.js 同梱)・Capacitor(MIT)・RevenueCat の課金の部品(MIT)
+- three.js r169(MIT)・three-mesh-bvh 0.8.3(MIT)・Draco の展開(three.js 同梱)・Capacitor(MIT)・RevenueCat の課金の部品(MIT)・fflate 0.8.2(MIT。ブラウザ版からの引き継ぎコードを開く)

@@ -2919,6 +2919,26 @@
    "audio/voice_v3/aida/triple_play_3.mp3",
    "audio/voice_v3/aida/triple_play_4.mp3",
    "audio/voice_v3/aida/triple_play_5.mp3"
+  ],
+  "of_side": [
+   "audio/voice_v3/aida/of_side_1.mp3",
+   "audio/voice_v3/aida/of_side_2.mp3",
+   "audio/voice_v3/aida/of_side_3.mp3",
+   "audio/voice_v3/aida/of_side_4.mp3",
+   "audio/voice_v3/aida/of_side_5.mp3"
+  ],
+  "of_set": [
+   "audio/voice_v3/aida/of_set_1.mp3",
+   "audio/voice_v3/aida/of_set_2.mp3",
+   "audio/voice_v3/aida/of_set_3.mp3",
+   "audio/voice_v3/aida/of_set_4.mp3",
+   "audio/voice_v3/aida/of_set_5.mp3"
+  ],
+  "of_front": [
+   "audio/voice_v3/aida/of_front_1.mp3",
+   "audio/voice_v3/aida/of_front_2.mp3",
+   "audio/voice_v3/aida/of_front_3.mp3",
+   "audio/voice_v3/aida/of_front_4.mp3"
   ]
  },
  "gain": {

@@ -529,7 +529,8 @@ body.photo #callBanner{display:none}@media (max-height:460px){ #callBanner{top:2
     this.padEl.querySelectorAll('.basebtn').forEach((b) => b.classList.toggle('hint', !!bases && bases.includes(+b.dataset.base)));
   }
   // 11/30 run: 球を持っていない時の塁/中継のボタン(押すとそこへ自動で走る)。runBase は走っている先(光らせる)
-  pad(state, cut, runBase) {
+  // 12/7 cbtn1216: pos は守っている位置。捕手(C)の時だけ #pad に .catcher(ui.css で捕手から見た並び)。?nocbtnfix=1 で前の並び
+  pad(state, cut, runBase, pos) {
     const p = this.padEl;
     if (!this._runCss) {
       this._runCss = true;
@@ -544,6 +545,8 @@ body.photo #callBanner{display:none}@media (max-height:460px){ #callBanner{top:2
     p.classList.toggle('off', state === 'off');
     p.classList.toggle('live', state === 'live');
     p.classList.toggle('run', state === 'run');
+    if (this._noCbtn == null) { try { this._noCbtn = new URLSearchParams(location.search).has('nocbtnfix'); } catch (e) { this._noCbtn = false; } }
+    p.classList.toggle('catcher', pos === 'C' && !this._noCbtn);
     p.querySelector('.cut').classList.toggle('hide', !cut);
     p.querySelectorAll('.basebtn').forEach((b) => b.classList.toggle('going', state === 'run' && runBase != null && +b.dataset.base === runBase));
   }

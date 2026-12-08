@@ -309,14 +309,14 @@ export { putN, reader };   // 12/2 vsmon: 打球の道筋・好プレーを同�
 // ---------------------------------------------------------------- 結果の画面のボタン(versus.js から呼ぶ)
 const BTN_CSS = '.vsTbl td.rp button{display:block;width:100%}.vsTbl td.rp button+button{margin-top:4px}.vsTbl td.rp button.vsPovB{background:linear-gradient(180deg,#123a8c,#06143a);color:#ffd23a}'
   + '.vsTbl td.rp button.vsPovB[disabled]{opacity:.6;cursor:default}.vsTbl td.rp button.vsPovNo{white-space:normal;max-width:8.5em;font-size:11px;line-height:1.25;padding:4px 8px;color:#fff}@media (max-width:480px){.vsPovB .vpvL{display:none}}'
-  + '.vsTbl td.rp button.vsPovSeen{white-space:normal;max-width:6.6em;min-height:34px;padding:3px 8px;line-height:1.2;border-radius:12px}';   // 12/5 monet1213 「相手はこう見えていた」は 2 行に折り返す(スマホの幅に収める)
+  + '.vsTbl td.rp button.vsPovSeen{white-space:nowrap}';   // 12/5 monet1213 「相手はこう見えていた」は 2 行に折り返していた → 1.2.16 持ち主「リプレイに修正して」で短くなったので 1 行のまま(ほかのボタンと同じ大きさ)
 let btnCss = false;
 // ボタンの字: 人との対戦だけ(ボット戦は出さない)。ルールが出る前(自分の pv が断られた)は「準備中」
 export function btnHtml(V, k, seen) {   // 12/5 monet1213 seen: 取れなかった・相手が取った打球の行は「相手はこう見えていた」(押した時は vs_mon.js の seenOpen)
   const M = V.m; if (!M || M.bot || OFF) return '';
   if (!btnCss) { const st = document.createElement('style'); st.textContent = BTN_CSS; document.head.append(st); btnCss = true; }
   if (V.extPv === false) return `<button type="button" class="vsPovB" data-pov="${k}" disabled><span class="vpvL">相手の</span>目線 準備中</button>`;
-  if (seen) return `<button type="button" class="vsPovB vsPovSeen" data-povs="${k}">相手はこう見えていた</button>`;
+  if (seen) return `<button type="button" class="vsPovB vsPovSeen" data-povs="${k}">リプレイ</button>`;
   return `<button type="button" class="vsPovB" data-pov="${k}">相手の目線<span class="vpvL">で見る</span></button>`;
 }
 // h: { sceneText, codeT }(versus.js の物)。字はボタンに出す
@@ -330,7 +330,7 @@ export async function openFor(V, k, btn, h = {}) {
     if (btn) btn.textContent = '読み込み中…';
     try { const j = await V.net.req(`m/${M.mid}/${O.uid}/pv`, 'GET'); O.pv = fromDb(j); raw = O.pv[k]; } catch (e) { /* */ }
     if (V.m !== M) return;
-    if (btn) btn.innerHTML = btn.dataset.povs != null ? '相手はこう見えていた' : '相手の目線<span class="vpvL">で見る</span>';
+    if (btn) btn.innerHTML = btn.dataset.povs != null ? 'リプレイ' : '相手の目線<span class="vpvL">で見る</span>';
   }
   const opp = raw ? dec(raw) : null;
   if (!opp) { say('この相手の目線の記録はありません'); return; }

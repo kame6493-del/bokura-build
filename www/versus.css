@@ -31,6 +31,11 @@
 .vsFind span{font-size:13px;font-weight:700;color:#cfe0ff}
 .vsSpin{width:54px;height:54px;border-radius:50%;border:5px solid rgba(255,255,255,.25);border-top-color:#fff;animation:vsSpin .9s linear infinite}
 @keyframes vsSpin{to{transform:rotate(360deg)}}
+/* 12/7 vsmatch1216 残りの秒の細い線・見つからなかった時 */
+.vsQBar{display:block;width:min(220px,62%);height:3px;background:rgba(255,255,255,.22)}
+.vsQBar i{display:block;height:100%;background:#fff;transition:width 1s linear}
+.vsNoMatch .vsFind{padding:30px 14px}
+.vsNoMatch .vsFind span{font-size:14px}
 /* 対戦中の札(右上・小さく) */
 #vsHud{position:fixed;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 54px);z-index:12;pointer-events:none;
   display:flex;flex-direction:column;gap:3px;padding:6px 8px 7px;border-radius:12px;background:rgba(6,20,58,.72);border:1.5px solid rgba(255,255,255,.55);

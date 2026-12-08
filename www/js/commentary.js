@@ -118,6 +118,109 @@ export function direction(def, pl, k) {
   return key;
 }
 
+// ------------------------------------------------------------ 12/7 外野の打球を追う実況(callfix1216)
+// 持ち主「外野手なんですが 前進の打球でも実況が下がる下がると答えるのでおかしいです」: 前は、外野へのフライ(型 fly)なら打って 1.4 秒後に
+// 必ず「下がる、下がる」を言っていた(defense.js の say('back_back'))。打球の種類(pl.kind)の「背走」でも同じ言葉が出た。
+// 直し: 追う外野手の打った瞬間の位置から見て、最初に落ちる所(風も入った道筋)が前・横・後ろ・ほぼ正面のどれかで選ぶ。
+//   本塁からその外野手への向きを前後とし、前後の差 r・左右の差 s(m)で分ける:
+//   4.5 m 以内 → ほぼ正面(落下点に入った・構えて待つ)/ 後ろへ 5 m 以上で、前後の差が左右の差の 0.75 倍以上 → 後ろ(下がる・背走)/
+//   前へ 5 m 以上で同じ → 前(前へ出てくる。10 m 以上なら突っ込んでくる)/ 左右へ 5 m 以上 → 横(横へ走る・回り込む)/ それ以外 → ほぼ正面。
+//   斜め後ろ(53 度まで)は本物の中継でも「下がる」と言うので後ろに入れる。
+// 1 つの打球の向きは打った時に 1 度だけ決め、ほかのつなぎの言葉(伸びる・突っ込んでくる・背走して捕った等)も同じ向きに合う物だけを通す。
+// 追う人が替わった時・球の道筋が替わった時(当たって跳ねた等)だけ決め直して言い直す。ゲームの数字は読むだけ。?nocallfix=1 で前の形
+const CALLFIX_OFF = typeof location !== 'undefined' && /[?&]nocallfix=1/.test(location.search);
+const OF_NEAR = 4.5, OF_STEP = 5, OF_BIG = 10, OF_AX = 0.75;
+// 向きごとに言わない言い回し(番号は manifest の並び。'*' は全部)
+const OF_ONLY = {
+  back: { back_back: '*', going_back: '*', fly_deep: [12], fence_q: [9], running_catch: [1], fence_catch: [6], fly_carry: '*' },   // 下がる・背走・伸びる
+  front: { drop_q: [0, 1, 2, 3, 5, 7, 9], fly_shallow: [3], of_front: '*', caught_LF: [10], caught_CF: [10], caught_RF: [10],
+    position_LF: [9], position_CF: [9], position_RF: [9], sliding_catch: [2] },                                // 前へ・突っ込む・前へ出て捕った
+  frontside: { drop_q: [4, 6, 8] },                                                                          // 落ちるか・ダイレクトで捕れるか
+  side: { of_side: '*' },
+  set: { of_set: '*' },
+};
+const OF_OK = { back: ['back'], front: ['front', 'frontside'], side: ['side', 'frontside', 'back:fly_carry'], set: ['set'] };
+function ofSnap(def, pl) {
+  if (pl._cmOFs) return pl._cmOFs;
+  if (pl.contactT == null || pl.t < pl.contactT - 0.02) return null;
+  const s = {};
+  for (const k of OFS) {
+    const p = k === def.my && def.ctx && def.ctx.player ? def.ctx.player.pos : def.fig && def.fig[k] && def.fig[k].root.position;
+    if (p) s[k] = { x: p.x, z: p.z };
+  }
+  return (pl._cmOFs = s);
+}
+function ofClassify(def, pl) {
+  if (!pl || !pl.fly || pl.foul || !pl.batted) return null;
+  const k = OFS.includes(pl.flyK) ? pl.flyK : pl.opt && pl.opt.fielder;
+  if (!OFS.includes(k)) return null;
+  const S = ofSnap(def, pl), f = S && S[k];
+  const path = def.ball && def.ball.path, ev0 = path && path !== pl.batted.path ? path.events.find((e) => ['bounce', 'roll', 'wall', 'stop'].includes(e.type)) : null;
+  const ev = ev0 || landing(pl);
+  if (!f || !ev || !ev.p) return null;
+  const L = Math.hypot(f.x, f.z) || 1, ux = f.x / L, uz = f.z / L;
+  const dx = ev.p.x - f.x, dz = ev.p.z - f.z;
+  const r = dx * ux + dz * uz, s = dx * uz - dz * ux, dist = Math.hypot(dx, dz);
+  let cls;
+  if (dist < OF_NEAR) cls = 'set';
+  else if (r >= OF_STEP && r >= Math.abs(s) * OF_AX) cls = 'back';
+  else if (r <= -OF_STEP && -r >= Math.abs(s) * OF_AX) cls = 'front';
+  else if (Math.abs(s) >= OF_STEP) cls = 'side';
+  else cls = 'set';
+  const fd = def.ctx && def.ctx.fenceDist ? def.ctx.fenceDist(spray(ev.p)) : null;
+  return { cls, k, r: +r.toFixed(1), s: +s.toFixed(1), dist: +dist.toFixed(1), fence: !!(fd && Math.hypot(ev.p.x, ev.p.z) > fd - 8) || ev.type === 'wall', why: `${k}|${ev0 ? 'p2' : 'p1'}` };
+}
+// 今の打球の向き(決めた物)。追う人・道筋が替わったら決め直し、言い直しの印(re)を立てる
+function ofCall(def, pl) {
+  if (CALLFIX_OFF || !pl) return null;
+  const C = pl._cmOF;
+  if (C && (pl.fieldedBy || pl.holder || pl.thrown)) return C;   // 捕った後・送球の道筋では決め直さない
+  const k = OFS.includes(pl.flyK) ? pl.flyK : pl.opt && pl.opt.fielder;
+  const p2 = !!(def.ball && pl.batted && def.ball.path !== pl.batted.path);
+  if (C && C.why === `${k}|${p2 ? 'p2' : 'p1'}`) return C;
+  const N = ofClassify(def, pl);
+  if (!N) return C || null;
+  if (C && C.cls !== N.cls) N.re = true;
+  pl._cmOF = N;
+  (def._cmOFLog = def._cmOFLog || []).push({ t: +(pl.t - pl.contactT).toFixed(2), ...N });
+  if (def._cmOFLog.length > 300) def._cmOFLog.shift();
+  return N;
+}
+// 向きに合わない言い回しを外す: 'drop_q' → 'drop_q#4,6,8' / 全部だめなら null。向きの決まらない打球(内野・ゴロ)はそのまま
+function ofTrim(def, pl, key) {
+  if (!key || CALLFIX_OFF) return key;
+  const C = pl && pl._cmOF; if (!C) return key;
+  const [b] = split(key);
+  const ok = OF_OK[C.cls] || [];
+  let banned = null;
+  for (const [g, tbl] of Object.entries(OF_ONLY)) {
+    const ix = tbl[b]; if (ix == null) continue;
+    if (ok.includes(g) || ok.includes(`${g}:${b}`)) continue;
+    banned = banned === '*' || ix === '*' ? '*' : [...(banned || []), ...ix];
+  }
+  if (!banned) return key;
+  if (banned === '*') return null;
+  const n = (DUR && DUR[b] && DUR[b].length) || 0; if (!n) return null;
+  const want = idxOf(key) || [...Array(n).keys()];
+  const left = want.filter((i) => !banned.includes(i));
+  return left.length ? `${b}#${left.join(',')}` : null;
+}
+// 打って 1.4 秒後の一言(前は必ず「下がる、下がる」): 向きの言葉を 1 つ
+function ofTrackWord(def, pl) {
+  const C = ofCall(def, pl); if (!C) return null;
+  let k = null;
+  if (C.cls === 'back') k = C.fence ? (rnd() < 0.5 ? pickVar('back_back', [1]) : pickVar('fence_q', [9])) : rnd() < 0.7 ? pickVar('back_back', [0, 2, 3, 4, 5, 6, 7, 8]) : pickVar('going_back', [0, 2]);
+  else if (C.cls === 'front') k = -C.r >= OF_BIG ? pickVar('drop_q', [0, 2, 9]) : rnd() < 0.6 ? pickVar('of_front', [0, 1, 2, 3]) : pickVar('drop_q', [3, 7]);
+  else if (C.cls === 'side') k = rnd() < 0.8 ? pickVar('of_side', [0, 1, 2, 3, 4]) : pickVar('chase_q', [1, 7]);
+  else {
+    k = rnd() < 0.75 ? pickVar('of_set', [0, 1, 2, 3, 4]) : pickVar('position_' + C.k, [3]);   // 「センター、正面」(「定位置付近」は最初の「センターへ…」と同じ言葉なので続けて言えない)
+  }
+  C.said = C.cls;
+  (def._cmTrack = def._cmTrack || []).push({ cls: C.cls, key: k, r: C.r, s: C.s, dist: C.dist, fielder: C.k });
+  if (def._cmTrack.length > 300) def._cmTrack.shift();
+  return k;
+}
+
 // 打った後の最初の言葉(打球の行方)を、打球の向き・強さ・落ちる所で細かく選ぶ。打った瞬間の「打った!」は言わない
 //   ゴロ: 三塁線・サード正面・三遊間・ショート正面・二遊間(センター返し)・ピッチャー返し・セカンド正面・一二塁間・ファースト正面・一塁線
 //   ライナー: 外野へ(レフト・センター・ライト)・内野へ。フライ: 線際・左中間・右中間・深い・浅い・その外野手へ。バント: 三塁側・一塁側
@@ -407,7 +510,15 @@ function expand(def, keys, opt = {}) {
   const contact = ks.some((k) => CONTACT.has(k)) || (opt.delay != null && opt.delay < 0.2 && opt.cut);
   const S = pl._cmSaid || (pl._cmSaid = {});
   let outish = false;
+  if (!CALLFIX_OFF && pl.fly) ofCall(def, pl);
   for (const k of ks) {
+    if (k === 'back_back' && !CALLFIX_OFF && pl._cmOF) {
+      const C = pl._cmOF;
+      if (C.said === C.cls) continue;   // 同じ向きの言葉はもう言った(打球の種類の一言など)
+      const w = ofTrackWord(def, pl); if (w) out.push(w);
+      if (C.cls === 'back') S.back = true;
+      continue;
+    }
     if (CONTACT.has(k)) { (def._cmContact = def._cmContact || []).push(k); continue; }
     if (contact && DIRKEYS.has(k)) { const w = contactWord(def, pl, k); if (w.pre) out.push(w.pre); out.push(w.key); S.contact = true; continue; }
     if (k === 'hr_carry' && ks.includes('hr')) continue;   // 越えた後の「大きい…」は遅いので言わない
@@ -514,6 +625,7 @@ function ownScene(def) { return !!def.play && !def.dg && !def.ffw; }
 function send(def, keys, opt) {
   const pl = def.play;
   const o = { ...opt };
+  if (!CALLFIX_OFF && pl && pl._cmOF) keys = keys.map((k) => ofTrim(def, pl, k)).filter(Boolean);
   // 打つ前に言い始める言葉は、打つ 0.15 秒前に言い終わる物だけ(打った瞬間に声が重ならないように)
   if (pl && pl.phase === 'pre' && pl.contactT != null && !o.untilSim) {
     const left = pl.contactT - pl.t - 0.15;
@@ -661,13 +773,15 @@ function kindTalk(def, pl, S, t) {
   const say1 = (k) => { if (!k) return false; send(def, [k], { maxWait: 0.25, low: true }); pl._cmFill = (pl._cmFill || 0) + 1; (def._cmKind = def._cmKind || []).push({ kind: K, key: k, t: +t.toFixed(2) }); if (def._cmKind.length > 300) def._cmKind.shift(); return true; };
   if (!S.kind && !pl.fieldedBy && !pl.holder && !pl.thrown && t >= 0.3 && idle(def, 0.05)) {
     let k = null;
-    if (K === 'run') k = pickVar('chase_q', [0, 1, 2, 3, 4, 5]);
+    if ((K === 'back' || K === 'charge') && of && !ground && !CALLFIX_OFF && ofCall(def, pl)) k = pl._cmOF.said === pl._cmOF.cls ? null : ofTrackWord(def, pl);   // 外野の飛球の「背走」「前へ突っ込む」は落ちる所の向きで(callfix1216)
+    else if (K === 'run') k = pickVar('chase_q', [0, 1, 2, 3, 4, 5]);
     else if (K === 'charge') k = ground ? pickVar('drop_q', [0, 2, 3]) : pickVar('drop_q', [1, 3, 4]);
     else if (K === 'back' && !S.back) k = rnd() < 0.5 ? pickVar('back_back', [3, 6]) : pickVar('going_back', [0, 2]);
     else if (K === 'dive') k = ground ? pickVar('through_q', [6, 3, 4]) : of ? pickVar('drop_q', [5, 6]) : pickVar('chase_q', [6]);
     else if (K === 'jump') k = of ? (S.fence ? null : pickVar('fence_q', [1, 5, 3])) : pickVar('chase_q', [6]);
     else if (K === 'through') k = of && !ground ? pickVar('chase_q', [2, 0]) : pickVar('through_q', [0, 2, 7]);
-    if (k) { S.kind = true; if (K === 'back') S.back = true; if (K === 'jump' && of) S.fence = true; say1(k); return; }
+    if (k && !CALLFIX_OFF) k = ofTrim(def, pl, k);
+    if (k) { S.kind = true; if (K === 'back' && (CALLFIX_OFF || !pl._cmOF || pl._cmOF.cls === 'back')) S.back = true; if (K === 'jump' && of) S.fence = true; say1(k); return; }
     if (t > 1.2) S.kind = true;   // 間があかないまま 1.2 秒たったら言わない(打球の行方の言葉で足りている)
   }
   if (def.kind === 'knock' && !S.miss && ['dive', 'jump', 'through', 'run'].includes(K) && !pl.fieldedBy && !pl.holder && ball) {
@@ -706,6 +820,10 @@ function liveTalk(def, pl) {
   // ファインプレー・逆転などの後、間があいたら観客の様子
   if (pl._cmRoarAt != null && (def.t || 0) > pl._cmRoarAt && !S.roar && idle(def, 0.5)) { S.roar = true; if (rnd() < 0.6) low('crowd_roar'); }
   if (!b || pl.fieldedBy || pl.holder || !ball || pl.thrown) return;
+  if (!CALLFIX_OFF && pl.fly && of) {
+    const C = ofCall(def, pl);
+    if (C && C.re && C.said && C.said !== C.cls && !S.reOF) { S.reOF = true; const w = ofTrackWord(def, pl); if (w) { send(def, [w], { maxWait: 0.6 }); (def._cmFillLog = def._cmFillLog || []).push(w); return; } }
+  }
   if (!idle(def)) return;
   // 打球を追う間
   if ((b.type === 'fly' || b.type === 'fence') && of && ball.y > 2) {
@@ -733,7 +851,7 @@ function liveTalk(def, pl) {
 
 export function cmTick(def, pl) {
   // ノック: 投げる前のつなぎは無し。打球の種類ごとの一言だけ
-  if (pl && def.kind === 'knock' && !def.ffw && !def.dg && ownScene(def) && pl.phase !== 'pre' && pl.contactT != null && pl.endT == null) { const S = pl._cmSaid || (pl._cmSaid = {}); kindTalk(def, pl, S, pl.t - pl.contactT); return; }
+  if (pl && def.kind === 'knock' && !def.ffw && !def.dg && ownScene(def) && pl.phase !== 'pre' && pl.contactT != null && pl.endT == null) { const S = pl._cmSaid || (pl._cmSaid = {}); if (!CALLFIX_OFF && pl.fly) ofSnap(def, pl); kindTalk(def, pl, S, pl.t - pl.contactT); return; }
   if (!pl || def.kind !== 'game' || def.ffw || def.dg || !ownScene(def)) return;
   if (def._cmG !== def.g) { def._cmG = def.g; def._cmGameStarted = false; def._cmHalf = null; def._cmEnd = false; def._cmWon = false; }   // 新しい試合
   if (!pl._cmStart && def.g) pl._cmStart = { bases: (def.g.bases || []).slice(), outs: def.g.outs };
@@ -752,5 +870,6 @@ export function cmTick(def, pl) {
   }
   if (pl.contactT != null && def._cmContactPl !== pl) { def._cmContactPl = pl; def._cmContactAt = (def.t || 0) - (pl.t - pl.contactT); (def._cmContacts = def._cmContacts || []).push(+def._cmContactAt.toFixed(3)); if (def._cmContacts.length > 500) def._cmContacts.shift(); }
   if (pl.endT != null) return;
+  if (!CALLFIX_OFF && pl.fly && pl.contactT != null) ofSnap(def, pl);   // 外野手の位置は打った時の物(callfix1216)
   liveTalk(def, pl);
 }

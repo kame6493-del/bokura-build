@@ -16,14 +16,15 @@
 const TAGS = '#ぼくらのボールパーク #野球ゲーム #守備 #野球好きと繋がりたい #インディーゲーム';
 const TAG_DIVE = '#ダイビングキャッチ';
 const URL_IOS = 'https://apps.apple.com/jp/app/id6837152603';
-const URL_WEB = 'https://yurustudio.github.io/bokuranoballpark/play/';
+const URL_ANDROID = 'https://play.google.com/store/apps/details?id=jp.bokuranoballpark.app';   // 12/7 夜 Android 製品版の公開でブラウザ版は終了(1.2.16 でブラウザ版の URL を外した)
 const cap = () => window.Capacitor;
 const platform = () => { try { const C = cap(); return C && C.getPlatform ? C.getPlatform() : 'web'; } catch (e) { return 'web'; } };
 const isNative = () => { try { const C = cap(); return !!(C && (C.isNativePlatform ? C.isNativePlatform() : platform() !== 'web')); } catch (e) { return false; } };
 const coarse = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
-export const shareUrl = () => (platform() === 'ios' ? URL_IOS : URL_WEB);   // Android は一般公開の前なので Play の URL は入れない
-// 11/27 夜 持ち主「X でシェアは URL アイフォンも貼れるようにして」: どこから出しても iPhone(App Store)とブラウザ版の両方を貼る(Play はまだ貼らない)
-export const shareUrls = () => `iPhone ${URL_IOS}\nブラウザ ${URL_WEB}`;
+const isAndroid = () => { const p = platform(); if (p === 'android') return true; if (p === 'ios') return false; try { return /Android/i.test(navigator.userAgent || ''); } catch (e) { return false; } };
+export const shareUrl = () => (isAndroid() ? URL_ANDROID : URL_IOS);   // 1.2.16 その端末のストア(Android は Google Play・ほかは App Store)
+// 11/27 夜 持ち主「X でシェアは URL アイフォンも貼れるようにして」→ 1.2.16 ブラウザ版は終了したので iPhone と Android の 2 本。端末に合う方を先に
+export const shareUrls = () => (isAndroid() ? `Android ${URL_ANDROID}\niPhone ${URL_IOS}` : `iPhone ${URL_IOS}\nAndroid ${URL_ANDROID}`);
 export const withTags = (body, dive) => `${body}\n${TAGS}${dive ? ' ' + TAG_DIVE : ''}\n${shareUrls()}`;
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const sgn = (x) => (x >= 0 ? '+' : '−') + Math.abs(+x || 0).toFixed(2);   // 11/28 UZR を本物の大きさにしたので小数 2 桁

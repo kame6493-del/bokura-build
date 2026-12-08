@@ -9,7 +9,7 @@ import * as Gear from './gear.js?v=1130a';
 import * as Points from './points.js?v=1130a';   // 11/30 夜 BP(遊んでたまるポイント。ガチャに使う)
 import * as Events from './events.js?v=1130a';   // 11/30 夜 運用イベント(記念メダル)   // 11/28 夜 道具ガチャ(付けた道具の点を能力に足して効かせる。上限あり)
 import { STADIUMS } from './stadiums.js';
-import * as UR from './uzr_real.js?v=1213uzr2';   // 12/5 uzrreal1213 現実の UZR(区域 × 種類 × 速さの箱・範囲/失策/併殺/肩)
+import * as UR from './uzr_real.js?v=1216s';   // 12/5 uzrreal1213 現実の UZR(区域 × 種類 × 速さの箱・範囲/失策/併殺/肩)
 export { UR };
 export const OLDUZR4 = () => { try { return /[?&]olduzr4=1/.test(location.search); } catch (e) { return false; } };   // 12/5 ?olduzr4=1 で 12/2 の数え方(uzr1202)
 

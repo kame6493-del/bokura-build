@@ -165,6 +165,12 @@ body.touch.playing #skipBtn.raised{bottom:calc(max(16px,env(safe-area-inset-bott
 #pad .basebtn[data-base="1"]{left:30px;top:98px}
 #pad .basebtn[data-base="3"]{left:166px;top:98px}
 #pad .basebtn[data-base="2"]{left:98px;top:166px}
+/* 12/7 持ち主「捕手でプレイする際は塁の指示ボタンを本塁が↓一塁が→二塁が上みたいな感じにして」(cbtn1216):
+   捕手の時だけ捕手から見た向き = 本塁=下・一塁=右・二塁=上・三塁=左。.catcher は js/ui.js の pad() が付ける。?nocbtnfix=1 で前の並び */
+#pad.catcher .basebtn[data-base="0"]{left:98px;top:166px}
+#pad.catcher .basebtn[data-base="1"]{left:166px;top:98px}
+#pad.catcher .basebtn[data-base="3"]{left:30px;top:98px}
+#pad.catcher .basebtn[data-base="2"]{left:98px;top:30px}
 #pad .basebtn.cut{left:98px;top:98px;width:58px;height:58px;margin:-29px 0 0 -29px;font-size:15px;background:rgba(232,64,31,.85)}
 #pad.off .basebtn{opacity:.35}
 #pad.live .basebtn{background:linear-gradient(180deg,#ffd54a,#ffb01f);color:#3a2300;border-color:#fff}

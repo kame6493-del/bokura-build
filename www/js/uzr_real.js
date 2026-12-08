@@ -127,7 +127,9 @@ export function excluded(s, hr) {
 // その位置の範囲に入る打球か(外野のゴロは数えない。ほかは数える)
 export const counts = (pos, s) => !(OF.includes(pos) && s.ty === 'G');
 // 打球の基準(箱を引く)。返す { key, n, pt: 全体のアウトの割合, px: 自分の位置の割合, rv: 得点価値, dp: 平均の併殺の割合(無ければ null), ex: 数えない理由, cnt: 範囲に入るか, m: 余り }
-export function ballBase(pos, s, hr, FA) {
+export function ballBase(pos, s, hr, FA, hd) {
+  if (hd == null && FIX && FA) { FA = shiftFA(FA, FX.HB); }   // 12/7 uzrfix1216 区域は「人がふつうに守った時」の届き方で引く(下の FX の説明)
+  else if (hd) FA = shiftFA(FA, hd);
   const F = FA && FA[pos];
   if (!s) return null;
   const ex = excluded(s, hr), o = { ty: s.ty, foul: !!s.foul, key: '', ex, cnt: !ex && counts(pos, s), pt: 0, px: 0, rv: 0, dp: null, n: 0, m: F ? F.m : null };
@@ -146,6 +148,7 @@ export function ballBase(pos, s, hr, FA) {
 //  tgt: 対戦(自分の位置へ向けた打球だけが来る)なら true。平均を 0 にする片寄りを ctrT で引く。キャリアは全部の打球なので ctr
 export const E_AVG = { IF: 0.008, OF: 0.005 };   // 平均の失策の割合(1 処理あたり。ふつうの自動の選手 270 試合。人の記録は本番で読めない)
 export function ballParts(pos, B, how, dp, tgt) {
+  if (FIX) return ballPartsFix(pos, B, how, dp);
   const r = { rng: 0, err: 0, dpr: 0, arm: 0, xo: 0 };
   if (!B) return r;
   const e = OF.includes(pos) ? E_AVG.OF : E_AVG.IF;
@@ -157,6 +160,45 @@ export function ballParts(pos, B, how, dp, tgt) {
     r.rng -= ((tgt ? UZR_TAB.ctrT : UZR_TAB.ctr) || {})[pos] || 0;   // 平均を 0 に
   }
   if (dp && B.dp != null && !B.ex) r.dpr = (dp === 'dp' ? 1 - B.dp : -B.dp) * DP_RV;
+  return r;
+}
+
+// 12/7 uzrfix1216 持ち主「正面のゴロとってもマイナスになる」「現実と同じような動きに」「現実に寄りすぎるとマイナスに振れる事なんか多くなってるので良い感じに」
+//   「今の上手い人はランキングで200戦くらいで+122(1位の人)…これくらいのバランスで良かった」。?nouzrfix=1 で前の数え方(上の ballParts の下の式)。
+//   原因: 1) 併殺の機会(一塁に走者・2 アウト前のゴロ)で一塁へ投げてアウトにすると、併殺の成分が −(平均の併殺の割合 0.8〜0.96)× 0.52 = −0.42〜−0.50。
+//            ゲームの案内は一塁も正しい塁にしているのに、範囲の +0.01 より大きく引いていた。現実(DELTA)の起点の平均の併殺の割合は 45% ほどで、二塁で封殺した時だけを機会に数える
+//         2) 区域の基準(表)は「反応 0.45 秒の人のまね」が捕る割合。遊ぶ人はそれより遅れやすく、対戦はギリギリの打球が 6 割なので、落とした時の −p×価値 が積み重なる
+//            (対戦の累計の中央値は 1 試合 −0.38・マイナスの人が 77%。12/7 にランキングを読んだ数)
+//   直し(現実の考え方 = 平均の野手と比べてアウト 1 つの価値で数える、は残す):
+//    a. 区域を引く時、全員の動き出しを FX.HB 秒遅らせた形で引く(人がふつうに守った時の届き方。届く余り m を HB×8.3 m、送球の間に合い方を HB 秒減らす)
+//    b. 捕ってアウトにした打球は 0 より下にしない。併殺を取れなかった時の引きは、範囲と失策の足し点の分まで(アウトにした 1 球の合計は 0 以上)
+//    c. 捕れなかった打球の引きは、ふつうの人が捕る割合 px が FX.P0 より下ならほぼ 0、FX.P1 で全部(届かない打球を見送っても引かない・捕れたはずの打球を落とすと大きく引く)
+//    d. 平均を 0 にする片寄り(ctr)は引かない(ふつうの人で 0 か少しプラス)
+//   失策・肩・トリプルプレー・捕手の盗塁は前のまま
+const FIX = (() => { try { return !/[?&]nouzrfix=1/.test(location.search); } catch (e) { return true; } })();
+export const FX = { HB: 0.1, P0: 0.2, P1: 0.7, KO: 1.0, KM: 1.0 };   // docs/_uzrfix1216/grid2.py・grid3.py で選んだ(notes.md)
+export const isFix = () => FIX;
+export function shiftFA(FA, hd) {
+  if (!FA || !hd) return FA;
+  const o = {};
+  for (const k in FA) { const f = FA[k]; o[k] = f ? { ...f, m: f.m - hd * HM.V, thr: f.thr == null ? null : f.thr - hd, h2: f.h2 == null ? null : f.h2 - hd } : f; }
+  return o;
+}
+export const missW = (px) => Math.max(0, Math.min(1, (px - FX.P0) / (FX.P1 - FX.P0)));
+export function ballPartsFix(pos, B, how, dp) {
+  const r = { rng: 0, err: 0, dpr: 0, arm: 0, xo: 0 };
+  if (!B) return r;
+  const e = OF.includes(pos) ? E_AVG.OF : E_AVG.IF;
+  if (how === 'out' || how === 'err') r.err = how === 'err' ? -(1 - e) * ERR_RV : e * ERR_RV;
+  if (B.cnt && B.rv) {
+    r.xo = B.px;
+    if (how === 'out') r.rng = Math.max(0, (1 - B.pt) * B.rv * FX.KO);
+    else if (how === 'miss') r.rng = -B.px * B.rv * FX.KM * missW(B.px);
+  }
+  if (dp && B.dp != null && !B.ex) {
+    if (dp === 'dp') r.dpr = (1 - B.dp) * DP_RV;
+    else r.dpr = -Math.min(B.dp * DP_RV, Math.max(0, r.rng + r.err));
+  }
   return r;
 }
 export const sumParts = (r) => r.rng + r.err + r.dpr + r.arm;
