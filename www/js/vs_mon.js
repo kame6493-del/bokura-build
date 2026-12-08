@@ -24,6 +24,11 @@ export const FREE_POV_DAY = 1, FREE_CLIP_DAY = 1, NUDGE_DAY = 3;
 const PAIR_WAIT_MS = 120000, KEEP_MATCHES = 15, BALL_MAX = 800, HL_SLOTS = 3, CACHE_MS = 30000, DAY = 86400000;
 const K = 'r4walk.vsmon.v1', K_MT = 'r4walk.vsmon.mt', K_BL = 'r4walk.vsmon.balls';
 const K_PR = 'r4walk.vsmon.promo', FREE_EYE_WEEK = 1;   // 12/5 monet1213 案内の数(端末だけ)・目線のリプレイの週の無料
+// 12/8 roomfix1217 X の声「部屋を作って番号を入れてもらっても全くマッチングしない」: 「対戦する」は今日の対戦の球場にいない時、ページを読み直して移る
+//   (versus.js の go → setStadium → bootGo → search)。部屋の番号・挑戦状の相手(this.pair)はメモリだけにあったので読み直しで消え、
+//   ふつうのランダムの相手探しになっていた(部屋の人は部屋の行としか組まず、ランダムの人は部屋の行と組まないので、2 人は会えない)。
+//   pair を sessionStorage にも置き、今日の球場へ移る読み直し(r4walk.vsGo がある時)の後、3 分以内なら戻す。?noroomfix=1 で前の形
+const ROOMFIX = !params.has('noroomfix'), K_PAIR = 'r4walk.vsmon.pair', K_GO = 'r4walk.vsGo', PAIR_KEEP_MS = 180000;
 const IMGS = ['frame_top', 'glove_top', 'ent_top', 'frame_rw1', 'frame_rw3', 'frame_rw10', 'frame_rw100', 'badge_1', 'badge_3', 'badge_10', 'badge_100', 'season_crest', 'frame_season', 'challenge_card', 'clip_mark', 'crown', 'ent_r1', 'glove_r1', 'glove_r3'];
 const TY = { grounder: 'ゴロ', liner: 'ライナー', fly: 'フライ', popup: '小飛球', pop: '小飛球', bunt: 'バント' };
 const TYK = ['grounder', 'liner', 'fly', 'popup', 'bunt'];
@@ -119,7 +124,9 @@ export class VsMon {
   constructor(V, H) {
     this.V = V; this.H = H;
     this.st = this.load();
+    const kept = this.keptPair();   // 12/8 roomfix1217 読み直しの前の部屋・挑戦状
     this.boards = {}; this.cnts = {}; this.pair = null; this.extS = null; this.extHl = null; this.hlCache = new Map(); this.invite = null;
+    if (kept) this.pair = kept;
     this.css();
     setTimeout(() => this.checkSeasonEnd(), 10000);
   }
@@ -318,6 +325,25 @@ export class VsMon {
   }
 
   // ================================================================ 指名・部屋(q.x・q.rm)
+  // 12/8 roomfix1217 pair を入れる・消すたびに sessionStorage にも書く(この起動のタブの中だけ。アプリを閉じれば消える)
+  get pair() { return this._pair || null; }
+  set pair(v) {
+    this._pair = v || null;
+    if (!ROOMFIX) return;
+    try { if (v) sessionStorage.setItem(K_PAIR, JSON.stringify({ t: Date.now(), p: v })); else sessionStorage.removeItem(K_PAIR); } catch (e) { /* 使えない時は前の形 */ }
+  }
+  keptPair() {
+    if (!ROOMFIX) return null;
+    try {
+      const j = JSON.parse(sessionStorage.getItem(K_PAIR) || 'null'); if (!j || !j.p) return null;
+      if (!sessionStorage.getItem(K_GO) || !(Date.now() - (j.t || 0) < PAIR_KEEP_MS)) return null;   // 今日の球場へ移る読み直しの直後だけ
+      const p = j.p, o = {};
+      if (typeof p.rm === 'string' && /^[0-9]{4}$/.test(p.rm)) { o.rm = p.rm; if (p.own) o.own = true; }
+      else if (typeof p.x === 'string' && /^[A-Za-z0-9]{1,40}$/.test(p.x)) { o.x = p.x; if (p.xn) o.xn = String(p.xn).slice(0, 12); if (p.recv) o.recv = true; }
+      else return null;
+      return o;
+    } catch (e) { return null; }
+  }
   pairOn() { return !!this.pair; }
   waitMs(def) { return this.pair ? PAIR_WAIT_MS : def; }
   qExtra() { const o = {}; if (this.pair && this.pair.x) o.x = this.pair.x; if (this.pair && this.pair.rm) o.rm = this.pair.rm; return o; }
@@ -343,7 +369,7 @@ export class VsMon {
       <div class="vsmRoom"><input type="text" inputmode="numeric" maxlength="4" placeholder="4けたの番号" aria-label="部屋の番号"><button type="button" class="vsmB gold" data-s="rmjoin">入る</button></div>
       <small class="vsmErr"></small>
       <button type="button" class="vsmB wide${p ? ' gold' : ''}" data-s="rmnew">${p ? '部屋を作る' : '部屋を作る(月パス)'}</button>`, (a, box) => {
-      if (a === 'rmjoin') { const v = String(box.querySelector('input').value || '').replace(/[^0-9]/g, ''); if (v.length !== 4) { box.querySelector('.vsmErr').textContent = '4けたの数字を入れてください'; return; } this.pair = { rm: v }; this.closeSheet(); this.V.go(); }
+      if (a === 'rmjoin') { let v = String(box.querySelector('input').value || ''); if (ROOMFIX) try { v = v.normalize('NFKC'); } catch (e) { /* */ } /* 12/8 roomfix1217 全角の数字(１２３４)も入れられるように */ v = v.replace(/[^0-9]/g, ''); if (v.length !== 4) { box.querySelector('.vsmErr').textContent = '4けたの数字を入れてください'; return; } this.pair = { rm: v }; this.closeSheet(); this.V.go(); }
       if (a === 'rmnew') { if (!p) { this.closeSheet(); this.offerPass('部屋を作るのは月パスの特典です。友だちが作った部屋には、番号を入れて入れます。'); return; } const v = String(1000 + Math.floor(Math.random() * 9000)); this.pair = { rm: v, own: true }; this.closeSheet(); this.V.go(); }
     });
     const i = this.sheetEl && this.sheetEl.querySelector('input'); if (i) for (const ev of ['keydown', 'keyup', 'keypress']) i.addEventListener(ev, (e) => e.stopPropagation());
