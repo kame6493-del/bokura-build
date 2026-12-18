@@ -65,7 +65,7 @@ export function feat(d, pos, path, g) {
   const e1 = path.events.find((e) => e.type === 'bounce' || e.type === 'roll' || e.type === 'wall'), b1 = e1 ? e1.t : 1e9;
   const rF = Math.hypot(at.x, at.z), gr = !!(e1 && e1.p && Math.hypot(e1.p.x, e1.p.z) < 50);
   let SB = null; const my = d.my; try { d.my = pos; SB = d.standBey ? d.standBey(path) : null; } catch (e) { SB = null; } finally { d.my = my; }
-  let m = -99, best = null, first = null;
+  let m = -99, best = null, first = null, ma = -99;   // 12/18 ma: 地面に着く前(宙)だけで見た余り(フライ・ライナーを直接捕れたか)
   for (let j = 0; j < path.n; j++) {
     const t = j * path.dt, x = path.pts[j * 4], y = path.pts[j * 4 + 1], z = path.pts[j * 4 + 2], r = Math.hypot(x, z);
     if ((!of || gr) && r > rF + 5 && t > b1) break;
@@ -78,6 +78,7 @@ export function feat(d, pos, path, g) {
     if (y > -0.2 && y < 1.3) mm = Math.max(mm, av - (need - DIVE));
     if (y > 2.4 && y < 3.9) { const ang = Math.atan2(x, -z) / D2R, nearF = Math.abs(ang) <= 45 && d.fenceInfo(ang).dist - r < 1.4; if (y < (nearF ? 3.9 : 3.2)) mm = Math.max(mm, av - 0.3 - need); }
     if (mm > m) { m = mm; best = { t, x, z }; }
+    if (t <= b1 && mm > ma) ma = mm;
     if (mm >= 0 && !first) first = { t, x, z };
   }
   const f = first || best || { t: 9, x: at.x, z: at.z };
@@ -90,7 +91,7 @@ export function feat(d, pos, path, g) {
     h2 = 3.6 - (f.t + 0.75 + Math.hypot(f.x, f.z + 38.8) / 31);   // 二塁で走者を刺す間に合い方(併殺の表を作る時に使う)
     if (g && g.bases && g.bases[0] && (g.outs || 0) < 2) thr = Math.max(thr, h2);
   }
-  return { m: +m.toFixed(3), t: +f.t.toFixed(3), dir, thr: thr == null ? null : +thr.toFixed(3), h2: h2 == null ? null : +h2.toFixed(3) };
+  return { m: +m.toFixed(3), t: +f.t.toFixed(3), dir, thr: thr == null ? null : +thr.toFixed(3), h2: h2 == null ? null : +h2.toFixed(3), ma: +ma.toFixed(3) };
 }
 // ほかの野手の形(区域に入れる)。G: 自分より先に球に届く野手の一番大きい余り・後の野手の一番大きい余り(送球の間に合い方も入れる)、飛球: ほかの野手の一番大きい余り
 //  0: だれも届かない(−1 m より下)・1: ギリギリ(−1〜+1 m)・2: 楽に届く(+1 m 以上)
@@ -137,6 +138,8 @@ export function ballBase(pos, s, hr, FA, hd) {
   const T = (UZR_TAB.t || {})[pos] || {};
   const ob = othersOf(pos, s, FA), TG = (UZR_TAB.t || {})[groupOf(pos)] || {}; let row = null;
   for (const L of keysOf(s, F, ob)) { for (const [X, g] of [[T, ''], [TG, '*']]) { for (const k of L) if (X[k]) { row = X[k]; o.key = g + k; break; } if (row) break; } if (row) break; }
+  o.ma = F.ma != null ? +F.ma.toFixed(3) : null;
+  if (UZ18) { const z0 = s.ty === 'G' ? '00' : '0'; const L0 = keysOf(s, F, z0)[0]; let r0 = null; for (const X of [T, TG]) { for (const k of L0) if (X[k]) { r0 = X[k]; break; } if (r0) break; } o.pa = r0 ? r0[1] : null; }   // 12/18 uzr1218 下の説明
   if (!row) return o;
   // row = [打球の数, 全体の割合, 自分の位置の割合, 得点価値, 併殺の割合(無ければ無い)]
   o.n = row[0]; o.pt = row[1]; o.px = Math.min(row[1], row[2]); o.rv = s.foul ? FOUL_RV : row[3];
@@ -148,7 +151,7 @@ export function ballBase(pos, s, hr, FA, hd) {
 //  tgt: 対戦(自分の位置へ向けた打球だけが来る)なら true。平均を 0 にする片寄りを ctrT で引く。キャリアは全部の打球なので ctr
 export const E_AVG = { IF: 0.008, OF: 0.005 };   // 平均の失策の割合(1 処理あたり。ふつうの自動の選手 270 試合。人の記録は本番で読めない)
 export function ballParts(pos, B, how, dp, tgt) {
-  if (FIX) return ballPartsFix(pos, B, how, dp);
+  if (FIX) return ballPartsFix(pos, B, how, dp, tgt);
   const r = { rng: 0, err: 0, dpr: 0, arm: 0, xo: 0 };
   if (!B) return r;
   const e = OF.includes(pos) ? E_AVG.OF : E_AVG.IF;
@@ -181,13 +184,14 @@ export const isFix = () => FIX;
 export function shiftFA(FA, hd) {
   if (!FA || !hd) return FA;
   const o = {};
-  for (const k in FA) { const f = FA[k]; o[k] = f ? { ...f, m: f.m - hd * HM.V, thr: f.thr == null ? null : f.thr - hd, h2: f.h2 == null ? null : f.h2 - hd } : f; }
+  for (const k in FA) { const f = FA[k]; o[k] = f ? { ...f, m: f.m - hd * HM.V, ma: f.ma == null ? null : f.ma - hd * HM.V, thr: f.thr == null ? null : f.thr - hd, h2: f.h2 == null ? null : f.h2 - hd } : f; }
   return o;
 }
 export const missW = (px) => Math.max(0, Math.min(1, (px - FX.P0) / (FX.P1 - FX.P0)));
-export function ballPartsFix(pos, B, how, dp) {
+export function ballPartsFix(pos, B, how, dp, tgt) {
   const r = { rng: 0, err: 0, dpr: 0, arm: 0, xo: 0 };
   if (!B) return r;
+  if (tgt && UZ18 && B.cnt && B.rv) { const pa = B.pa != null ? B.pa : B.px; B = { ...B, pt: pa, px: pa }; }   // 12/18 uzr1218 対戦は「自分の位置の平均の野手が 1 人で捕る割合」と比べる
   const e = OF.includes(pos) ? E_AVG.OF : E_AVG.IF;
   if (how === 'out' || how === 'err') r.err = how === 'err' ? -(1 - e) * ERR_RV : e * ERR_RV;
   if (B.cnt && B.rv) {
@@ -201,6 +205,20 @@ export function ballPartsFix(pos, B, how, dp) {
   }
   return r;
 }
+// 12/18 uzr1218 App Store のレビュー(12/12 星4)「オンライン対戦の時に同じ打球をアウトにした人もできなかった人も UZR が変わらない」・持ち主「特に UZR の数値」:
+//   原因: 範囲の基準は「その区域をだれか(9 人のまね)がアウトにした割合 pt」と「自分の位置がアウトにした割合 px」(FanGraphs の責任の割合)。
+//     対戦は自分の位置へ向けた打球だけが来て、味方は自動の選手なのに、投手が飛び込めば届く横のライナーなどは pt 1.0・px 0 になり、
+//     捕ってもアウト +0.006、捕れなくても 0 だった(対戦の打球で 遊撃 18%・二塁 22%・一塁 28%・三塁 30%・投手 40%・捕手 59%・左翼 17%・右翼 17% がこの形。
+//     docs/_uzr1218/notes.md)。
+//   直し: 対戦(tgt)は、ほかの野手が届かない区域(ほかの野手の形 0)の割合 pa = 「その位置の平均の野手が 1 人で捕る割合」を pt と px に使う
+//     (MLB Statcast の Outs Above Average と同じく、1 つの打球を 1 人の野手の機会として、その野手の捕る見込みと比べる)。表に無ければ前の px。
+//     キャリアの試合(9 人が全部の打球を守る)は前のまま(責任の割合で分ける)。
+//   ma: その打球を地面に着く前に捕れた余り(自分の位置。人がふつうに守った時)。わざと落として拾った時に使う(airCatchable)。
+//   ?nouzr1218=1 で前の数え方。
+const UZ18 = (() => { try { return !/[?&]nouzr1218=1/.test(location.search); } catch (e) { return true; } })();
+export const isUz18 = () => UZ18;
+// 地面に着く前にふつうの人が捕れた飛球(フライ・ライナー・ポップ。ファウルは外す)か
+export const airCatchable = (B) => !!(UZ18 && B && B.ty !== 'G' && !B.foul && B.ma != null && B.ma >= 0);
 export const sumParts = (r) => r.rng + r.err + r.dpr + r.arm;
 // 打球から 1 度に(career.js・versus.js が使う)。d の場面(g)・守備位置はその時のまま。9 人みな同じ人のまねで形を出す(区域はほかの野手の届き方も入れる)
 export function baseFor(d, pos, batted) {
@@ -215,5 +233,5 @@ export function baseFor(d, pos, batted) {
 export const OPG = { P: 1.5, C: 1.0, '1B': 2.5, '2B': 4.6, '3B': 2.7, SS: 4.4, LF: 1.9, CF: 2.6, RF: 2.0 };
 export const uzr150 = (pos, u, xo) => (xo > 0 && OPG[pos] ? (u / (xo / OPG[pos])) * 150 : 0);
 export const sitOf = () => '';   // 前の版の陣形の補正(守備位置から見た区域にしたので要らない。呼んでも空)
-export const VER = 'r2';
+export const VER = 'r3';   // 12/18 uzr1218
 export { sig };

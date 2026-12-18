@@ -278,7 +278,9 @@ body.photo #callBanner{display:none}@media (max-height:460px){ #callBanner{top:2
     const now0 = performance.now(), bkey = (window.__vwh || '') + '|' + this._bk + '|' + board.className;
     if (bkey !== this._mapBK || now0 - (this._mapBT || 0) > 500) {
       this._mapBK = bkey; this._mapBT = now0;
-      const br = board.getBoundingClientRect(), L = Math.round(br.left) + 'px', T = Math.round(br.bottom + 6) + 'px';
+      const br = board.getBoundingClientRect();
+      // 12/9 sbmap1217: 点数板を隠している時(幅 0)は、点数板のあった左上の角に置く
+      const L = br.width > 0 ? Math.round(br.left) + 'px' : 'max(10px, env(safe-area-inset-left))', T = br.width > 0 ? Math.round(br.bottom + 6) + 'px' : 'max(10px, env(safe-area-inset-top))';
       if (el.style.left !== L) el.style.left = L; if (el.style.top !== T) el.style.top = T;
     }
     const g = d.g;
@@ -546,7 +548,11 @@ body.photo #callBanner{display:none}@media (max-height:460px){ #callBanner{top:2
     p.classList.toggle('live', state === 'live');
     p.classList.toggle('run', state === 'run');
     if (this._noCbtn == null) { try { this._noCbtn = new URLSearchParams(location.search).has('nocbtnfix'); } catch (e) { this._noCbtn = false; } }
-    p.classList.toggle('catcher', pos === 'C' && !this._noCbtn);
+    // 12/8 padflip1217(攻略組 shisyamo さん「本塁下・一塁右・二塁上・三塁左に反転できるオプションがほしい」): オプション→操作→「塁のボタン」で
+    //   「本塁が下」を選ぶと、どの位置でも捕手と同じ並び(本塁から見た向き)。r4walk.padflip='1' に覚える。?nopadflip=1 で前の形(捕手だけ)
+    if (this._noFlip == null) { try { this._noFlip = new URLSearchParams(location.search).has('nopadflip'); } catch (e) { this._noFlip = false; } }
+    let flip = false; if (!this._noFlip) { try { flip = localStorage.getItem('r4walk.padflip') === '1'; } catch (e) { flip = false; } }
+    p.classList.toggle('catcher', (pos === 'C' && !this._noCbtn) || flip);
     p.querySelector('.cut').classList.toggle('hide', !cut);
     p.querySelectorAll('.basebtn').forEach((b) => b.classList.toggle('going', state === 'run' && runBase != null && +b.dataset.base === runBase));
   }

@@ -16,6 +16,9 @@
 //    描く所が失われて戻らない時も「軽い画質で開き直す」「このまま開き直す」を選ぶ。押した人だけ軽量にする。守備の最中に落ちた時に同じ物をもう一度始めるのは前のまま(選んだ後に始める)。
 //    ?nocrashask=1 で案内を出さない・?crashask=1 で落ちていなくても出す(試験)。前の形は _bak_opt1201/js/memguard.js
 const K_ALIVE = 'r4walk.alive', K_PLAY = 'r4walk.inPlay', K_TRY = 'r4walk.resumeTry';
+// 12/11 titleback1217: iOS のアプリで守備の最中に裏へ回した印(裏にいる間に iOS が WebContent を閉じると、戻った時に頭から読み直してタイトルになる。
+//   裏へ回す時は印 r4walk.alive を消すので、前は「落ちた」と見ず、もう一度始めるも出なかった)。?nobgresume=1 で前の形
+const K_BG = 'r4walk.bgPlay', BG_MS = 5 * 60 * 1000;
 const DEF_MODES = ['game', 'knock'];
 const isIosApp = () => { try { const C = window.Capacitor; return !!(C && C.getPlatform && C.getPlatform() === 'ios'); } catch (e) { return false; } };
 const FONT = "'Hiragino Sans','Yu Gothic',system-ui,sans-serif";
@@ -40,6 +43,10 @@ export function memGuard({ renderer, touch, getSound, getQuality, chooseQuality,
   const raw0 = planned ? null : (() => { try { return localStorage.getItem(K_ALIVE); } catch (e) { return null; } })();
   const play0 = planned ? null : (() => { try { return JSON.parse(localStorage.getItem(K_PLAY) || 'null'); } catch (e) { return null; } })();
   try { localStorage.removeItem(K_PLAY); } catch (e) { }
+  const bg0 = planned || /[?&]nobgresume=1/.test(location.search) ? null : (() => { try { return JSON.parse(localStorage.getItem(K_BG) || 'null'); } catch (e) { return null; } })();
+  try { localStorage.removeItem(K_BG); } catch (e) { }
+  // 裏にいる間に閉じられた: 印 alive は無いが、守備の最中に裏へ回した印が 5 分の内に残っている(iOS のアプリだけ)
+  api.bgEvicted = !!(ios && !raw0 && bg0 && play0 && now() - (bg0.t || 0) <= BG_MS);
   let checking = !!raw0 && !ios;   // 11/28 iOS のアプリは別のタブが無いので、印が残っていれば落ちたとすぐ決める
   let onCrash = null;
   const markCrash = () => { api.crashed = true; if (onCrash) { const f = onCrash; onCrash = null; f(); } };
@@ -59,7 +66,8 @@ export function memGuard({ renderer, touch, getSound, getQuality, chooseQuality,
   // 11/27 片付けた(release)後のページが「戻る」の cache から戻ってきたら(描く所も音も止めてあるので黒い画面になる)、読み直す
   addEventListener('pageshow', (e) => { if (e.persisted && api.leaving) { try { location.reload(); } catch (err) { } } });
   addEventListener('beforeunload', stopBeat);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stopBeat(); else startBeat(); });
+  const bgMark = (on) => { if (!ios) return; try { if (!on) { localStorage.removeItem(K_BG); return; } const d = window.__app && window.__app.defense; if (d && d.active && localStorage.getItem(K_PLAY)) localStorage.setItem(K_BG, JSON.stringify({ t: now() })); } catch (e) { } };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { refreshPlay(); bgMark(true); stopBeat(); } else { bgMark(false); startBeat(); } });
   if (!document.hidden) startBeat();
 
   // ---------------------------------------------------------------- 落ちた後の案内(12/1 夕): 軽量にするかを人が選ぶ
@@ -297,6 +305,7 @@ export function memGuard({ renderer, touch, getSound, getQuality, chooseQuality,
       askLite(() => go());
     };
     if (force) { askLite(null); return; }
+    if (api.bgEvicted && !api.crashed) { go(); return; }   // titleback1217 裏で閉じられただけ(重くて落ちたとは限らない)なので、画質は聞かずにもう一度始める
     if (api.crashed) onCrashed(); else if (checking) onCrash = onCrashed;
   }
 

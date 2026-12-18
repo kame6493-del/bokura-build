@@ -26,6 +26,9 @@ const HUD = [
 ];
 
 let el = null, from = 'title';
+// 12/8 padflip1217 塁のボタンの並び(js/ui.js の pad() が r4walk.padflip を読む)。?nopadflip=1 で行ごと出さない
+const PADFLIP = !Q.has('nopadflip');
+const padFlipOn = () => { try { return localStorage.getItem('r4walk.padflip') === '1'; } catch (e) { return false; } };
 
 function build() {
   if (el) return el;
@@ -51,7 +54,8 @@ function build() {
       ${row('ガイド', seg2('guide', '有り', '無し'), '捕る場所への矢印と、声の案内')}
       ${row('落下点', seg2('fall', '出す', '出さない'), 'ボールが落ちる所の輪')}</div>
     <div class="opt" id="oCtl"><div class="lab">操作</div>
-      ${row('視点', '<div class="seg oSeg" data-o="view"><button type="button" data-v="3p">後ろから</button><button type="button" data-v="1p">自分の目</button></div>')}</div>
+      ${row('視点', '<div class="seg oSeg" data-o="view"><button type="button" data-v="3p">後ろから</button><button type="button" data-v="1p">自分の目</button></div>')}
+      ${PADFLIP ? row('塁のボタン', '<div class="seg oSeg" data-o="padflip"><button type="button" data-v="0">いつもの</button><button type="button" data-v="1">本塁が下</button></div>', '「本塁が下」は一塁が右・二塁が上・三塁が左(捕手の時はいつもこの並び)') : ''}</div>
     <div class="opt" id="oHud"><div class="lab">画面に出すもの</div>
       ${HUD.map((g) => { const its = g.items.filter((x) => !(x[2] === 'pc' && touch)); return its.length ? `<div class="oSub">${g.g}</div><div class="oChecks">${its.map(([k, t]) => `<button type="button" data-hud="${k}">${t}</button>`).join('')}</div>` : ''; }).join('')}
       <small class="oHint">出さない物も、一時停止の画面からいつでも開けます</small></div>
@@ -95,6 +99,7 @@ function onClick(e) {
     const k = seg.dataset.o, on = b.dataset.v === '1';
     if (k === 'bgm' || k === 'voice' || k === 'sound') { const id = { bgm: 'bgmBtn', voice: 'voiceBtn', sound: 'soundBtn' }[k], src = $(id); if (src && src.classList.contains('on') !== on) src.click(); }
     else if (k === 'guide' || k === 'fall') { const h = app && app.hudPrefs; if (h) h.set(k, on); }
+    else if (k === 'padflip') { try { if (on) localStorage.setItem('r4walk.padflip', '1'); else localStorage.removeItem('r4walk.padflip'); } catch (er) { /* */ } }
     else if (k === 'view' && ui) { ui.sel.view = b.dataset.v; try { app.store('r4walk.sel', ui.sel); } catch (er) { /* */ } if (from === 'pause' && app.setView) app.setView(b.dataset.v); try { ui.refresh(); } catch (er) { /* */ } }
     setTimeout(paint, 30); return;
   }
@@ -134,7 +139,7 @@ function paint() {
   };
   el.querySelectorAll('.oSeg').forEach((seg) => {
     const k = seg.dataset.o;
-    seg.querySelectorAll('button').forEach((b) => { const on = k === 'view' ? (ui && ui.sel ? (ui.sel.view || '3p') : '3p') === b.dataset.v : (b.dataset.v === '1') === !!st[k]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    seg.querySelectorAll('button').forEach((b) => { const on = k === 'view' ? (ui && ui.sel ? (ui.sel.view || '3p') : '3p') === b.dataset.v : k === 'padflip' ? (b.dataset.v === '1') === padFlipOn() : (b.dataset.v === '1') === !!st[k]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   });
   el.querySelectorAll('[data-hud]').forEach((b) => { const on = h ? h.get(b.dataset.hud) : true; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   el.querySelectorAll('[data-vol]').forEach((inp) => { const src = $(inp.dataset.vol); if (src) inp.value = src.value; });

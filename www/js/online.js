@@ -97,12 +97,21 @@ const cos = () => window.__bpCos || null;
 export const stats = { writes: 0, writeFail: 0, events: 0, bytesIn: 0, bytesOut: 0, streams: 0, deletes: 0, cleaned: 0, t0: performance.now() };
 
 // ---------------------------------------------------------------- 匿名ログイン(ranking.js と同じ形で覚える)
+// 12/8 onlinefix1217(Discord「オンラインがエラーになると、読み込みが長く、アプリを立ち上げ直さないといけない」): ログインの通信に時間の上限が無かった。
+//   電波が弱い・つながっているのに通らない時は、返事が来ないまま iOS で 60 秒・Android ではもっと長く待ち、その間はこの 1 本(tokP)を
+//   オンライン対戦・ランキング・球場のほかの人・チャットのすべてが待っていた。→ 10 秒で打ち切って失敗にする(次に呼んだ時にまた取り直す)。?noonlinefix=1 で前の形
+const OFIX = !params.has('noonlinefix'), AUTH_MS = 10000;
 let tokP = null;
 function token(force) { if (!tokP) tokP = token0(force).finally(() => { tokP = null; }); return tokP; }
 async function post(url, body, json) {
-  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': json ? 'application/json' : 'application/x-www-form-urlencoded' }, body });
-  if (!r.ok) throw new Error('auth ' + r.status);
-  return r.json();
+  const ac = OFIX ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), AUTH_MS) : 0;
+  let r;
+  try {
+    try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': json ? 'application/json' : 'application/x-www-form-urlencoded' }, body, signal: ac ? ac.signal : undefined }); }
+    catch (e) { if (!OFIX) throw e; throw Object.assign(new Error(ac.signal.aborted ? 'auth timeout' : 'auth offline'), { code: 'offline' }); }
+    if (!r.ok) throw new Error('auth ' + r.status);
+    try { return await r.json(); } catch (e) { if (OFIX && ac.signal.aborted) throw Object.assign(new Error('auth timeout'), { code: 'offline' }); throw e; }
+  } finally { clearTimeout(tm); }
 }
 async function token0(force) {
   let a = LS.get(K_AUTH, null);
@@ -112,7 +121,7 @@ async function token0(force) {
       const j = await post(TOKEN_URL, 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.refreshToken));
       a = { uid: j.user_id || a.uid, idToken: j.id_token, refreshToken: j.refresh_token || a.refreshToken, exp: Date.now() + (+j.expires_in || 3600) * 1000 };
       LS.set(K_AUTH, a); return a;
-    } catch (e) { /* 作り直す */ }
+    } catch (e) { if (OFIX && e && e.code === 'offline') throw e; /* 作り直す */ }   // 12/8 onlinefix1217 つながらない・時間切れの時は作り直さない(新しい uid になって戦績・ランキングの行と離れないように)
   }
   const j = await post(AUTH_URL, JSON.stringify({ returnSecureToken: true }), true);
   a = { uid: j.localId, idToken: j.idToken, refreshToken: j.refreshToken, exp: Date.now() + (+j.expiresIn || 3600) * 1000 };

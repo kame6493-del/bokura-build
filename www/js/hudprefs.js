@@ -29,7 +29,8 @@ const CSS = `
 body.hud-off-wallet #fpWallet,body.hm-def #fpWallet{display:none!important}
 body.hud-off-bag #fpBag,body.hm-def #fpBag,body.hm-def #fpHand{display:none!important}
 body.hud-off-map #wayf{display:none!important}
-body.hud-off-board #board,body.hud-off-board #runMap,body.hud-off-board #sit{display:none!important}
+body.hud-off-board #board{display:none!important}
+body.hud-off-board.nosbfix #runMap,body.hud-off-board.nosbfix #sit{display:none!important}
 body.hud-off-help #hint{display:none!important}
 #pzGuide>.lab,#pzGuide .gdSeg{display:none!important}
 #pzGuide .gdTutBtn{margin-top:0}
@@ -55,6 +56,8 @@ export class HudPrefs {
     this.h = h;
     this.v = Object.assign({}, lsGet(KEY, {}));
     this.n = +lsGet(KEY_N, 0) || 0;
+    // 12/9 sbmap1217(App Store 11/28 星4「スコアボードを非表示にすると走者の表示まで消える」): 点数板を隠しても、走者の図(#runMap)と打つ前の状況の札(#sit)は残す。?nosbfix=1 で前の形(3つとも隠す)
+    try { if (new URLSearchParams(location.search).has('nosbfix')) document.body.classList.add('nosbfix'); } catch (e) { /* */ }
     if (!document.getElementById('hudCss')) { const st = document.createElement('style'); st.id = 'hudCss'; st.textContent = CSS; document.head.appendChild(st); }
     this.apply();
     const tryUi = () => { if (this.h.ui() && document.querySelector('#panel .sheet')) this.injectPause(); else setTimeout(tryUi, 200); };
@@ -85,6 +88,27 @@ export class HudPrefs {
   onStart(mode) {
     if (!/^(game|knock|watch|walk)$/.test(mode || '')) return;
     this.n++; lsSet(KEY_N, this.n); this.apply();
+    if (mode === 'game' || mode === 'knock') this.landTip();
+  }
+  // 12/9 landtip1217(App Store 11/27 星1「状況も把握しにくく縦画面でやるには限界がある」): 横向きでも遊べる(iOS・Android とも回転できる)のに知られていないので、
+  //   スマホを縦で持って試合・ノックを始めた時に、初めの 2 回だけ下に小さく「横にすると広く見える」と出す(4 秒・押しても何も起きない)。?nolandtip=1 で出さない
+  landTip() {
+    try {
+      if (/[?&]nolandtip=1/.test(location.search) || !this.h.isTouch || innerWidth >= innerHeight) return;
+      const n = +lsGet('r4walk.landTip', 0) || 0; if (n >= 2) return;
+      lsSet('r4walk.landTip', n + 1);
+      let el = document.getElementById('landTip');
+      if (!el) {
+        el = document.createElement('div'); el.id = 'landTip';
+        el.style.cssText = 'position:fixed;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 236px);transform:translateX(-50%);z-index:30;pointer-events:none;'
+          + 'padding:8px 14px;border-radius:999px;background:rgba(5,12,38,.82);border:1.5px solid rgba(255,211,74,.75);color:#fff;font:800 13px/1.35 sans-serif;text-align:center;white-space:nowrap;opacity:0;transition:opacity .35s';
+        el.textContent = 'スマホを横にすると、球場を広く見渡せます';
+        document.body.appendChild(el);
+      }
+      clearTimeout(this._ltT); clearTimeout(this._ltT0);
+      this._ltT0 = setTimeout(() => { el.style.opacity = '1'; }, 1200);
+      this._ltT = setTimeout(() => { el.style.opacity = '0'; }, 5200);
+    } catch (e) { /* 札は飾り */ }
   }
   apply() {
     const b = document.body.classList;

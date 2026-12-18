@@ -47,6 +47,20 @@ const OLDHUD = params.has('vsoldhud');
 //   ルールはランキングに足す時に 2 人の z がサーバーに残っていることを見るので、自分の m は 60 秒で消さず 30 分残す(相手も確かめられるように)
 // 12/7 持ち主「プレーを見るを押すとなんか戻されたりすることあります 戻されないようにして」(rpfix1216): ?norpfix=1 で前の形
 const NORPFIX = params.has('norpfix');
+// 12/8 onlinefix1217 Discord「オンラインがエラーになると、読み込みが長く、アプリを立ち上げ直さないといけない」:
+//   ログイン(online.js の token)に時間の上限が無く、電波が弱い時は「相手を探しています 残り 60秒」のまま数字も動かず 60 秒以上止まっていた。もう一度押しても同じ。
+//   → つなぐ所は 15 秒まで(ログイン 10 秒・1 回の読み書き 6 秒)。探している間に通信が 15 秒続けて失敗したら「通信が切れました」で止める。
+//   知らせの画面には「もう一度」「ホームに戻る」(タイトルへ。アプリを立ち上げ直さなくてよい)。対戦中に自分の通信が切れた時は、待ちの札と結果の画面にそう書く。
+//   打球の作り・組み方・VS_VER は変えない(勝ち負けは下の 12/8 夜の決まりだけ)。?noonlinefix=1 で前の形
+const OFIX = !params.has('noonlinefix');
+const CONNECT_MS = 15000, NETLOST_MS = 15000, AUTH_CAP_MS = 12000;
+// 12/8 夜 持ち主「残った側を勝ちに」(AskUserQuestion): 対戦の途中で相手が抜けたら残った側は必ず勝ち(UZR は比べない)。自分の通信が切れた側は無効試合(勝ち負け・BP なし)。
+//   相手が抜けた = 相手の行(m/{mid}/{相手})が 30 秒変わらず、その間こちらの通信は通っている。相手の行は 1 球ごとに書かれ、ふつうの間は長くて
+//   23 秒ほど(こちらを待つ 8 秒 + 投げるまで 1.6 秒 + 1 球の打ち切り 12 秒 + 次の場面 0.3 秒)なので、遅いだけの相手を抜けたと見ないよう 30 秒にした。
+//   自分の通信が切れた = 終わる時に 10 秒より長く通らない(最後は 45 秒まで戻るのを待つ)。その時は自分の z に 'q'(抜けた)を書く(通信が戻った時に rankSweep で)。
+//   サーバーのルールは相手の z.o が 'l' か 'q' なら勝ちを通すので、残った側の勝ちはランキングにも入る。抜けた側はランキングに何も足さない
+const NOQFIX = () => !OFIX;
+const OPP_STALL_MS = 30000, NETVOID_MS = 10000, FINISH_CAP_MS = 45000, QFIX_KEEP_MS = 3 * 86400000;
 const VERIFY_MS = +(params.get('vsverify') || 25) * 1000, KEEP_MS = (+(params.get('vskeep') || 30 * 60)) * 1000, RANK_GAP_MS = 21000;   // 12/1 帯の前の書き方(試験で比べる)
 // 12/1 夜 持ち主「勝ち越しランキング 9勝以上してるのにそれ以上カウントされてない」(本番の行は 9-2-2。負け・分けは足されて勝ちだけ止まっていた)。勝ちが断られていた道と直し(試験 tools/vswin_1201.py):
 //   1. (手元のまねのサーバーで再現)起動して最初のランキングの書き込みが断られると(例: 相手が古い版で m を 60 秒で消した勝ちの送り直し)、putExt が「uz・g の欄はまだ無い」と
@@ -424,18 +438,26 @@ class Net {
       return { uid: u, idToken: `x.${b}.y` };
     }
     const o = window.__online; if (!o || !o.token) throw new Error('no-online');
-    return o.token();
+    if (!OFIX) return o.token();
+    let tm = 0;   // 12/8 onlinefix1217 ログインが返ってこない時は 12 秒で「つながらない」にする(online.js の側も 10 秒で打ち切る)
+    try { return await Promise.race([o.token(), new Promise((_, rj) => { tm = setTimeout(() => rj(Object.assign(new Error('auth timeout'), { code: 'offline' })), AUTH_CAP_MS); })]); }
+    catch (e) { this.bad(); throw Object.assign(e instanceof Error ? e : new Error(String(e)), { code: (e && e.code) || 'offline' }); } finally { clearTimeout(tm); }
   }
+  // 12/8 onlinefix1217 通信の具合: okAt 最後に通った時刻・failAt 通らなくなった最初の時刻(通ったら 0)
+  good() { this.okAt = Date.now(); this.failAt = 0; }
+  bad() { if (!this.failAt) this.failAt = Date.now(); }
+  lostFor() { return this.failAt ? Date.now() - this.failAt : 0; }
   now() { return Date.now() + this.off; }
   async req(path, method = 'GET', body, q = '') {
     const a = await this.auth();
     const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 6000);
     let r;
     try { r = await fetch(`${this.db}/${ROOT}/${path}.json?auth=${encodeURIComponent(a.idToken)}${q}`, { method, body: body === undefined ? undefined : JSON.stringify(body), signal: ac.signal, keepalive: method === 'PUT' && path.startsWith('m/') }); }
-    catch (e) { this.stats.err++; throw Object.assign(new Error('offline'), { code: 'offline' }); } finally { clearTimeout(tm); }
+    catch (e) { this.stats.err++; if (OFIX) { clearTimeout(tm); this.bad(); } throw Object.assign(new Error('offline'), { code: 'offline' }); } finally { if (!OFIX) clearTimeout(tm); }
     if (method === 'GET') this.stats.r++; else this.stats.w++;
-    if (!r.ok) { this.stats.err++; throw Object.assign(new Error('http ' + r.status), { code: r.status === 401 || r.status === 403 ? 'denied' : 'http', status: r.status }); }
-    const j = await r.json().catch(() => null);
+    if (!r.ok) { this.stats.err++; if (OFIX) { clearTimeout(tm); if (r.status >= 500) this.bad(); else this.good(); } throw Object.assign(new Error('http ' + r.status), { code: r.status === 401 || r.status === 403 ? 'denied' : 'http', status: r.status }); }
+    const j = await r.json().catch(() => null);   // 12/8 onlinefix1217 中身の読み込みも 6 秒の中(前はここで止まると待ち続けた)
+    if (OFIX) { clearTimeout(tm); if (ac.signal.aborted) { this.stats.err++; this.bad(); throw Object.assign(new Error('offline'), { code: 'offline' }); } this.good(); }
     if (method === 'PUT' && j && typeof j.t === 'number') this.off = j.t - Date.now();   // サーバーの時刻との差
     return j;
   }
@@ -849,7 +871,17 @@ class Versus {
   noMatch(kind) {
     this.state = 'nomatch'; this.note('nomatch ' + kind);
     const P = vsParkOf(this.net.now());
-    const T = { none: ['マッチングしませんでした', '時間をおいて、もう一度試してください'], off: ['オンラインにつながりませんでした', '通信を確かめて、もう一度試してください'], ng: ['オンライン対戦は使えません', 'オンラインの決まりに同意すると対戦できます'] }[kind] || ['マッチングしませんでした', ''];
+    const T = { none: ['マッチングしませんでした', '時間をおいて、もう一度試してください'], off: ['オンラインにつながりませんでした', OFIX ? '電波の良い所で、もう一度試してください' : '通信を確かめて、もう一度試してください'], lost: ['オンラインとの通信が切れました', '電波の良い所で、もう一度試してください'], ng: ['オンライン対戦は使えません', 'オンラインの決まりに同意すると対戦できます'] }[kind] || ['マッチングしませんでした', ''];
+    if (OFIX) {   // 12/8 onlinefix1217 「もう一度」「ホームに戻る」(タイトルへ)。小さく「対戦の画面へ」
+      this.show(`${this.bg(P.id)}<div class="carSheet vsSheet vsSearch vsNoMatch">
+      <div class="cTop"><h1 class="cLogo">オンライン対戦</h1></div>${BETA_ROW}
+      <div class="cPanel cDark vsFind"><b>${esc(T[0])}</b>${T[1] ? `<span>${esc(T[1])}</span>` : ''}</div>
+      ${kind === 'ng' ? '<button class="cGo" data-a="reterms">決まりを読んで同意する</button>' : `<button class="cGo" data-a="retry">${kind === 'none' ? 'もう一度探す' : 'もう一度'}</button>`}
+      <button class="cBtn" data-a="quit">ホームに戻る</button>
+      <button class="cBtn vsGray vsNmBack" data-a="nmback">対戦の画面へ</button>
+    </div>`);
+      return;
+    }
     this.show(`${this.bg(P.id)}<div class="carSheet vsSheet vsSearch vsNoMatch">
       <div class="cTop"><h1 class="cLogo">オンライン対戦</h1></div>${BETA_ROW}
       <div class="cPanel cDark vsFind"><b>${esc(T[0])}</b>${T[1] ? `<span>${esc(T[1])}</span>` : ''}</div>
@@ -882,21 +914,37 @@ class Versus {
     if (this.sid !== my || this.state !== 'search') return;
     const me = { uid: null, j: 0, lock: null, ex: new Map(), lastHb: 0 };
     this.q = me;
-    if (online) {
-      try { const a = await this.net.auth(); me.uid = a.uid; } catch (e) { online = false; }
-    }
-    if (online) {
-      try {
-        await this.putQ(`q/${me.uid}`, this.qBody(P.day, want, '', null));
-        // 12/2 版の印: 1 回目の書き込みでサーバーの時刻(net.off)が分かったので、j を印の付いた数にして書き直す(前の版の人とは組まない)
-        me.j = qTag(this.net.now()); await this.putQ(`q/${me.uid}`, this.qBody(P.day, want, '', me.j)); me.lastHb = Date.now();
+    const connect = async () => {
+      if (online) {
+        try { const a = await this.net.auth(); me.uid = a.uid; } catch (e) { online = false; this.note('auth ' + (e.code || e.message)); }
       }
-      catch (e) { online = false; this.note('q write ' + (e.code || e.message)); }
+      if (online && OFIX && me.lost) return false;
+      if (online) {
+        try {
+          await this.putQ(`q/${me.uid}`, this.qBody(P.day, want, '', null));
+          // 12/2 版の印: 1 回目の書き込みでサーバーの時刻(net.off)が分かったので、j を印の付いた数にして書き直す(前の版の人とは組まない)
+          me.j = qTag(this.net.now()); await this.putQ(`q/${me.uid}`, this.qBody(P.day, want, '', me.j)); me.lastHb = Date.now();
+        }
+        catch (e) { online = false; this.note('q write ' + (e.code || e.message)); }
+      }
+      if (me.lost && me.uid) this.net.req(`q/${me.uid}`, 'DELETE').catch(() => {});   // 15 秒を過ぎてから書けた行は消す
+      return online;
+    };
+    if (!OFIX) await connect();
+    else if (online) {   // 12/8 onlinefix1217 つなぐのは 15 秒まで。その間も経った秒を出す(前は「残り 60秒」のまま止まって見えた)
+      const tc = Date.now(), f = this.el.querySelector('.vsFind small'); if (f) f.textContent = 'つないでいます…';
+      const tk = setInterval(() => { const x = this.el.querySelector('.vsFind small'); if (x && this.sid === my && this.state === 'search') x.textContent = `つないでいます… ${Math.floor((Date.now() - tc) / 1000)}秒`; }, 1000);
+      const r = await Promise.race([connect(), sleep(CONNECT_MS).then(() => 'slow')]);
+      clearInterval(tk);
+      if (r === 'slow') { me.lost = true; online = false; this.note('connect slow'); }
+      if (this.sid !== my || this.state !== 'search') { me.lost = true; return; }
+      if (online) { this.net.good(); const x = this.el.querySelector('.vsFind small'); if (x && this.leftOn()) x.textContent = `残り ${Math.round(MATCH_WAIT_MS / 1000)}秒`; }
     }
     if (!online && this.mon.pairOn()) { this.mon.pairEnd(); this.state = 'menu'; this.renderMenu('オンラインにつながらないので、挑戦状・部屋の対戦はできませんでした'); return; }
     if (!online && MFIX) { await this.leaveQueue(); if (this.sid === my && this.state === 'search') { let ng = false; try { ng = !!(window.__online && window.__online.inst && window.__online.inst.declined); } catch (e) { /* */ } this.noMatch(ng ? 'ng' : 'off'); } return; }   // 12/7 vsmatch1216 ボット戦にしない
     if (!online) { this.showSearch('オンラインにつながらないので、ボットと対戦します'); await sleep(1500); if (this.sid === my && this.state === 'search') this.startBot(); return; }
-    const tq = MFIX && !this.mon.pairOn() ? Date.now() : t0;   // 12/7 vsmatch1216 60 秒は待ち行列に入ってから数える(決まりの同意・名前の入力の間は数えない)
+    const tq = MFIX && !this.mon.pairOn() ? Date.now() : t0;
+    if (OFIX) this.net.failAt = 0;   // 12/7 vsmatch1216 60 秒は待ち行列に入ってから数える(決まりの同意・名前の入力の間は数えない)
     while (this.sid === my && this.state === 'search') {
       const el = Date.now() - tq, sec = Math.floor(el / 1000);
       if (this.leftOn()) {
@@ -905,6 +953,11 @@ class Versus {
       } else { const f = this.el.querySelector('.vsFind small'); if (f) f.textContent = `${sec}秒`; }
       if (el > this.mon.waitMs(MATCH_WAIT_MS) && !me.lock) { await this.leaveQueue(); if (this.sid === my && this.state === 'search') { if (this.mon.pairOn()) { this.state = 'menu'; this.renderMenu(this.mon.pairEnd('timeout')); } else if (MFIX) this.noMatch('none'); else this.startBot(); } return; }   // 12/7 vsmatch1216 ランダムは 60 秒で「マッチングしませんでした」(ボット戦にしない)   // 12/2 夜 挑戦状・部屋は 2 分待ってボットにはしない
       try { const done = await this.searchTick(me, P, want); if (done) return; } catch (e) { this.note('qtick ' + (e.code || e.message)); }
+      if (OFIX && !me.lock && this.net.lostFor() > NETLOST_MS && this.sid === my && this.state === 'search') {   // 12/8 onlinefix1217 探している間に 15 秒続けて通らない: 60 秒待たせずに知らせる
+        this.note('search lost'); this.mon.pairEnd(); await this.leaveQueue();
+        if (this.sid === my && this.state === 'search') this.noMatch('lost');
+        return;
+      }
       await sleep(Q_POLL_MS);
     }
   }
@@ -1391,7 +1444,9 @@ class Versus {
     if (!caught && M.balls[i] && M.balls[i].sn) code = 'N';   // 12/5 standin1205 持ち主「明らかに捕球できない打球がスタンドインしてUZRが減る」: 人が届かないスタンドイン(本塁打も)は「捕れない打球」(記号 N・UZR 0)
     else if (pl.label === 'ファウル' && !caught) code = M.plan[i] && String(M.plan[i].item || '').split('+')[0] === 'nbFoulF' ? 'H' : 'N';   // 12/5 standin1205 '+c'・'+h' の付いた物も(前は 'nbFoulF+c' が見送りになっていた)  12/2 深夜 壁際のファウルフライを落とした時は「捕れず」(範囲のマイナス。見送りにしない)
     else if ((ek === 'miss' && mine && !caught && pl.label !== '悪送球' && (pl.myMin ?? 99) < d.D.reach * 0.9) || (pl.label === '悪送球' && lt && !lt.self) || (pl.dropped && mine)) code = 'E';
+    else if (caught && outs > 0 && of && pl.fly && pl.flyDropped && M.balls[i] && M.balls[i].z && this.K && this.K.UR && this.K.UR.airCatchable && this.K.UR.airCatchable(M.balls[i].z)) code = 'H';   // 12/18 uzr1218 レビュー③: 直接捕れた飛球をわざと落として拾い、封殺した → 捕らなかった安打(前は補殺 D で、捕るより UZR が高かった)
     else if (caught && outs > 0) code = of ? (pl._vsA ? 'D' : ek === 'fine' ? 'F' : 'O') : outs >= 2 ? 'D' : ek === 'fine' ? 'F' : 'O';
+    else if (caught && outs === 0 && pl._noCover && !(of && pl.fly && pl.flyDropped) && this.K && this.K.UR && this.K.UR.isUz18 && this.K.UR.isUz18()) code = 'N';   // 12/18 uzr1218 レビュー②: 捕って投げたが、味方が塁に入っていなかった → 自分の UZR は 0(前は安打 H で引かれた)
     else if (!caught && outs > 0) code = 'T';
     else code = 'H';
     M.my[i] = code; M.myU[i] = toI(ballUZR(this.K, M.pos, M.balls[i], code));
@@ -1460,7 +1515,7 @@ class Versus {
         const O = M.opp; O.joined = true; O.t = Date.now();
         const r = typeof j.r === 'string' ? j.r.replace(/[^FODEHTN]/g, '').slice(0, BALLS) : '';
         const u = typeof j.u === 'string' ? j.u.split(',').map((x) => Math.max(-300, Math.min(300, +x || 0))) : [];
-        const sig = r + '|' + u.join(',') + '|' + (+j.i || 0) + '|' + (j.z ? 1 : 0), chg = sig !== O._sig || OLDHUD; O._sig = sig;   // 12/1 がくつき: 変わった時だけ帯を書き直す
+        const sig = r + '|' + u.join(',') + '|' + (+j.i || 0) + '|' + (j.z ? 1 : 0), chg = sig !== O._sig || OLDHUD; if (sig !== O._sig) O.chgAt = Date.now(); O._sig = sig;   // 12/1 がくつき: 変わった時だけ帯を書き直す
         for (let k = O.r.length; k < r.length; k++) this.oppShow(k, r[k]);
         O.r = r; O.u = u; O.i = +j.i || 0; if (typeof j.v === 'string' && j.v.length <= 6000) O.v = j.v;
         if (j.pv && typeof j.pv === 'object') O.pv = Pov.fromDb(j.pv);
@@ -1519,7 +1574,22 @@ class Versus {
     const M = this.m; if (!M || M.ended) return;
     M.ended = true;
     // 相手の最後の球を待つ(8 秒まで)
-    if (!M.bot && !oppQuit) {
+    let netLost = false, oppStall = false;
+    if (!M.bot && !oppQuit && OFIX) {   // 12/8 夜 onlinefix1217 相手の行が 30 秒止まる(こちらは通っている)まで、または自分の通信が戻るのを 45 秒まで待つ
+      const t0 = Date.now(), stale = () => Date.now() - (M.opp.chgAt || M.t0);
+      while (M.opp.r.length < BALLS && !(M.opp.z && M.opp.z.o === 'q')) {
+        const el = Date.now() - t0, mine = this.net.lostFor() > 0;
+        if (el >= FINISH_CAP_MS || (!mine && el >= LAST_WAIT_MS && stale() >= OPP_STALL_MS)) break;
+        this.renderHud(); this.waitBox(true, BALLS); await sleep(250);
+      }
+      oppQuit = !!(M.opp.z && M.opp.z.o === 'q');
+      if (!oppQuit) {
+        netLost = this.net.lostFor() > NETVOID_MS;
+        if (!netLost && M.opp.r.length < BALLS && stale() >= OPP_STALL_MS) { oppQuit = true; oppStall = true; }
+      }
+      this.note(`finish wait ${Date.now() - t0} stale=${stale()} lost=${this.net.lostFor()} q=${oppQuit} st=${oppStall} nl=${netLost}`);
+    }
+    if (!M.bot && !oppQuit && !OFIX) {
       const t0 = Date.now();
       while (M.opp.r.length < BALLS && !(M.opp.z && M.opp.z.o === 'q') && Date.now() - t0 < LAST_WAIT_MS) { this.renderHud(); this.waitBox(true, BALLS); await sleep(250); }   // 12/1 夜 最後の球は 15 秒まで(8 秒で締めると相手の 5 球目が N になり、2 人の結果が食い違って数えられなかった)
       oppQuit = !!(M.opp.z && M.opp.z.o === 'q');
@@ -1531,7 +1601,8 @@ class Versus {
     if (M.bot) { const t0 = Date.now(); while (M.opp.r.length < BALLS && Date.now() - t0 < 9000) await sleep(200); }
     const T = this.totals(), myC = M.my.map((x) => x || 'N').join('').padEnd(BALLS, 'N'), opC = M.opp.r.padEnd(BALLS, 'N');
     let o = T.a > T.b ? 'w' : T.a < T.b ? 'l' : 'd';
-    if (oppQuit) o = 'w';   // 12/3 持ち主「切断されたら勝ち」: 相手が途中で抜けたら残った側の勝ち(BP・勝ち越し・ランキングも。ルールは相手の z.o が 'q' なら勝ちを通す)。11/30 の「無効試合」は取り消し
+    if (oppQuit) o = 'w';
+    if (netLost) o = 'x';   // 12/8 夜 onlinefix1217 自分の通信が切れた側は無効試合(勝ち負け・BP なし。ランキングに足さない)   // 12/3 持ち主「切断されたら勝ち」: 相手が途中で抜けたら残った側の勝ち(BP・勝ち越し・ランキングも。ルールは相手の z.o が 'q' なら勝ちを通す)。11/30 の「無効試合」は取り消し
     const z = { o, a: T.a, b: T.b, c: myC, e: opC };
     M.z = z;
     this.note(`finish ${o} ${T.a} ${T.b} ${myC} ${opC}`);
@@ -1540,19 +1611,27 @@ class Versus {
     try { const ui = this.ui; ui.playing(false); ui.board(null); } catch (e) { /* */ }
     this.hudHide();
     // 戦績・BP
-    const R = this.rec, res = { o, T, myC, opC, bot: M.bot, oppQuit, opp: M.opp.n, oppUid: M.bot ? null : M.opp.uid, oppRaw: M.opp.raw || M.opp.n, oppRec: M.opp.rec || null, oppCos: M.opp.cos || null, mid: M.mid, pos: M.pos, sec: Math.round((Date.now() - M.t0) / 100) / 10, agreed: null, rank: null };
+    const R = this.rec, res = { o, T, myC, opC, bot: M.bot, oppQuit, netLost, oppStall, opp: M.opp.n, oppUid: M.bot ? null : M.opp.uid, oppRaw: M.opp.raw || M.opp.n, oppRec: M.opp.rec || null, oppCos: M.opp.cos || null, mid: M.mid, pos: M.pos, sec: Math.round((Date.now() - M.t0) / 100) / 10, agreed: null, rank: null };
     if (o === 'x') R.x = (R.x || 0) + 1; else if (M.bot) R['b' + o]++; else { R[o]++; R.uz = (R.uz || 0) + T.a; R.ug = (R.ug || 0) + 1; this.addParts(R, M); R.ks = o === 'w' ? (R.ks || 0) + 1 : 0; R.kb = Math.max(R.kb || 0, R.ks); }   // 12/1 連勝(ks: 今の連勝・kb: いちばん長い連勝。人との対戦だけ。引き分け・負けで 0)
     R.hist.unshift({ o, a: T.a, b: T.b, bot: M.bot, pos: M.pos, t: Date.now() }); R.hist = R.hist.slice(0, 30);
     LS.set(KEY, R);
     this.daily(M.bot);   // 12/2 夜 日ごとの集計
     try { res.bp = o === 'x' ? null : earnVs(o, M.bot); } catch (e) { res.bp = null; }
     let pe = null;
-    if (!M.bot && o !== 'x') { pe = { mid: M.mid, opp: M.opp.uid, o, a: T.a, b: T.b, c: myC, e: opC, u: M.myU.map((x) => x || 0).join(','), t: Date.now(), ok: false, n: 0, liveT: Date.now(), pos: M.pos }; R.pend.push(pe); LS.set(KEY, R); }   // 12/1 先に確定待ちへ(u: 自分の z を書き直す時に使う)
+    if (!M.bot && o !== 'x') { pe = { mid: M.mid, opp: M.opp.uid, o, a: T.a, b: T.b, c: myC, e: opC, u: M.myU.map((x) => x || 0).join(','), t: Date.now(), ok: false, n: 0, liveT: Date.now(), pos: M.pos }; if (OFIX && oppQuit) pe.q = 1; R.pend.push(pe); LS.set(KEY, R); }   // 12/1 先に確定待ちへ(u: 自分の z を書き直す時に使う)
     this.mon.onFinish(M, res);   // 12/2 夜 端末に対戦と 1 球ずつの記録(成績表・分析・書き出し)
     this.state = 'result'; this.lastRes = res;
     this.renderResult(res);
     this.resultFx(res);
     try { window.dispatchEvent(new CustomEvent('bp:versus', { detail: res })); } catch (e) { /* */ }
+    if (!M.bot && netLost) {   // 12/8 夜 onlinefix1217 自分の z は 'q'(抜けた)。今書けなければ覚えて、通信が戻った時に rankSweep で書く(相手の勝ちがランキングに入るように)
+      const zq = { o: 'q', a: Math.min(0, T.a), b: T.b, c: myC, e: opC }; M.z = zq;
+      const b = this.mineBody(zq); delete b.v; delete b.pv; delete b.cs;
+      const R2 = this.rec; (R2.qfix || (R2.qfix = [])).push({ p: `m/${M.mid}/${M.me}`, b, t: Date.now() }); R2.qfix = R2.qfix.slice(-20); LS.set(KEY, R2);
+      this.keepMine(M.mid, M.me);
+      this.qfixSweep();
+      return;
+    }
     if (!M.bot) {
       const zOk = await this.pushMine(z); if (!zOk) this.note('push z failed ' + M.mid);   // 書けなくてもランキングの前(sendRank の zfix)で書き直す
       // 2 人の端末の結果がそろったか(12/1 から 25 秒まで待つ。前は 4 秒)。そろった対戦・相手が抜けた対戦だけランキングに数える
@@ -1638,7 +1717,23 @@ class Versus {
   recPaint() { if ((this.state === 'menu' || this.state === 'result') && this.el && !this.el.classList.contains('hide')) { const x = this.el.querySelector('.vsRec'); if (x) x.outerHTML = this.recLine(); } }
   // 確定待ちの対戦を 1 件ずつランキングへ(ルールが 20 秒に 1 回)。相手の z がそろえば足す・食い違えば数えない・相手が抜けていれば無効試合・30 分たっても来なければあきらめる。
   //   30 分を過ぎた自分の m もここで消す(確定待ちが残っている対戦の分は残す)
+  // 12/8 夜 onlinefix1217 通信が切れて無効試合にした対戦の自分の z('q')を書く。書けた・もう z がある(断られた)時は消す。3 日で諦める
+  async qfixSweep() {
+    if (NOQFIX() || this._qfixing) return; this._qfixing = true;
+    try {
+      const R = this.rec;
+      for (const x of (R.qfix || []).slice()) {
+        if (this.inMatch()) break;
+        let done = false;
+        try { await this.net.req(x.p, 'PUT', { ...x.b, t: { '.sv': 'timestamp' } }); done = true; this.note('qfix ok ' + x.p); }
+        catch (e) { if (e.code === 'denied') { done = true; this.note('qfix denied ' + x.p); } else if (Date.now() - x.t > QFIX_KEEP_MS) done = true; }
+        if (done) { R.qfix = (R.qfix || []).filter((y) => y !== x); LS.set(KEY, R); } else break;
+      }
+    } finally { this._qfixing = false; }
+    if ((this.rec.qfix || []).length) { clearTimeout(this._qfT); this._qfT = setTimeout(() => this.qfixSweep(), 20000); }
+  }
   async rankSweep() {
+    this.qfixSweep();
     if (this._sweeping || !this.hooked) return; this._sweeping = true;
     let wrote = false;
     try {
@@ -1662,7 +1757,7 @@ class Versus {
         if (r === 'ok') drop('ok');
         else if (r === 'zbad') drop('nc');
         else if (await this.rankHas(p.mid)) { drop('ok'); this.rankRefresh(); }   // 同じ対戦はもう入っていた(前の書き込みの答えだけが届かなかった)
-        else { p.n = (p.n || 0) + 1; LS.set(KEY, R); if (p.n >= 6 || now - p.t > KEEP_MS) drop('nc'); }
+        else { p.n = (p.n || 0) + 1; LS.set(KEY, R); if ((p.n >= 6 && !p.q) || now - p.t > KEEP_MS) drop('nc'); }   // 12/8 夜 onlinefix1217 相手が抜けた勝ち(q)は、相手の通信が戻って z に 'q' が書かれるのを 30 分まで待つ(前は 6 回 ≒ 3 分)
       }
       // 30 分を過ぎた自分の m を消す(確定待ちの対戦の分は残す)
       const keep = new Set(R.pend.map((x) => x.mid));
@@ -1930,7 +2025,9 @@ class Versus {
     const M = this.m; if (!M || M.bot) return;
     if (!b) { b = document.createElement('div'); b.id = 'vsWaitBox'; b.setAttribute('role', 'status'); b.setAttribute('aria-live', 'polite'); document.body.appendChild(b); }
     const done = Math.min(BALLS, M.opp.r.length), last = i >= BALLS;
-    const t = `<i class="sp"></i><b>相手の処理を待っています</b><span>${last ? 'あなたは5球とも守り終わりました。' : `あなたは${i}球目まで守り終わりました。`}</span><small>相手: ${done}/${BALLS}球 終わり</small>`;
+    let t = `<i class="sp"></i><b>相手の処理を待っています</b><span>${last ? 'あなたは5球とも守り終わりました。' : `あなたは${i}球目まで守り終わりました。`}</span><small>相手: ${done}/${BALLS}球 終わり</small>`;
+    if (OFIX && this.net.lostFor() > 4000) t = `<i class="sp"></i><b>通信が不安定です</b><span>つながるのを待っています。つながらない時は無効試合になります</span><small>相手: ${done}/${BALLS}球 終わり</small>`;   // 12/8 onlinefix1217 自分の通信 / 相手の行が 20 秒変わらない(見せる文だけ。O.t は行が残っていれば毎回新しくなるので使わない)
+    else if (OFIX && M.opp.joined && Date.now() - (M.opp.chgAt || M.t0) > 20000) t = `<i class="sp"></i><b>相手からの通信が止まっています</b><span>もう少し待ちます。来ない時は相手の切断として、あなたの勝ちになります</span><small>相手: ${done}/${BALLS}球 終わり</small>`;
     if (b._t !== t) { b.innerHTML = t; b._t = t; }
     clearTimeout(b._h); b.style.display = '';
     b.classList.add('show');
@@ -1999,18 +2096,18 @@ class Versus {
       rows.push(`<tr><th>${k + 1}${sl ? `<small>${esc(sl)}</small>` : ''}</th><td class="${A.c}">${codeT(a || 'N', r.pos, M && M.balls[k] && M.balls[k].foul, M && M.balls[k] && M.balls[k].sn)}<small>${uTxt((M && M.myU[k]) || 0)}</small></td><td class="${B.c}">${codeT(b || 'N', r.pos, M && M.balls[k] && M.balls[k].foul, M && M.balls[k] && M.balls[k].sn)}<small>${uTxt(M ? this.oppU(k) : 0)}</small></td><td class="rp">${M && M.rp && M.rp[k] ? `<button type="button" data-rp="${k}">プレーを見る</button>` : ''}${Pov.btnHtml(this, k, this.mon.seenRow(r, k))}</td></tr>`);   // 12/5 monet1213
     }
     const bp = r.bp ? `<div class="vsBp">+${r.bp.bp} BP${r.bp.bot ? '<small>ボット戦は半分</small>' : r.bp.soft ? '<small>今日20戦を超えた分は半分</small>' : ''}${r.bp.mul > 1 ? `<small>イベント×${r.bp.mul}</small>` : ''}${window.__bpGear ? '<button type="button" class="cGearLk vsGacha" data-a="gacha">ガチャ ›</button>' : ''}</div>` : '';   // 12/1 夜 BP の使い道へ(押した時だけ。道具は対戦には効かない)
-    const rk = r.o === 'x' ? '相手の通信が切れたので無効試合です(勝ち負け・BP なし)' : r.bot ? 'ボット戦はランキングに数えません' : r.oppQuit && r.pend ? '相手の通信が切れたので、あなたの勝ちです(ランキングには相手の切断が確かめられたら入ります)' : r.oppQuit && r.agreed && r.rank === 'ok' ? '相手の通信が切れたので、あなたの勝ちです(ランキングに入れました)' : r.pend ? '相手の結果を待っています。そろったらランキングに入ります(確定待ち)' : r.agreed == null ? '結果を相手と確かめています…' : r.agreed ? (r.rank === 'ok' ? 'ランキングに入れました' : 'ランキングは準備中です(戦績には入りました)') : '相手と結果がそろわなかったので、ランキングには数えません';
+    const rk = r.o === 'x' && r.netLost ? 'ランキング・戦績には数えません' : r.o === 'x' ? '相手の通信が切れたので無効試合です(勝ち負け・BP なし)' : r.bot ? 'ボット戦はランキングに数えません' : r.oppQuit && r.pend ? '相手の通信が切れたので、あなたの勝ちです(ランキングには相手の切断が確かめられたら入ります)' : r.oppQuit && r.agreed && r.rank === 'ok' ? '相手の通信が切れたので、あなたの勝ちです(ランキングに入れました)' : r.pend ? '相手の結果を待っています。そろったらランキングに入ります(確定待ち)' : r.agreed == null ? '結果を相手と確かめています…' : r.agreed ? (r.rank === 'ok' ? 'ランキングに入れました' : 'ランキングは準備中です(戦績には入りました)') : '相手と結果がそろわなかったので、ランキングには数えません';
     this.show(`${this.bg(P.id)}<div class="carSheet vsSheet vsRes">
       <div class="vsBig ${r.o}${r._fxShown ? '' : ' fx'}">${big}</div>
       <div class="vsScore"><span>${uTxt(r.T.a)}</span><i>UZR</i><span>${uTxt(r.T.b)}</span></div>
-      <div class="vsWho"><b>あなた</b><span>${esc(POS_L[r.pos] || '')}${r.oppQuit ? '・相手が切断' : ''}</span><b>${r.oppUid ? (() => { const C2 = Ugc.isHidden(r.oppUid) ? {} : r.oppCos || {}, L = cosLook(C2); return `<button type="button" class="ugcName${L.cls ? ' vsmResNm ' + L.cls : ''}" data-ugc="opp" aria-label="${esc(this.oppShown(r.oppUid, r.oppRaw || r.opp))}: プロフィールを見る">${L.crown ? CROWN : ''}${esc(this.oppShown(r.oppUid, r.oppRaw || r.opp))}${this.mon.glChip(C2)}</button>`; })() : esc(r.opp)}</b></div>
+      <div class="vsWho"><b>あなた</b><span>${esc(POS_L[r.pos] || '')}${r.netLost ? '・通信が切れました' : r.oppQuit ? '・相手が切断' : ''}</span><b>${r.oppUid ? (() => { const C2 = Ugc.isHidden(r.oppUid) ? {} : r.oppCos || {}, L = cosLook(C2); return `<button type="button" class="ugcName${L.cls ? ' vsmResNm ' + L.cls : ''}" data-ugc="opp" aria-label="${esc(this.oppShown(r.oppUid, r.oppRaw || r.opp))}: プロフィールを見る">${L.crown ? CROWN : ''}${esc(this.oppShown(r.oppUid, r.oppRaw || r.opp))}${this.mon.glChip(C2)}</button>`; })() : esc(r.opp)}</b></div>
       <table class="vsTbl"><tbody>${rows.join('')}</tbody></table>
       ${this.partsHtml(M)}
       ${rows.some((x) => x.includes('vsPovB')) ? this.mon.eyeFreeLine() : ''}
       ${this.mon.resultHtml(r)}
       ${bp}${this.mon.resultPromoHtml(r)}
       ${this.recLine()}
-      <div class="vsNote">${esc(rk)}</div>
+      ${r.netLost ? '<div class="vsNote vsNetLost">あなたの通信が切れたので、この対戦は無効試合です(勝ち負け・BP なし)</div>' : r.oppStall ? '<div class="vsNote vsNetLost">相手の通信が30秒止まったので、相手の切断としてあなたの勝ちです</div>' : ''}<div class="vsNote">${esc(rk)}</div>
       ${r.o === 'w' && !r.bot ? '<button class="cBtn vsBrag" data-a="brag">X で勝ちを自慢する</button>' : ''}
       <button class="cGo" data-a="again">もう一戦</button>
       <div class="cRow2"><button class="cBtn" data-a="menu">対戦の画面へ</button><button class="cBtn vsGray" data-a="quit">やめる</button></div>

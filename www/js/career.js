@@ -3,13 +3,13 @@
 // 守備の試合(defense.js)はそのまま使い、外から包む(begin・startPlay・onCatch・tagBase・tagRunner・evalPlay・makeBall・varietyBall・reachClass)。
 // defense.js に足したのは送球の 1 行(throwMod)だけ。画面は js/career_ui.js、見た目は career.css。
 // 進み具合は localStorage の r4walk.career.v1。
-import { CareerUI } from './career_ui.js?v=1213uzr2';
+import { CareerUI } from './career_ui.js?v=1218uz';
 import * as Rank from './ranking.js?v=1213uzr2';   // 11/30 夜 ランキングは UZR だけ(高校・社会人・プロ・守備位置)・選手の詳しい画面・自己紹介
 import * as Gear from './gear.js?v=1130a';
 import * as Points from './points.js?v=1130a';   // 11/30 夜 BP(遊んでたまるポイント。ガチャに使う)
 import * as Events from './events.js?v=1130a';   // 11/30 夜 運用イベント(記念メダル)   // 11/28 夜 道具ガチャ(付けた道具の点を能力に足して効かせる。上限あり)
 import { STADIUMS } from './stadiums.js';
-import * as UR from './uzr_real.js?v=1216s';   // 12/5 uzrreal1213 現実の UZR(区域 × 種類 × 速さの箱・範囲/失策/併殺/肩)
+import * as UR from './uzr_real.js?v=1218uz';   // 12/5 uzrreal1213 現実の UZR(区域 × 種類 × 速さの箱・範囲/失策/併殺/肩)
 export { UR };
 export const OLDUZR4 = () => { try { return /[?&]olduzr4=1/.test(location.search); } catch (e) { return false; } };   // 12/5 ?olduzr4=1 で 12/2 の数え方(uzr1202)
 
@@ -614,7 +614,7 @@ class Career {
   outsBy(pl, who, n) {
     if (!this.game || n <= 0) return;
     this.cnt += n;
-    if (who === 'me') { this.game.po += n; if (!pl._car && pl.thrown && pl.batted) pl._carPiv = true; }   // 11/28 打球を捕った人からの送球を受けてアウト(二遊間なら併殺のピボット)
+    if (who === 'me') { this.game.po += n; if (!pl._car && pl.thrown && pl.batted && !(UR.isUz18() && pl.fieldedBy === 'me')) pl._carPiv = true; }   // 12/18 uzr1218 自分で捕った打球は中継(ピボット)に数えない   // 11/28 打球を捕った人からの送球を受けてアウト(二遊間なら併殺のピボット)
     else if (pl.thrown && pl.thrown.from === 'me' && !pl._carA) { pl._carA = true; this.game.a += 1; }
   }
   onBegin(d) {
@@ -744,7 +744,14 @@ class Career {
       //   数えない打球(本塁打・ファウルのゴロ・外野のゴロ)は範囲 0。内野のライナー・ポップ・ファウルのフライは前のとおり数える(持ち主 12/5 21時)。失策は数える
       const B = pl._uz, fl = !!(B && B.foul);
       if (B) {
-        const how = err ? (mine ? 'err' : 'none') : (caught && outs > 0) ? 'out' : outs > 0 ? 'other' : 'miss';
+        let how = err ? (mine ? 'err' : 'none') : (caught && outs > 0) ? 'out' : outs > 0 ? 'other' : 'miss';
+        // 12/18 uzr1218 レビュー(12/12 星4)の②③:
+        //  ③ 地面に着く前に捕れた飛球をわざと落として拾い、二塁などで封殺した → 飛球を捕らなかった安打と同じ(範囲 −px×価値)にし、肩の点も付けない
+        //     (前は「捕ってアウト」と同じ範囲に、安打で一塁走者を刺した肩 +0.9 ほどが付き、捕るより高かった。三塁走者の得点も数えていなかった)
+        //  ② 捕って塁へ投げたが、受ける味方が塁に入っていなかった(pl._noCover)ためにアウトが無い → 自分の範囲は引かない(味方の分)
+        const drop18 = !err && caught && outs > 0 && of && pl.fly && pl.flyDropped && UR.airCatchable(B);
+        if (drop18) { how = 'miss'; pl._uzDrop = true; }
+        else if (UR.isUz18() && !err && caught && outs === 0 && pl._noCover && !(of && pl.fly && pl.flyDropped && UR.airCatchable(B))) { how = 'none'; pl._uzNoCover = true; }
         const dp = how === 'out' && B.ty === 'G' && sit.r1 && sit.outs < 2 ? (outs >= 2 ? 'dp' : 'no') : null;
         const r = UR.ballParts(d.my, B, how, dp);
         part.rng += r.rng; part.err += r.err; part.dpr += r.dpr; G.xo = (G.xo || 0) + r.xo;
@@ -753,10 +760,10 @@ class Career {
         pl._uzHow = how;
       }
       if (!mine && !err && pl._carPiv && (d.my === '2B' || d.my === 'SS') && ty === 'grounder' && sit.r1 && sit.outs < 2)
-        part.dpr += (outs >= 2 ? 1 - PIV_R : -PIV_R) * UR.DP_RV;   // 二遊間の中継(DELTA は起点と中継を分けて数える)
+        part.dpr += (outs >= 2 ? 1 - PIV_R : UR.isUz18() ? 0 : -PIV_R) * UR.DP_RV;   // 二遊間の中継(DELTA は起点と中継を分けて数える)。12/18 uzr1218 二塁で封殺した(アウトを取った)中継は、併殺にできなくても引かない(12/7 の起点の決まりと同じ。前は −0.47)
       if (!err && outs >= 3 && sit.outs === 0 && ((mine && caught) || pl._carPiv)) { part.dpr += TP_RV; G.tp = (G.tp || 0) + 1; this.ui.pop('トリプルプレー!', 'good'); }
       if (pl.stealC) { const cs = (pl.outs || 0) > 0; part.arm += cs ? (1 - CS_AVG) * SB_RV : -CS_AVG * SB_RV; G.chances++; }
-      else if (of && mine && !fl) part.arm += this.armOF(d, pl, caught, outs);
+      else if (of && mine && !fl && !pl._uzDrop) part.arm += this.armOF(d, pl, caught, outs);
     } else if (U3 || (!pl._car && !OLDUZR3())) {
       // 12/2 uzr1202(上の uzrBucket・UZR_TAB の説明)
       const EAVG = of ? EAVG3_OF : EAVG3_IF, fl = !!(pl._car && pl._car.foul), rv = fl ? FOUL_RV : RV;

@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { KIT } from './figures.js';
 import { Athlete as Person, motionRoot, motionEvent } from './athletes.js';
 import { buntFrame } from './buntanim.js';   // 12/7 bunt1216 バントの見た目(読むだけ。?nobuntfix=1 で前の形)
-import { throwProfile } from './throwfix.js';   // 12/7 夜 送球の見た目(放す時刻を渡すだけ)
+import { throwProfile } from './throwfix.js';
+import { THROWSTEP } from './throwstep.js';   // 12/8 throwstep1217 投手の足を上げる所を見せる(見た目だけ)   // 12/7 夜 送球の見た目(放す時刻を渡すだけ)
 // コース(''・high・low・in・out・miss・bunt)の打撃の動きの「当たる」時刻
 const swingContact = (c) => motionEvent(c ? 'bat_' + (c === 'bunt' ? 'bunt' : 'swing_' + c) : 'bat_swing', 'contact') ?? motionEvent('bat_swing', 'contact');
 import { BallView, ballVisScale } from './ball.js';
@@ -47,7 +48,14 @@ const KIND_W = { easy: 33, step: 15, run: 12, charge: 9, hop: 7, hard: 5, back: 
 export const KIND_LABEL = { easy: '正面・簡単', step: '少し動く', run: '全力で走る', charge: '前へ突っ込む', hop: 'バウンドが変わる', hard: '強い当たり', back: '背走', dive: '飛び込む', jump: '跳ぶ', foul: 'ファウルフライ', through: '抜ける' };
 // 11/21 攻略組の 2 人「最初は捕るのが難しい」: 初めての人は今の球の方へ走り、フライ・深いゴロで捕れる所を通り過ぎていた(tools/beginnertest.py)。
 // 自分の打球の初め 8 本だけ、倒した向きを捕れる所の方へ寄せ、着いたら足を緩める(画面には何も出さない)。1 本ごとの強さ。9 本目からは何もしない
-const HELP_K = [0.9, 0.9, 0.9, 0.9, 0.9, 0.7, 0.5, 0.3];
+// 12/9 helpx1217(Discord 11/21〜12/8 4人「最初は捕るのが難しい・慣れるまで大変」): 初めの手助けを 8 本 → 22 本に。強い手助け(0.9)を 8 本続け、そのあと 14 本かけてゆっくり弱める。
+//   ノック・ふつうの試合・キャリアの自分の打球だけ(対戦は js/versus.js が helpK を 0 にするので前のまま)。打球の作りは変えない。?nohelpx=1 で前の 8 本
+const HITCAM_OFF = typeof location !== 'undefined' && /[?&]nohitcam=1/.test(location.search);   // 12/9 hitcam1217 打った瞬間の向きの動き出しをなめらかにする前の形
+const INFX_OFF = typeof location !== 'undefined' && /[?&]noinfx=1/.test(location.search);   // 12/9 infx1217 遊撃・二塁の中継の場面を減らす前の形
+const COV18 = !(typeof location !== 'undefined' && /[?&](nocov2fix|nouzr1218)=1/.test(location.search));   // 12/18 cov2fix1218・uzr1218(cover2Fix・_noCover)
+const HELPX_OFF = typeof location !== 'undefined' && /[?&]nohelpx=1/.test(location.search);
+const HELP_K = HELPX_OFF ? [0.9, 0.9, 0.9, 0.9, 0.9, 0.7, 0.5, 0.3]
+  : [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.8, 0.8, 0.7, 0.7, 0.6, 0.6, 0.5, 0.5, 0.4, 0.4, 0.3, 0.3, 0.2, 0.2];
 // 11/25 持ち主「ちゃんと向く方向に飛び込んで取る感じで ギリギリのプレーは飛び込んだから取れたみたいな感じで」: 飛び込みの作り直し(?olddive=1 で前の形)。
 //   向き: 捕れる所(打球の道筋で、体が飛んでグラブの先が届く所)へ。後ろへは飛ばない。動き: 踏み切り → 宙で体が伸びる → グラブの先で捕る → 腹から着地して滑る → 起き上がる。
 //   届く所: 前は「体の 0.95 m 前を中心に半径 R+0.55 m の輪」で横にも広く届いた。今は「体からグラブの先(最大 1.8 m)までの細い帯(半径 0.6 m)」だけ。
@@ -227,7 +235,7 @@ export class Defense {
   kneeOK(k) { return !CROUCHFIX_OFF && k !== 'P' && k !== 'C'; }
   kneeOn(k, pl) { return this.kneeOK(k) && (!pl || (pl.phase === 'pre' && pl.t < pl.contactT - 1.5)) ? 1 : 0; }
   // 12/7 夜 送球の見た目: 放す時刻(ゲームが決めた時刻)と形を野手に渡す。見た目だけ(js/throwfix.js)。一塁ベースの 3 m 以内は脚を触らない
-  thrPlan(F, k, to, turn, pl, catcher) { if (!F || k === this.my || !pl) return; const p = F.root.position, prof = throwProfile(k, !!POS[k].of, Math.hypot(to.x - p.x, to.z - p.z), !!F.tossTo, catcher); F.thrVis = prof ? { pl, rel: pl.t + turn, t0: -(turn - 0.2), now: pl.t, prof, go: false, legs: bag1Dist(p.x, p.z) > 3 } : null; }
+  thrPlan(F, k, to, turn, pl, catcher, force) { if (!F || k === this.my || !pl) return; const p = F.root.position, prof = force || throwProfile(k, !!POS[k].of, Math.hypot(to.x - p.x, to.z - p.z), !!F.tossTo, catcher); F.thrVis = prof ? { pl, rel: pl.t + turn, t0: -(turn - 0.2), now: pl.t, prof, go: false, legs: bag1Dist(p.x, p.z) > 3, to: { x: to.x, z: to.z } } : null; }   // 12/8 to: 投げる先(踏み込みの向き)・force: 中継
   lowStance(pl, F) { if (CROUCHFIX_OFF || !pl || pl.phase === 'pre' || (pl.contactT != null && pl.t < pl.contactT + 0.45)) return true; /* 打った直後(反応して走り出すまで 0.45 秒)は構えのまま。そこで立つと、走る前に一度棒立ちになる */ return !!(F && F.root && bag1Dist(F.root.position.x, F.root.position.z) < 2.5); }
   inDigest() { return !!this.dg; }
   frozen() { return !!this.dg || !!(this.meAct && this.meAct.kind === 'dive') || this.preLock(); }
@@ -1198,8 +1206,11 @@ export class Defense {
     pl.phase = 'live';
     if (pl.opt.fielder === this.my && (this.kind === 'game' || this.kind === 'knock') && !this.watching && !this.ffw) {
       const used = +this.ctx.load('r4walk.catchHelp', 0) || 0;
-      pl.helpK = HELP_K[used] || 0;
-      if (used < HELP_K.length && !this.tut) this.ctx.store('r4walk.catchHelp', used + 1);   // 練習の打球は数えない
+      // helpx1217: 前の版で 8 本を使い切った人(印なし)は慣れた人なので増やさない。8 本より前の人には印を付けて 22 本まで
+      const xOk = HELPX_OFF || used < 8 || !!this.ctx.load('r4walk.catchHelpX', false);
+      if (!HELPX_OFF && used < 8 && !this.tut && !this.ctx.load('r4walk.catchHelpX', false)) this.ctx.store('r4walk.catchHelpX', true);
+      pl.helpK = xOk ? HELP_K[used] || 0 : 0;
+      if (xOk && used < HELP_K.length && !this.tut) this.ctx.store('r4walk.catchHelp', used + 1);   // 練習の打球は数えない
     }
     // 11/20 打球の種類を小さな帯で知らせる(試合とノックの自分の打球。簡単な物は出さない)
     // 11/20 夜 持ち主「試合中に前へとか背走みたいなよくわからないの要らない」: 出さない(戻す時は ?kindpop=1)
@@ -1341,7 +1352,12 @@ export class Defense {
       const P = this.fig.P;
       const tr = pl.contactT - 0.45;
       // セットポジションの投球: 動きの「放す」(1.17 秒)が球の出る時刻に合うように
-      P.setYawToward(0, 0); P.set('pitch', { t: (motionEvent('pitch_set', 'release') ?? 1.17) + (pl.t - tr) });
+      // 12/8 throwstep1217: 打つまでの間が短い時(状況の表示が短い時)は、前は投球の動きの途中(足を踏み出した所)から始まり、足を上げる所が見えなかった。
+      //   放す時刻(tr)はそのままに、セットの形(動きの 0.1 秒)から放すまでを縮めて流す(放す時は元の速さ、始めほど速い)。縮めるのは 2 倍まで。?nothrowstep=1 で前のまま
+      const pRel = motionEvent('pitch_set', 'release') ?? 1.17;
+      let pT = pRel + (pl.t - tr);
+      if (THROWSTEP && tr > 0.05 && tr < pRel - 0.1 && pl.t < tr) { const D = Math.min(pRel - 0.1, tr * 2), a = tr / D, x = 1 - pl.t / tr; pT = pRel - D * (a * x + (1 - a) * x * x); }
+      P.setYawToward(0, 0); P.set('pitch', { t: pT });
       if (this.my === 'P' && !this.watching && pl.t > tr - 0.2 && !pl.pThrow) { pl.pThrow = true; this.meAnim = { kind: 'throw', t: 0.35, dur: 0.35 }; }   // 11/25 自分が投手: 投げる動きは自動(一人称の腕が振れる)
       if (pl.t > tr) {
         const k = Math.min(1, (pl.t - tr) / 0.45);
@@ -2624,6 +2640,7 @@ export class Defense {
       c.sound.sfx('throw_catch', { gain: 0.8, pos: at });
       // 足が塁に触れている(体の中心が塁から 1.2 m 以内)。11/21 一塁の自動の野手は、足がベースに付いている時だけ(見た目と判定を合わせる)
       if (bi === 1 && who !== 'me' ? this.footOn1(fig) : Math.hypot(at.x - BASEP[bi].x, at.z - BASEP[bi].z) < 1.2) this.tagBase(pl, bi, who);
+      else if (COV18 && pl.thrown.from === 'me' && who !== 'me' && (bi === 2 || bi === 3) && pl.lastThrow && pl.lastThrow.correct) pl._noCover = true;   // 12/18 uzr1218 走者を刺せる塁(正しい塁)への自分の送球を、塁に入っていない味方が捕った(UZR で自分の範囲を引かない)
       if (pl.thrown.relayTo != null && who !== 'me') pl.relayPending = pl.thrown.relayTo;
       if (pl.thrown.knock && pl.thrown.from === 'me') this.knockFeedback(pl);
     }
@@ -2633,6 +2650,7 @@ export class Defense {
     if (firstTouch && onFly && this.kind === 'game' && this.thirdOut(pl)) { this.updatePad(); return; }   // 3 つ目のアウトを捕った
     // 3. 走者がいない時にフライ・ライナーを捕った: 打者アウトで終わり(投げる場面は出さない)
     if (firstTouch && onFly && this.kind === 'game' && !POS[who === 'me' ? this.my : who].of && !this.runners.some((r) => !r.out && !r.scored)) { this.finishPlay(pl, null); this.updatePad(); return; }
+    if (COV18 && who === 'me' && firstTouch && !onFly && g && this.kind === 'game') this.cover2Fix(pl);
     if (who === 'me') {
       // 飛び込んで捕ったら、起き上がるまで(約 1 秒)投げられない
       const a = this.meAct;
@@ -2643,6 +2661,20 @@ export class Defense {
   }
 
   offerChoice(pl) { pl.choiceOpen = true; this.updatePad(); }
+  // 12/18 cov2fix1218 App Store のレビュー(12/12 星4)「ゲッツーが狙える場面で 2 塁に投げたところ、カバーに入ってくれる人がおらずヒットに」:
+  //   二遊間のゴロは、捕る役の人(例: 二塁手)と二塁に入る人(例: 遊撃手 = 自分)を打った時に決める。自分が二塁に入る役のまま、捕る役の味方より先に球を捕ると、
+  //   二塁に入る人がいなくなり(送球は二塁へ走り出したばかりの二塁手へ)、一塁走者も打者もセーフになっていた。
+  //   直し: 自分が二遊間でゴロを捕った時、二塁に入る役が自分(か空き)で、走者が一塁にいるなら、相方(二塁手⇔遊撃手)をすぐ二塁へ入れる。?nocov2fix=1 で前の形
+  cover2Fix(pl) {
+    const g = this.g; if (!g || !g.bases || !g.bases[0] || !pl.batted || (pl.batted.type !== 'grounder' && pl.batted.type !== 'bunt')) return;
+    if (this.my !== 'SS' && this.my !== '2B') return;
+    const cv = this.cover || (this.cover = {}), cur = cv[2];
+    if (cur && cur !== this.my) return;
+    const k = this.my === 'SS' ? '2B' : 'SS', F = this.fig[k];
+    if (!F || !F.root.visible) return;
+    cv[2] = k; F.target = BASEP[2].clone(); F.role = 'base2'; F.chase = null; F.prep = null;
+    pl._cov2Fix = k;
+  }
   // 11/25 落球: フライ・ライナーをグラブに入れかけてこぼした(守備のキャリアのお手玉など)。アウトにしない。
   // 球はグラブの所から足もとへ落ちて少し転がり、地面に着くまでは誰も捕らない(tryCatch の dropAir)。着いたら走者は次の塁へ(live の flyDropped)。
   // 落とした人が拾い直して投げられる。成績は捕球のミス(失策)
@@ -3018,10 +3050,24 @@ export class Defense {
       const v0 = this._yawV || 0, acc = 15.7 * (1 + edge) * dt;
       this._yawV = v0 + THREE.MathUtils.clamp(want - v0, -acc, acc);
       P.yaw += this._yawV * dt;
-    } else { this._yawV = 0; P.yaw += d * (quick ? 1 - Math.exp(-(quick === 2 ? 11 : 7) * dt) : k); }   // quick 2: 二塁走者を見る(すばやく目をやる)
+      this._heY = this._yawV;   // hitcam1217: 追う形から替わった時も、今の回る速さから続ける
+    } else { this._yawV = 0; P.yaw += this.hitEase('y', d * (quick ? 1 - Math.exp(-(quick === 2 ? 11 : 7) * dt) : k), dt, pl); }   // quick 2: 二塁走者を見る(すばやく目をやる)
     // 縦: 宙の球は速めに(高く上がる球に置いていかれない)
     const kp = NEW && (air || edgeY > 0) ? Math.min(1, (1 - Math.exp(-4.5 * dt)) * (1 + 1.5 * edgeY)) : quick ? 1 - Math.exp(-5 * dt) : k * 0.7;
-    P.pitch += (pitch - P.pitch) * kp;
+    P.pitch += this.hitEase('p', (pitch - P.pitch) * kp, dt, pl);
+  }
+  // 12/9 hitcam1217(App Store 11/27 星5「バッターの打った瞬間画面がブレる」): 打った瞬間に見る先が打球へ替わると、向きが止まった所から 1 こまで
+  //   1 秒に 40〜85 度の速さで動き出していた(捕手の目・後ろからの視点の縦と横。tools は docs/_review1217/test/hitshake.py)。
+  //   打って 0.4 秒の間だけ、向きの動きの速さの変わり方に上限(1 秒に 570 度/秒)を付けて、すっと動き出すようにする。動く先・その後の追い方は変えない。?nohitcam=1 で前の形
+  hitEase(ax, step, dt, pl) {
+    const key = ax === 'y' ? '_heY' : '_heP';
+    if (HITCAM_OFF || !(dt > 0)) return step;
+    const v = step / dt, inWin = pl && pl.phase !== 'pre' && pl.contactT != null && pl.t - pl.contactT < 0.4;
+    if (!inWin) { this[key] = v; return step; }
+    const v0 = this[key] || 0, acc = 10 * dt;
+    const v1 = v0 + THREE.MathUtils.clamp(v - v0, -acc, acc);
+    this[key] = v1;
+    return v1 * dt;
   }
   // 11/22 持ち主「スマホ画面でゲッツーを取る時二塁手の方にカメラが向くように良い感じに視点動く感じに ただし状況次第で」:
   // 内野で球を持ったら、その場面の正しい送球先(ガイドと同じ throwBase。一塁走者・2 アウト未満のゴロなら二塁に入る野手)の方へ視点を寄せる。
@@ -3420,6 +3466,7 @@ export class Defense {
     const grPick = POS[k].of && !LOOSE_OFF && F._grPick != null && F._grPick === pl.caughtT;
     let turn = dpTurn ? 0.55 : relay ? 0.7 : POS[k].of ? (grPick ? 0.95 + this.rng() * 0.2 : 1.25 + this.rng() * 0.25) : k === 'C' ? 0.7 : 0.6 + this.rng() * 0.25;
     if (clipThrow) turn = Math.max(0.05, F.prep.rel - F.prep.ct - Math.max(0, pl.t - F.prep.catchAt));
+    if (clipThrow && THROWSTEP && F.prep.clip === 'cutoff_relay') this.thrPlan(F, k, to, turn, pl, false, 'relay');   // 12/8 throwstep1217 中継も踏み込んで投げる見た目に(見た目だけ)
     if (!clipThrow) {
       F.pointAt = to.clone(); F.pointT = Math.min(Math.max(0, turn - 0.22), 0.45); F.setYawToward(to.x, to.z);
       F.tossTo = target === 2 && Math.hypot(to.x - F.root.position.x, to.z - F.root.position.z) < 9;   // 併殺の二塁へ近くからは下手のトス
@@ -4568,7 +4615,9 @@ export class Defense {
         const lastOut = g.half === 'top' && g.inning >= 9 && g.outs === 2 && g.score.us > g.score.them;
         if (lastOut && bip.type !== 'foulfly' && bip.zone !== my && bip.zone !== 'C') { scene = { kind: 'watch', bip }; break; }
         // 操作の場面にするのは中継(受けて投げる先を選ぶ所)だけ。塁に入る・バックアップは全部自動(11/17 持ち主)
-        if (role && role.role === 'cut' && rng() < 0.85) { scene = { kind: 'cover', bip, plan, role }; break; }
+        // 12/9 infx1217(App Store 11/28 星4「ショートやセカンドを守っている時、外野にボールが飛ぶ時が多くて退屈」): 遊撃・二塁の中継の場面を 85% → 45% に。
+        //   残りは今までどおり自動で進み、その分つぎの打席で自分の打球の場面が回ってくる。ふつうの試合・キャリアだけ(対戦は js/versus.js の nextScene で別)。乱数の引く回数は同じ。?noinfx=1 で前の形
+        if (role && role.role === 'cut' && rng() < (!INFX_OFF && (my === 'SS' || my === '2B') ? 0.45 : 0.85)) { scene = { kind: 'cover', bip, plan, role }; break; }
         // 11/25 投手: 一塁側のゴロで一塁のベースカバーに入る(一塁手から送球を受けて一塁を踏む)
         if (my === 'P' && role && role.role === 'base' && role.base === 1 && bip.type === 'grounder' && !bip.hit && rng() < 0.85) { scene = { kind: 'cover', bip, plan, role }; break; }
         // 11/25 捕手: 外野の安打で二塁・三塁の走者が還ってくる・外野フライのタッチアップ → 本塁で送球を受けてタッチ
