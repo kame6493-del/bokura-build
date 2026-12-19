@@ -2090,6 +2090,7 @@ for (const k of QUAL_TIERS) {   // 12/1 夕 画質は 標準・軽量 の 2 つ(
 let soundOn = !params.has('mute');
 $('crowdBtn').addEventListener('click', (e) => { e.stopPropagation(); setCrowd(!crowdOn); });
 $('soundBtn').addEventListener('click', (e) => { e.stopPropagation(); setSound(!soundOn); });
+if (!params.has('oldsoundbtn')) $('soundBtn').classList.toggle('on', soundOn);   // 12/20 soundbtn1220 始める前の設定の画面で「音(全部)」が切に見え、入を押すと逆に消えていた
 function setSound(on) {
   soundOn = on; sound.enabled = on;
   $('soundBtn').classList.toggle('on', on);
@@ -2137,6 +2138,10 @@ window.__bgAudio = (hide) => {
 };
 document.addEventListener('visibilitychange', () => window.__bgAudio(document.visibilityState === 'hidden'));
 addEventListener('pagehide', () => window.__bgAudio(true));
+// 12/19 bgaudio1219 Discord 12/11「音が出ない」: 前は pagehide で「裏にいる」(bgHidden)にした後、戻すのが visibilitychange だけだった。
+//   pagehide → pageshow で戻り visibilitychange が来ない時は、裏にいるままと見て音の台を止めたまま・押しても起こさない(試験で再現)。
+//   タイトルの BGM(js/titlebgm.js)と同じく、表に戻った pageshow でも戻す。?nobgaudio1219=1 で前の形
+if (!params.has('nobgaudio1219')) addEventListener('pageshow', () => { if (document.visibilityState !== 'hidden') window.__bgAudio(false); });
 document.addEventListener('pause', () => window.__bgAudio(true));    // Capacitor の裏へ回った知らせ
 document.addEventListener('resume', () => window.__bgAudio(document.visibilityState === 'hidden'));
 let started = false;
@@ -2714,11 +2719,17 @@ function fbReady(d, dt, port) {
   fpGlove.updateMatrixWorld(true); fbArm(true, port);
   return true;
 }
+const OLD_BALL_LAYER = params.has('oldballlayer');   // 12/19 balllayer1219
 function updateFpGlove(dt = 1 / 60) {
   const d = defense;
   // 球の色はグラブの中だけ少し陰にする。毎こま元に戻してから、グラブの中なら掛け直す
   const bm = d && d.ballView && d.ballView.mesh.material;
   if (bm && FPG.bmSaved) { bm.color.copy(FPG.bmSaved.c); bm.emissive.copy(FPG.bmSaved.e); }
+  // 12/19 balllayer1219 Discord 12/16「ボールが見えず、残像が残る」: 一人称で自分が捕った直後(捕る動きの 0.64 秒の間)は、球をグラブの中で描かない層 31 に移す。
+  //   前は層を 0 に戻すのが「捕る動きが最後まで進んだ時」だけで、その間に一時停止・視点の切り替え・画面の切り替えで動きが打ち切られると 31 のまま残り、
+  //   次の打球から球だけ描かれず、残像の帯(別の物で層 0)だけが見えていた(試験: 捕って 0.2 秒で視点を替えると、次の4球の飛んでいる間の 17〜34% のこまで球が消えた。次に一人称で捕る動きを最後まで終えるか、飛び込むまで戻らない)。
+  //   色と同じく毎こま 0 に戻し、グラブの中にある間だけ下で 31 にし直す。?oldballlayer=1 で前の形
+  if (!OLD_BALL_LAYER && d && d.ballView && d.ballView.mesh.layers.mask !== 1) d.ballView.mesh.layers.set(0);
   const ok = started && !overlayOn && mode === 'defense' && activeView() === '1p' && d;
   fbArm(false);   // 12/2 一塁の前腕: 出す時だけ下で置き直す
   if (!ok && FPG.hold == null) { if (fpGlove) fpGlove.visible = false; FPG.t = -1; return; }

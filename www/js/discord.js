@@ -10,7 +10,7 @@
 const DISCORD_URL = 'https://discord.gg/KNgwKned4Q';
 const SUPPORT_URL = 'https://yurustudio.github.io/support/';
 // 版の番号。出すたびにここを合わせる(iOS は MARKETING_VERSION、もう一方の機種は build.gradle の versionName。ブラウザは作った日)
-const VER = { ios: '1.2.17', android: '2.1.13', web: '2026-12-08' };   // 1.2.17(onlinefix・roomfix・throwstep。12/9 組んだ・提出はまだ)
+const VER = { ios: '1.2.18', android: '2.1.14', web: '2026-12-08' };   // 1.2.18(12/20 balllayer1219・bgaudio1219・soundbtn1220・silent1220。iOS build 45 / Android vc76)
 const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const plat = () => { try { const C = window.Capacitor; if (C && C.isNativePlatform && C.isNativePlatform() && C.getPlatform) return C.getPlatform(); } catch (e) { /* */ } return 'web'; };

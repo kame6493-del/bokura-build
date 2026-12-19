@@ -29,6 +29,10 @@ let el = null, from = 'title';
 // 12/8 padflip1217 塁のボタンの並び(js/ui.js の pad() が r4walk.padflip を読む)。?nopadflip=1 で行ごと出さない
 const PADFLIP = !Q.has('nopadflip');
 const padFlipOn = () => { try { return localStorage.getItem('r4walk.padflip') === '1'; } catch (e) { return false; } };
+// 12/20 silent1220 iPhone・iPad(アプリもブラウザも)は、本体の消音(マナーモード)の間、ゲームの音(Web Audio)が全部消える(WebKit は Web Audio だけの時 ambient のカテゴリにする)。
+//   音の段の下に案内を1行だけ出す。?nosilenthint=1 で出さない・?silenthint=1 で iOS でなくても出す(試験用)
+const isIOSLike = () => { try { const C = window.Capacitor; if (C && C.getPlatform && C.getPlatform() === 'ios') return true; } catch (e) { /* */ } const ua = navigator.userAgent || ''; return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1); };
+const SILENT_HINT = !Q.has('nosilenthint') && (Q.has('silenthint') || isIOSLike());
 
 function build() {
   if (el) return el;
@@ -49,7 +53,8 @@ function build() {
       ${row('BGM', seg2('bgm', '入', '切'))}
       ${row('実況', seg2('voice', '入', '切'))}
       ${row('音(全部)', seg2('sound', '入', '切'), '切にすると、すべての音を出しません')}
-      <div class="oVols">${VOLS.map(([id, t, max]) => `<label class="vol"><span>${t}</span><input type="range" min="0" max="${max}" data-vol="${id}" aria-label="${t}の音量"></label>`).join('')}</div></div>
+      <div class="oVols">${VOLS.map(([id, t, max]) => `<label class="vol"><span>${t}</span><input type="range" min="0" max="${max}" data-vol="${id}" aria-label="${t}の音量"></label>`).join('')}</div>
+      ${SILENT_HINT ? '<small class="oHint" data-o="silentHint">音が出ない時は、本体の消音モード(マナーモード)を切ってみてください</small>' : ''}</div>
     <div class="opt" id="oDef"><div class="lab">守備</div>
       ${row('ガイド', seg2('guide', '有り', '無し'), '捕る場所への矢印と、声の案内')}
       ${row('落下点', seg2('fall', '出す', '出さない'), 'ボールが落ちる所の輪')}</div>

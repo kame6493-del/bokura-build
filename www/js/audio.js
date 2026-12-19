@@ -10,6 +10,7 @@ const FILES = {
 const LOWMEM = (() => { try { const q = location.search; return !/[?&]fullaudio=1/.test(q) && (/[?&]touch=1/.test(q) || (!/[?&]touch=0/.test(q) && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window))); } catch (e) { return false; } })();
 // 11/29 夜 くり返す場内放送(打者の紹介・ファウルの注意)は鳴らさない。?pa=1 で前のまま
 const PA_ON = (() => { try { return /[?&]pa=1/.test(location.search); } catch (e) { return false; } })();
+const NOBG1219 = (() => { try { return /[?&]nobgaudio1219=1/.test(location.search); } catch (e) { return false; } })();   // 12/19 bgaudio1219 試験: 前の形
 const OLDINIT = (() => { try { return /[?&]oldinit=1/.test(location.search); } catch (e) { return false; } })();   // 12/5 cheer1205 試験: 前の init(読み込み途中の 2 回目はすぐ返す)
 // manifest に無いときの代わり
 const FALLBACK = {
@@ -121,7 +122,13 @@ export class Sound {
       document.addEventListener('visibilitychange', later);
       addEventListener('focus', later); addEventListener('pageshow', later);
       document.addEventListener('resume', later);   // Capacitor の表に戻った知らせ
-      for (const ev of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(ev, k, { capture: true, passive: true });
+      // 12/19 bgaudio1219 押した時: 画面が見えているのに「裏にいる」(bgHidden)が残っていたら(裏から戻った知らせが来なかった時)、戻してから起こす。
+      //   押せる = 表にいるので、止めたままにしない。main.js の __bgAudio(false) を通す(タイトルの BGM の側も戻る)。?nobgaudio1219=1 で前の形
+      const g = () => {
+        if (this.bgHidden && !NOBG1219) { try { if (document.visibilityState !== 'hidden' && typeof window.__bgAudio === 'function') window.__bgAudio(false); } catch (e) { /* */ } }
+        k();
+      };
+      for (const ev of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(ev, g, { capture: true, passive: true });
       const c = this.ctx; if (c && c.addEventListener) c.addEventListener('statechange', () => { if (c.state !== 'running') setTimeout(later, 300); });
     } catch (e) { /* */ }
     // 12/6 audiofix1214 iOS の AppDelegate(iosaudio1205)が割り込みの後に呼ぶ window.__bpAudioKick で、タイトルの BGM(titlebgm.js)と
